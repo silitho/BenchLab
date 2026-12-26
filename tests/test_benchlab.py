@@ -1,0 +1,205 @@
+"""Acceptance tests for docs/SPEC.md. Run: python3 -m unittest discover -s tests"""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.request
+from types import SimpleNamespace
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path[:0] = [ROOT, os.path.join(ROOT, "watch")]
+
+import queueplan  # noqa: E402
+import server  # noqa: E402
+import benchlab_config  # noqa: E402
+
+PYTHON = sys.executable
+SPRT = os.path.join(ROOT, "sprt", "sprt.py")
+QUIET = os.path.join(ROOT, "bench", "quiet.py")
+
+
+def put(folder, name, text):
+    path = os.path.join(folder, name)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+    return path
+
+
+class Folder(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.dir)
+
+    def run_tool(self, *args):
+        env = {k: v for k, v in os.environ.items() if k != "BENCHLAB_CONFIG"}
+        return subprocess.run([PYTHON, *args], cwd=self.dir, capture_output=True, text=True, env=env, timeout=60)
+
+
+class Configuration(Folder):
+    def test_cfg1_defaults_without_file(self):
+        self.assertEqual(benchlab_config.load(folder=self.dir).get("project", "name"), "Engine")
+
+    def test_cfg2_mistakes_are_errors(self):
+        for text in ("[nothing]\n", "[project]\nnmae = x\n", "[engine]\nprocess_pattern = (\n"):
+            put(self.dir, "benchlab.ini", text)
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                benchlab_config.load(folder=self.dir)
+        with self.assertRaises(ValueError):
+            benchlab_config.load(os.path.join(self.dir, "missing.ini"))
+
+    def test_cfg3_relative_paths(self):
+        put(self.dir, "benchlab.ini", "[paths]\nruns = out\n")
+        self.assertEqual(benchlab_config.load(folder=self.dir).get("paths", "runs"), os.path.join(self.dir, "out"))
+
+
+class Sprt(Folder):
+    def setUp(self):
+        super().setUp()
+        # An engine that only answers to "--quiet", so SPRT-3 is visible.
+        body = ('#!%s\nimport sys\nif sys.argv[1:] == ["--quiet"]:\n    print("id name Stub 1\\nuciok")\n' % PYTHON)
+        for name in ("new", "base", "fastchess"):
+            os.chmod(put(self.dir, name, body), 0o755)
+        put(self.dir, "benchlab.ini", "[engine]\nargs = --quiet\n")
+
+    def start(self, *extra):
+        return self.run_tool(SPRT, "start", "--new", "new", "--base", "base", "--fastchess", "./fastchess",
+                             "--dry-run", "--name", "t", *extra)
+
+    def folder(self):
+        (run,) = os.listdir(os.path.join(self.dir, "runs"))
+        return os.path.join(self.dir, "runs", run)
+
+    def test_sprt1_and_3_run_folder(self):
+        done = self.start()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        for name in ("engine-new", "engine-base", "run.json", "state.json"):
+            self.assertTrue(os.path.isfile(os.path.join(self.folder(), name)), name)
+        with open(os.path.join(self.folder(), "state.json"), encoding="utf-8") as f:
+            self.assertEqual([e["args"] for e in json.load(f)["engines"]], ["--quiet", "--quiet"])
+
+    def test_sprt2_refusals(self):
+        for extra in (["--tc", "10"], ["--elo0", "5", "--elo1", "0"], ["--openings", "missing.epd"]):
+            with self.subTest(extra=extra):
+                self.assertEqual(self.start(*extra).returncode, 2)
+
+    def status(self, output):
+        self.start()
+        put(self.folder(), "output.txt", output)
+        return self.run_tool(SPRT, "status").returncode
+
+    def test_sprt4_exit_codes(self):
+        done = "SPRT ([0.00, 10.00]) completed - H1 was accepted\n"
+        cases = {0: "LLR: 2.95 (100.3%) (-2.94, 2.94) [0.00, 10.00]\n" + done,
+                 1: "LLR: -2.95 (-100.3%) (-2.94, 2.94) [0.00, 10.00]\n" + done,
+                 2: "Finished game 1 (new vs base): 0-1 {White disconnects}\n",
+                 3: "LLR: 0.50 (17.0%) (-2.94, 2.94) [0.00, 10.00]\n"}
+        for code, output in cases.items():
+            with self.subTest(code=code):
+                shutil.rmtree(os.path.join(self.dir, "runs"), ignore_errors=True)
+                self.assertEqual(self.status(output), code)
+
+
+PGN = ('[White "new"]\n[Black "base"]\n[Result "1-0"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0\n\n')
+
+
+class Watch(Folder):
+    def serve(self):
+        args = SimpleNamespace(root=self.dir, cache=None, ordo=None, bot_log=None, bot_pgn=None, queue=None)
+        httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        httpd.watch = server.Watch(args, benchlab_config.load(folder=self.dir))
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        self.addCleanup(httpd.server_close)
+        self.addCleanup(httpd.shutdown)
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        url = "http://127.0.0.1:%d" % httpd.server_address[1]
+        return lambda path: opener.open(url + path, timeout=20).read().decode()
+
+    def test_page1_and_4_runs(self):
+        put(self.dir, "runs/a/games.pgn", PGN)
+        put(self.dir, "runs/a/output.txt", "")
+        state = json.loads(self.serve()("/api/state"))
+        self.assertEqual([(r["id"], r["stats"]["games"]) for r in state["runs"]], [("runs/a", 1)])
+        self.assertFalse(state["has_bot"])
+
+    def test_page2_name_is_escaped(self):
+        put(self.dir, "benchlab.ini", "[project]\nname = <b>X\n")
+        page = self.serve()("/")
+        self.assertIn("&lt;b&gt;X", page)
+        self.assertNotIn("<b>X", page)
+
+    def test_page3_private_networks_only(self):
+        self.assertTrue(server.local("192.168.0.5"))
+        self.assertFalse(server.local("8.8.8.8"))
+
+    def test_page5_queue_by_ticket(self):
+        run = {"id": "runs/abc-12_x", "running": True, "changed": 0, "stats": {"games": 2}}
+        entries = queueplan.automatic([{"title": "ABC-12: test"}], {run["id"]: run}, [])
+        self.assertEqual([e.get("folder") for e in entries], ["runs/abc-12_x"])
+
+
+class Quiet(Folder):
+    def config(self, idle="true", quiet="echo quiet >> log", restore="echo restore >> log"):
+        put(self.dir, "benchlab.ini", "[bot]\nidle_command = %s\nquiet_command = %s\nrestore_command = %s\n"
+            % (idle, quiet, restore))
+
+    def measure(self, code=0, *options):
+        script = "open('log','a').write('measure\\n'); raise SystemExit(%d)" % code
+        return self.run_tool(QUIET, *options, "--", PYTHON, "-c", script).returncode
+
+    def log(self):
+        try:
+            with open(os.path.join(self.dir, "log"), encoding="utf-8") as f:
+                return f.read().split()
+        except OSError:
+            return []
+
+    def test_quiet1_waits_for_idle(self):
+        self.config(idle="false")
+        self.assertEqual(self.measure(0, "--max-wait", "0"), 2)
+        self.assertEqual(self.log(), [])
+
+    def test_quiet2_and_5_restores_after_failure(self):
+        self.config()
+        self.assertEqual(self.measure(7), 7)
+        self.assertEqual(self.log(), ["quiet", "measure", "restore"])
+
+    def test_quiet3_no_measurement_without_quiet(self):
+        self.config(quiet="false")
+        self.assertEqual(self.measure(), 2)
+        self.assertEqual(self.log(), ["restore"])
+
+    def test_quiet4_both_or_none(self):
+        self.config(restore="")
+        self.assertEqual(self.measure(), 2)
+        self.assertEqual(self.log(), [])
+
+
+try:
+    import chess  # noqa: F401
+except ImportError:
+    chess = None
+
+
+@unittest.skipUnless(chess, "python-chess is not installed")
+class Spsa(Folder):
+    def test_spsa1_and_2(self):
+        engine = os.path.join(ROOT, "tests", "fake_engine.py")
+        spsa = os.path.join(ROOT, "spsa", "spsa.py")
+        put(self.dir, "p.txt", "Margin, int, 40, 0, 100, 5, 0.002\n")
+        args = [spsa, "--engine", engine, "--pairs", "1", "--tc", "10+0.1", "--state", "s.json"]
+        first = self.run_tool(*args, "--params-file", "p.txt", "--iterations", "1")
+        self.assertEqual(first.returncode, 0, first.stderr)
+        second = self.run_tool(*args, "--iterations", "2")
+        self.assertEqual(second.returncode, 0, second.stderr)
+        self.assertNotIn("iteration 1/2", second.stdout)
+        self.assertIn("iteration 2/2", second.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

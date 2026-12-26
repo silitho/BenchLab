@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+runs/
+benchlab.ini
+*.log
+spsa_state.json
+watch-data/
