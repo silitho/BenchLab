@@ -1,4 +1,4 @@
-.band{padding-top:28px;padding-bottom:36px}.band[hidden]{display:none}
+.band{padding-top:28px;padding-bottom:36px}.band[hidden]{display:none}.langbtn{float:right;cursor:pointer}
 .live{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:36px;align-items:start}
 .side1{width:100%;max-width:560px}
 #lboard,#rboard{display:block;width:100%;aspect-ratio:1;border-radius:6px}

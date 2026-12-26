@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.1.2. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.2.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -54,7 +54,7 @@ distributing games over several computers.
 `watch/server.py` shows in the home network what a test computer is doing. The requirements hold for
 fastchess matches of any UCI engines; the names of engine and bot come from `benchlab.ini`. Checked
 by `tests/test_watch_page.py` on a made-up test folder, the page also in a browser if Playwright is
-installed. The texts of the page are German.
+installed. The page is in German or English (WATCH-12).
 
 | ID | Requirement | Acceptance criterion |
 |---|---|---|
@@ -69,6 +69,7 @@ installed. The texts of the page are German.
 | WATCH-09 | **Rating list:** with Ordo a list from the stored games; without Ordo only the list is missing. | A stand-in Ordo gives a list with its figures. |
 | WATCH-10 | **Lichess bot:** from the log of lichess-bot the current or last game with position, clocks, side of the own bot and its score from White's view, without any network request. | Bot with Black, +1.00 from its view, shows -1.00 on the curve. |
 | WATCH-11 | **Interface:** matches with figures, warnings, queue, replay and big screen; if the server is gone the page says so. | In the browser: title and game count, replayed game, big screen opens and closes; server stopped gives "Keine Verbindung". |
+| WATCH-12 | **Two languages:** the page is German or English. It takes `?lang=de` or `?lang=en`, else the choice made with the button on the page (remembered), else `[project] language`, else the language of the browser (German for `de`, otherwise English). Titles, names and notes written by people are not translated. | An English browser shows the page in English without German texts, the button switches to German and the choice stays; `api/state?lang=en` gives the conditions and reasons in English. |
 
 ## Documentation (DOC)
 - DOC-1 README, installation guide and help exist in English and German. *(no test)*

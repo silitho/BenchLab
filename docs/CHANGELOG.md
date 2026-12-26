@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 (2026-12-27)
+
+- The spectator page is in English or German: button on the page, `?lang=`, `[project] language`
+  in `benchlab.ini`, otherwise the language of the browser. The API takes `?lang=en`.
+- Times are shown in the time zone of the viewing device instead of fixed German time.
+
 ## 0.1.2 (2026-12-27)
 
 Documentation only.

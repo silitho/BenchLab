@@ -5,6 +5,8 @@ import re
 import subprocess
 import time
 
+from i18n import Msg
+
 
 def _sysctl(name):
     try:
@@ -86,19 +88,20 @@ LOAD = Load()
 
 def state(found):
     LOAD.update(found)
-    groups = {"Testpartien (Engines und fastchess)": 0.0, "Lichess-Bot": 0.0, "Zuschauerseite": 0.0,
-              "Alles andere": 0.0}
+    games, bot, page, other = (Msg("Testpartien (Engines und fastchess)"), Msg("Lichess-Bot"),
+                               Msg("Zuschauerseite"), Msg("Alles andere"))
+    groups = {games: 0.0, bot: 0.0, page: 0.0, other: 0.0}
     for pid, _, command in found:
         cpu = LOAD.shares.get(pid, 0.0)
         program = command.split(" ")[0]
         if Patterns.bot and re.search(Patterns.bot, command):
-            key = "Lichess-Bot"
+            key = bot
         elif re.search(Patterns.test, program):
-            key = "Testpartien (Engines und fastchess)"
+            key = games
         elif re.search(r"watch/server\.py", command):
-            key = "Zuschauerseite"
+            key = page
         else:
-            key = "Alles andere"
+            key = other
         groups[key] += cpu
     load = os.getloadavg()
     return {"load": [round(x, 2) for x in load], "cores": {"fast": FAST, "slow": SLOW, "all": os.cpu_count()},

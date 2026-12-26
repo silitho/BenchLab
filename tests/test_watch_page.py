@@ -1,4 +1,4 @@
-"""Runs the acceptance tests of the spectator page (SPEC WATCH-01 to WATCH-11)."""
+"""Runs the acceptance tests of the spectator page (SPEC WATCH-01 to WATCH-12)."""
 
 import os
 import shutil
