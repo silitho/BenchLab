@@ -52,7 +52,7 @@ Grenzen bei +2,94 und -2,94. Dazwischen läuft das Match weiter.
   Fassung. **Normalisierte Elo** (für die Grenzen) berücksichtigen auch, wie stark die Ergebnisse
   streuen.
 - **Welche Vorlage?** `gain` für eine Änderung, die stärker machen soll, `small` für eine kleine
-  Verbesserung (strenger, dauert länger), `noloss` für Aufräumarbeiten oder eine neue Funktion, die
+  Verbesserung (findet auch kleinere Gewinne, dauert länger), `noloss` für Aufräumarbeiten oder eine neue Funktion, die
   keine Stärke kosten darf.
 - **Ergebnis lesen:** „bestanden“ heißt, der Test hält die Änderung für besser als die untere
   Grenze. Die dabei angezeigte Elo-Zahl ist bei einem gerade bestandenen Test meist zu hoch, und
