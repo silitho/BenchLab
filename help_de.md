@@ -2,6 +2,8 @@
 
 [English](help.md) · [Installation](INSTALL_de.md)
 
+- [Wofür die Tests sind](#wofür-die-tests-sind): [SPRT](#sprt-erklärt), [SPSA](#spsa-erklärt), [Tempo](#tempomessung-erklärt)
+- [Selbsttests](#selbsttests-von-chess-benchlab)
 - [Der Testordner](#der-testordner)
 - [SPRT-Matches](#sprt-matches)
 - [Zuschauerseite](#zuschauerseite)
@@ -13,6 +15,94 @@
 
 Jedes Werkzeug zeigt seine Optionen mit `--help`. `~/chess-benchlab` steht unten für den geklonten
 Ordner; `sprt.py` steht für `python3 ~/chess-benchlab/sprt/sprt.py`, die anderen entsprechend.
+
+## Wofür die Tests sind
+
+Eine Änderung an einer Schachengine kann klug aussehen und sie trotzdem schwächer machen. Den Code
+zu lesen oder ein paar Partien anzuschauen sagt das nicht: Dasselbe Programm gewinnt und verliert
+gegen sich selbst durch Zufall. Erst viele Partien oder eine Messung unter gleichen Bedingungen
+geben eine Antwort. Chess BenchLab beantwortet drei Fragen:
+
+| Frage | Test | Werkzeug |
+| :-- | :-- | :-- |
+| Ist die neue Fassung stärker (oder wenigstens nicht schwächer)? | SPRT-Match | `sprt.py` |
+| Welche Werte sollen die Suchkonstanten haben? | SPSA-Abstimmung | `spsa.py` |
+| Wie schnell rechnet das Programm? | Tempomessung | `quiet.py` |
+
+Eine übliche Runde: etwas ändern, Tempo messen, SPRT gegen die Vorversion laufen lassen, die
+Änderung nur behalten, wenn sie besteht. Ab und zu mit SPSA abstimmen und die neuen Werte mit einem
+SPRT prüfen.
+
+### SPRT erklärt
+
+**SPRT** heißt *sequential probability ratio test*, auf Deutsch sequenzieller Test. Alte und neue
+Fassung spielen Partie um Partie. Nach jedem Ergebnis fragt der Test: Wie viel wahrscheinlicher
+sind diese Ergebnisse, wenn die Änderung gut ist (H1), als wenn sie es nicht ist (H0)? Dieses
+Verhältnis, als Logarithmus, ist der **LLR**. Er beginnt bei 0. Erreicht er die obere Grenze, ist
+die Änderung **angenommen**, bei der unteren **abgelehnt**; mit `alpha` und `beta` 0,05 liegen die
+Grenzen bei +2,94 und -2,94. Dazwischen läuft das Match weiter.
+
+- **Warum keine feste Partienzahl?** Eine klar gute oder schlechte Änderung ist schnell entschieden,
+  nur knappe Fälle dauern. Im Mittel braucht das viel weniger Partien. Kleine Gewinne können
+  trotzdem Tausende oder Zehntausende Partien brauchen.
+- **Was kann schiefgehen?** `alpha` ist die Wahrscheinlichkeit, eine Änderung anzunehmen, die nur
+  `elo0` bringt, `beta` die, eine abzulehnen, die `elo1` bringt. Einige Fehlentscheidungen sind
+  also zu erwarten.
+- **Elo** ist das übliche Maß für Spielstärke: +10 Elo sind etwa 51,4 % der Punkte gegen die alte
+  Fassung. **Normalisierte Elo** (für die Grenzen) berücksichtigen auch, wie stark die Ergebnisse
+  streuen.
+- **Welche Vorlage?** `gain` für eine Änderung, die stärker machen soll, `small` für eine kleine
+  Verbesserung (strenger, dauert länger), `noloss` für Aufräumarbeiten oder eine neue Funktion, die
+  keine Stärke kosten darf.
+- **Ergebnis lesen:** „bestanden“ heißt, der Test hält die Änderung für besser als die untere
+  Grenze. Die dabei angezeigte Elo-Zahl ist bei einem gerade bestandenen Test meist zu hoch, und
+  Gewinne gegen die Vorversion fallen größer aus als gegen fremde Engines.
+- **Keine Entscheidung** beweist nicht, dass die Änderung nichts taugt; bewiesen ist dann keines.
+
+### SPSA erklärt
+
+**SPSA** heißt *simultaneous perturbation stochastic approximation*. Eine Engine hat Zahlen, die
+ihre Suche steuern, etwa wie stark sie aussichtslose Züge verkürzt. Jeden Wert einzeln mit einem
+Match zu probieren, dauerte ewig. SPSA ändert **alle gleichzeitig**:
+
+1. Für jede Konstante wird zufällig eine Richtung gewählt.
+2. Eine Kopie der Engine bekommt alle Konstanten in diese Richtungen verschoben, eine zweite in die
+   Gegenrichtung.
+3. Beide spielen ein paar Partiepaare.
+4. Alle Konstanten rücken ein kleines Stück zu der Kopie, die besser abschnitt.
+
+Ein Schritt sagt fast nichts, weil wenige Partien vor allem Zufall sind. Über Tausende Schritte
+mittelt sich der Zufall heraus, und die Werte wandern dorthin, wo die Engine besser spielt. Die
+Verschiebungen und Schritte werden zum Ende hin kleiner.
+
+**SPSA sucht, SPRT beweist.** Die abgestimmten Werte sind ein Vorschlag: Prüfe sie mit einem SPRT
+gegen die alten, bevor du sie übernimmst. Bei sehr kurzer Bedenkzeit abgestimmte Werte müssen bei
+langer nicht die besten sein.
+
+### Tempomessung erklärt
+
+Ein schnelleres Programm sieht in derselben Zeit weiter. Die meisten Engines haben einen Befehl wie
+`bench`, der feste Stellungen durchrechnet und Knoten je Sekunde meldet. Andere Programme, die
+gleichzeitig laufen, verfälschen die Zahl, deshalb hält `quiet.py` sie an, misst und stellt sie
+wieder her. Vergleiche nur Zahlen desselben Rechners und miss mehrmals. Tempo allein ist nicht
+Stärke: Eine Änderung, die die Suche klüger macht, kann sie langsamer machen und trotzdem den SPRT
+bestehen.
+
+## Selbsttests von Chess BenchLab
+
+Der Ordner `tests/` prüft Chess BenchLab selbst, nicht deine Engine. Nach der Installation oder
+nach Änderungen ausführen:
+
+    python3 -m unittest discover -s tests
+
+| Datei | Was sie prüft |
+| :-- | :-- |
+| `test_benchlab.py` | Einstellungsdatei, Vorbereiten von SPRT-Läufen und ihre Rückgabewerte, Grundlagen der Seite, Tempomessung, Abstimmung |
+| `test_watch_page.py` | die Zuschauerseite an einem nachgestellten Testordner: Zahlen, Warnungen, Nachspielen, Live-Bretter, Warteschlange, Rangliste, Bot; auch im Browser |
+| `fake_engine.py` | eine winzige Engine mit Zufallszügen für die Tests |
+
+Die Tests brauchen weder eine echte Engine noch fastchess. Welche Anforderung sie jeweils abdecken,
+steht in [docs/SPEC.md](docs/SPEC.md).
 
 ## Der Testordner
 

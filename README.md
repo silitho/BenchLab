@@ -3,9 +3,17 @@
 Test tools for UCI chess engines: find out whether a change makes your engine stronger, watch the
 tests live in your home network, tune search constants and measure speed on a quiet machine.
 Python 3.9 or newer, standard library only (tuning also needs `python-chess`). macOS and Linux.
-Version 0.1.1.
+Version 0.1.2.
 
 [Deutsch](README_de.md) · [Installation](INSTALL.md) · [Help](help.md) · [Requirements](docs/SPEC.md) · [Changelog](docs/CHANGELOG.md)
+
+## What it is for
+
+A change can look clever and still make an engine weaker; only many games or a careful measurement
+tell. An **SPRT** (sequential probability ratio test) lets the old and new version play until it is
+clear whether the change is accepted or rejected. **SPSA** tunes many search constants at once by
+letting shifted copies of the engine play each other. A **speed measurement** shows how fast the
+program computes. [Explained in the help](help.md#what-the-tests-are-for).
 
 ## Quick start
 
