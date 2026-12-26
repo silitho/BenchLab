@@ -2,6 +2,8 @@
 
 ## 0.2.0 (2026-12-27)
 
+- `tools/build_wiki.py` builds the GitHub wiki from the documentation; the installation guide
+  names the clone address.
 - The spectator page is in English or German: button on the page, `?lang=`, `[project] language`
   in `benchlab.ini`, otherwise the language of the browser. The API takes `?lang=en`.
 - Times are shown in the time zone of the viewing device instead of fixed German time.

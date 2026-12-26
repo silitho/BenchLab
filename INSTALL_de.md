@@ -17,9 +17,9 @@ Windows wird nicht unterstützt.
 ## 2. Chess BenchLab
 
     cd ~
-    git clone <Adresse des Chess-BenchLab-Repositorys> chess-benchlab
+    git clone https://github.com/silitho/Chess-BenchLab.git chess-benchlab
 
-Das Repository ist zurzeit privat, git fragt deshalb nach der Anmeldung. Zu bauen gibt es nichts.
+Zu bauen gibt es nichts.
 
 ## 3. fastchess (nötig für SPRT-Matches)
 
