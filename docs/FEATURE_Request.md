@@ -1,0 +1,43 @@
+# Feature Requests für Chess BenchLab
+
+Stand: 26.12.2026. Abgeleitet aus [COMPETITORS.md](COMPETITORS.md). Das sind Vorschläge: Umgesetzt wird
+erst, was Michael freigibt; dann bekommt jeder Punkt ein Linear-Issue. Aufwand ist eine grobe
+Schätzung (klein, mittel, groß).
+
+## Zuerst (großer Nutzen für SiCE)
+
+| Nr. | Feature | Vorbild | Nutzen | Aufwand |
+|---|---|---|---|---|
+| FR-1 | **Engine-Prüflauf:** ein Befehl, der `fastchess --compliance` und, wenn installiert, `qapla-engine-tester --test` ausführt und das Ergebnis speichert | fastchess, qapla | findet Protokoll-, Zeit- und Optionsfehler vor einem Release | klein |
+| FR-2 | **Bench-Prüfung beim Start eines SPRT:** `bench` beider Programme messen, festhalten, auf der Seite zeigen; Abbruch, wenn eine angegebene Zahl nicht stimmt, Hinweis bei gleicher Zahl | OpenBench, Fishtest | verhindert Tests mit dem falschen oder unveränderten Programm | klein |
+| FR-3 | **Match mit fester Partienzahl und Gauntlet** gegen mehrere fremde Engines, mit Elo und Fehlerbereich | fastchess, qapla, Crucible | Spielstärke eines Releases messen; heute nur mit eigenen Skripten | mittel |
+| FR-4 | **Bestätigung bei langer Bedenkzeit:** besteht ein Test kurz, startet derselbe mit langer Bedenkzeit | Fishtest | schützt vor Änderungen, die nur bei Blitz helfen | klein |
+| FR-5 | **SPSA robuster:** Eröffnungen aus einer EPD-Datei statt 12 fester Zugfolgen, Partien über fastchess oder wenigstens mit Abbruchregeln, Zeitüberschreitungen getrennt zählen | qapla, OpenBench, weather-factory | weniger Rauschen, schnellere und verlässlichere Ergebnisse | mittel |
+
+## Danach
+
+| Nr. | Feature | Vorbild | Nutzen | Aufwand |
+|---|---|---|---|---|
+| FR-6 | Matches mit **fester Knotenzahl oder Tiefe** (`--nodes`, `--depth`), auf der Seite deutlich gekennzeichnet | fastchess | schnelle Vorprüfung von Bewertungsänderungen; sagt nichts über Tempoverluste | klein |
+| FR-7 | **SPRT-Vorschau:** erwartete Partienzahl und Dauer je angenommener Elo-Differenz | Fishtest, qapla | entscheiden, ob sich ein Test lohnt | klein |
+| FR-8 | **Parallelitätsprüfung:** Streuung der Knoten je Sekunde bei 1 bis n gleichzeitigen Partien | qapla `--systemtest` | die passende Zahl Partien für den Testrechner finden | mittel |
+| FR-9 | **EPD-Testsätze** auswerten und den Verlauf je Version zeigen | qapla `--epd` | Taktik und Endspiel zwischen Versionen vergleichen (kein Ersatz für SPRT) | mittel |
+| FR-10 | **Abbruch nach Syzygy-Tabellen** (`--tb <Ordner>`) | fastchess, OpenBench | kürzere Partien; aus, wenn Endspiele getestet werden | klein |
+| FR-11 | **Eröffnungen aus PGN** | fastchess | vorhandene Bücher direkt nutzen | klein |
+| FR-12 | **Latenz und Zeitreserve** je Partie auswerten und warnen | fastchess `latency`, qapla | Zeitverluste erklären | klein |
+
+## Später oder nur bei Bedarf
+
+| Nr. | Feature | Vorbild | Warum später | Aufwand |
+|---|---|---|---|---|
+| FR-13 | Versionen-Verlauf und Eingrenzen eines Rückschritts auf einen Commit | Crucible | BenchLab müsste selbst bauen | groß |
+| FR-14 | CLOP oder Bayes-Optimierung für 1 bis 3 Werte | qapla, chess-tuning-tools | geht bis dahin mit diesen Werkzeugen direkt | mittel |
+| FR-15 | Stellungen für das Bewertungstuning aus gespielten Partien sammeln | OpenBench, c-chess-cli | SiCE hat `datagen` und eigene Skripte | mittel |
+| FR-16 | Live-Daten aus `fastchess -events` statt aus dem großen Protokoll | fastchess | braucht eine neue fastchess-Version; heutiger Weg funktioniert | mittel |
+
+## Nicht vorgeschlagen
+
+- **Verteiltes Testen** mit Konten und Freigaben (Fishtest, OpenBench): laut [SPEC.md](SPEC.md) nicht Ziel,
+  solange nur ein Rechner testet. Kommt ein zweiter Rechner dauerhaft dazu, ist OpenBench die
+  naheliegende Wahl statt eines Nachbaus.
+- **Tempo-Skalierung der Bedenkzeit:** nur bei verschieden schnellen Rechnern nötig.
