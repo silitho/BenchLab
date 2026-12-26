@@ -3,9 +3,18 @@
 Testwerkzeuge für UCI-Schachengines: herausfinden, ob eine Änderung die Engine stärker macht, die
 Tests live im Heimnetz verfolgen, Suchkonstanten abstimmen und das Tempo auf einem ruhigen Rechner
 messen. Python 3.9 oder neuer, nur Standardbibliothek (die Abstimmung braucht zusätzlich
-`python-chess`). macOS und Linux. Version 0.1.1.
+`python-chess`). macOS und Linux. Version 0.1.2.
 
 [English](README.md) · [Installation](INSTALL_de.md) · [Hilfe](help_de.md) · [Anforderungen](docs/SPEC.md) · [Änderungen](docs/CHANGELOG.md)
+
+## Wofür es ist
+
+Eine Änderung kann klug aussehen und die Engine trotzdem schwächer machen; das zeigen erst viele
+Partien oder eine sorgfältige Messung. Ein **SPRT** (sequenzieller Test) lässt alte und neue Fassung
+spielen, bis klar ist, ob die Änderung angenommen oder abgelehnt wird. **SPSA** stimmt viele
+Suchkonstanten auf einmal ab, indem verschobene Kopien der Engine gegeneinander spielen. Eine
+**Tempomessung** zeigt, wie schnell das Programm rechnet.
+[In der Hilfe erklärt](help_de.md#wofür-die-tests-sind).
 
 ## Schnellstart
 

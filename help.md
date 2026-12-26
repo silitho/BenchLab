@@ -2,6 +2,8 @@
 
 [Deutsch](help_de.md) · [Installation](INSTALL.md)
 
+- [What the tests are for](#what-the-tests-are-for): [SPRT](#sprt-explained), [SPSA](#spsa-explained), [speed](#speed-measurement-explained)
+- [Self-tests](#self-tests-of-chess-benchlab)
 - [The test folder](#the-test-folder)
 - [SPRT matches](#sprt-matches)
 - [Spectator page](#spectator-page)
@@ -13,6 +15,88 @@
 
 Every tool lists its options with `--help`. `~/chess-benchlab` below stands for the folder you
 cloned; `sprt.py` stands for `python3 ~/chess-benchlab/sprt/sprt.py`, and so on.
+
+## What the tests are for
+
+A change to a chess engine can look clever and still make it weaker. Reading the code or watching a
+few games does not tell: the same program wins and loses against itself by chance. Only many games,
+or a measurement under equal conditions, give an answer. Chess BenchLab covers three questions:
+
+| Question | Test | Tool |
+| :-- | :-- | :-- |
+| Is the new version stronger (or at least not weaker)? | SPRT match | `sprt.py` |
+| Which values should the search constants have? | SPSA tuning | `spsa.py` |
+| How fast does the program compute? | speed measurement | `quiet.py` |
+
+A usual round: change something, measure the speed, run an SPRT against the previous version, keep
+the change only if it passes. Tune with SPSA now and then, and check the tuned values with an SPRT.
+
+### SPRT explained
+
+**SPRT** means *sequential probability ratio test*. Old and new version play game after game. After
+each result the test asks: how much more likely are these results if the change is good (H1) than
+if it is not (H0)? This ratio, as a logarithm, is the **LLR**. It starts at 0. When it reaches the
+upper bound the change is **accepted**, at the lower bound it is **rejected**; with `alpha` and
+`beta` at 0.05 the bounds are +2.94 and -2.94. In between, the match goes on.
+
+- **Why not a fixed number of games?** A clearly good or bad change is decided quickly, only close
+  cases take long. On average this needs far fewer games. Small gains can still need thousands or
+  tens of thousands of games.
+- **What can go wrong?** `alpha` is the chance to accept a change that brings only `elo0`, `beta` the
+  chance to reject one that brings `elo1`. Some wrong decisions are therefore expected.
+- **Elo** is the usual scale for playing strength: +10 Elo is a score of about 51.4 % against the
+  old version. **Normalized Elo** (used for the bounds) also accounts for how much results scatter.
+- **Which preset?** `gain` for a change that should make the engine stronger, `small` for a small
+  improvement (stricter, takes longer), `noloss` for a clean-up or a new function that must not
+  cost strength.
+- **Reading the result:** "passed" means the test found the change better than the lower bound. The
+  Elo figure shown with it is usually too high for a test that just passed, and gains against the
+  previous version are larger than against other engines.
+- **No decision** is not a proof that the change is worthless; it is not proven either way.
+
+### SPSA explained
+
+**SPSA** means *simultaneous perturbation stochastic approximation*. An engine has numbers that
+steer its search, for example how deep it reduces unpromising moves. Trying each value on its own
+with a match would take for ever. SPSA changes **all of them at once**:
+
+1. For every constant it picks a random direction.
+2. One copy of the engine gets all constants shifted in these directions, a second copy the
+   opposite way.
+3. The two play a few game pairs.
+4. All constants move a little towards the copy that scored better.
+
+One step says almost nothing, because a few games are mostly chance. Over thousands of steps the
+chance averages out and the values drift to where the engine plays better. The shifts and the steps
+get smaller towards the end.
+
+**SPSA searches, SPRT proves.** The tuned values are a suggestion: test them against the old values
+with an SPRT before you take them. Values tuned at a very short time control may not be best at a
+long one.
+
+### Speed measurement explained
+
+A faster program sees further in the same time. Most engines have a command such as `bench` that
+searches fixed positions and reports nodes per second. Other programs running at the same time
+distort that number, so `quiet.py` pauses them, measures and restores them. Compare only figures
+from the same computer, and measure more than once. Speed alone is not strength: a change that
+makes the search smarter may make it slower and still pass the SPRT.
+
+## Self-tests of Chess BenchLab
+
+The folder `tests/` checks Chess BenchLab itself, not your engine. Run it after installing or
+changing something:
+
+    python3 -m unittest discover -s tests
+
+| File | What it checks |
+| :-- | :-- |
+| `test_benchlab.py` | settings file, preparing SPRT runs and their exit codes, page basics, speed measurement, tuning |
+| `test_watch_page.py` | the spectator page on a made-up test folder: figures, warnings, replay, live boards, queue, rating list, bot; in the browser too |
+| `fake_engine.py` | a tiny engine with random moves, used by the tests |
+
+The tests need no real engine and no fastchess. Which requirement each one covers is in
+[docs/SPEC.md](docs/SPEC.md).
 
 ## The test folder
 
