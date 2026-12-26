@@ -1,0 +1,105 @@
+# Testframeworks für Schachengines im Vergleich
+
+Stand: 26.12.2026. Grundlage sind die README- und Parameterdateien der Projekte; „?“ heißt nicht geprüft.
+Selbst ausprobiert (Linux, SiCE von `main`) wurden nur `fastchess --compliance` und
+`qapla-engine-tester --test`. Daraus abgeleitete Wünsche stehen in [FEATURE_Request.md](FEATURE_Request.md).
+
+## Die Werkzeuge
+
+### Testframeworks (Server, mehrere Rechner)
+
+| Werkzeug | Link | Lizenz | Kurz |
+|---|---|---|---|
+| Fishtest | https://github.com/official-stockfish/fishtest | im Repository nicht als eigene Datei gefunden | verteiltes Testsystem von Stockfish: Warteschlange, SPRT, SPSA |
+| OpenBench | https://github.com/AndyGrant/OpenBench | GPL 3 | verteilt, für beliebige UCI-Engines, baut aus Git-Zweigen, auch Datagen |
+
+### Testframeworks (ein Rechner)
+
+| Werkzeug | Link | Lizenz | Kurz |
+|---|---|---|---|
+| Chess BenchLab | https://github.com/silitho/Chess-BenchLab | GPL 3 | SPRT, SPSA, Tempomessung, Zuschauerseite |
+| qapla-engine-tester | https://github.com/Mangar2/qapla-engine-tester | GPL 3 | Turniere, SPRT, SPSA, CLOP, EPD, Verhaltensprüfung der Engine |
+| Crucible | https://github.com/sb2bg/crucible | GPL 3 | testet jeden Git-Commit gegen den Vorgänger, Elo-Verlauf |
+| mache | https://pypi.org/project/mache/ | MIT | Matches auf GitHub Actions, Alpha-Stand |
+
+### Partieverwalter (spielen die Partien)
+
+| Werkzeug | Link | Lizenz | Kurz |
+|---|---|---|---|
+| fastchess | https://github.com/Disservin/fastchess | MIT | von Chess BenchLab, OpenBench und Fishtest benutzt |
+| cutechess | https://github.com/cutechess/cutechess | GPL 3 | CLI und grafische Oberfläche, UCI und XBoard |
+| c-chess-cli | https://github.com/lucasart/c-chess-cli | GPL 3 | schlank, kann Trainingsdaten sammeln; letzter Commit Juli 2023 |
+| chess-engine-tester | https://github.com/dykstrom/chess-engine-tester | Apache 2.0 | nur XBoard-Engines, für SiCE nicht nötig |
+
+### Tuning und Wertungszahlen
+
+| Werkzeug | Link | Lizenz | Kurz |
+|---|---|---|---|
+| weather-factory | https://github.com/jnlt3/weather-factory | MIT | SPSA über fastchess oder cutechess |
+| chess-tuning-tools | https://github.com/kiudee/chess-tuning-tools | Apache 2.0 | Bayes-Optimierung mit cutechess |
+| SiCE `tuner` | https://github.com/silitho/SiCE/tree/main/tools/tuner | GPL 3 | Texel-Tuning der Bewertung, nur für SiCE |
+| Ordo | https://github.com/michiguel/Ordo | GPL 3 | Rangliste aus PGN (von Chess BenchLab benutzt) |
+| BayesElo | https://www.remi-coulom.fr/Bayesian-Elo/ | ? | Rangliste aus PGN, nicht geprüft |
+
+Grafische Oberflächen mit Turnierfunktion wie BanksiaGUI (https://banksiagui.com) oder Arena
+(http://www.playwitharena.de) wurden nicht verglichen.
+
+## Feature-Vergleich
+
+✓ vorhanden, – nicht vorhanden oder in der Dokumentation nicht genannt, ? nicht geprüft.
+
+| Feature | Fishtest | OpenBench | qapla | Crucible | fastchess | cutechess | c-chess-cli | BenchLab |
+|---|---|---|---|---|---|---|---|---|
+| SPRT | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Match mit fester Partienzahl und Elo | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
+| Gauntlet oder Rundenturnier mit fremden Engines | – | – | ✓ | ✓ (Gauntlet) | ✓ | ✓ | ✓ | – |
+| SPSA | ✓ | ✓ | ✓ | – | – | – | – | ✓ |
+| CLOP | – | – | ✓ | – | – | – | – | – |
+| Trainingsdaten erzeugen | ? | ✓ | – | ✓ | – | – | ✓ | – |
+| Verteilt auf mehrere Rechner | ✓ | ✓ | – | – | – | – | – | – |
+| Baut selbst aus Git | ✓ | ✓ | – | ✓ | – | – | – | – |
+| Bench-Zahl als Fingerabdruck prüfen | ✓ | ✓ | – | ? | – | – | – | – |
+| Bedenkzeit nach Rechnertempo anpassen | ✓ | ✓ | – | – | – | – | – | – |
+| Feste Knotenzahl oder Tiefe | ? | ? | ✓ (EPD) | ? | ✓ | ? | ✓ | – |
+| Eröffnungen aus PGN (außer EPD) | ? | ? | ✓ | ? | ✓ | ✓ | – | – |
+| Abbruch nach Syzygy-Tabellen | ? | ✓ | – | ? | ✓ | ✓ | – | – |
+| Chess960 | ✓ | ✓ | – | ? | ✓ | ✓ | ✓ | – |
+| Verhaltensprüfung der Engine (UCI) | – | – | ✓ | – | ✓ | – | – | – |
+| EPD-Teststellungen auswerten | – | – | ✓ | – | – | – | – | – |
+| Perft | – | – | ✓ | – | – | – | – | – |
+| Stabilität bei parallelen Partien messen | – | – | ✓ | – | – | – | – | – |
+| SPRT-Rechner oder -Simulation | ✓ | ? | ✓ | ? | – | – | – | – |
+| Weboberfläche | ✓ | ✓ | – | ✓ | – | – | – | ✓ |
+| Live-Bretter im Browser | – | – | – | ? | – | – | – | ✓ |
+| Warteschlange mit Zeitschätzung | Warteschlange | Warteschlange | – | ? | – | – | – | ✓ |
+| Tempomessung mit Ruhe auf dem Rechner | – | – | – | – | – | – | – | ✓ |
+| Bot-Partie auf Lichess zeigen | – | – | – | – | – | – | – | ✓ |
+| KI-Anbindung (MCP) | ✓ | – | ✓ | – | – | – | – | – |
+
+## Tuning-Verfahren und Prüfungen nach dem Tuning
+
+| Verfahren | Wofür | Wer | SiCE und BenchLab |
+|---|---|---|---|
+| SPSA | viele Suchkonstanten zugleich | Fishtest, OpenBench, qapla, weather-factory | vorhanden (beide) |
+| Texel-Tuning (auch mit Gradient) | Bewertungsparameter aus Stellungen | eigene Tuner der Engines | SiCE `tuner`; BenchLab nichts |
+| CLOP | 1 bis 3 Werte mit erkennbarem Optimum | qapla | fehlt |
+| Bayes-Optimierung | wenige, teure Werte; zeigt die Landschaft | chess-tuning-tools | fehlt |
+| SPRT nach dem Tuning (kurz und lang) | gefundene Werte bestätigen | Praxis bei Fishtest (STC, dann LTC) | von Hand möglich, kein fester Ablauf |
+| SMP-Test | Werte und Änderungen mit mehreren Threads | Fishtest | von Hand möglich (`--threads`) |
+| Match mit fester Knotenzahl | schnelle Vorprüfung von Bewertungswerten | fastchess, c-chess-cli | bei SiCE mit eigenen Skripten, nicht in BenchLab |
+| Trainingsdaten (Datagen) | Stellungen für Bewertungstuning | OpenBench, c-chess-cli, Crucible | SiCE `datagen`; BenchLab nichts |
+
+## Was beim Ausprobieren herauskam
+
+- `fastchess --compliance` mit SiCE: alle 40 Schritte bestanden.
+- `qapla-engine-tester --test numgames=10` mit SiCE (10+0,1, 2 gleichzeitig): 22 Prüfungen bestanden,
+  keine durchgefallen, gut 6 Minuten. Darunter sind Punkte, die die SiCE-Tests nach Durchsicht der
+  Dateinamen so nicht gebündelt haben (zufällige und ungültige Optionswerte, Zeitreserve,
+  Angaben in den `info`-Zeilen). Laut Projekt ist macOS nur mit eigenem Bauen möglich und nicht
+  zugesichert; ausprobiert wurde Linux.
+
+## Schon im SiCE-Repository
+
+Unabhängig von BenchLab prüft SiCE bereits: Perft, `bench`-Gleichheit in der CI, WAC-Teststellungen,
+UCI- und Fuzz-Tests, Sanitizer, Selbstspiel mit und ohne Merkmal, Elo-Kalibrierung und lange Matches
+gegen Stockfish und Arasan.
