@@ -1,8 +1,8 @@
 # Testframeworks für Schachengines im Vergleich
 
 Stand: 26.12.2026. Grundlage sind die README- und Parameterdateien der Projekte; „?“ heißt nicht geprüft.
-Selbst ausprobiert (Linux, SiCE von `main`) wurden nur `fastchess --compliance` und
-`qapla-engine-tester --test`. Daraus abgeleitete Wünsche stehen in [FEATURE_Request.md](FEATURE_Request.md).
+Selbst ausprobiert (Linux, SiCE von `main`) wurden nur `fastchess --compliance`,
+`qapla-engine-tester --test` und ein kurzer SPRT mit Banksia. Daraus abgeleitete Wünsche stehen in [FEATURE_Request.md](FEATURE_Request.md).
 
 ## Die Werkzeuge
 
@@ -28,6 +28,7 @@ Selbst ausprobiert (Linux, SiCE von `main`) wurden nur `fastchess --compliance` 
 |---|---|---|---|
 | fastchess | https://github.com/Disservin/fastchess | MIT | von Chess BenchLab, OpenBench und Fishtest benutzt |
 | cutechess | https://github.com/cutechess/cutechess | GPL 3 | CLI und grafische Oberfläche, UCI und XBoard |
+| Banksia (Kommandozeile zu BanksiaGUI) | https://github.com/nguyenpham/Banksia | GPL 3 | Turniere und SPRT ohne Oberfläche, Optionen wie cutechess, auch Xiangqi; Version 4 |
 | c-chess-cli | https://github.com/lucasart/c-chess-cli | GPL 3 | schlank, kann Trainingsdaten sammeln; letzter Commit Juli 2023 |
 | chess-engine-tester | https://github.com/dykstrom/chess-engine-tester | Apache 2.0 | nur XBoard-Engines, für SiCE nicht nötig |
 
@@ -42,39 +43,40 @@ Selbst ausprobiert (Linux, SiCE von `main`) wurden nur `fastchess --compliance` 
 | BayesElo | https://www.remi-coulom.fr/Bayesian-Elo/ | ? | Rangliste aus PGN, nicht geprüft |
 
 Grafische Oberflächen mit Turnierfunktion wie BanksiaGUI (https://banksiagui.com) oder Arena
-(http://www.playwitharena.de) wurden nicht verglichen.
+(http://www.playwitharena.de) wurden nicht verglichen; die Kommandozeilenfassung Banksia steht oben
+bei den Partieverwaltern.
 
 ## Feature-Vergleich
 
 ✓ vorhanden, – nicht vorhanden oder in der Dokumentation nicht genannt, ? nicht geprüft.
 
-| Feature | Fishtest | OpenBench | qapla | Crucible | fastchess | cutechess | c-chess-cli | BenchLab |
-|---|---|---|---|---|---|---|---|---|
-| SPRT | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Match mit fester Partienzahl und Elo | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
-| Gauntlet oder Rundenturnier mit fremden Engines | – | – | ✓ | ✓ (Gauntlet) | ✓ | ✓ | ✓ | – |
-| SPSA | ✓ | ✓ | ✓ | – | – | – | – | ✓ |
-| CLOP | – | – | ✓ | – | – | – | – | – |
-| Trainingsdaten erzeugen | ? | ✓ | – | ✓ | – | – | ✓ | – |
-| Verteilt auf mehrere Rechner | ✓ | ✓ | – | – | – | – | – | – |
-| Baut selbst aus Git | ✓ | ✓ | – | ✓ | – | – | – | – |
-| Bench-Zahl als Fingerabdruck prüfen | ✓ | ✓ | – | ? | – | – | – | – |
-| Bedenkzeit nach Rechnertempo anpassen | ✓ | ✓ | – | – | – | – | – | – |
-| Feste Knotenzahl oder Tiefe | ? | ? | ✓ (EPD) | ? | ✓ | ? | ✓ | – |
-| Eröffnungen aus PGN (außer EPD) | ? | ? | ✓ | ? | ✓ | ✓ | – | – |
-| Abbruch nach Syzygy-Tabellen | ? | ✓ | – | ? | ✓ | ✓ | – | – |
-| Chess960 | ✓ | ✓ | – | ? | ✓ | ✓ | ✓ | – |
-| Verhaltensprüfung der Engine (UCI) | – | – | ✓ | – | ✓ | – | – | – |
-| EPD-Teststellungen auswerten | – | – | ✓ | – | – | – | – | – |
-| Perft | – | – | ✓ | – | – | – | – | – |
-| Stabilität bei parallelen Partien messen | – | – | ✓ | – | – | – | – | – |
-| SPRT-Rechner oder -Simulation | ✓ | ? | ✓ | ? | – | – | – | – |
-| Weboberfläche | ✓ | ✓ | – | ✓ | – | – | – | ✓ |
-| Live-Bretter im Browser | – | – | – | ? | – | – | – | ✓ |
-| Warteschlange mit Zeitschätzung | Warteschlange | Warteschlange | – | ? | – | – | – | ✓ |
-| Tempomessung mit Ruhe auf dem Rechner | – | – | – | – | – | – | – | ✓ |
-| Bot-Partie auf Lichess zeigen | – | – | – | – | – | – | – | ✓ |
-| KI-Anbindung (MCP) | ✓ | – | ✓ | – | – | – | – | – |
+| Feature | Fishtest | OpenBench | qapla | Crucible | fastchess | cutechess | Banksia | c-chess-cli | BenchLab |
+|---|---|---|---|---|---|---|---|---|---|
+| SPRT | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Match mit fester Partienzahl und Elo | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
+| Gauntlet oder Rundenturnier mit fremden Engines | – | – | ✓ | ✓ (Gauntlet) | ✓ | ✓ | ✓ | ✓ | – |
+| SPSA | ✓ | ✓ | ✓ | – | – | – | – | – | ✓ |
+| CLOP | – | – | ✓ | – | – | – | – | – | – |
+| Trainingsdaten erzeugen | ? | ✓ | – | ✓ | – | – | – | ✓ | – |
+| Verteilt auf mehrere Rechner | ✓ | ✓ | – | – | – | – | – | – | – |
+| Baut selbst aus Git | ✓ | ✓ | – | ✓ | – | – | – | – | – |
+| Bench-Zahl als Fingerabdruck prüfen | ✓ | ✓ | – | ? | – | – | – | – | – |
+| Bedenkzeit nach Rechnertempo anpassen | ✓ | ✓ | – | – | – | – | – | – | – |
+| Feste Knotenzahl oder Tiefe | ? | ? | ✓ (EPD) | ? | ✓ | ? | ✓ | ✓ | – |
+| Eröffnungen aus PGN (außer EPD) | ? | ? | ✓ | ? | ✓ | ✓ | ✓ | – | – |
+| Abbruch nach Syzygy-Tabellen | ? | ✓ | – | ? | ✓ | ✓ | ✓ | – | – |
+| Chess960 | ✓ | ✓ | – | ? | ✓ | ✓ | ✓ | ✓ | – |
+| Verhaltensprüfung der Engine (UCI) | – | – | ✓ | – | ✓ | – | – | – | – |
+| EPD-Teststellungen auswerten | – | – | ✓ | – | – | – | – | – | – |
+| Perft | – | – | ✓ | – | – | – | – | – | – |
+| Stabilität bei parallelen Partien messen | – | – | ✓ | – | – | – | – | – | – |
+| SPRT-Rechner oder -Simulation | ✓ | ? | ✓ | ? | – | – | – | – | – |
+| Weboberfläche | ✓ | ✓ | – | ✓ | – | – | – | – | ✓ |
+| Live-Bretter im Browser | – | – | – | ? | – | – | – | – | ✓ |
+| Warteschlange mit Zeitschätzung | Warteschlange | Warteschlange | – | ? | – | – | – | – | ✓ |
+| Tempomessung mit Ruhe auf dem Rechner | – | – | – | – | – | – | – | – | ✓ |
+| Bot-Partie auf Lichess zeigen | – | – | – | – | – | – | – | – | ✓ |
+| KI-Anbindung (MCP) | ✓ | – | ✓ | – | – | – | – | – | – |
 
 ## Tuning-Verfahren und Prüfungen nach dem Tuning
 
@@ -134,6 +136,18 @@ die Bewertung an, SPSA die Suche.
   Dateinamen so nicht gebündelt haben (zufällige und ungültige Optionswerte, Zeitreserve,
   Angaben in den `info`-Zeilen). Laut Projekt ist macOS nur mit eigenem Bauen möglich und nicht
   zugesichert; ausprobiert wurde Linux.
+
+- Banksia (Stand `main` vom 26.12.2026, unter Linux selbst gebaut, C++20 ohne weitere Abhängigkeiten):
+  Die eigenen Selbsttests bestanden. Ein SPRT mit SiCE gegen SiCE (12 Partien, 5+0,05, EPD-Eröffnungen
+  von BenchLab) lief durch, mit Pentanomial-Statistik, Tabelle und PGN.
+  - Stärken: Gauntlet, Rundenturnier, K.-o. und Schweizer System, Fortsetzen unterbrochener Läufe,
+    Probelauf (`-dry-run`), Einstellungen als JSON, Optionsnamen wie bei cutechess.
+  - Nicht gefunden: SPSA, Prüfung der Engine auf UCI-Verhalten, EPD-Testsätze. `-perft` zählt mit der
+    eigenen Zugerzeugung von Banksia und prüft nicht die Engine.
+  - Die Messungen zu Zeitverlusten und Dauerbetrieb in `docs/comparison.md` stammen vom Autor und sind
+    hier nicht nachgeprüft.
+  - Folgerung: kein Grund, fastchess in BenchLab zu ersetzen; die Testseite liest die Ausgabe von
+    fastchess. Für FR-3 (Gauntlet) wäre Banksia eine Alternative.
 
 ## Schon im SiCE-Repository
 
