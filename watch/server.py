@@ -22,6 +22,7 @@ import sys
 from html import escape
 
 import machine
+from i18n import LANGUAGES, translate
 import queueplan
 import ratings
 import tuning
@@ -48,7 +49,8 @@ class Watch:
         self.lichess = sources.PgnFile(a.bot_pgn or config.get("bot", "pgn") or os.path.join(a.root, "lichess", "games.pgn"))
         self.queue = a.queue
         self.lock = threading.Lock()
-        self.at, self.body = 0, b""
+        self.at, self.data, self.bodies = 0, None, {}
+        self.language = config.get("project", "language")
         self.games = {}
         pieces = {}
         with open(os.path.join(HERE, "pieces.py"), encoding="utf-8") as f:
@@ -66,7 +68,7 @@ class Watch:
         except (OSError, ValueError):
             return None
 
-    def state(self):
+    def state(self, lang="de"):
         """The whole page as JSON, rebuilt at most every 2 seconds and only when somebody asks."""
         with self.lock:
             if time.time() - self.at >= 2:
@@ -90,14 +92,17 @@ class Watch:
                                            host["measuring"])
                 queue = queueplan.plan(self.read_queue(), self.matches.root, runs, history, host["measuring"],
                                        self.matches.waiting, tunings)
-                self.body = json.dumps({"time": time.time(), "bot": self.bot.state_json(), "machine": host,
+                self.data = {"time": time.time(), "bot": self.bot.state_json(), "machine": host,
                                         "has_bot": os.path.isfile(self.bot.tail.path) or bool(games),
                                         "runs": runs,
                                         "lichess": finished,
                                         "queue": queue, "tuning": tunings,
-                                        "progress": progress, "ratings": rated}, ensure_ascii=False).encode()
+                                        "progress": progress, "ratings": rated}
+                self.bodies = {}
                 self.at = time.time()
-            return self.body
+            if lang not in self.bodies:
+                self.bodies[lang] = encode(self.data, lang)
+            return self.bodies[lang]
 
     def titles(self, rows):
         names = {q.get("folder"): q.get("title") for q in (self.read_queue() or {}).get("items", [])}
@@ -120,11 +125,11 @@ class Watch:
                         "elo": r["stats"]["elo"], "error": r["stats"]["error"], "verdict": verdict})
         return out
 
-    def archive(self):
+    def archive(self, lang="de"):
         with self.lock:
             rows = self.matches.archive(machine.measuring(machine.processes()))
             self.titles(rows)
-            return json.dumps({"runs": rows}, ensure_ascii=False).encode()
+            return encode({"runs": rows}, lang)
 
     def pgn(self, key, n=None):
         """(file name, bytes) of a match's PGN, or of one game of it."""
@@ -153,16 +158,16 @@ class Watch:
             return "%s_%d.pgn" % (name, n + 1), (head + "\n" + textwrap.fill(
                 game["text"], 100, break_long_words=False, break_on_hyphens=False) + "\n").encode()
 
-    def run(self, key):
+    def run(self, key, lang="de"):
         with self.lock:
             run = self.matches.get(key)
             if not run:
                 return None
             data = run.summary(None)
             data["changed"] = os.path.getmtime(run.pgn.tail.path)
-            return json.dumps(data, ensure_ascii=False).encode()
+            return encode(data, lang)
 
-    def game(self, run, n):
+    def game(self, run, n, lang="de"):
         with self.lock:
             if run == "lichess":
                 games = self.lichess.games
@@ -173,12 +178,16 @@ class Watch:
                 games = match.pgn.games
             if not 0 <= n < len(games):
                 return None
-            key = (run, n, games[n]["tags"].get("GameStartTime") or games[n]["tags"].get("GameId"))
+            key = (run, n, lang, games[n]["tags"].get("GameStartTime") or games[n]["tags"].get("GameId"))
             if key not in self.games:
                 if len(self.games) > 50:
                     self.games.clear()
-                self.games[key] = json.dumps(sources.replay(games[n]), ensure_ascii=False).encode()
+                self.games[key] = encode(sources.replay(games[n]), lang)
             return self.games[key]
+
+
+def encode(data, lang):
+    return json.dumps(translate(data, lang), ensure_ascii=False).encode()
 
 
 def local(address):
@@ -199,12 +208,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(403)
         url = urlsplit(self.path)
         watch = self.server.watch
+        lang = parse_qs(url.query).get("lang", ["de"])[0]
+        lang = lang if lang in LANGUAGES else "de"
         if url.path == "/api/state":
-            return self.reply(watch.state(), "application/json")
+            return self.reply(watch.state(lang), "application/json")
         if url.path == "/api/archive":
-            return self.reply(watch.archive(), "application/json")
+            return self.reply(watch.archive(lang), "application/json")
         if url.path == "/api/run":
-            body = watch.run(parse_qs(url.query).get("id", [""])[0])
+            body = watch.run(parse_qs(url.query).get("id", [""])[0], lang)
             return self.reply(body, "application/json") if body else self.send_error(404)
         if url.path == "/api/pgn":
             q = parse_qs(url.query)
@@ -216,7 +227,7 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/api/game":
             q = parse_qs(url.query)
             try:
-                body = watch.game(q["run"][0], int(q["n"][0]))
+                body = watch.game(q["run"][0], int(q["n"][0]), lang)
             except (KeyError, ValueError):
                 body = None
             return self.reply(body, "application/json") if body else self.send_error(404)
@@ -225,6 +236,7 @@ class Handler(BaseHTTPRequestHandler):
             with open(os.path.join(folder, name), "rb") as f:
                 body = f.read()
             if url.path == "/":
+                body = body.replace(b"{{language}}", watch.language.encode())
                 body = body.replace(b"{{name}}", escape(watch.name).encode())
                 body = body.replace(b"{{repository}}", escape(watch.repository).encode())
                 body = body.replace(b"{{symbols}}", watch.symbols.encode())

@@ -7,6 +7,9 @@ repository_url =
 # Ticket numbers in test titles, used to match a queue entry with its run
 ticket_pattern = (?<![a-z])[a-z]{2,5}-\d{2,5}
 
+# Language of the page: de, en, or empty for the language of the browser
+language =
+
 [engine]
 # Arguments every engine is started with, for example --no-ini
 args =

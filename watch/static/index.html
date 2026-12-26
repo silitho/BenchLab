@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="de" data-default="{{language}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -9,56 +9,56 @@
 <link rel="stylesheet" href="watch.css">
 </head>
 <body data-name="{{name}}" data-repository="{{repository}}">
-<header class="band dark"><h1>{{name}} – Tests live</h1><p class="lead">Was der Testrechner gerade tut. Nur im Heimnetz.</p></header>
+<header class="band dark"><button id="lang" type="button" class="btn alt langbtn">English</button><h1>{{name}} – Tests live</h1><p class="lead"><span lang="de">Was der Testrechner gerade tut. Nur im Heimnetz.</span><span lang="en">What the test computer is doing. Home network only.</span></p></header>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">{{symbols}}</svg>
 <main>
-<p id="offline" class="note" hidden>Keine Verbindung zum Testrechner. Die Anzeige steht.</p>
+<p id="offline" class="note" hidden><span lang="de">Keine Verbindung zum Testrechner. Die Anzeige steht.</span><span lang="en">No connection to the test computer. The page has stopped updating.</span></p>
 
-<section class="band" id="botsec"><h2>Laufende Partie auf Lichess</h2>
+<section class="band" id="botsec"><h2><span lang="de">Laufende Partie auf Lichess</span><span lang="en">Current game on Lichess</span></h2>
 <div class="live"><div class="side1">
 <div class="pl" id="top"><b></b><span></span><time></time></div>
 <svg id="lboard" viewBox="0 0 800 800" role="img" aria-label="Schachbrett"></svg>
 <p id="lmaterial" class="tiny"></p>
 <div class="pl" id="bottom"><b></b><span></span><time></time></div>
 </div><div>
-<p id="botstate" role="status">Lade …</p><p id="botinfo" class="dim"></p>
-<h3>Sicht von {{name}}</h3>
+<p id="botstate" role="status"><span lang="de">Lade …</span><span lang="en">Loading …</span></p><p id="botinfo" class="dim"></p>
+<h3><span lang="de">Sicht von {{name}}</span><span lang="en">{{name}}'s view</span></h3>
 <dl class="nums" id="search"></dl>
 <p class="pv" id="pv"></p>
-<h3>Bewertungskurve <small class="dim">(oben gut für Weiß)</small></h3>
+<h3><span lang="de">Bewertungskurve</span><span lang="en">Score curve</span> <small class="dim"><span lang="de">(oben gut für Weiß)</span><span lang="en">(up is good for White)</span></small></h3>
 <svg class="curve" id="botcurve" viewBox="0 0 600 160" preserveAspectRatio="none"></svg>
 <ol class="moves" id="botmoves"></ol>
 </div></div></section>
 
-<section class="band soft"><h2>Testpartien</h2><p><button id="bigopen" type="button" class="btn">Großbild</button></p><div id="runs"><p>Lade …</p></div></section>
+<section class="band soft"><h2><span lang="de">Testpartien</span><span lang="en">Test games</span></h2><p><button id="bigopen" type="button" class="btn"><span lang="de">Großbild</span><span lang="en">Big screen</span></button></p><div id="runs"><p><span lang="de">Lade …</span><span lang="en">Loading …</span></p></div></section>
 
-<section class="band" id="tuningsec" hidden><h2>Parameter-Abstimmung</h2><div id="tuning"></div></section>
+<section class="band" id="tuningsec" hidden><h2><span lang="de">Parameter-Abstimmung</span><span lang="en">Parameter tuning</span></h2><div id="tuning"></div></section>
 
-<section class="band" id="progresssec" hidden><h2>Fortschritt von {{name}}</h2><div id="progress"></div></section>
+<section class="band" id="progresssec" hidden><h2><span lang="de">Fortschritt von {{name}}</span><span lang="en">Progress of {{name}}</span></h2><div id="progress"></div></section>
 
-<section class="band"><h2>Der Testrechner</h2><div id="machine"><p>Lade …</p></div></section>
+<section class="band"><h2><span lang="de">Der Testrechner</span><span lang="en">The test computer</span></h2><div id="machine"><p><span lang="de">Lade …</span><span lang="en">Loading …</span></p></div></section>
 
-<section class="band soft"><h2>Archiv</h2><p><button id="loadarchive" type="button" class="btn">Archiv laden</button></p><div id="archive"></div><div id="archiverun"></div></section>
+<section class="band soft"><h2><span lang="de">Archiv</span><span lang="en">Archive</span></h2><p><button id="loadarchive" type="button" class="btn"><span lang="de">Archiv laden</span><span lang="en">Load archive</span></button></p><div id="archive"></div><div id="archiverun"></div></section>
 
-<section class="band" id="replay"><h2>Partie nachspielen</h2>
-<div class="pick"><label>Quelle <select id="source"></select></label><label>Partie <select id="pick"></select></label></div>
+<section class="band" id="replay"><h2><span lang="de">Partie nachspielen</span><span lang="en">Replay a game</span></h2>
+<div class="pick"><label><span lang="de">Quelle</span><span lang="en">Source</span> <select id="source"></select></label><label><span lang="de">Partie</span><span lang="en">Game</span> <select id="pick"></select></label></div>
 <div class="live"><div class="side1">
 <div class="pl" id="rtop"><b></b><span></span><time></time></div>
 <svg id="rboard" viewBox="0 0 800 800" role="img" aria-label="Schachbrett"></svg>
 <p id="rmaterial" class="tiny"></p>
 <div class="pl" id="rbottom"><b></b><span></span><time></time></div>
 </div><div>
-<p id="rtitle" class="strong">Wähle eine beendete Partie.</p><p id="ropening" class="dim"></p>
+<p id="rtitle" class="strong"><span lang="de">Wähle eine beendete Partie.</span><span lang="en">Choose a finished game.</span></p><p id="ropening" class="dim"></p>
 <div class="nav4"><button id="first" type="button" aria-label="Zum Anfang">⏮</button><button id="prev" type="button" aria-label="Vorheriger Zug">◀</button><button id="next" type="button" aria-label="Nächster Zug">▶</button><button id="last" type="button" aria-label="Zum Ende">⏭</button></div>
 <p id="rinfo" class="dim"></p><p id="rpgn" class="tiny"></p>
 <svg class="curve" id="rcurve" viewBox="0 0 600 160" preserveAspectRatio="none"></svg>
 <ol class="moves" id="rmoves"></ol>
 </div></div></section>
 
-<section class="band soft"><h2>Warteschlange</h2><div id="queuesum"></div><ol id="queue" class="queue"></ol><p class="tiny" id="queuenote"></p></section>
+<section class="band soft"><h2><span lang="de">Warteschlange</span><span lang="en">Queue</span></h2><div id="queuesum"></div><ol id="queue" class="queue"></ol><p class="tiny" id="queuenote"></p></section>
 </main>
 <div id="big" hidden role="dialog" aria-label="Großbild"><div class="bigbar"><span id="bigtitle" class="strong"></span>
-<button id="bighold" type="button" class="btn" aria-pressed="false">Partie festhalten</button><button id="bignext" type="button" class="btn">Nächste</button><button id="bigclose" type="button" class="btn">Schließen</button></div>
+<button id="bighold" type="button" class="btn" aria-pressed="false"><span lang="de">Partie festhalten</span><span lang="en">Keep this game</span></button><button id="bignext" type="button" class="btn"><span lang="de">Nächste</span><span lang="en">Next</span></button><button id="bigclose" type="button" class="btn"><span lang="de">Schließen</span><span lang="en">Close</span></button></div>
 <div id="bigbox"></div></div>
 <script src="watch.js"></script>
 </body>

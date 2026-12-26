@@ -9,7 +9,8 @@ import re
 import shlex
 
 DEFAULTS = {
-    "project": {"name": "Engine", "repository_url": "", "ticket_pattern": r"(?<![a-z])[a-z]{2,5}-\d{2,5}"},
+    "project": {"name": "Engine", "repository_url": "", "ticket_pattern": r"(?<![a-z])[a-z]{2,5}-\d{2,5}",
+                "language": ""},
     "engine": {"args": "", "process_pattern": r"(fastchess|engine-(new|base))$",
                "measure_pattern": r"^\S+ (\S+ )*bench\b"},
     "paths": {"fastchess": "", "ordo": "", "openings": "", "runs": ""},
@@ -58,5 +59,7 @@ def load(path=None, folder="."):
                     re.compile(value)
                 except re.error as e:
                     raise ValueError("%s: %s in [%s] is not a regular expression: %s" % (path, key, section, e))
+            if key == "language" and value.strip() not in ("", "de", "en"):
+                raise ValueError("%s: language must be de, en or empty, not '%s'" % (path, value.strip()))
             values[section][key] = value.strip()
     return Config(values, os.path.dirname(path))
