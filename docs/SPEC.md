@@ -1,6 +1,17 @@
 # Requirements
 
-Tests in `tests/` are written against these statements and name them.
+Version 0.1.1. Tests in `tests/` are written against these statements and name them. Statements
+marked *(no test)* describe behaviour that no test checks yet.
+
+## Purpose and scope
+Test tools for UCI chess engines on one computer: SPRT matches, a spectator page for the home
+network, SPSA tuning and speed measurements. Not in scope: Windows, access from the internet,
+distributing games over several computers.
+
+## General (GEN)
+- GEN-1 Python 3.9 or newer; only the standard library, except `spsa.py` (`python-chess`). *(no test)*
+- GEN-2 macOS and Linux. Checked on Linux only. *(no test)*
+- GEN-3 No tool depends on one particular engine or computer. *(no test)*
 
 ## Configuration (CFG)
 - CFG-1 Every key of `benchlab.ini` is optional; without the file the defaults apply.
@@ -15,6 +26,10 @@ Tests in `tests/` are written against these statements and name them.
 - SPRT-4 Exit code of `status`: 0 passed, 1 failed, 2 not usable (crash, hang, illegal move),
   3 no decision.
 
+- SPRT-5 A run continues after the terminal is closed; `stop` keeps its results, `resume` continues
+  it, and `resume` starts a run prepared with `--dry-run`. *(no test)*
+- SPRT-6 Each opening is played with both colours; adjudication can be switched off. *(no test)*
+
 ## Spectator page (PAGE)
 - PAGE-1 The page shows the runs found below the test folder, with games and results.
 - PAGE-2 The project name of the configuration appears on the page; it is escaped.
@@ -28,25 +43,33 @@ Tests in `tests/` are written against these statements and name them.
 - QUIET-3 If `quiet_command` fails, nothing is measured.
 - QUIET-4 `quiet_command` without `restore_command` is refused.
 - QUIET-5 The exit code is that of the measurement.
+- QUIET-6 A failing `restore_command` is reported and gives exit code 2. *(no test)*
 
 ## Tuning (SPSA)
 - SPSA-1 The constants come from the engine's `tune` output or from `--params-file`.
 - SPSA-2 A run continues from its state file.
 
-## Spectator page in detail (German)
+## Spectator page in detail (WATCH)
 
-`watch/server.py` zeigt im Heimnetz, was ein Testrechner tut. Die Anforderungen gelten für Matches beliebiger UCI-Engines mit fastchess; der Name der Engine und des Bots kommen aus `benchlab.ini`. Geprüft mit `tests/test_watch_page.py` an einem nachgestellten Testordner; Oberfläche zusätzlich im Browser, wenn Playwright vorhanden ist.
+`watch/server.py` shows in the home network what a test computer is doing. The requirements hold for
+fastchess matches of any UCI engines; the names of engine and bot come from `benchlab.ini`. Checked
+by `tests/test_watch_page.py` on a made-up test folder, the page also in a browser if Playwright is
+installed. The texts of the page are German.
 
-| ID | Anforderung | Akzeptanzkriterium |
+| ID | Requirement | Acceptance criterion |
 |---|---|---|
-| WATCH-01 | **Server:** `server.py --root <Testordner> --port <n>` liefert die Seite und ihre Daten. Er nimmt nur Anfragen aus privaten Netzen und vom eigenen Rechner an, liest den Testordner nur und startet keine Engine. Die Seite lädt nichts von fremden Rechnern. | Seite und Daten mit Status 200, unbekannte Adresse 404. Öffentliche Adressen werden abgewiesen, private nicht. Testordner nach allen Abfragen unverändert. |
-| WATCH-02 | **Matches:** Matches im Testordner werden von allein gefunden (Ordner mit `games.pgn` und `output.txt` oder `match.pgn` und `match.log`). Je Match: Partien, Siege, Remis, Niederlagen aus Sicht des neuen Programms, Remisquote, Partiepaare, Elo mit 95-%-Bereich, nElo, bei SPRT die Grenzen und der LLR, Bedingungen (Bedenkzeit, Optionen, Eröffnungen, gleichzeitige Partien), Ergebnisse nach Farbe und Eröffnung, wie die Partien endeten, Partielänge, Suchtiefe und Tempo je Programm. | Vier Partien mit 2 Siegen, 1 Remis, 1 Niederlage → genau diese Zahlen; Elo aus den Paaren; SPRT [0, 10], alpha und beta 0,05 → Grenzen −2,94 und 2,94. |
-| WATCH-03 | **Warnungen und auffällige Partien:** Zeitüberschreitungen, Abstürze, Hänger und illegale Züge aus dem Protokoll von fastchess werden gezählt und dem Programm zugeordnet, auch wenn dessen Name Leerzeichen enthält. | Protokoll mit „White loses on time“ → eine Zeitüberschreitung bei der Weißen Engine dieser Partie, die Partie steht bei den auffälligen. Ohne Meldung: keine Warnung. |
-| WATCH-04 | **Nachspielen und PGN:** Beendete Partien lassen sich Zug für Zug nachspielen, mit Bewertung aus Sicht von Weiß und Tiefe. Alle Partien eines Matches und jede einzeln lassen sich als PGN herunterladen. | Zug von Schwarz mit Kommentar `+0.50/12` → Bewertung −0,50. PGN-Antwort als Download mit allen bzw. genau einer Partie. Unbekanntes Match oder Partie → 404. |
-| WATCH-05 | **Live-Bretter:** Solange fastchess läuft, zeigt die Seite aus dem mitgeschriebenen Protokoll je laufender Partie Stellung, letzten Zug, Uhren, Bewertung, Tiefe, Knoten je Sekunde und Variante. Ohne Protokoll nennt sie nur die laufenden Partien. | Nachgestellter Prozess und Protokoll → Stellung nach den Zügen, Uhren aus `wtime`/`btime`, Bewertung und Variante der rechnenden Seite. |
-| WATCH-06 | **Warteschlange:** Vorbereitete, laufende und am letzten Tag beendete Läufe erscheinen von allein, mit Titel und Text des Laufs; eine JSON-Datei kann Einträge ergänzen. Offene Einträge haben eine als Schätzung gekennzeichnete Dauer, soweit ein früherer Lauf ein Tempo liefert. | Ein mit `--dry-run` vorbereiteter Lauf steht als `geplant` da, ein beendeter als `erledigt`, ein Eintrag der JSON-Datei ohne Ordner ebenfalls in der Liste. |
-| WATCH-07 | **Abstimmung:** Aus der Ausgabe von `spsa/spsa.py` entstehen Iteration, Gesamtzahl und der Verlauf jedes Parameters. | Drei Zeilen `iteration k/n: …` → Iteration 3, je Parameter Anfangs- und aktueller Wert. |
-| WATCH-08 | **Fortschritt und Archiv:** Alle SPRT-Tests, deren Partien noch da sind, stehen mit Elo und Ergebnis (angenommen, abgelehnt, ohne Entscheidung) in zeitlicher Folge da; das Archiv führt alle Matches. | LLR über der oberen Grenze → `angenommen`, unter der unteren → `abgelehnt`. |
-| WATCH-09 | **Rangliste:** Ist Ordo vorhanden (`--ordo`), zeigt die Seite eine Rangliste aus den gespeicherten Partien; ohne Ordo fehlt sie, alles andere bleibt. | Nachgestelltes Ordo → Rangliste mit dessen Zahlen. |
-| WATCH-10 | **Lichess-Bot:** Aus dem Protokoll von lichess-bot zeigt die Seite die laufende oder letzte Partie mit Stellung, Uhren, Seite des eigenen Bots und dessen Bewertung aus Sicht von Weiß, ohne eine Anfrage ins Netz. | Bot mit Schwarz, Bewertung +1,00 aus seiner Sicht → −1,00 auf der Kurve. |
-| WATCH-11 | **Oberfläche:** Die Seite zeigt Matches mit ihren Zahlen, Warnungen, die Warteschlange, das Nachspielen und ein Großbild; fällt der Server aus, sagt sie das. | Im Browser: Titel und Partienzahl eines Matches, nachgespielte Partie, Großbild öffnet und schließt; Server beendet → Hinweis „Keine Verbindung“. |
+| WATCH-01 | **Server:** `server.py --root <folder> --port <n>` serves page and data. It accepts requests from private networks and the computer itself only, only reads the test folder and starts no engine. The page loads nothing from other computers. | Page and data with status 200, unknown address 404. Public addresses refused, private ones not. Test folder unchanged after all requests. |
+| WATCH-02 | **Matches:** matches below the folder are found by themselves (`games.pgn` with `output.txt`, or `match.pgn` with `match.log`). Per match: games, wins, draws, losses of the new program, draw ratio, game pairs, Elo with 95 % range, nElo, for SPRT bounds and LLR, conditions, results by colour and opening, how games ended, game length, depth and speed per program. | Four games with 2 wins, 1 draw, 1 loss give these figures; Elo from the pairs; SPRT [0, 10] with alpha = beta = 0.05 gives bounds -2.94 and 2.94. |
+| WATCH-03 | **Warnings:** time forfeits, crashes, hangs and illegal moves in the log of fastchess are counted per program, also if its name contains spaces. | "White loses on time" gives one time forfeit for White's program; no message, no warning. |
+| WATCH-04 | **Replay and PGN:** finished games can be replayed move by move with score (White's view) and depth; all games of a match and each single one can be downloaded. | A Black move with `+0.50/12` shows -0.50. Downloads hold all or exactly one game; unknown match or game gives 404. |
+| WATCH-05 | **Live boards:** while fastchess runs, position, last move, clocks, score, depth, speed and variation of each game come from the engine log. Without a log only the games are named. | A stand-in process and log give position, clocks from `wtime`/`btime`, score and variation. |
+| WATCH-06 | **Queue:** prepared, running and recently finished runs appear by themselves; a JSON file adds entries. Open entries have a duration marked as estimate, as far as an earlier run gives a speed. | A `--dry-run` run is planned (`geplant`), a finished one done (`erledigt`), a file entry without folder is listed too. |
+| WATCH-07 | **Tuning:** iteration, total and course of each constant come from the output of `spsa/spsa.py`. | Three lines `iteration k/n:` give iteration 3 and start and current value per constant. |
+| WATCH-08 | **Progress and archive:** all stored SPRT tests with Elo and verdict in time order; the archive holds every match. | LLR above the upper bound is accepted, below the lower one rejected. |
+| WATCH-09 | **Rating list:** with Ordo a list from the stored games; without Ordo only the list is missing. | A stand-in Ordo gives a list with its figures. |
+| WATCH-10 | **Lichess bot:** from the log of lichess-bot the current or last game with position, clocks, side of the own bot and its score from White's view, without any network request. | Bot with Black, +1.00 from its view, shows -1.00 on the curve. |
+| WATCH-11 | **Interface:** matches with figures, warnings, queue, replay and big screen; if the server is gone the page says so. | In the browser: title and game count, replayed game, big screen opens and closes; server stopped gives "Keine Verbindung". |
+
+## Documentation (DOC)
+- DOC-1 README, installation guide and help exist in English and German. *(no test)*
+- DOC-2 The help names every command line option and every key of `benchlab.ini`. *(checked by hand)*
