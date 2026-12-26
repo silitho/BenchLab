@@ -89,6 +89,43 @@ Grafische Oberflächen mit Turnierfunktion wie BanksiaGUI (https://banksiagui.co
 | Match mit fester Knotenzahl | schnelle Vorprüfung von Bewertungswerten | fastchess, c-chess-cli | bei SiCE mit eigenen Skripten, nicht in BenchLab |
 | Trainingsdaten (Datagen) | Stellungen für Bewertungstuning | OpenBench, c-chess-cli, Crucible | SiCE `datagen`; BenchLab nichts |
 
+## Abgleich der Testarten
+
+Geprüft am 26.12.2026 gegen die [Übersicht im Chess Programming Wiki](https://www.chessprogramming.org/Engine_Testing),
+eine von Michael eingefügte Zusammenfassung, die SiCE-SPEC samt Tests und die [SPEC von BenchLab](SPEC.md).
+„SiCE“ meint das SiCE-Repository (Befehle, Tests, Werkzeuge). ✓ vorhanden, ◐ teilweise, – fehlt.
+
+| Testart | SiCE | BenchLab | Anmerkung | Feature Request |
+|---|---|---|---|---|
+| Perft mit Referenzwerten (auch Kiwipete) | ✓ | – | SPEC TOOL-02, NFR-01 | FR-17 |
+| `bench`-Knotenzahl als Fingerabdruck | ✓ | – | SPEC TOOL-01, CI auf drei Systemen; BenchLab misst nur das Tempo | FR-2 |
+| Zeitnot | ✓ | ◐ | SiCE-Zeittests; BenchLab zählt Zeitverluste im Match | FR-18 |
+| Volle Hashtabelle unter Last | – | – | kein eigener Test gefunden | FR-18 |
+| Mattbewertungen | ✓ | – | SRC-05, Mattlöser; engine-eigene Tests | keiner |
+| Ungültige UCI-Eingaben (Fuzzing) | ✓ | – | ERR-07, 10 000 Zeilen | FR-18 |
+| Speicher- und Thread-Prüfer (Sanitizer, Valgrind) | ✓ | – | gehört zur Engine, nicht in BenchLab | keiner |
+| SPRT | ✓ | ✓ | | |
+| Feste Partienzahl und Gauntlet | ◐ | – | SiCE: Skripte gegen Stockfish und Arasan, Elo-Kalibrierung | FR-3 |
+| STC, danach LTC | – | ◐ | BenchLab: `--tc` von Hand; kein fester zweiter Schritt, Läufe meist 6+0,06 oder 10+0,1 | FR-4 |
+| Feste Knotenzahl oder Tiefe im Match | ◐ | – | SiCE: eigene Skripte | FR-6 |
+| Eröffnungssätze | ✓ | ✓ | EPD | FR-11 (PGN) |
+| Teststellungen Win at Chess | ✓ | – | 300 Stellungen, NFR-04 | FR-9 |
+| Bratko-Kopec, LCT II, Strategic Test Suite | – | – | `epd`-Befehl vorhanden, nur die Dateien fehlen (Lizenz vorher prüfen) | FR-9 |
+| Statische Bewertung an Stellungen | ✓ | – | `eval`-Tests | keiner |
+| SPSA | ✓ | ✓ | | FR-5 |
+| Texel-Tuning | ✓ | – | SiCE `tuner`, engine-eigen | keiner |
+| NNUE-Training | – | – | bewusst: SiCE ist ohne NNUE (ZIEL-01) | keiner |
+| Match-Statistik (Elo, LOS, Pentanomial) | ✓ | ✓ | über fastchess | |
+| Rangliste | – | ✓ | Ordo | |
+| Wertung auf Rating-Listen (CCRL) | ◐ | – | nur Schätzung; als Idee ME-347 im Backlog | FR-3 |
+| Partien gegen Menschen und Bots (Server) | ✓ | ◐ | Lichess-Bot; BenchLab zeigt ihn an | |
+| Protokoll und Profiling | ◐ | – | Debug-Log, `speedtest`; kein fester Profiling-Ablauf | keiner |
+| Such-Statistiken (Trefferquoten der Heuristiken) | – | – | nichts gefunden | keiner |
+| Ähnlichkeit zu anderen Engines | – | – | für SiCE bisher kein Bedarf | keiner |
+
+Zur eingefügten Zusammenfassung: Texel-Tuning ist schneller als SPSA, ersetzt es aber nicht. Texel passt
+die Bewertung an, SPSA die Suche.
+
 ## Was beim Ausprobieren herauskam
 
 - `fastchess --compliance` mit SiCE: alle 40 Schritte bestanden.
