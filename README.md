@@ -1,1 +1,1 @@
-# chess-banchlab
+# Chess BenchLab
