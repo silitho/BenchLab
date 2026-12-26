@@ -180,7 +180,7 @@ run), `pid`, `summary.txt`.
 | `--bot-log` | `<root>/lichess/lichess-bot/lichess_bot_auto_logs/lichess-bot.log` | log of lichess-bot |
 | `--bot-pgn` | `<root>/lichess/games.pgn` | finished games of the bot |
 
-The page is in German and renews itself about every 3 seconds. It only reads files and starts no
+The page renews itself about every 3 seconds. It only reads files and starts no
 engine (Ordo is the one program it runs). It answers private networks only.
 
 **Which matches are found:** folders up to four levels below `--root` that hold `games.pgn` +
@@ -192,36 +192,45 @@ left out of lists and figures; runs with `spsa` in their name are treated as tun
 For live boards of your own script add
 `-log file=<folder>/live.log level=trace engine=true realtime=true` to fastchess.
 
+### Language
+
+The page is in English or German. It takes, in this order: `?lang=en` or `?lang=de` in the address,
+the choice made with the button at the top right (the browser remembers it), `[project] language` in
+`benchlab.ini`, and otherwise the language of the browser (German for a German browser, else
+English). Titles, texts and names that you wrote yourself are not translated. Times are shown in the
+time zone of the device you look from. `api/state`, `api/run`, `api/game` and `api/archive` take
+`?lang=en` too.
+
 ### Sections of the page
 
 | Heading on the page | Content |
 | :-- | :-- |
-| Laufende Partie auf Lichess | current or last game of your bot: board, clocks, score, depth, nodes, expected line, score curve. Hidden without bot files |
-| Testpartien | running matches and up to 3 others changed in the last 3 days |
-| Parameter-Abstimmung | running tunings and the latest finished one, a curve per constant |
-| Fortschritt | all stored SPRT tests with Elo and result, sum of accepted changes, rating list |
-| Der Testrechner | load, cores, memory, CPU time of test games, bot, page and everything else |
-| Archiv | every match below the folder; press "Archiv laden", then a name to open it |
-| Partie nachspielen | replay a finished game; arrow keys or the four buttons; PGN download |
-| Warteschlange | planned, running and finished tests with times |
+| Current game on Lichess | current or last game of your bot: board, clocks, score, depth, nodes, expected line, score curve. Hidden without bot files |
+| Test games | running matches and up to 3 others changed in the last 3 days |
+| Parameter tuning | running tunings and the latest finished one, a curve per constant |
+| Progress of … | all stored SPRT tests with Elo and result, sum of accepted changes, rating list |
+| The test computer | load, cores, memory, CPU time of test games, bot, page and everything else |
+| Archive | every match below the folder; press "Load archive", then a name to open it |
+| Replay a game | replay a finished game; arrow keys or the four buttons; PGN download |
+| Queue | planned, running and finished tests with times |
 
 **A test card** shows games, wins, draws and losses of the new version, Elo and nElo with their
-95 % range, the LLR bar between "abgelehnt" (rejected) and "angenommen" (accepted), a forecast, and
-a red warning for time forfeits, crashes, hangs or illegal moves. "Auffällige Partien" lists games
+95 % range, the LLR bar between "rejected" and "accepted", a forecast, and
+a red warning for time forfeits, crashes, hangs or illegal moves. "Striking games" lists games
 worth a look (a clear advantage that was not won, or a jump of the score); click to replay at that
-move. "Mehr Zahlen" adds games per minute, expected end, LOS, draw ratio, game pairs, Elo and LLR
+move. "More figures" adds games per minute, expected end, LOS, draw ratio, game pairs, Elo and LLR
 curves, depth and speed per version, test conditions, the compare link, results by colour and
 opening, how games ended and game length.
 
-**Großbild** (big screen) shows one live game in large and changes every 20 seconds.
-"Partie festhalten" keeps the current one, "Nächste" moves on, Escape closes.
+**Big screen** shows one live game in large and changes every 20 seconds.
+"Keep this game" keeps the current one, "Next" moves on, Escape closes.
 
 **Rating list:** computed at most every 10 minutes and not during a speed measurement. The oldest
 program is set to 0. Only programs connected through common opponents appear; runs without
 `run.json` whose players are just called `new` and `base` are left out. Different time controls
 make it a rough comparison.
 
-**"Keine Verbindung"** means the browser cannot reach the server.
+**"No connection to the test computer"** means the browser cannot reach the server.
 
 **Lichess bot:** works with the debug log of
 [lichess-bot](https://github.com/lichess-bot-devs/lichess-bot). Set `[bot] account` to the bot's
@@ -313,6 +322,7 @@ Rules:
 | Section and key | Default | Used by | Meaning |
 | :-- | :-- | :-- | :-- |
 | `[project] name` | `Engine` | page | name of your engine |
+| `[project] language` | empty | page | `de` or `en` for everyone who has not used the button; empty: language of the browser |
 | `[project] repository_url` | empty | page | for "compare code" links, `<url>/compare/a...b` as on GitHub |
 | `[project] ticket_pattern` | `(?<![a-z])[a-z]{2,5}-\d{2,5}` | page | ticket numbers in titles, case is ignored |
 | `[engine] args` | empty | `sprt.py` | arguments both engines are started with |

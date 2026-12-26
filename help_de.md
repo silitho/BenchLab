@@ -199,6 +199,15 @@ Listen und Zahlen; Läufe mit `spsa` im Namen gelten als Abstimmung, nicht als T
 Für Live-Bretter eines eigenen Skripts fastchess mit
 `-log file=<Ordner>/live.log level=trace engine=true realtime=true` aufrufen.
 
+### Sprache
+
+Die Seite ist deutsch oder englisch. Es gilt in dieser Reihenfolge: `?lang=de` oder `?lang=en` in
+der Adresse, die Wahl mit dem Knopf oben rechts (der Browser merkt sie sich), `[project] language`
+in `benchlab.ini`, sonst die Sprache des Browsers (Deutsch bei deutschem Browser, sonst Englisch).
+Titel, Texte und Namen, die du selbst geschrieben hast, werden nicht übersetzt. Zeiten erscheinen in
+der Zeitzone des Geräts, mit dem du zuschaust. `api/state`, `api/run`, `api/game` und `api/archive`
+kennen `?lang=en` ebenfalls.
+
 ### Abschnitte der Seite
 
 | Überschrift | Inhalt |
@@ -321,6 +330,7 @@ Regeln:
 | Abschnitt und Schlüssel | Vorgabe | Genutzt von | Bedeutung |
 | :-- | :-- | :-- | :-- |
 | `[project] name` | `Engine` | Seite | Name deiner Engine |
+| `[project] language` | leer | Seite | `de` oder `en` für alle, die den Knopf nicht benutzt haben; leer: Sprache des Browsers |
 | `[project] repository_url` | leer | Seite | für Vergleichslinks, `<url>/compare/a...b` wie bei GitHub |
 | `[project] ticket_pattern` | `(?<![a-z])[a-z]{2,5}-\d{2,5}` | Seite | Ticketnummern in Titeln, Groß/klein egal |
 | `[engine] args` | leer | `sprt.py` | Argumente, mit denen beide Engines starten |

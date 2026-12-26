@@ -1,4 +1,4 @@
-"""Acceptance tests of the spectator page (SPEC WATCH-01 to WATCH-10), from outside: a made-up test
+"""Acceptance tests of the spectator page (SPEC WATCH-01 to WATCH-10 and WATCH-12), from outside: a made-up test
 folder, the server as a program, its answers over HTTP. Prints one PASS or FAIL line per check.
 
 usage: python3 watch_page_test.py <project folder> <work folder> [--serve]
@@ -181,6 +181,14 @@ def tests(project, work):
         check("WATCH-02 conditions", cond.get("Bedenkzeit") == "6 s + 0.06 s" and cond.get("Hash") == "16"
               and cond.get("Eröffnungen") == "openings.epd" and cond.get("Gleichzeitige Partien") == "2", cond)
         down = good.get("breakdown", {})
+        en = json.loads(get(base, "api/state?lang=en")[2])
+        english = dict({r["id"]: r for r in en["runs"]}["sprt/good_1"]["conditions"])
+        check("WATCH-12 conditions in English", english.get("Time control") == "6 s + 0.06 s"
+              and english.get("Games at the same time") == "2" and "Bedenkzeit" not in english, english)
+        other = {r["id"]: r for r in json.loads(get(base, "api/state?lang=fr")[2])["runs"]}["sprt/good_1"]
+        check("WATCH-12 unknown language gives German", "Bedenkzeit" in dict(other["conditions"]))
+        how = [label for label, _ in {r["id"]: r for r in en["runs"]}["sprt/bad_1"]["breakdown"]["how"]]
+        check("WATCH-12 how games ended in English", how and "Time forfeit" in how, how)
         check("WATCH-02 by colour and opening", sum(down.get("color", {}).get("white", [])) == 2
               and sum(down.get("color", {}).get("black", [])) == 2
               and (down.get("openings") or [{}])[0].get("name") == "Open Game", down)
