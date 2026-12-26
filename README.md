@@ -1,22 +1,42 @@
 # Chess BenchLab
 
-Test tools for UCI chess engines: SPRT matches, a live spectator page for the home network,
-SPSA parameter tuning and speed measurements on a quiet machine. Python 3 standard library only
-(tuning needs `python-chess`). macOS and Linux.
+Test tools for UCI chess engines: find out whether a change makes your engine stronger, watch the
+tests live in your home network, tune search constants and measure speed on a quiet machine.
+Python 3.9 or newer, standard library only (tuning also needs `python-chess`). macOS and Linux.
+Version 0.1.1.
 
-[Deutsch](README_de.md) · [Installation](INSTALL.md) · [Help](help.md)
+[Deutsch](README_de.md) · [Installation](INSTALL.md) · [Help](help.md) · [Requirements](docs/SPEC.md) · [Changelog](docs/CHANGELOG.md)
 
 ## Quick start
 
-    python3 sprt/sprt.py start --new build/engine --base old/engine --name change --title "Test of the change"
-    python3 sprt/sprt.py status
-    python3 watch/server.py --root .        # http://<computer>.local:8765/
+    cd ~/enginetests                                  # your test folder
+    python3 ~/chess-benchlab/sprt/sprt.py start --new new/engine --base old/engine --name change
+    python3 ~/chess-benchlab/sprt/sprt.py status
+    python3 ~/chess-benchlab/watch/server.py --root . # http://<computer>.local:8765/
 
-| Tool | What it does |
-| :-- | :-- |
-| `sprt/sprt.py` | Runs a sequential test with fastchess in the background |
-| `watch/server.py` | Live boards, results, progress, queue, rating list (the page is in German) |
-| `spsa/spsa.py` | Tunes search constants by playing games |
-| `bench/quiet.py` | Stops other computing, measures, restores |
+## Functions
+
+**SPRT matches** (`sprt/sprt.py`): plays two versions of an engine against each other with
+fastchess until a sequential probability ratio test accepts or rejects the change. Runs in the
+background, can be stopped and resumed, and keeps copies of both programs.
+
+**Spectator page** (`watch/server.py`, the page itself is in German):
+
+- running games with live boards, clocks, score, depth and principal variation
+- per test: games, wins, draws, losses, Elo, nElo, SPRT course, warnings, striking games
+- progress across all tests, rating list (with Ordo), archive, replay and PGN download
+- queue with estimated durations, tuning curves, load of the computer, big screen mode
+- optionally the current game of your Lichess bot
+
+**Parameter tuning** (`spsa/spsa.py`): SPSA over the search constants your engine offers.
+
+**Speed measurement** (`bench/quiet.py`): pauses other computing, measures, restores it.
+
+**Settings** (`benchlab.ini`): engine name, engine arguments, paths and bot commands per test folder.
+
+## Limits
+
+The page is in German and shows times in German time (Europe/Berlin). It has no login and answers
+private networks only. Tested on Linux; not yet tested on macOS.
 
 Licence: GPL 3, see [LICENSE](LICENSE). Programs used but not included: [THIRD_PARTY.md](THIRD_PARTY.md).

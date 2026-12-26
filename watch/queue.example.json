@@ -1,10 +1,14 @@
 {
   "items": [
     {
-      "folder": "me-000",
-      "title": "ME-000: Titel des Tests",
-      "text": "In ein bis zwei Sätzen: was wird geprüft?",
-      "status": "geplant"
+      "folder": "runs/lmr_20261226_120000",
+      "title": "ABC-12: title of the test",
+      "text": "What is being tested, in one or two sentences."
+    },
+    {
+      "title": "ABC-13: next test",
+      "text": "Not prepared yet; the duration is estimated from the plan.",
+      "plan": {"games": 20000, "tc": "6+0.06", "concurrency": 8, "sprt": true, "adjudication": true}
     }
   ]
 }

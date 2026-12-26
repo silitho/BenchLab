@@ -1,22 +1,42 @@
 # Chess BenchLab
 
-Testwerkzeuge für UCI-Schachengines: SPRT-Matches, eine Zuschauerseite für das Heimnetz,
-Parameter-Abstimmung (SPSA) und Tempomessungen auf einem ruhigen Rechner. Nur die
-Python-Standardbibliothek (die Abstimmung braucht `python-chess`). macOS und Linux.
+Testwerkzeuge für UCI-Schachengines: herausfinden, ob eine Änderung die Engine stärker macht, die
+Tests live im Heimnetz verfolgen, Suchkonstanten abstimmen und das Tempo auf einem ruhigen Rechner
+messen. Python 3.9 oder neuer, nur Standardbibliothek (die Abstimmung braucht zusätzlich
+`python-chess`). macOS und Linux. Version 0.1.1.
 
-[English](README.md) · [Installation](INSTALL.md) · [Hilfe](help.md)
+[English](README.md) · [Installation](INSTALL_de.md) · [Hilfe](help_de.md) · [Anforderungen](docs/SPEC.md) · [Änderungen](docs/CHANGELOG.md)
 
 ## Schnellstart
 
-    python3 sprt/sprt.py start --new build/engine --base alt/engine --name aenderung --title "Test der Änderung"
-    python3 sprt/sprt.py status
-    python3 watch/server.py --root .        # http://<Rechnername>.local:8765/
+    cd ~/enginetests                                  # dein Testordner
+    python3 ~/chess-benchlab/sprt/sprt.py start --new neu/engine --base alt/engine --name aenderung
+    python3 ~/chess-benchlab/sprt/sprt.py status
+    python3 ~/chess-benchlab/watch/server.py --root . # http://<Rechnername>.local:8765/
 
-| Werkzeug | Aufgabe |
-| :-- | :-- |
-| `sprt/sprt.py` | Lässt mit fastchess einen sequenziellen Test im Hintergrund laufen |
-| `watch/server.py` | Live-Bretter, Ergebnisse, Fortschritt, Warteschlange, Rangliste |
-| `spsa/spsa.py` | Stimmt Suchkonstanten durch Partien ab |
-| `bench/quiet.py` | Hält andere Rechenlast an, misst, stellt wieder her |
+## Funktionen
+
+**SPRT-Matches** (`sprt/sprt.py`): Zwei Fassungen einer Engine spielen mit fastchess
+gegeneinander, bis ein sequenzieller Test die Änderung annimmt oder ablehnt. Läuft im Hintergrund,
+lässt sich anhalten und fortsetzen und hebt Kopien beider Programme auf.
+
+**Zuschauerseite** (`watch/server.py`):
+
+- laufende Partien mit Live-Brettern, Uhren, Bewertung, Tiefe und Hauptvariante
+- je Test: Partien, Siege, Remis, Niederlagen, Elo, nElo, SPRT-Verlauf, Warnungen, auffällige Partien
+- Fortschritt über alle Tests, Rangliste (mit Ordo), Archiv, Nachspielen und PGN-Download
+- Warteschlange mit geschätzter Dauer, Abstimmungskurven, Auslastung des Rechners, Großbild
+- auf Wunsch die laufende Partie deines Lichess-Bots
+
+**Parameter-Abstimmung** (`spsa/spsa.py`): SPSA über die Suchkonstanten, die die Engine anbietet.
+
+**Tempomessung** (`bench/quiet.py`): hält andere Rechenlast an, misst und stellt wieder her.
+
+**Einstellungen** (`benchlab.ini`): Name und Argumente der Engine, Pfade und Bot-Befehle je Testordner.
+
+## Grenzen
+
+Die Seite ist deutsch und zeigt Zeiten in deutscher Zeit (Europe/Berlin). Sie hat keine Anmeldung
+und antwortet nur privaten Netzen. Unter Linux getestet, unter macOS noch nicht.
 
 Lizenz: GPL 3, siehe [LICENSE](LICENSE). Genutzte, nicht enthaltene Programme: [THIRD_PARTY.md](THIRD_PARTY.md).
