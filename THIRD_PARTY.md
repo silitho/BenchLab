@@ -1,0 +1,12 @@
+# Third-party programs
+
+Nothing below is included; the tools call these programs if you install them.
+
+| Program | Used by | Licence |
+| :-- | :-- | :-- |
+| [fastchess](https://github.com/Disservin/fastchess) | `sprt/sprt.py` | MIT |
+| [Ordo](https://github.com/michiguel/Ordo) | rating list of the page | GPL 3 |
+| [python-chess](https://github.com/niklasf/python-chess) | `spsa/spsa.py` | GPL 3 or later |
+
+The code, the piece drawings (`watch/pieces.py`) and the opening positions (`sprt/*.epd`) come
+from the SiCE project (GPL 3) by the same author.
