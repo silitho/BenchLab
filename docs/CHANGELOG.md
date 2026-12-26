@@ -1,5 +1,9 @@
 # Changelog
 
+## No new version (2026-12-27)
+
+- Comparison of test frameworks: Banksia (command line tool behind BanksiaGUI) added (ME-506).
+
 ## 0.2.0 (2026-12-27)
 
 - `tools/build_wiki.py` builds the GitHub wiki from the documentation; the installation guide
