@@ -8,42 +8,42 @@ Selbst ausprobiert (Linux, SiCE von `main`) wurden nur `fastchess --compliance`,
 
 ### Testframeworks (Server, mehrere Rechner)
 
-| Werkzeug | Link | Lizenz | Kurz |
-|---|---|---|---|
-| Fishtest | https://github.com/official-stockfish/fishtest | im Repository nicht als eigene Datei gefunden | verteiltes Testsystem von Stockfish: Warteschlange, SPRT, SPSA |
-| OpenBench | https://github.com/AndyGrant/OpenBench | GPL 3 | verteilt, für beliebige UCI-Engines, baut aus Git-Zweigen, auch Datagen |
+| Werkzeug | Lizenz | Kurz |
+|---|---|---|
+| [Fishtest](https://github.com/official-stockfish/fishtest) | im Repository nicht als eigene Datei gefunden | verteiltes Testsystem von Stockfish: Warteschlange, SPRT, SPSA |
+| [OpenBench](https://github.com/AndyGrant/OpenBench) | GPL 3 | verteilt, für beliebige UCI-Engines, baut aus Git-Zweigen, auch Datagen |
 
 ### Testframeworks (ein Rechner)
 
-| Werkzeug | Link | Lizenz | Kurz |
-|---|---|---|---|
-| Chess BenchLab | https://github.com/silitho/Chess-BenchLab | GPL 3 | SPRT, SPSA, Tempomessung, Zuschauerseite |
-| qapla-engine-tester | https://github.com/Mangar2/qapla-engine-tester | GPL 3 | Turniere, SPRT, SPSA, CLOP, EPD, Verhaltensprüfung der Engine |
-| Crucible | https://github.com/sb2bg/crucible | GPL 3 | testet jeden Git-Commit gegen den Vorgänger, Elo-Verlauf |
-| mache | https://pypi.org/project/mache/ | MIT | Matches auf GitHub Actions, Alpha-Stand |
+| Werkzeug | Lizenz | Kurz |
+|---|---|---|
+| [Chess BenchLab](https://github.com/silitho/Chess-BenchLab) | GPL 3 | SPRT, SPSA, Tempomessung, Zuschauerseite |
+| [qapla-engine-tester](https://github.com/Mangar2/qapla-engine-tester) | GPL 3 | Turniere, SPRT, SPSA, CLOP, EPD, Verhaltensprüfung der Engine |
+| [Crucible](https://github.com/sb2bg/crucible) | GPL 3 | testet jeden Git-Commit gegen den Vorgänger, Elo-Verlauf |
+| [mache](https://pypi.org/project/mache/) | MIT | Matches auf GitHub Actions, Alpha-Stand |
 
 ### Partieverwalter (spielen die Partien)
 
-| Werkzeug | Link | Lizenz | Kurz |
-|---|---|---|---|
-| fastchess | https://github.com/Disservin/fastchess | MIT | von Chess BenchLab, OpenBench und Fishtest benutzt |
-| cutechess | https://github.com/cutechess/cutechess | GPL 3 | CLI und grafische Oberfläche, UCI und XBoard |
-| Banksia (Kommandozeile zu BanksiaGUI) | https://github.com/nguyenpham/Banksia | GPL 3 | Turniere und SPRT ohne Oberfläche, Optionen wie cutechess, auch Xiangqi; Version 4 |
-| c-chess-cli | https://github.com/lucasart/c-chess-cli | GPL 3 | schlank, kann Trainingsdaten sammeln; letzter Commit Juli 2023 |
-| chess-engine-tester | https://github.com/dykstrom/chess-engine-tester | Apache 2.0 | nur XBoard-Engines, für SiCE nicht nötig |
+| Werkzeug | Lizenz | Kurz |
+|---|---|---|
+| [fastchess](https://github.com/Disservin/fastchess) | MIT | von Chess BenchLab, OpenBench und Fishtest benutzt |
+| [cutechess](https://github.com/cutechess/cutechess) | GPL 3 | CLI und grafische Oberfläche, UCI und XBoard |
+| [Banksia](https://github.com/nguyenpham/Banksia) (Kommandozeile zu BanksiaGUI) | GPL 3 | Turniere und SPRT ohne Oberfläche, Optionen wie cutechess, auch Xiangqi; Version 4 |
+| [c-chess-cli](https://github.com/lucasart/c-chess-cli) | GPL 3 | schlank, kann Trainingsdaten sammeln; letzter Commit Juli 2023 |
+| [chess-engine-tester](https://github.com/dykstrom/chess-engine-tester) | Apache 2.0 | nur XBoard-Engines, für SiCE nicht nötig |
 
 ### Tuning und Wertungszahlen
 
-| Werkzeug | Link | Lizenz | Kurz |
-|---|---|---|---|
-| weather-factory | https://github.com/jnlt3/weather-factory | MIT | SPSA über fastchess oder cutechess |
-| chess-tuning-tools | https://github.com/kiudee/chess-tuning-tools | Apache 2.0 | Bayes-Optimierung mit cutechess |
-| SiCE `tuner` | https://github.com/silitho/SiCE/tree/main/tools/tuner | GPL 3 | Texel-Tuning der Bewertung, nur für SiCE |
-| Ordo | https://github.com/michiguel/Ordo | GPL 3 | Rangliste aus PGN (von Chess BenchLab benutzt) |
-| BayesElo | https://www.remi-coulom.fr/Bayesian-Elo/ | ? | Rangliste aus PGN, nicht geprüft |
+| Werkzeug | Lizenz | Kurz |
+|---|---|---|
+| [weather-factory](https://github.com/jnlt3/weather-factory) | MIT | SPSA über fastchess oder cutechess |
+| [chess-tuning-tools](https://github.com/kiudee/chess-tuning-tools) | Apache 2.0 | Bayes-Optimierung mit cutechess |
+| [SiCE `tuner`](https://github.com/silitho/SiCE/tree/main/tools/tuner) | GPL 3 | Texel-Tuning der Bewertung, nur für SiCE |
+| [Ordo](https://github.com/michiguel/Ordo) | GPL 3 | Rangliste aus PGN (von Chess BenchLab benutzt) |
+| [BayesElo](https://www.remi-coulom.fr/Bayesian-Elo/) | ? | Rangliste aus PGN, nicht geprüft |
 
-Grafische Oberflächen mit Turnierfunktion wie BanksiaGUI (https://banksiagui.com) oder Arena
-(http://www.playwitharena.de) wurden nicht verglichen; die Kommandozeilenfassung Banksia steht oben
+Grafische Oberflächen mit Turnierfunktion wie [BanksiaGUI](https://banksiagui.com) oder [Arena](http://www.playwitharena.de)
+wurden nicht verglichen; die Kommandozeilenfassung Banksia steht oben
 bei den Partieverwaltern.
 
 ## Feature-Vergleich
