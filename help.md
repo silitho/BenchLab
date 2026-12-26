@@ -46,8 +46,8 @@ upper bound the change is **accepted**, at the lower bound it is **rejected**; w
   chance to reject one that brings `elo1`. Some wrong decisions are therefore expected.
 - **Elo** is the usual scale for playing strength: +10 Elo is a score of about 51.4 % against the
   old version. **Normalized Elo** (used for the bounds) also accounts for how much results scatter.
-- **Which preset?** `gain` for a change that should make the engine stronger, `small` for a small
-  improvement (stricter, takes longer), `noloss` for a clean-up or a new function that must not
+- **Which preset?** `gain` for a change that should make the engine stronger, `small` for a change
+  expected to bring only a little (finds smaller gains, takes longer), `noloss` for a clean-up or a new function that must not
   cost strength.
 - **Reading the result:** "passed" means the test found the change better than the lower bound. The
   Elo figure shown with it is usually too high for a test that just passed, and gains against the
