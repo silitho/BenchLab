@@ -1,0 +1,37 @@
+"""Runs the acceptance tests of the spectator page (SPEC WATCH-01 to WATCH-11)."""
+
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+HELPER = os.path.join(HERE, "watch_page_test.py")
+
+
+def playwright():
+    return shutil.which("node") and subprocess.run(
+        ["node", "-e", "require('playwright')"], capture_output=True).returncode == 0
+
+
+class SpectatorPage(unittest.TestCase):
+    def check(self, command):
+        with tempfile.TemporaryDirectory() as work:
+            done = subprocess.run([*command, ROOT, work], capture_output=True, text=True, timeout=300)
+        lines = done.stdout.splitlines()
+        self.assertEqual((done.returncode, [x for x in lines if x.startswith("FAIL")]), (0, []), done.stderr)
+        self.assertTrue(any(x.startswith("PASS") for x in lines), done.stdout)
+
+    def test_server_and_data(self):
+        self.check([sys.executable, "-B", HELPER])
+
+    @unittest.skipUnless(playwright(), "Node with Playwright is not installed")
+    def test_in_the_browser(self):
+        self.check(["node", os.path.join(HERE, "watch_page_browser.js"), HELPER])
+
+
+if __name__ == "__main__":
+    unittest.main()

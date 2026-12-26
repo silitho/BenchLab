@@ -1,0 +1,62 @@
+"""Settings of a test folder, read from benchlab.ini. Every key is optional.
+
+Looked for in this order: the file named with --config, the file in the environment variable
+BENCHLAB_CONFIG, benchlab.ini in the given folder. Paths in the file are relative to it."""
+
+import configparser
+import os
+import re
+import shlex
+
+DEFAULTS = {
+    "project": {"name": "Engine", "repository_url": "", "ticket_pattern": r"(?<![a-z])[a-z]{2,5}-\d{2,5}"},
+    "engine": {"args": "", "process_pattern": r"(fastchess|engine-(new|base))$",
+               "measure_pattern": r"^\S+ (\S+ )*bench\b"},
+    "paths": {"fastchess": "", "ordo": "", "openings": "", "runs": ""},
+    "bot": {"account": "", "log": "", "pgn": "", "process_pattern": "/lichess-bot/",
+            "quiet_command": "", "restore_command": "", "idle_command": ""},
+}
+PATHS = {"paths": ("fastchess", "ordo", "openings", "runs"), "bot": ("log", "pgn")}
+
+
+class Config:
+    def __init__(self, values, folder):
+        self.values, self.folder = values, folder
+
+    def get(self, section, key):
+        value = self.values[section][key]
+        if value and key in PATHS.get(section, ()):
+            return os.path.normpath(os.path.join(self.folder, os.path.expanduser(value)))
+        return value
+
+    def engine_args(self):
+        return shlex.split(self.get("engine", "args"))
+
+
+def load(path=None, folder="."):
+    """Raises ValueError for a file that cannot be used, so that a typo does not pass unnoticed."""
+    named = path or os.environ.get("BENCHLAB_CONFIG")
+    path = os.path.abspath(named or os.path.join(folder, "benchlab.ini"))
+    values = {section: dict(keys) for section, keys in DEFAULTS.items()}
+    parser = configparser.ConfigParser(interpolation=None)
+    try:
+        with open(path, encoding="utf-8") as f:
+            parser.read_file(f)
+    except FileNotFoundError:
+        if named:
+            raise ValueError("configuration file not found: " + path)
+    except configparser.Error as e:
+        raise ValueError("%s: %s" % (path, e))
+    for section in parser.sections():
+        if section not in values:
+            raise ValueError("%s: unknown section [%s]" % (path, section))
+        for key, value in parser.items(section):
+            if key not in values[section]:
+                raise ValueError("%s: unknown key '%s' in [%s]" % (path, key, section))
+            if key.endswith("pattern"):
+                try:
+                    re.compile(value)
+                except re.error as e:
+                    raise ValueError("%s: %s in [%s] is not a regular expression: %s" % (path, key, section, e))
+            values[section][key] = value.strip()
+    return Config(values, os.path.dirname(path))

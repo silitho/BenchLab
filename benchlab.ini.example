@@ -1,0 +1,33 @@
+# Copy to benchlab.ini in your test folder and remove what you do not need.
+
+[project]
+name = MyEngine
+# Adds "compare code" links to the page, for example https://github.com/you/engine
+repository_url =
+# Ticket numbers in test titles, used to match a queue entry with its run
+ticket_pattern = (?<![a-z])[a-z]{2,5}-\d{2,5}
+
+[engine]
+# Arguments every engine is started with, for example --no-ini
+args =
+# Program names counted as "test games" in the CPU display
+process_pattern = (fastchess|engine-(new|base))$
+# A command line that means "a speed measurement is running"
+measure_pattern = ^\S+ (\S+ )*bench\b
+
+[paths]
+fastchess =
+ordo =
+openings =
+runs =
+
+[bot]
+# Only for a lichess-bot (https://github.com/lichess-bot-devs/lichess-bot)
+account =
+log = lichess/lichess-bot/lichess_bot_auto_logs/lichess-bot.log
+pgn = lichess/games.pgn
+process_pattern = /lichess-bot/
+# Used by bench/quiet.py: free the machine before a speed measurement and restore it afterwards
+idle_command =
+quiet_command =
+restore_command =
