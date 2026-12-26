@@ -21,10 +21,13 @@ Schätzung (klein, mittel, groß).
 | FR-6 | Matches mit **fester Knotenzahl oder Tiefe** (`--nodes`, `--depth`), auf der Seite deutlich gekennzeichnet | fastchess | schnelle Vorprüfung von Bewertungsänderungen; sagt nichts über Tempoverluste | klein |
 | FR-7 | **SPRT-Vorschau:** erwartete Partienzahl und Dauer je angenommener Elo-Differenz | Fishtest, qapla | entscheiden, ob sich ein Test lohnt | klein |
 | FR-8 | **Parallelitätsprüfung:** Streuung der Knoten je Sekunde bei 1 bis n gleichzeitigen Partien | qapla `--systemtest` | die passende Zahl Partien für den Testrechner finden | mittel |
-| FR-9 | **EPD-Testsätze** auswerten und den Verlauf je Version zeigen | qapla `--epd` | Taktik und Endspiel zwischen Versionen vergleichen (kein Ersatz für SPRT) | mittel |
+| FR-9 | **EPD-Testsätze** auswerten und den Verlauf je Version zeigen (Win at Chess, Bratko-Kopec, Strategic Test Suite; Lizenzen vorher prüfen) | qapla `--epd` | Taktik und Endspiel zwischen Versionen vergleichen (kein Ersatz für SPRT) | mittel |
 | FR-10 | **Abbruch nach Syzygy-Tabellen** (`--tb <Ordner>`) | fastchess, OpenBench | kürzere Partien; aus, wenn Endspiele getestet werden | klein |
 | FR-11 | **Eröffnungen aus PGN** | fastchess | vorhandene Bücher direkt nutzen | klein |
 | FR-12 | **Latenz und Zeitreserve** je Partie auswerten und warnen | fastchess `latency`, qapla | Zeitverluste erklären | klein |
+
+| FR-17 | **Perft-Prüfung** für jede Engine mit `go perft`: Referenzstellungen mit bekannten Knotenzahlen vergleichen | Chess Programming Wiki, qapla `--perft` | findet Zugfehler vor jedem Match | klein |
+| FR-18 | **Stresstest:** zufällige und kaputte UCI-Eingaben, sehr kurze Bedenkzeit, kleinste Hashtabelle unter langer Suche | SiCE `tests/tools/fuzz`, qapla `--test` | findet Abstürze und Hänger ohne ganzes Match | mittel |
 
 ## Später oder nur bei Bedarf
 
