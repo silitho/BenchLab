@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.1.1. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.1.2. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -73,3 +73,4 @@ installed. The texts of the page are German.
 ## Documentation (DOC)
 - DOC-1 README, installation guide and help exist in English and German. *(no test)*
 - DOC-2 The help names every command line option and every key of `benchlab.ini`. *(checked by hand)*
+- DOC-3 The help explains the purpose of each kind of test, SPRT and SPSA in plain words. *(checked by hand)*

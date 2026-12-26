@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2 (2026-12-27)
+
+Documentation only.
+
+- Help (English and German) explains what the tests are for, SPRT, SPSA, speed measurement and the
+  self-tests; README has a short version.
+
 ## 0.1.1 (2026-12-27)
 
 Documentation only, no change in behaviour.
