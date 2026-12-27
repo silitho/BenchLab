@@ -3,7 +3,7 @@
 Testwerkzeuge für UCI-Schachengines: herausfinden, ob eine Änderung die Engine stärker macht, die
 Tests live im Heimnetz verfolgen, Suchkonstanten abstimmen und das Tempo auf einem ruhigen Rechner
 messen. Python 3.9 oder neuer, nur Standardbibliothek (die Abstimmung braucht zusätzlich
-`python-chess`). macOS und Linux. Version 0.9.1.
+`python-chess`). macOS und Linux. Version 0.10.0.
 
 [English](README.md) · [Installation](INSTALL_de.md) · [Hilfe](help_de.md) · [Anforderungen](docs/SPEC.md) · [Änderungen](docs/CHANGELOG.md)
 
@@ -70,6 +70,9 @@ mit Fehlerbalken, Bayes-Optimierung und, mit `--allow-control`, Läufe starten u
 
 **KI-Anbindung** (`mcp/benchlab_mcp.py`): ein MCP-Server, über den eine KI die Ergebnisse liest und,
 wenn du es erlaubst, Matches startet und anhält.
+
+**Bedenkzeit nach Rechnertempo**: auf Wunsch wird die Bedenkzeit an das Tempo des Rechners
+angepasst (`sprt.py nps`, `reference_nps`).
 
 **Aufbau prüfen**: Eichlauf, Einordnung gegen `UCI_Elo`-Stufen, Warnung bei Fremdlast, Prüfung der
 Eröffnungsdatei (`sprt/openings.py`), Tempovergleich zweier Builds (`bench/speed.py`), erste Abweichung

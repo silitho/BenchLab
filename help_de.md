@@ -206,6 +206,24 @@ Turmendspiele mit 1079 Stellungen.
 Das Match läuft abgekoppelt weiter, auch wenn das Terminal zugeht. Unter macOS schläft der Rechner
 solange nicht ein. `stop` lässt fastchess die Ergebnisse speichern, `resume` macht weiter.
 
+**Bedenkzeit nach Rechnertempo.** Dieselbe `--tc` gibt einem langsamen Rechner weniger Suche als
+einem schnellen. Mit einem Bezugstempo misst BenchLab den Rechner vor einem Lauf und passt die
+Bedenkzeit an:
+
+```sh
+python3 sprt/sprt.py nps --engine build-old/engine     # auf dem Rechner, für den die Zeiten gelten
+```
+
+Die ausgegebene Zeile kommt in die `benchlab.ini` (`[engine] reference_nps = …`), oder du gibst
+`start` die Option `--reference-nps`. Ein halb so schneller Rechner spielt dann mit doppelter
+Grundzeit und doppeltem Zuschlag, auch bei `--ltc`. `--no-scale` nimmt die Zeiten wie angegeben;
+`--nodes` und `--depth` werden nie angepasst. Gemessen wird mit dem Programm von `--base` (gegen
+fremde Engines von `--new`), mit so vielen Suchen gleichzeitig, wie das Match Kerne belegt,
+`--speed-nodes` (1000000) Knoten je Stellung. `status` zeigt den Faktor. Der Bezugswert gehört zu der
+Engine, mit der er gemessen wurde: Nach einer Änderung, die die Engine viel schneller oder langsamer
+macht, neu messen. Ein fortgesetzter Lauf behält seine Zeiten. Fremde Engines bekommen denselben
+Faktor.
+
 **Ergebnis von `status`** (auch Rückgabewert, ebenso bei `--wait`):
 
 | Wert | Bedeutung |
@@ -643,6 +661,7 @@ Regeln:
 | `[engine] args` | leer | `sprt.py`, `check.py` | Argumente, mit denen beide Engines starten |
 | `[engine] process_pattern` | `(fastchess\|engine-(new\|base))$` | Seite | Programmnamen, die in der CPU-Anzeige als Testpartien zählen |
 | `[engine] measure_pattern` | `^\S+ (\S+ )*bench\b` | Seite | Kommandozeile, die „Tempomessung läuft“ bedeutet |
+| `[engine] reference_nps` | leer | `sprt.py` | Knoten je Sekunde, für die die Bedenkzeiten gelten; passt sie an diesen Rechner an |
 | `[paths] fastchess` | leer | `sprt.py`, `check.py` | fastchess-Programm |
 | `[paths] qapla` | leer | `check.py` | Programm qapla-engine-tester |
 | `[paths] ordo` | leer | Seite | Ordo-Programm |

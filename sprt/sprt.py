@@ -11,6 +11,7 @@ its configuration, keeps the match running in the background and reads the resul
     python3 sprt/sprt.py resume
     python3 sprt/sprt.py start --new build/engine --opponent /opt/other --games 400    # match, gauntlet
     python3 sprt/sprt.py preview --test small --tc 10+0.1                             # how long will it take?
+    python3 sprt/sprt.py nps --engine build/engine                                    # speed of this computer
 
 The match runs detached from the terminal and survives closing it. Every run has its own
 folder runs/<name>_<time>/ below the current folder with copies of both programs, so the engine
@@ -31,14 +32,18 @@ import signal
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(1, os.path.join(os.path.dirname(HERE), "watch"))
+sys.path.insert(2, os.path.join(os.path.dirname(HERE), "bench"))
 import analysis  # noqa: E402
 import benchlab_config  # noqa: E402
 import jsonout  # noqa: E402
 import load as machine_load  # noqa: E402
+import speed  # noqa: E402
+from uciproc import Engine, Gone  # noqa: E402
 
 CONFIG = benchlab_config.load(folder=os.getcwd()) if __name__ != "__main__" else None
 
@@ -141,6 +146,68 @@ def parse_tc(text):
     return round(float(m.group(1)) * 1000), round(float(m.group(2)) * 1000)
 
 
+def machine_speed(path, instances, nodes=1000000, hash_mb=16, options=()):
+    """Nodes per second of one thread while `instances` copies of the engine search at the same time,
+    so that the figure belongs to the computer as loaded as during a match."""
+    instances = max(1, min(instances, os.cpu_count() or 1))
+    positions = [fen for _, fen, _ in speed.PERFT[:4]]
+    engines = []
+    try:
+        for _ in range(instances):
+            e = Engine(os.path.abspath(path), CONFIG.engine_args())
+            engines.append(e)
+            for name, value in [("Hash", hash_mb), *options, ("Threads", 1)]:
+                if name in e.options:
+                    e.send("setoption name %s value %s" % (name, value))
+        with ThreadPoolExecutor(instances) as pool:
+            found = list(pool.map(lambda e: speed.speed(e, nodes, positions), engines))
+    finally:
+        for e in engines:
+            e.close()
+    return round(sum(found) / len(found))
+
+
+def time_scale(a):
+    """(factor for the time control, measured nodes per second, reference), or (None, None, None)."""
+    reference = a.reference_nps or int(CONFIG.get("engine", "reference_nps") or 0)
+    if a.no_scale or not reference or not a.tc:
+        return None, None, None
+    if reference < 0 or a.speed_nodes < 1:
+        fail("--reference-nps and --speed-nodes must be at least 1")
+    if not a.no_load_check:
+        total, used = machine_load.sample(2)
+        if total >= machine_load.LIMIT:
+            print("WARNING: other programs use %d %% of a core (%s); the speed measurement may suffer"
+                  % (total, machine_load.describe(used)))
+    path = a.base or a.new
+    options = parse_options(a.option + (a.base_option if a.base else a.new_option))
+    measured = machine_speed(path, a.concurrency * a.threads, a.speed_nodes, a.hash, options)
+    factor = reference / measured
+    print("Speed: %d nodes per second, reference %d; time control x %.3f" % (measured, reference, factor))
+    if not 0.5 <= factor <= 2:
+        print("Note: this is far from the reference; check reference_nps and what else is running")
+    return factor, measured, reference
+
+
+def scaled_tc(text, factor):
+    """Base time and increment in milliseconds, multiplied by the factor of this computer."""
+    base, inc = parse_tc(text)
+    return max(1, round(base * (factor or 1))), round(inc * (factor or 1))
+
+
+def nps(a):
+    """Speed of this computer, for reference_nps."""
+    if a.nodes < 1 or a.concurrency < 1:
+        fail("--nodes and --concurrency must be at least 1")
+    if not os.path.isfile(a.engine):
+        fail("file not found: " + a.engine)
+    found = machine_speed(a.engine, a.concurrency, a.nodes, a.hash)
+    jsonout.add(nps=found)
+    print("%d nodes per second (%d searches at the same time)" % (found, min(a.concurrency, os.cpu_count() or 1)))
+    print("reference_nps = %d" % found)
+    return 0
+
+
 def parse_options(texts):
     result = []
     for t in texts:
@@ -180,7 +247,7 @@ def count_openings(path):
 
 
 def engine_entry(name, cmd, folder, args, options, a):
-    base, inc = parse_tc(a.tc) if a.tc else (0, 0)
+    base, inc = scaled_tc(a.tc, a.scale) if a.tc else (0, 0)
     return {"name": name, "dir": folder, "cmd": cmd, "args": args, "restart": False,
             "options": [[k, v] for k, v in options.items()], "variant": 0,
             "limit": {"tc": {"time": base, "increment": inc, "fixed_time": 0, "moves": 0, "timemargin": 0},
@@ -396,7 +463,7 @@ def prepare_confirmation(out):
     for side in ("new", "base"):
         shutil.copy2(os.path.join(out, "engine-" + side), os.path.join(next_out, "engine-" + side))
     cfg = json.loads(json.dumps(cfg).replace(json.dumps(out)[1:-1], json.dumps(next_out)[1:-1]))
-    base, inc = parse_tc(info["ltc"])
+    base, inc = scaled_tc(info["ltc"], info.get("scale"))
     for engine in cfg["engines"]:
         engine["limit"]["tc"].update(time=base, increment=inc)
         engine["limit"].update(nodes=0, plies=0)
@@ -522,6 +589,10 @@ def report(out):
             "%s, match of %d games" % (info["tc"], total) if fixed else
             "%s s, SPRT [%g, %g] normalized Elo, alpha %g, beta %g, at most %d games"
             % (info["tc"], sprt["elo0"], sprt["elo1"], sprt["alpha"], sprt["beta"], total)]
+    if info.get("scale"):
+        text.append("Time control scaled by %.3f for this computer (%d nodes per second, reference %d): %g+%g s"
+                    % (info["scale"], info["measured_nps"], info["reference_nps"],
+                       *(v / 1000 for v in (cfg["engines"][0]["limit"]["tc"][k] for k in ("time", "increment")))))
     if info.get("new_bench") or info.get("base_bench"):
         text.append("Bench: new %s, base %s" % (info.get("new_bench") or "-", info.get("base_bench") or "-"))
     text += block
@@ -654,6 +725,7 @@ def start(a):
     if a.base and not a.calibrate and digest(a.new) == digest(a.base) and a.new_option == a.base_option:
         print("Note: both programs are the same file with the same options")
     benches = check_bench(a)
+    a.scale, measured, reference = time_scale(a)
     out = os.path.join(runs_folder(), "%s_%s" % (a.name, time.strftime("%Y%m%d_%H%M%S")))
     os.makedirs(out)
     for source, name in [(a.new, "new")] + ([(a.base, "base")] if a.base else []):
@@ -670,8 +742,9 @@ def start(a):
                    "new_rev": {"commit": a.new_rev} if a.new_rev else revision(a.new),
                    "base_rev": {"commit": a.base_rev} if a.base_rev else a.base and revision(a.base),
                    "title": a.title, "text": a.text, "calibrate": a.calibrate, "levels": levels or None,
-                   "load_check": not a.no_load_check}, f, indent=2)
-    jsonout.add(run=out)
+                   "load_check": not a.no_load_check,
+                   "scale": a.scale, "measured_nps": measured, "reference_nps": reference}, f, indent=2)
+    jsonout.add(run=out, scale=a.scale, measured_nps=measured)
     print("Folder: " + os.path.relpath(out))
     return 0 if a.dry_run else launch(out, a.wait)
 
@@ -758,6 +831,10 @@ def main():
     s.add_argument("--alpha", type=float, default=0.05, help="risk of accepting a useless change")
     s.add_argument("--beta", type=float, default=0.05, help="risk of rejecting a good change")
     s.add_argument("--tc", help="seconds per game + increment (default 6+0.06)")
+    s.add_argument("--reference-nps", type=int, metavar="NPS",
+                   help="scale the time control to the speed of this computer (default: benchlab.ini)")
+    s.add_argument("--no-scale", action="store_true", help="use the time control as given")
+    s.add_argument("--speed-nodes", type=int, default=1000000, help="nodes per position of the speed measurement")
     s.add_argument("--nodes", type=int, help="fixed nodes per move; says nothing about speed")
     s.add_argument("--depth", type=int, help="fixed depth per move")
     s.add_argument("--ltc", metavar="TC", help="if the test passes, repeat it at this time control")
@@ -792,6 +869,12 @@ def main():
     r.add_argument("--concurrency", type=int)
     r.add_argument("--wait", action="store_true")
     r.set_defaults(run_command=resume)
+    n = sub.add_parser("nps", help="nodes per second of this computer, for reference_nps")
+    n.add_argument("--engine", required=True)
+    n.add_argument("--concurrency", type=int, default=fast_cores(), help="searches at the same time, as games")
+    n.add_argument("--nodes", type=int, default=1000000, help="nodes per position")
+    n.add_argument("--hash", type=int, default=16)
+    n.set_defaults(run_command=nps)
     v = sub.add_parser("preview", help="expected games and duration of an SPRT")
     v.add_argument("--test", choices=sorted(TESTS), default="gain")
     v.add_argument("--elo0", type=float)
@@ -825,5 +908,5 @@ def main():
 if __name__ == "__main__":
     try:
         sys.exit(jsonout.run(main))
-    except (OSError, ValueError, KeyError) as e:
+    except (OSError, ValueError, KeyError, Gone) as e:
         fail("%s: %s" % (type(e).__name__, e))

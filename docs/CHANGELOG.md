@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.0 (2026-12-27)
+
+- The time control can follow the speed of the computer: `sprt.py nps` prints the reference,
+  `[engine] reference_nps` or `--reference-nps` switches it on, `--no-scale` off.
+
 ## 0.9.1 (2026-12-27)
 
 - Spectator page and dashboards can be translated by the browser: the page holds one language only

@@ -1,6 +1,6 @@
 # Testframeworks für Schachengines im Vergleich
 
-Stand: 27.12.2026 (BenchLab 0.9.0). Grundlage sind README, Dokumentation und teils Quelltext der Projekte;
+Stand: 27.12.2026 (BenchLab 0.10.0). Grundlage sind README, Dokumentation und teils Quelltext der Projekte;
 „?“ heißt nicht geprüft.
 Selbst ausprobiert (Linux, SiCE von `main`) wurden nur `fastchess --compliance`,
 `qapla-engine-tester --test` und ein kurzer SPRT mit Banksia. Daraus abgeleitete Wünsche stehen in [FEATURE_Request.md](FEATURE_Request.md).
@@ -82,7 +82,7 @@ bei den Partieverwaltern.
 | Elo-Verlauf je Version | – | – | – | ✓ | – | – | – | – | ✓ |
 | Rückschritt auf einen Commit eingrenzen | – | – | – | ✓ | – | – | – | – | ✓ |
 | Bench-Zahl als Fingerabdruck prüfen | ✓ | ✓ | – | – | – | – | – | – | ✓ |
-| Bedenkzeit nach Rechnertempo anpassen | ✓ | ✓ | – | – | – | – | – | – | – |
+| Bedenkzeit nach Rechnertempo anpassen | ✓ | ✓ | – | – | – | – | – | – | ✓ |
 | Feste Knotenzahl oder Tiefe | – | ✓ | ✓ (EPD) | ✓ (Knoten) | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Eröffnungen aus PGN (außer EPD) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ | – | ✓ |
 | Abbruch nach Syzygy-Tabellen | – | ✓ | – | – | ✓ | ✓ | ✓ | – | ✓ |
@@ -192,7 +192,7 @@ Perft, Stabilität bei parallelen Partien, Tempomessung.
 
 | Werkzeug | Features (von 27) | Testarten (von 12) |
 |---|---|---|
-| Chess BenchLab | 23 | 12 |
+| Chess BenchLab | 24 | 12 |
 | OpenBench | 14 | 3 |
 | Fishtest | 13 | 3 |
 | qapla-engine-tester | 13 | 9 |
@@ -207,7 +207,7 @@ Perft, Stabilität bei parallelen Partien, Tempomessung.
 | c-chess-cli | 6 | 3 |
 
 - **Größte Featureabdeckung und meiste Testarten:** Chess BenchLab. Es fehlen Verteilen auf mehrere
-  Rechner, Anpassen der Bedenkzeit ans Rechnertempo und Chess960. Aus Git baut es nur beim
+  Rechner und Chess960. Aus Git baut es nur beim
   Versionsvergleich.
 - **Unter den anderen:** OpenBench hat die meisten Features, qapla-engine-tester die meisten Testarten.
 - **Am nächsten an BenchLab von den neu gefundenen:** EngineBattle und Maui (Oberfläche im Browser mit

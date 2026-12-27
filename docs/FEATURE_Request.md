@@ -98,9 +98,10 @@ Elo-Schätzung aus Teststellungen (Zugbench), Puzzletests (EngineBattle) und Tur
 oder K.-o.-System (EngineBattle) sind bewusst nicht aufgenommen: Sie helfen beim Verbessern einer
 Engine wenig, oder `epd.py` deckt sie ab.
 
-## Backlog, noch nicht freigegeben
+## Bedenkzeit und Rechnertempo
 
-Von Michael am 27.12.2026 ins Backlog genommen.
+Von Michael am 27.12.2026 ins Backlog genommen, am selben Tag freigegeben und in 0.10.0 gebaut
+(`sprt.py nps`, `reference_nps`).
 
 | Nr. | Feature | Vorbild | Nutzen | Aufwand |
 |---|---|---|---|---|

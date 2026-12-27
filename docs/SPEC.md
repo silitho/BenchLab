@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.9.1. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.10.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -42,6 +42,10 @@ distributing games over several computers.
 - SPRT-11 With `--ltc` a passed SPRT is repeated at that time control in a new run folder.
 - SPRT-12 `preview` gives chance to pass, expected games and hours per assumed difference.
 - SPRT-13 Latency and the smallest time left per program are reported.
+- SPRT-14 With a reference speed (`[engine] reference_nps` or `--reference-nps`) `start` measures the
+  nodes per second of the base program and multiplies base time and increment by reference / measured,
+  also for `--ltc`; `status` names the factor. `nps` prints the speed. Without a reference, with
+  `--no-scale`, and for `--nodes` or `--depth` nothing changes.
 
 ## Spectator page (PAGE)
 - PAGE-1 The page shows the runs found below the test folder, with games and results.
