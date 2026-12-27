@@ -60,11 +60,13 @@ regression.
 
 **Speed measurement** (`bench/quiet.py`): pauses other computing, measures, restores it.
 
+**Dashboards** (`/dashboard` of the spectator page): overview, running SPRT, SPSA parameters, engine
+health and results against other engines.
+
+**AI access** (`mcp/benchlab_mcp.py`): an MCP server through which an assistant reads the results
+and, if you allow it, starts and stops matches.
+
 **Settings** (`benchlab.ini`): engine name, engine arguments, paths and bot commands per test folder.
-- **Dashboards** (`/dashboard` of the spectator page): overview, running SPRT, SPSA parameters,
-  engine health and results against other engines.
-- **AI access** (`mcp/benchlab_mcp.py`): an MCP server through which an assistant reads the results
-  and, if you allow it, starts and stops matches.
 
 ## Limits
 

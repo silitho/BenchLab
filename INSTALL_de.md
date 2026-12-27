@@ -101,6 +101,12 @@ Damit er nach dem Schließen des Terminals weiterläuft:
 
 `ps ax | grep watch/server.py` zeigt die Prozessnummer, `kill <Nummer>` beendet ihn.
 
+## 9. Dashboards und KI-Assistent (freiwillig)
+
+Die Seite hat auch Diagramme unter `http://localhost:8765/dashboard`; dafür ist nichts zu installieren.
+Damit eine KI deine Ergebnisse über das Model Context Protocol lesen kann, siehe
+[KI-Assistenten (MCP)](help_de.md#ki-assistenten-mcp).
+
 ## Aktualisieren und entfernen
 
 Aktualisieren: `git -C ~/chess-benchlab pull`, dann den Server neu starten. Entfernen: den Ordner
