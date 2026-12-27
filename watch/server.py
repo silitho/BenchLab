@@ -259,8 +259,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(403)
         url = urlsplit(self.path)
         watch = self.server.watch
-        lang = parse_qs(url.query).get("lang", ["de"])[0]
-        lang = lang if lang in LANGUAGES else "de"
+        lang = parse_qs(url.query).get("lang", ["en"])[0]
+        lang = lang if lang in LANGUAGES else "en"
         if url.path == "/api/state":
             return self.reply(watch.state(lang), "application/json")
         if url.path == "/api/archive":

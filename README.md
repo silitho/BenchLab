@@ -3,7 +3,7 @@
 Test tools for UCI chess engines: find out whether a change makes your engine stronger, watch the
 tests live in your home network, tune search constants and measure speed on a quiet machine.
 Python 3.9 or newer, standard library only (tuning also needs `python-chess`). macOS and Linux.
-Version 0.9.0.
+Version 0.9.1.
 
 [Deutsch](README_de.md) · [Installation](INSTALL.md) · [Help](help.md) · [Requirements](docs/SPEC.md) · [Changelog](docs/CHANGELOG.md)
 
@@ -40,7 +40,8 @@ counts and a stress test with broken input and very short time.
 
 **Games at once** (`bench/parallel.py`): how many games the computer plays without slowing down.
 
-**Spectator page** (`watch/server.py`, in English or German):
+**Spectator page** (`watch/server.py`, in English or German after the browser, other languages through the
+browser's translation):
 
 - running games with live boards, clocks, score, depth and principal variation
 - per test: games, wins, draws, losses, Elo, nElo, SPRT course, warnings, striking games

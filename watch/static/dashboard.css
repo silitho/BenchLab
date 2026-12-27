@@ -35,7 +35,7 @@ ol.events{list-style:none;margin:8px 0 0;padding:0}.events li{display:flex;gap:1
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--dim);font-weight:600}
 .chart polyline.second{stroke:var(--amber)}.chart polygon{fill:var(--amber);opacity:.25}
-.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--dim)}.legend span::before{content:"";display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle;background:var(--ink)}.legend .two::before{background:var(--amber)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--dim)}.legend>span::before{content:"";display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle;background:var(--ink)}.legend .two::before{background:var(--amber)}
 .bars,.moves{display:grid;grid-template-columns:minmax(0,auto) minmax(60px,1fr) auto;gap:6px 10px;align-items:center;font-size:14px;margin:8px 0;font-variant-numeric:tabular-nums}
 .bars>span:nth-child(3n+1),.moves>span:nth-child(3n+1){overflow-wrap:anywhere}.strong{font-weight:700}
 .track{position:relative;display:block;height:14px;background:var(--soft);border-radius:4px}
