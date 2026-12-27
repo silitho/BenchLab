@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.0 (2026-12-27)
+
+- The queue: the legend lists every entry and links to its details, as the fields of the bar do. The details are grouped into Running, Planned and Finished, each of which can be closed; Finished starts closed (ME-580).
+
 ## No new version (2026-12-27)
 
 - Website brought up to 0.13.3: new screenshots, the opening balance, messages and move times.
