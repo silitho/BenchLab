@@ -27,7 +27,7 @@ main{padding:20px max(16px,calc((100vw - 1180px)/2)) 48px;display:flex;flex-dire
 ol.events{list-style:none;margin:8px 0 0;padding:0}.events li{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .events .sign{flex:none;width:28px;height:28px;border-radius:50%;background:var(--up);color:var(--card);display:flex;align-items:center;justify-content:center;font-weight:800}
 .events .sign.down{background:var(--down);border-radius:6px;color:var(--card)}
-.events b{display:block;font-size:15px}.events small{color:var(--dim);font-size:13px}
+.events b{display:block;font-size:15px}.events b,.queue b,.card h2,.card h3,.big{overflow-wrap:anywhere}.events small{color:var(--dim);font-size:13px}
 .queue{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}.queue div{flex:1 1 220px;border:1px dashed var(--dim);border-radius:10px;padding:10px 14px}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--dim);font-weight:600}
