@@ -111,19 +111,20 @@ def series(a):
             code, out = sprt(binaries[i], binaries[i - 1], "version", shas[i], shas[i - 1],
                              ["--games", str(a.games), *match_options(a)])
             found = RESULT.findall(out)
-            if code != 0 or not found or not found[-1][4]:
+            if code != 0 or not found:
                 raise ValueError("no usable result for %s against %s" % (a.revs[i], a.revs[i - 1]))
             n, _, _, _, elo, error = found[-1]
             row = {"label": a.revs[i], "commit": shas[i], "against": shas[i - 1], "tc": a.tc,
-                   "games": int(n), "elo": int(elo), "error": int(error), "time": int(time.time())}
-        total += row["elo"]
+                   "games": int(n), "elo": int(elo) if elo else None, "error": int(error) if error else None,
+                   "time": int(time.time())}
+        total += row["elo"] or 0  # one side won everything: no Elo figure for this step
         row["total"] = round(total)
         rows.append(row)
         save(a.file, rows)
     print("\n%-20s %-12s %7s %6s %7s %6s" % ("version", "commit", "Elo", "+/-", "sum", "games"))
     for r in rows:
-        print("%-20s %-12s %+7d %6d %+7d %6d" % (r["label"][:20], r["commit"][:12], r["elo"], r["error"],
-                                                r["total"], r["games"]))
+        figures = ("%7s %6s" % ("-", "-")) if r["elo"] is None else "%+7d %6d" % (r["elo"], r["error"])
+        print("%-20s %-12s %s %+7d %6d" % (r["label"][:20], r["commit"][:12], figures, r["total"], r["games"]))
     return 0
 
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.1 (2026-12-27)
+
+Findings of the test of 0.6.0 on macOS.
+
+- Page: an Elo range also when every game pair ended alike; older runs can be chosen for a replay
+  without loading the archive; tables fit better on a phone.
+- `history.py series` no longer stops when one version wins every game.
+- `sprt.py`: an LLR that cannot be computed is said so; `resume` shows the error of fastchess;
+  `preview --nelo` also takes several values at once.
+
 ## 0.7.0 (2026-12-27)
 
 - New: dashboards on `/dashboard` of the spectator page: overview, running SPRT (LLR curve to the
