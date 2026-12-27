@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.2 (2026-12-27)
+
+- Spectator page and dashboards in green instead of orange, with the icon "BL". Warnings stay orange.
+- New screenshots on the website.
+
 ## 0.12.1 (2026-12-27)
 
 - Fixed: the CPU time bars of the test computer, lost in 0.11.0, are back in the "Now" view; the
