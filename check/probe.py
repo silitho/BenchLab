@@ -1,0 +1,142 @@
+"""Perft against known node counts and a stress test with broken input, used by check.py."""
+
+import os
+import random
+import re
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+sys.path.insert(1, os.path.join(os.path.dirname(HERE), "watch"))
+import chessmini  # noqa: E402
+from uciproc import Engine, Gone  # noqa: E402
+
+# Positions and node counts of https://www.chessprogramming.org/Perft_Results
+PERFT = [
+    ("start position", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", {1: 20, 2: 400, 3: 8902, 4: 197281, 5: 4865609}),
+    ("Kiwipete", "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1", {1: 48, 2: 2039, 3: 97862, 4: 4085603}),
+    ("position 3", "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1", {1: 14, 2: 191, 3: 2812, 4: 43238, 5: 674624}),
+    ("position 4", "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1", {1: 6, 2: 264, 3: 9467, 4: 422333}),
+    ("position 5", "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8", {1: 44, 2: 1486, 3: 62379, 4: 2103487}),
+    ("position 6", "r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10", {1: 46, 2: 2079, 3: 89890, 4: 3894594}),
+]
+TOTAL = re.compile(r"^(?:nodes(?: searched)?|total nodes|total)\s*[:=]?\s*(\d+)\b", re.I)
+
+
+def perft_count(engine, command, fen, depth, timeout):
+    """Node count the engine reports for 'go perft' or 'perft', or None if it has no such command."""
+    engine.send("position fen " + fen)
+    engine.send("%s %d" % (command, depth))
+    engine.send("isready")
+    lines = engine.until(lambda x: x == "readyok" or x.startswith("bestmove"), timeout)
+    if lines[-1].startswith("bestmove"):  # it searched instead of counting
+        engine.until(lambda x: x == "readyok", timeout)
+        return None
+    found = [int(m.group(1)) for m in map(TOTAL.match, lines) if m]
+    return found[-1] if found else None
+
+
+def perft(path, args, depth=4, timeout=120):
+    """("passed" | "failed" | "skipped", [notes]). depth is capped by the known counts per position."""
+    engine = None
+    try:
+        engine = Engine(path, args)
+        command = None
+        for candidate in ("go perft", "perft"):
+            if perft_count(engine, candidate, PERFT[0][1], 2, 30) is not None:
+                command = candidate
+                break
+        if not command:
+            return "skipped", ["the engine has neither 'go perft' nor 'perft'"]
+        wrong = []
+        for name, fen, counts in PERFT:
+            d = min(depth, max(counts))
+            got = perft_count(engine, command, fen, d, timeout)
+            if got != counts[d]:
+                wrong.append("%s, depth %d: %s nodes, expected %d" % (name, d, got, counts[d]))
+        if wrong:
+            return "failed", wrong
+        return "passed", ["%d positions up to depth %d with '%s'" % (len(PERFT), depth, command)]
+    except Gone as e:
+        return "failed", [str(e)]
+    except OSError as e:
+        return "failed", [str(e)]
+    finally:
+        if engine:
+            engine.close()
+
+
+BROKEN = [
+    "", "   ", "xyzzy", "position", "position fen", "position fen 8/8/8/8 w - - 0 1", "position startpos moves e2e5",
+    "position startpos moves a1a1 zz99", "position fen rnbqkbnr/pppppppp/9/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "setoption", "setoption name", "setoption name NoSuchOption value 1", "setoption name Hash value -1",
+    "setoption name Hash value abc", "setoption name Threads value 0", "go depth -1", "go wtime -5 btime -5",
+    "go movestogo 0 wtime 100 btime 100", "stop", "stop", "ponderhit", "isready isready", "uci uci",
+    "debug maybe", "register later", "x" * 20000, "\t\u00e4\u00f6\u00fc \u265e",
+]
+LONG_GAME = "position startpos moves " + " ".join(["g1f3", "g8f6", "f3g1", "f6g8"] * 100)
+
+
+def random_line(rng):
+    words = ["position", "startpos", "moves", "fen", "go", "setoption", "name", "value", "depth", "movetime",
+             "e2e4", "0000", "-1", "99999999999999999999", "/", "8", "w", "-"]
+    return " ".join(rng.choice(words) for _ in range(rng.randint(1, 8))).replace("infinite", "")
+
+
+def best_move(engine, board_fen, go, timeout):
+    """Sends the position and a go command; the answer must be a legal move."""
+    engine.send("position fen " + board_fen)
+    engine.send(go)
+    line = engine.until(lambda x: x.startswith("bestmove"), timeout)[-1]
+    board = chessmini.Board(board_fen)
+    words = line.split()
+    legal = {chessmini.name(m[0]) + chessmini.name(m[1]) + (m[2] if len(m) > 2 else "")
+             for m in board.pseudo() if board.legal(m)}
+    if len(words) < 2 or words[1].lower() not in {x.lower() for x in legal}:
+        raise Gone("illegal answer '%s' to '%s' in %s" % (line, go, board_fen))
+
+
+def stress(path, args, search_ms=3000, seed=1):
+    """("passed" | "failed", [notes]): broken input, tiny clocks and the smallest hash must not break the engine."""
+    rng = random.Random(seed)
+    start, middle = PERFT[0][1], PERFT[1][1]
+    engine, step = None, "start"
+    try:
+        engine = Engine(path, args)
+
+        step = "broken commands"
+        for line in BROKEN + [random_line(rng) for _ in range(200)]:
+            engine.send(line)
+        engine.settle()  # a broken 'go' may still answer
+        engine.send("ucinewgame")
+        best_move(engine, start, "go depth 3", 30)
+
+        step = "very short time"
+        for go in ("go movetime 1", "go wtime 1 btime 1", "go wtime 20 btime 20 winc 0 binc 0", "go nodes 1", "go depth 1"):
+            best_move(engine, middle, go, 30)
+
+        step = "stop right after go infinite"
+        for _ in range(20):
+            engine.send("position fen " + middle)
+            engine.send("go infinite")
+            engine.send("stop")
+            engine.until(lambda x: x.startswith("bestmove"), 30)
+
+        step = "smallest hash, long search"
+        if "Hash" in engine.options:
+            engine.send("setoption name Hash value 1")
+        engine.ready()
+        best_move(engine, middle, "go movetime %d" % search_ms, search_ms / 1000 + 30)
+
+        step = "long game"
+        engine.send(LONG_GAME)
+        engine.send("go depth 3")
+        engine.until(lambda x: x.startswith("bestmove"), 30)
+        engine.ready()
+        return "passed", ["broken input, short time, stop, 1 MB hash and a 400 move game survived"]
+    except (Gone, OSError) as e:
+        return "failed", ["%s: %s" % (step, e)]
+    finally:
+        if engine:
+            engine.close()

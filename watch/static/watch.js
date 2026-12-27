@@ -358,6 +358,21 @@ function progress(){
     table(T(['Letzte Partie','Test','Partien','Elo (95 %)','Ergebnis'],['Latest game','Test','Games','Elo (95 %)','Result']),[...rows].reverse().map(r=>[new Date(r.date*1000).toLocaleDateString(LOCALE),r.title??r.id,String(r.games),`${signed(r.elo)} ± ${num(r.error)}`,word(r)])),
     el('p',T('Die Summe ist eine Obergrenze: Ein bestandener SPRT überschätzt den Gewinn meist, und gegen die eigene Vorversion fallen die Werte höher aus als gegen fremde Programme. Gezählt sind nur Tests, deren Ordner noch da sind.','The sum is an upper limit: a passed SPRT usually overstates the gain, and against the previous version the figures are higher than against other programs. Only tests whose folders are still there are counted.'),'tiny'),...rating());
 }
+let tested='';
+function testsuites(){
+  const list=state.epd??[];$('epdsec').hidden=!list.length;
+  const key=JSON.stringify(list);if(key===tested)return;tested=key;
+  const groups=new Map();
+  for(const e of list){const k=`${e.suite} · ${e.limit}`;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(e)}
+  const parts=[];
+  for(const [name,runs] of groups){
+    parts.push(el('h3',name));
+    if(runs.length>1)parts.push(chart(T('Gelöste Stellungen','Solved positions'),runs.map((e,i)=>[i+1,e.solved]),[],T('Lauf','Run')));
+    parts.push(table(T(['Stand','Version','Gelöst'],['Date','Version','Solved']),[...runs].reverse().map(e=>[when(e.time),e.label,`${e.solved} / ${e.positions}`])));
+  }
+  parts.push(el('p',T('Teststellungen zeigen Taktik und Endspiele im Vergleich der Versionen. Sie ersetzen keinen SPRT.','Test positions show tactics and endgames from version to version. They do not replace an SPRT.'),'tiny'));
+  $('epd').replaceChildren(...parts);
+}
 // Big screen: one game large, the next one every 20 seconds
 let bigAt=0,bigSince=0,bigKey='';
 const bigGames=()=>[...state.runs.filter(r=>r.running).flatMap(r=>r.live.filter(g=>g.fen).map(g=>({run:r,g}))),...(state.bot&&!state.bot.over?[{bot:state.bot}]:[])];
@@ -495,7 +510,7 @@ async function refresh(){
   if(!document.hidden)try{
     const r=await fetch(api('state'),{cache:'no-store'});if(!r.ok)throw 0;
     state=await r.json();got=Date.now();$('offline').hidden=true;
-    bot();runs();tunings();progress();machine();queue();sources();big();
+    bot();runs();tunings();progress();testsuites();machine();queue();sources();big();
   }catch(e){$('offline').hidden=false}
   setTimeout(refresh,3000);
 }

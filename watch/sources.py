@@ -389,6 +389,17 @@ def fastchess_processes(found):
 SKIP = ("build", "src", "external", "docs", "tests", "vibe-logs", "syzygy", "lichess", "tools", "website", "web")
 
 
+def epd_history(root):
+    """The stored runs over test positions (epd/epd.py), oldest first per suite and limit."""
+    try:
+        with open(os.path.join(root, "epd_history.json"), encoding="utf-8") as f:
+            entries = json.load(f)
+        keys = ("suite", "limit", "label", "engine", "time", "solved", "positions")
+        return sorted(({k: e[k] for k in keys} for e in entries), key=lambda e: (e["suite"], e["limit"], e["time"]))
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
+
 class Matches:
     """The running matches and the few most recently changed others; all of them for the archive."""
 

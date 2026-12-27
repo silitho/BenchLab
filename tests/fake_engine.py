@@ -26,12 +26,19 @@ def main():
         elif words[0] == "isready":
             print("readyok")
         elif words[0] == "position":
-            moves = words.index("moves") if "moves" in words else len(words)
-            board = chessmini.Board() if words[1] == "startpos" else chessmini.Board(" ".join(words[2:moves]))
-            for uci in words[moves + 1:]:
-                board = board.after(board.from_uci(uci))
+            try:
+                moves = words.index("moves") if "moves" in words else len(words)
+                new = chessmini.Board() if words[1] == "startpos" else chessmini.Board(" ".join(words[2:moves]))
+                for uci in words[moves + 1:]:
+                    new = new.after(new.from_uci(uci))
+                board = new
+            except (ValueError, IndexError, KeyError, TypeError):
+                pass  # broken input keeps the old position
         elif words[0] == "go":
-            legal = [m for m in board.pseudo() if board.legal(m)]
+            try:
+                legal = [m for m in board.pseudo() if board.legal(m)]
+            except (ValueError, IndexError, KeyError, TypeError):
+                legal = []  # a position from broken input
             time.sleep(float(os.environ.get("FAKE_DELAY", "0")))
             move = random.choice(legal) if legal else None
             text = "0000"
