@@ -1,3 +1,4 @@
+rang: 1
 de: Dashboards und Zugriff für KI-Assistenten
 en: Dashboards and access for AI assistants
 kurz: Diagramme zu allen Tests und ein MCP-Server.
