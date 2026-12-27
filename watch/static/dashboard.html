@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="de" data-default="{{language}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{name}} – Dashboard</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="dashboard.css">
+</head>
+<body data-name="{{name}}">
+<header>
+<div><span class="brand">Chess BenchLab</span><h1>{{name}} – Dashboard</h1></div>
+<p><a href="./" id="live">Zuschauerseite</a><button id="lang" type="button">English</button></p>
+</header>
+<nav id="tabs"></nav>
+<p id="offline" hidden></p>
+<main id="main"></main>
+<script src="dashboard.js"></script>
+</body>
+</html>

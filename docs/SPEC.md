@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.6.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.7.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -122,6 +122,16 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-10 | **Lichess bot:** from the log of lichess-bot the current or last game with position, clocks, side of the own bot and its score from White's view, without any network request. | Bot with Black, +1.00 from its view, shows -1.00 on the curve. |
 | WATCH-11 | **Interface:** matches with figures, warnings, queue, replay and big screen; if the server is gone the page says so. | In the browser: title and game count, replayed game, big screen opens and closes; server stopped gives "Keine Verbindung". |
 | WATCH-12 | **Two languages:** the page is German or English. It takes `?lang=de` or `?lang=en`, else the choice made with the button on the page (remembered), else `[project] language`, else the language of the browser (German for `de`, otherwise English). Titles, names and notes written by people are not translated. | An English browser shows the page in English without German texts, the button switches to German and the choice stays; `api/state?lang=en` gives the conditions and reasons in English. |
+
+## Dashboards (DASH)
+
+| Id | Requirement | Acceptance |
+|---|---|---|
+| DASH-01 | **Page:** `/dashboard` has five views (overview, SPRT, SPSA, engine, opponents), German or English, also on a phone, linked with the spectator page. It loads nothing from other computers. | Page, script and style are served with status 200; every view renders without script errors and without sideways scrolling at 390 px width. |
+| DASH-02 | **Overview and SPRT:** overview with the running test, strength over the versions, tests of the last 7 days, speed, gains and setbacks and what comes next. Per SPRT the LLR curve with both bounds, games, Elo and a rough forecast while it runs. | A stored run with LLR above the upper bound is shown as accepted. |
+| DASH-03 | **SPSA:** per parameter start and current value, its course and whether it is settling (in the last fifth of the run it moved by at most 15 % of its whole range). | Three lines `iteration k/n:` give a curve per parameter. |
+| DASH-04 | **Engine health:** per stored test nodes per second, depth, time forfeits, crashes, hangs and illegal moves of the version under test. Without a console output the failures are unknown, not zero. | A match with "White loses on time" for the new program counts one time forfeit; without a log the count is empty. |
+| DASH-05 | **Opponents:** per match against other engines and per opponent games, wins, draws, losses, score and Elo with 95 % range; no Elo if all points went one way. | A run with `opponents` in run.json and 1 win, 1 draw against one opponent gives score 75 % and Elo +190.8; a run without gives no rows. |
 
 ## Documentation (DOC)
 - DOC-1 README, installation guide and help exist in English and German. *(no test)*
