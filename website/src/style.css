@@ -95,6 +95,6 @@ figcaption{padding-top:12px;font-weight:600}
 @media(max-width:820px){.show,.show:nth-child(odd){grid-template-columns:minmax(0,1fr);gap:18px}.show:nth-child(odd)>div{order:0}.show+.show{margin-top:44px}.rest{grid-template-columns:minmax(0,1fr)}}
 a.ex{text-decoration-style:dotted}
 .soft .btn.alt{color:var(--ink);border-color:var(--dim)}
-.claim{font-size:22px;max-width:44em;margin-bottom:56px}
+.claim{max-width:44em;margin-bottom:56px}.claim p{color:var(--dim);font-size:19px}
 .rest a{font-weight:600}.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:56px}.cols table{margin-top:12px}.check{list-style:none;padding:0;margin-top:12px}.check li{position:relative;padding:7px 0 7px 30px}.check li::before{content:"✓";position:absolute;left:0;font-weight:800;color:#178a4a}.check+h2{margin-top:36px}
-@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr);gap:36px}.claim{font-size:19px;margin-bottom:36px}}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr);gap:36px}.claim{margin-bottom:36px}}
