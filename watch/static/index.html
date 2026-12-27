@@ -13,6 +13,11 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">{{symbols}}</svg>
 <main>
 <p id="offline" class="note" hidden><span lang="de">Keine Verbindung zum Testrechner. Die Anzeige steht.</span><span lang="en">No connection to the test computer. The page has stopped updating.</span></p>
+<section class="band overview"><div id="summary"><p><span lang="de">Lade …</span><span lang="en">Loading …</span></p></div></section>
+<nav class="views" id="views"><a href="#now"><span lang="de">Jetzt</span><span lang="en">Now</span></a><a href="#queue"><span lang="de">Warteschlange</span><span lang="en">Queue</span></a><a href="#results"><span lang="de">Ergebnisse</span><span lang="en">Results</span></a><a href="#games"><span lang="de">Partien</span><span lang="en">Games</span></a></nav>
+<div class="view" id="v-now">
+
+<section class="band soft"><h2><span lang="de">Laufende Tests</span><span lang="en">Running tests</span></h2><p><button id="bigopen" type="button" class="btn"><span lang="de">Großbild</span><span lang="en">Big screen</span></button></p><div id="runs"><p><span lang="de">Lade …</span><span lang="en">Loading …</span></p></div></section>
 
 <section class="band" id="botsec"><h2><span lang="de">Laufende Partie auf Lichess</span><span lang="en">Current game on Lichess</span></h2>
 <div class="live"><div class="side1">
@@ -30,9 +35,15 @@
 <ol class="moves" id="botmoves" translate="no"></ol>
 </div></div></section>
 
-<section class="band soft"><h2><span lang="de">Testpartien</span><span lang="en">Test games</span></h2><p><button id="bigopen" type="button" class="btn"><span lang="de">Großbild</span><span lang="en">Big screen</span></button></p><div id="runs"><p><span lang="de">Lade …</span><span lang="en">Loading …</span></p></div></section>
+</div>
+<div class="view" id="v-queue" hidden>
 
-<section class="band" id="tuningsec" hidden><h2><span lang="de">Parameter-Abstimmung</span><span lang="en">Parameter tuning</span></h2><div id="tuning"></div></section>
+<section class="band soft"><h2><span lang="de">Warteschlange</span><span lang="en">Queue</span></h2><div id="queuesum"></div><ol id="queue" class="queue"></ol><p class="tiny" id="queuenote"></p></section>
+
+</div>
+<div class="view" id="v-results" hidden>
+
+<section class="band"><h2><span lang="de">Beendete Tests</span><span lang="en">Finished tests</span></h2><div id="finished"><p><span lang="de">Lade …</span><span lang="en">Loading …</span></p></div></section>
 
 <section class="band" id="progresssec" hidden><h2><span lang="de">Fortschritt von {{name}}</span><span lang="en">Progress of {{name}}</span></h2><div id="progress"></div></section>
 
@@ -40,9 +51,10 @@
 
 <section class="band" id="epdsec" hidden><h2><span lang="de">Teststellungen</span><span lang="en">Test positions</span></h2><div id="epd"></div></section>
 
-<section class="band"><h2><span lang="de">Der Testrechner</span><span lang="en">The test computer</span></h2><div id="machine"><p><span lang="de">Lade …</span><span lang="en">Loading …</span></p></div></section>
-
 <section class="band soft"><h2><span lang="de">Archiv</span><span lang="en">Archive</span></h2><p><button id="loadarchive" type="button" class="btn"><span lang="de">Archiv laden</span><span lang="en">Load archive</span></button></p><div id="archive"></div><div id="archiverun"></div></section>
+
+</div>
+<div class="view" id="v-games" hidden>
 
 <section class="band" id="replay"><h2><span lang="de">Partie nachspielen</span><span lang="en">Replay a game</span></h2>
 <div class="pick"><label><span lang="de">Quelle</span><span lang="en">Source</span> <select id="source"></select></label><label><span lang="de">Partie</span><span lang="en">Game</span> <select id="pick"></select></label></div>
@@ -60,7 +72,7 @@
 <ol class="moves" id="rmoves" translate="no"></ol>
 </div></div></section>
 
-<section class="band soft"><h2><span lang="de">Warteschlange</span><span lang="en">Queue</span></h2><div id="queuesum"></div><ol id="queue" class="queue"></ol><p class="tiny" id="queuenote"></p></section>
+</div>
 </main>
 <div id="big" hidden role="dialog" aria-label="Big screen"><div class="bigbar"><span id="bigtitle" class="strong"></span>
 <button id="bighold" type="button" class="btn" aria-pressed="false"><span lang="de">Partie festhalten</span><span lang="en">Keep this game</span></button><button id="bignext" type="button" class="btn"><span lang="de">Nächste</span><span lang="en">Next</span></button><button id="bigclose" type="button" class="btn"><span lang="de">Schließen</span><span lang="en">Close</span></button></div>
