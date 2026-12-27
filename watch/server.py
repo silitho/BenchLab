@@ -28,6 +28,7 @@ from html import escape
 
 import bayesview
 import control
+import link
 import machine
 from i18n import LANGUAGES, translate
 import queueplan
@@ -50,7 +51,8 @@ class Watch:
         self.matches = sources.Matches(a.root, a.cache)
         self.tunings = tuning.Tunings(self.matches.root)
         self.bayes = bayesview.Views(self.matches.root)
-        self.control = control.Control(a.root, a.config and os.path.abspath(a.config)) if getattr(a, "allow_control", False) else None
+        self.control = control.Control(a.root, a.config and os.path.abspath(a.config), getattr(a, "token", None)) \
+            if getattr(a, "allow_control", False) else None
         self.ratings = ratings.Ratings(a.ordo or config.get("paths", "ordo") or None, self.matches.root)
         self.name, self.repository = config.get("project", "name"), config.get("project", "repository_url").rstrip("/")
         queueplan.TICKET = config.get("project", "ticket_pattern")
@@ -401,9 +403,18 @@ class Server(ThreadingHTTPServer):
         self.server_name, self.server_port = self.server_address[:2]
 
 
+def show_link(port):
+    data = link.saved(port)
+    if not data or not link.running(data):
+        print("No server with --allow-control is running on port %d for this user." % port, file=sys.stderr)
+        return 2
+    print("\n".join(link.links(port, data["token"])))
+    return 0
+
+
 def main():
     p = argparse.ArgumentParser(description="Spectator page for engine tests (home network only).")
-    p.add_argument("--root", required=True, help="test folder with the match folders and lichess/")
+    p.add_argument("--root", help="test folder with the match folders and lichess/")
     p.add_argument("--config", help="default: benchlab.ini in --root")
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--queue", help="JSON file with the planned tests, see queue.example.json")
@@ -414,7 +425,16 @@ def main():
     p.add_argument("--events", help="file that keeps the messages; default: beside --cache")
     p.add_argument("--allow-control", action="store_true",
                    help="let the page stop and continue runs and reorder the queue; needs the token printed at the start")
+    p.add_argument("--keep-token", action="store_true",
+                   help="with --allow-control: use the same token again after a restart")
+    p.add_argument("--link", action="store_true", help="only show the link with the token of the server on --port")
     a = p.parse_args()
+    if a.link:
+        return show_link(a.port)
+    if not a.root:
+        p.error("the following arguments are required: --root")
+    kept = link.saved(a.port) if a.keep_token and a.allow_control else None
+    a.token = os.environ.get("BENCHLAB_TOKEN") or (kept and kept["token"])
     server = Server(("0.0.0.0", a.port), Handler)
     try:
         server.watch = Watch(a, benchlab_config.load(a.config, a.root))
@@ -423,7 +443,16 @@ def main():
     server.watch.events.start()
     print("http://localhost:%d/" % a.port, flush=True)
     if server.watch.control:
-        print("Token for stopping and continuing runs and reordering the queue (keep it private): " + server.watch.control.token, flush=True)
+        token = server.watch.control.token
+        print("Token for stopping and continuing runs and reordering the queue (keep it private): " + token)
+        print("Open with the token already entered (do not pass these links on):")
+        for line in link.links(a.port, token):
+            print("  " + line)
+        try:
+            link.save(a.port, token)
+            print("Shown again with: python3 %s --link --port %d" % (os.path.relpath(__file__), a.port), flush=True)
+        except OSError as e:
+            print("WARNING: the link could not be kept: %s" % e, flush=True)
     for name in ("SIGTERM", "SIGHUP"):
         if hasattr(signal, name) and signal.getsignal(getattr(signal, name)) != signal.SIG_IGN:
             signal.signal(getattr(signal, name), lambda *_: sys.exit(0))
@@ -436,4 +465,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

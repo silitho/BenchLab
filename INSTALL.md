@@ -94,7 +94,9 @@ network, or accept incoming connections (with the firewall on). Allow it if othe
 the page.
 
 The server has no login (`--allow-control` adds a token for starting and stopping runs, over
-unencrypted HTTP). Do not forward its port and do not tunnel it.
+unencrypted HTTP). Do not forward its port and do not tunnel it. With `--allow-control` the server
+prints links that enter the token; `watch/server.py --link` shows them again (see
+[The token](help.md#the-token)).
 
 To keep it running after you close the terminal:
 

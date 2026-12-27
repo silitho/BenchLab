@@ -305,7 +305,13 @@ function ratingBoard(s){
 }
 
 // FR-38
-let token='';try{token=sessionStorage.getItem('token')??''}catch(e){}
+let token='';try{token=localStorage.getItem('benchlab-token')??''}catch(e){}
+// /dashboard#token=... works like the link of the spectator page
+function linkToken(){
+  const m=location.hash.match(/^#token=(.+)$/);if(!m)return;
+  token=decodeURIComponent(m[1]);try{localStorage.setItem('benchlab-token',token)}catch(e){}
+  history.replaceState(null,'',location.pathname+location.search+'#control');shown='';
+}
 function controlBoard(){
   const list=el('div',''),message=asis(el('pre',''));message.hidden=true;
   const input=asis(el('input',''));input.type='password';input.value=token;input.setAttribute('aria-label','Token');input.autocomplete='off';
@@ -330,9 +336,9 @@ function controlBoard(){
     }catch(e){list.replaceChildren(el('p','dim',e===401?T('Das Token stimmt nicht.','The token is wrong.'):T('Keine Antwort.','No answer.')))}
   };
   const form=el('form','filters',el('label','',el('span','label','Token'),input),el('button','btn',T('Läufe zeigen','Show runs')));
-  form.onsubmit=e=>{e.preventDefault();token=input.value.trim();try{sessionStorage.setItem('token',token)}catch(x){}fill()};
+  form.onsubmit=e=>{e.preventDefault();token=input.value.trim();try{localStorage.setItem('benchlab-token',token)}catch(x){}fill()};
   fill();
-  return[card(T('Tests starten und anhalten','Start and stop tests'),T('Nur vorhandene Läufe: vorbereitete (sprt.py start --dry-run) und angehaltene. Das Token steht in der Ausgabe von server.py.','Existing runs only: prepared ones (sprt.py start --dry-run) and stopped ones. The token is in the output of server.py.'),form,list,message)];
+  return[card(T('Tests starten und anhalten','Start and stop tests'),T('Nur vorhandene Läufe: vorbereitete (sprt.py start --dry-run) und angehaltene. Das Token steht in der Ausgabe von server.py; „server.py --link“ zeigt einen Link, der es einträgt.','Existing runs only: prepared ones (sprt.py start --dry-run) and stopped ones. The token is in the output of server.py; "server.py --link" shows a link that enters it.'),form,list,message)];
 }
 
 const TABS=[['overview',T('Übersicht','Overview'),overview],['sprt','SPRT',sprtBoard],['spsa','SPSA',spsaBoard],['engine','Engine',engineBoard],['opponents',T('Gegner','Opponents'),opponentBoard],['games',T('Partien','Games'),gamesBoard],['rating',T('Rangliste','Ratings'),ratingBoard],['bayes','Bayes',bayesBoard],['control',T('Steuern','Control'),controlBoard]];
@@ -350,7 +356,7 @@ function show(){
   $('main').replaceChildren(...tab[2](state));
 }
 for(const [id,name] of TABS){const a=el('a','',name);a.href='#'+id;$('tabs').append(a)}
-addEventListener('hashchange',()=>{show();scrollTo(0,0)});
+addEventListener('hashchange',()=>{linkToken();show();scrollTo(0,0)});
 async function refresh(){
   if(!document.hidden)try{
     const r=await fetch('api/state?lang='+LANG,{cache:'no-store'});if(!r.ok)throw 0;
@@ -358,5 +364,5 @@ async function refresh(){
   }catch(e){$('offline').hidden=false}
   setTimeout(refresh,5000);
 }
-show();refresh();
+linkToken();show();refresh();
 })();
