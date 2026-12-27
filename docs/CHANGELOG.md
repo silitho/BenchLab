@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 (2026-12-27)
+
+- New: dashboards on `/dashboard` of the spectator page: overview, running SPRT (LLR curve to the
+  bounds and a rough forecast), SPSA (how each parameter settles), engine health (speed, depth,
+  time forfeits, crashes per test) and results against other engines.
+
 ## 0.6.0 (2026-12-27)
 
 - New: `history/history.py series` measures the Elo from version to version (shown on the spectator
