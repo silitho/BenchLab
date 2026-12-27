@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.2 (2026-12-27)
+
+- The note that a game is being played on Lichess now goes to that game.
+- Long test names no longer run out of their cards in the dashboards.
+
 ## 0.13.1 (2026-12-27)
 
 - Opening balance: more room between the boards, and a row fills the whole width.

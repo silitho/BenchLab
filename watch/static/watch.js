@@ -483,11 +483,13 @@ function summary(){
   pairs.push([T('Als Nächstes','Next'),next?next.title+(next.start?' · '+when(next.start):''):'–']);
   if(m)pairs.push([T('Testrechner','Test computer'),T(`Last ${num(m.load[0])} bei ${m.cores.all??m.cores.fast+m.cores.slow} Kernen`,`load ${num(m.load[0])} on ${m.cores.all??m.cores.fast+m.cores.slow} cores`)]);
   const box=$('summary');box.replaceChildren(facts(pairs));
-  const note=(text,href)=>{const p=el('p',null,'notice'),a=el('a',text);a.href=href;p.append(a);box.append(p)};
+  // A link to a view of this page scrolls there, also when that view is already the current one.
+  const note=(text,href,target)=>{const p=el('p',null,'notice'),a=el('a',text);a.href=href;p.append(a);box.append(p);
+    if(href.startsWith('#'))a.onclick=e=>{e.preventDefault();goView(href.slice(1),target??$('views'))}};
   for(const r of state.runs.filter(problems))note(T(`⚠ ${explain(r).title}: Partien sind nicht sauber zu Ende gegangen`,`⚠ ${explain(r).title}: games did not end properly`),r.running?'#now':'#results');
   if(m?.measuring)note(T('Gerade läuft eine Tempomessung.','A speed measurement is running.'),'dashboard?lang='+LANG+'#overview');
   for(const t of (state.tuning??[]).filter(t=>t.running))note(T(`Abstimmung läuft: Iteration ${t.iteration} von ${t.total}`,`Tuning is running: iteration ${t.iteration} of ${t.total}`),'dashboard?lang='+LANG+'#spsa');
-  if(state.bot&&!state.bot.over)note(T(`${NAME} spielt gerade auf Lichess`,`${NAME} is playing on Lichess`),'#now');
+  if(state.bot&&!state.bot.over)note(T(`${NAME} spielt gerade auf Lichess`,`${NAME} is playing on Lichess`),'#now',$('botsec'));
 }
 // One view at a time, named in the address
 const VIEWS=['now','queue','results','games'];
