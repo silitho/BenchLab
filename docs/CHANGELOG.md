@@ -2,6 +2,10 @@
 
 ## No new version (2026-12-27)
 
+- Website: the Features page shows four features with screenshots, the others as tiles (ME-584).
+
+## No new version (2026-12-27)
+
 - Website: on the Install page two buttons in the header replace the two large download cards (ME-583).
 
 ## No new version (2026-12-27)

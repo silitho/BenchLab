@@ -47,6 +47,7 @@ FEATURES = [(('SPRT-Matches', 'SPRT matches'), ('Alte gegen neue Version mit fas
             (('Aufbau prüfen', 'Check your setup'), ('Kalibrierlauf, Bewertung gegen UCI_Elo-Stufen, Warnung vor fremder Last und Prüfung der Eröffnungsdatei.', 'Calibration run, rating against UCI_Elo levels, warning about foreign load and a check of the opening file.')),
             (('Chess960', 'Chess960'), ('Matches und Prüflauf auch mit den 960 Startstellungen von Fischer Random.', 'Matches and check runs with the 960 Fischer Random start positions, too.')),
             (('Trainingsstellungen', 'Training positions'), ('Ruhige Stellungen mit Ergebnis, aus gespielten Partien oder aus Selbstspiel.', 'Quiet positions with results, from played games or from self-play.'))]
+PICTURES = {'Spectator page': 'games', 'SPRT matches': 'results', 'Dashboards': 'dashboard', 'Opening balance': 'openings-detail'}
 SHOTS = [('results', ('Ergebnisse', 'Results'), ('Beendete Tests mit Urteil und Elo, darunter der Fortschritt.', 'Finished tests with verdict and Elo, with the progress below.')),
          ('queue', ('Warteschlange', 'Queue'), ('Was als Nächstes kommt und wann alles fertig ist.', 'What comes next and when everything is done.')),
          ('games', ('Partien', 'Games'), ('Jede Partie nachspielen, mit Bewertung, Tiefe und Zugzeiten.', 'Replay any game, with score, depth and time per move.')),
@@ -130,7 +131,10 @@ def fragments(lang):
         'toc': ''.join(f'<a href="#{a}">{html.escape(t)}</a>' for a, t in heads),
         'install': doc('INSTALL_de.md' if i == 0 else 'INSTALL.md', lang, 'install')[0],
         'cards': ''.join(f'<div><div class="mark"></div><h3>{t[i]}</h3><p>{d[i]}</p></div>' for t, d in CARDS),
-        'features': ''.join(f'<div><h3>{t[i]}</h3><p>{d[i]}</p></div>' for t, d in FEATURES),
+        # the features with a screenshot come first and large, the others as tiles
+        'shown': ''.join(f'<div class="show"><div><h2>{t[i]}</h2><p>{d[i]}</p></div><img src="{{{{img}}}}{PICTURES[t[1]]}-{lang}.webp" width="1650" height="1035" alt="BenchLab: {t[i]}"{" loading=lazy" if n else ""}></div>'
+                         for n, (t, d) in enumerate(sorted((f for f in FEATURES if f[0][1] in PICTURES), key=lambda f: list(PICTURES).index(f[0][1])))),
+        'others': ''.join(f'<div><h3>{t[i]}</h3><p>{d[i]}</p></div>' for t, d in FEATURES if t[1] not in PICTURES),
         'dl': f'<a href="{{{{u:install}}}}"><b>{clone[0][i]}</b><span>git clone · Version {VERSION}</span></a>'
               f'<a href="{REPO}/archive/refs/heads/main.zip"><b>{clone[1][i]}</b><span>macOS &amp; Linux · Version {VERSION}</span></a>',
         'news3': ''.join(f'<li><time datetime="{s[:10]}">{t}</time><h3><a href="{{{{u:news}}}}#n{s}">{title}</a></h3><p>{short}</p></li>' for s, t, title, short, _ in posts[:3]),
