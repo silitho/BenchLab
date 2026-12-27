@@ -18,8 +18,8 @@
 - [Settings file benchlab.ini](#settings-file-benchlabini)
 - [Troubleshooting](#troubleshooting)
 
-Every tool lists its options with `--help`. `~/chess-benchlab` below stands for the folder you
-cloned; `sprt.py` stands for `python3 ~/chess-benchlab/sprt/sprt.py`, and so on.
+Every tool lists its options with `--help`. `~/benchlab` below stands for the folder you
+cloned; `sprt.py` stands for `python3 ~/benchlab/sprt/sprt.py`, and so on.
 
 ## What the tests are for
 
@@ -194,7 +194,7 @@ Programs without a `bench` command are tested as before.
 Each opening is played twice with colours swapped. Unless switched off, a game is adjudicated as
 lost when both engines agree on 6 pawns or more for 3 moves, and as drawn after move 40 when the
 score stays within 0.10 pawns for 8 moves. `openings.epd` holds 5000 positions;
-`--openings ~/chess-benchlab/sprt/rook_endgames.epd` tests rook endings with 1079 positions.
+`--openings ~/benchlab/sprt/rook_endgames.epd` tests rook endings with 1079 positions.
 
 The match runs detached and survives closing the terminal. On macOS the computer does not fall
 asleep while it runs. `stop` lets fastchess save its results; `resume` continues.
@@ -307,7 +307,7 @@ not run. A tool that is not installed is listed as skipped. With 10 games a run 
 
 The repository is also an action. After the step that builds your engine:
 
-    - uses: silitho/Chess-BenchLab@main
+    - uses: silitho/BenchLab@main
       with:
         engine: build/engine
         base: base/engine      # optional: short SPRT
@@ -581,14 +581,14 @@ and how long an SPRT would take. The assistant starts the server itself; you onl
 its settings, for example
 
 ```
-claude mcp add benchlab -- python3 /path/to/Chess-BenchLab/mcp/benchlab_mcp.py --root /path/to/testfolder
+claude mcp add benchlab -- python3 /path/to/benchlab/mcp/benchlab_mcp.py --root /path/to/testfolder
 ```
 
 or, for programs that read a JSON file:
 
 ```
 {"mcpServers": {"benchlab": {"command": "python3",
-  "args": ["/path/to/Chess-BenchLab/mcp/benchlab_mcp.py", "--root", "/path/to/testfolder"]}}}
+  "args": ["/path/to/benchlab/mcp/benchlab_mcp.py", "--root", "/path/to/testfolder"]}}}
 ```
 
 Options:

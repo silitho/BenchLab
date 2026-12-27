@@ -2,6 +2,12 @@
 
 ## No new version (2026-12-27)
 
+- The repository is now `silitho/BenchLab`: links, the website address
+  (<https://silitho.github.io/BenchLab/>), the GitHub Action (`silitho/BenchLab@main`) and the folder
+  in the instructions (`~/benchlab`) follow.
+
+## No new version (2026-12-27)
+
 - Website: new logo, an Erlenmeyer flask instead of the letters "BL". The icon in the browser tab
   stays "BL".
 

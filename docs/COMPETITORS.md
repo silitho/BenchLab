@@ -18,7 +18,7 @@ Selbst ausprobiert (Linux, SiCE von `main`) wurden nur `fastchess --compliance`,
 
 | Werkzeug | Lizenz | Kurz |
 |---|---|---|
-| [Chess BenchLab](https://github.com/silitho/Chess-BenchLab) | GPL 3 | SPRT, SPSA, Tempomessung, Zuschauerseite mit Dashboards, KI-Anbindung |
+| [Chess BenchLab](https://github.com/silitho/BenchLab) | GPL 3 | SPRT, SPSA, Tempomessung, Zuschauerseite mit Dashboards, KI-Anbindung |
 | [qapla-engine-tester](https://github.com/Mangar2/qapla-engine-tester) | GPL 3 | Turniere, SPRT, SPSA, CLOP, EPD, Verhaltensprüfung der Engine |
 | [Crucible](https://github.com/sb2bg/crucible) | GPL 3 | testet jeden Git-Commit gegen den Vorgänger, Elo-Verlauf |
 | [mache](https://pypi.org/project/mache/) | MIT | Matches auf GitHub Actions, Alpha-Stand |
