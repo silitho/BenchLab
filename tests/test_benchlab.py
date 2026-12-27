@@ -233,7 +233,8 @@ class Watch(Folder):
 
     def test_dash1_page_is_served(self):
         get = self.serve()
-        for path, part in (("/dashboard", "dashboard.js"), ("/dashboard.js", "api/state"), ("/dashboard.css", ".card")):
+        for path, part in (("/dashboard", "dashboard.js"), ("/dashboard.js", "api/state"), ("/dashboard.css", ".card"), ("/header.css", "header.top"),
+                           ("/logo.svg", "<svg")):
             self.assertIn(part, get(path))
         self.assertIn('href="dashboard"', get("/"))
 

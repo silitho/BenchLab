@@ -81,6 +81,16 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
     }
     check('DASH-08 filters without script errors', errors.length === 0, errors);
     await dash.close();
+    for (const width of [1200, 390]) {
+      const view = await (await browser.newContext({ locale: 'de-DE', viewport: { width, height: 800 } })).newPage();
+      const boxes = [];
+      for (const path of ['', 'dashboard']) {
+        await view.goto(base + path);
+        boxes.push(await view.evaluate(() => ['header', 'header img', '#lang'].map(q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); }).join(' ')));
+      }
+      check(`DASH-01 the same bar at the top on both pages, ${width} px wide`, boxes[0] === boxes[1], boxes.join(' | '));
+      await view.close();
+    }
     server.stdin.end();
     await page.locator('#offline').waitFor({ state: 'visible', timeout: 20000 });
     check('WATCH-11 server gone is reported', OFFLINE.test(await page.textContent('#offline')));
