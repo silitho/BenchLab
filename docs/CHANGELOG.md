@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.5 (2026-12-27)
+
+- The buttons of the spectator page and its big screen are flat like the rest of the page; they had the
+  raised border of the browser.
+
 ## 0.12.4 (2026-12-27)
 
 - The spectator page and the dashboards have the same bar at the top, with the same height and the
