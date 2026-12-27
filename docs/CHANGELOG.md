@@ -2,6 +2,14 @@
 
 ## No new version (2026-12-27)
 
+- Website: the MCP server is listed on the Features page, and every mention of it links to the docs (ME-590).
+
+## No new version (2026-12-27)
+
+- Website: the "Get BenchLab" section of the home page has two buttons instead of the large cards (ME-589).
+
+## No new version (2026-12-27)
+
 - help: a list of abbreviations; the website links UCI, GPL, MIT, PGN and the others to it (ME-588).
 
 ## No new version (2026-12-27)

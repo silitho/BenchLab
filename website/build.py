@@ -34,7 +34,8 @@ CARDS = [(('Nur Python', 'Just Python'), ('Die Standardbibliothek reicht. Nur di
          (('Läuft im Hintergrund', 'Runs in the background'), ('Matches überstehen ein geschlossenes Terminal und lassen sich anhalten und fortsetzen.', 'Matches survive a closed terminal and can be stopped and resumed.')),
          (('Für Skripte und CI', 'For scripts and CI'), ('Ausgabe als JSON, eine GitHub Action und ein MCP-Server für KI-Assistenten.', 'JSON output, a GitHub Action and an MCP server for AI assistants.')),
          (('Frei', 'Free'), ('Kostenlos unter der GPL-3, mit offenem Quellcode.', 'Free of charge under GPL-3, with open source code.'))]
-FEATURES = [(('SPRT-Matches', 'SPRT matches'), ('Alte gegen neue Version mit fastchess, bis ein sequenzieller Test entscheidet. Auch feste Partienzahl, Gauntlet, feste Knoten oder Tiefe, Wiederholung bei langer Bedenkzeit und eine Schätzung der Dauer.', 'Old against new version with fastchess until a sequential test decides. Also a fixed number of games, gauntlets, fixed nodes or depth, a repeat at long time control and an estimate of the duration.')),
+FEATURES = [(('MCP-Server', 'MCP server'), ('KI-Assistenten wie Claude oder Mistral Vibe fragen nach Tests, Stand und Ergebnissen und schätzen, wie lange ein Test dauert. Nur wenn du es erlaubst, starten und stoppen sie auch Matches.', 'AI assistants such as Claude or Mistral Vibe ask about tests, their state and results and estimate how long a test takes. Only if you allow it do they also start and stop matches.')),
+            (('SPRT-Matches', 'SPRT matches'), ('Alte gegen neue Version mit fastchess, bis ein sequenzieller Test entscheidet. Auch feste Partienzahl, Gauntlet, feste Knoten oder Tiefe, Wiederholung bei langer Bedenkzeit und eine Schätzung der Dauer.', 'Old against new version with fastchess until a sequential test decides. Also a fixed number of games, gauntlets, fixed nodes or depth, a repeat at long time control and an estimate of the duration.')),
             (('Engine-Prüflauf', 'Engine check'), ('Protokoll, Optionen, Zeitverhalten, Perft gegen bekannte Zahlen und ein Belastungstest mit fehlerhaften Eingaben.', 'Protocol, options, time handling, perft against known counts and a stress test with broken input.')),
             (('Teststellungen', 'Test positions'), ('Führt eine EPD-Sammlung aus und merkt sich die gelösten Stellungen je Version.', 'Runs an EPD suite and keeps the solved positions per version.')),
             (('Zuschauerseite', 'Spectator page'), ('Laufende Partien mit Brettern und Uhren, Warteschlange, Ergebnisse mit Elo und LLR, Rangliste, Archiv und Nachspielen mit einem Diagramm der Zugzeiten. Auf Deutsch oder Englisch.', 'Running games with boards and clocks, queue, results with Elo and LLR, rating list, archive and replay with a chart of the time per move. In English or German.')),
@@ -124,7 +125,6 @@ def fragments(lang):
     manual, heads = doc('help_de.md' if i == 0 else 'help.md', lang, 'docs')
     ids = {title: anchor for anchor, title in heads}
     posts = news(lang)
-    clone = ('Mit Git', 'With Git'), ('Als ZIP', 'As ZIP')
     return {
         'ver': VERSION,
         'docs': manual,
@@ -135,8 +135,6 @@ def fragments(lang):
         'shown': ''.join(f'<div class="show"><div><h2>{t[i]}</h2><p>{d[i]}</p></div><img src="{{{{img}}}}{PICTURES[t[1]]}-{lang}.webp" width="1650" height="1035" alt="BenchLab: {t[i]}"{" loading=lazy" if n else ""}></div>'
                          for n, (t, d) in enumerate(sorted((f for f in FEATURES if f[0][1] in PICTURES), key=lambda f: list(PICTURES).index(f[0][1])))),
         'others': ''.join(f'<div><h3>{t[i]}</h3><p>{d[i]}</p></div>' for t, d in FEATURES if t[1] not in PICTURES),
-        'dl': f'<a href="{{{{u:install}}}}"><b>{clone[0][i]}</b><span>git clone · Version {VERSION}</span></a>'
-              f'<a href="{REPO}/archive/refs/heads/main.zip"><b>{clone[1][i]}</b><span>macOS &amp; Linux · Version {VERSION}</span></a>',
         'news3': ''.join(f'<li><time datetime="{s[:10]}">{t}</time><h3><a href="{{{{u:news}}}}#n{s}">{title}</a></h3><p>{short}</p></li>' for s, t, title, short, _ in posts[:3]),
         'news': ''.join(f'<article id="n{s}"><time datetime="{s[:10]}">{t}</time><h2>{title}</h2>{body}</article>' for s, t, title, _, body in posts),
         'gallery': '<div class="gal" id="gal"><div class="tabs">' + ''.join(f'<button type="button" aria-pressed="{str(n == 0).lower()}">{s[1][i]}</button>' for n, s in enumerate(SHOTS))
@@ -148,7 +146,8 @@ def fragments(lang):
 
 
 # Abbreviations in the text link to where the docs explain them: the heading of help.md / help_de.md
-TERMS = {'SPRT': ('sprt-erklärt', 'sprt-explained'), 'LLR': ('sprt-erklärt', 'sprt-explained'), 'Elo': ('sprt-erklärt', 'sprt-explained'),
+TERMS = {'MCP-Server': ('ki-assistenten-mcp', 'ai-assistants-mcp'), 'MCP server': ('ki-assistenten-mcp', 'ai-assistants-mcp'),
+         'SPRT': ('sprt-erklärt', 'sprt-explained'), 'LLR': ('sprt-erklärt', 'sprt-explained'), 'Elo': ('sprt-erklärt', 'sprt-explained'),
          'SPSA': ('spsa-erklärt', 'spsa-explained'), 'Gauntlet': ('sprt-matches', 'sprt-matches'), 'UCI_Elo': ('aufbau-und-engines-prüfen', 'checking-the-setup-and-the-engines'),
          'Perft': ('engine-prüflauf', 'engine-check'), 'perft': ('engine-prüflauf', 'engine-check'), 'EPD': ('teststellungen', 'test-positions'),
          'MCP': ('ki-assistenten-mcp', 'ai-assistants-mcp'),
