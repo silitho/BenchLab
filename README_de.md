@@ -5,7 +5,7 @@ Tests live im Heimnetz verfolgen, Suchkonstanten abstimmen und das Tempo auf ein
 messen. Python 3.9 oder neuer, nur Standardbibliothek (die Abstimmung braucht zusätzlich
 `python-chess`). macOS und Linux. Version 0.12.2.
 
-[Webseite](https://silitho.github.io/Chess-BenchLab/de/) · [English](README.md) · [Installation](INSTALL_de.md) · [Hilfe](help_de.md) · [Anforderungen](docs/SPEC.md) · [Änderungen](docs/CHANGELOG.md)
+[Webseite](https://silitho.github.io/BenchLab/de/) · [English](README.md) · [Installation](INSTALL_de.md) · [Hilfe](help_de.md) · [Anforderungen](docs/SPEC.md) · [Änderungen](docs/CHANGELOG.md)
 
 ## Wofür es ist
 
@@ -19,9 +19,9 @@ Suchkonstanten auf einmal ab, indem verschobene Kopien der Engine gegeneinander 
 ## Schnellstart
 
     cd ~/enginetests                                  # dein Testordner
-    python3 ~/chess-benchlab/sprt/sprt.py start --new neu/engine --base alt/engine --name aenderung
-    python3 ~/chess-benchlab/sprt/sprt.py status
-    python3 ~/chess-benchlab/watch/server.py --root . # http://<Rechnername>.local:8765/
+    python3 ~/benchlab/sprt/sprt.py start --new neu/engine --base alt/engine --name aenderung
+    python3 ~/benchlab/sprt/sprt.py status
+    python3 ~/benchlab/watch/server.py --root . # http://<Rechnername>.local:8765/
 
 ## Funktionen
 

@@ -5,7 +5,7 @@ tests live in your home network, tune search constants and measure speed on a qu
 Python 3.9 or newer, standard library only (tuning also needs `python-chess`). macOS and Linux.
 Version 0.12.2.
 
-[Website](https://silitho.github.io/Chess-BenchLab/) · [Deutsch](README_de.md) · [Installation](INSTALL.md) · [Help](help.md) · [Requirements](docs/SPEC.md) · [Changelog](docs/CHANGELOG.md)
+[Website](https://silitho.github.io/BenchLab/) · [Deutsch](README_de.md) · [Installation](INSTALL.md) · [Help](help.md) · [Requirements](docs/SPEC.md) · [Changelog](docs/CHANGELOG.md)
 
 ## What it is for
 
@@ -18,9 +18,9 @@ program computes. [Explained in the help](help.md#what-the-tests-are-for).
 ## Quick start
 
     cd ~/enginetests                                  # your test folder
-    python3 ~/chess-benchlab/sprt/sprt.py start --new new/engine --base old/engine --name change
-    python3 ~/chess-benchlab/sprt/sprt.py status
-    python3 ~/chess-benchlab/watch/server.py --root . # http://<computer>.local:8765/
+    python3 ~/benchlab/sprt/sprt.py start --new new/engine --base old/engine --name change
+    python3 ~/benchlab/sprt/sprt.py status
+    python3 ~/benchlab/watch/server.py --root . # http://<computer>.local:8765/
 
 ## Functions
 

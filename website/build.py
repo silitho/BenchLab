@@ -13,8 +13,8 @@ import markdown
 
 HERE = Path(__file__).resolve().parent
 SRC, ROOT = HERE / 'src', HERE.parent
-REPO = 'https://github.com/silitho/Chess-BenchLab'
-SITE = 'https://silitho.github.io/Chess-BenchLab/'
+REPO = 'https://github.com/silitho/BenchLab'
+SITE = 'https://silitho.github.io/BenchLab/'
 VERSION = re.search(r'^## (\d+\.\d+\.\d+)', (ROOT / 'docs/CHANGELOG.md').read_text(), re.M).group(1)  # entries without a version number are skipped
 LANGS = ('de', 'en')
 MONTHS = {'de': 'Januar Februar März April Mai Juni Juli August September Oktober November Dezember'.split(),
@@ -49,9 +49,8 @@ SHOTS = [('results', ('Ergebnisse', 'Results'), ('Beendete Tests mit Urteil und 
          ('queue', ('Warteschlange', 'Queue'), ('Was als Nächstes kommt und wann alles fertig ist.', 'What comes next and when everything is done.')),
          ('games', ('Partien', 'Games'), ('Jede Partie nachspielen, mit Bewertung und Tiefe.', 'Replay any game, with score and depth.')),
          ('dashboard', ('Dashboard', 'Dashboard'), ('Der Überblick als Diagramme.', 'The overview as charts.'))]
-# The website calls the software BenchLab; the repository keeps its name.
-RENAME = [('git clone https://github.com/silitho/Chess-BenchLab.git chess-benchlab', f'git clone {REPO}.git benchlab'),
-          ('~/chess-benchlab', '~/benchlab'), ('Chess BenchLab', 'BenchLab')]
+# The website calls the software BenchLab.
+RENAME = [('Chess BenchLab', 'BenchLab')]
 # Links between the Markdown files become links between the pages
 FILES = {'help.md': 'docs', 'help_de.md': 'docs', 'INSTALL.md': 'install', 'INSTALL_de.md': 'install'}
 

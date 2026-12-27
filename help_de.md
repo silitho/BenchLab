@@ -18,8 +18,8 @@
 - [Einstellungsdatei benchlab.ini](#einstellungsdatei-benchlabini)
 - [Fehlersuche](#fehlersuche)
 
-Jedes Werkzeug zeigt seine Optionen mit `--help`. `~/chess-benchlab` steht unten für den geklonten
-Ordner; `sprt.py` steht für `python3 ~/chess-benchlab/sprt/sprt.py`, die anderen entsprechend.
+Jedes Werkzeug zeigt seine Optionen mit `--help`. `~/benchlab` steht unten für den geklonten
+Ordner; `sprt.py` steht für `python3 ~/benchlab/sprt/sprt.py`, die anderen entsprechend.
 
 ## Wofür die Tests sind
 
@@ -201,7 +201,7 @@ getestet wird. Programme ohne Befehl `bench` werden wie bisher getestet.
 Jede Eröffnung wird zweimal mit vertauschten Farben gespielt. Wenn nicht abgeschaltet, wird eine
 Partie als verloren gewertet, wenn beide Engines 3 Züge lang 6 Bauern oder mehr sehen, und als
 Remis nach Zug 40, wenn die Bewertung 8 Züge lang höchstens 0,10 Bauern abweicht. `openings.epd`
-enthält 5000 Stellungen; `--openings ~/chess-benchlab/sprt/rook_endgames.epd` prüft
+enthält 5000 Stellungen; `--openings ~/benchlab/sprt/rook_endgames.epd` prüft
 Turmendspiele mit 1079 Stellungen.
 
 Das Match läuft abgekoppelt weiter, auch wenn das Terminal zugeht. Unter macOS schläft der Rechner
@@ -321,7 +321,7 @@ fehlenden oder verbotenen Zug.
 
 Das Repository ist auch eine Action. Nach dem Schritt, der die Engine baut:
 
-    - uses: silitho/Chess-BenchLab@main
+    - uses: silitho/BenchLab@main
       with:
         engine: build/engine
         base: base/engine      # optional: kurzer SPRT
@@ -600,14 +600,14 @@ sagen und wie lange ein SPRT dauern würde. Die KI startet den Server selbst; du
 ihre Einstellungen ein, zum Beispiel
 
 ```
-claude mcp add benchlab -- python3 /pfad/zu/Chess-BenchLab/mcp/benchlab_mcp.py --root /pfad/zum/testordner
+claude mcp add benchlab -- python3 /pfad/zu/benchlab/mcp/benchlab_mcp.py --root /pfad/zum/testordner
 ```
 
 oder, für Programme, die eine JSON-Datei lesen:
 
 ```
 {"mcpServers": {"benchlab": {"command": "python3",
-  "args": ["/pfad/zu/Chess-BenchLab/mcp/benchlab_mcp.py", "--root", "/pfad/zum/testordner"]}}}
+  "args": ["/pfad/zu/benchlab/mcp/benchlab_mcp.py", "--root", "/pfad/zum/testordner"]}}}
 ```
 
 Optionen:
