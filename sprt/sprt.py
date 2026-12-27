@@ -80,6 +80,42 @@ def uci_name(path):
     return m.group(1).strip()
 
 
+# "Nodes: 1", "Nodes searched  : 1" (Stockfish, on stderr) or "1 nodes 2 nps" (OpenBench style)
+BENCH = re.compile(r"^\s*(?:Nodes(?: searched)?\s*:\s*(\d+)|(\d+) nodes \d+ nps)", re.M | re.I)
+
+
+def bench(path):
+    """Node count of '<engine> bench', or None if the program prints none."""
+    try:
+        p = subprocess.run([path, *CONFIG.engine_args(), "bench"], input="quit\n", capture_output=True,
+                           text=True, errors="replace", timeout=300)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    found = BENCH.findall(p.stdout + "\n" + p.stderr)
+    return int(found[-1][0] or found[-1][1]) if found else None
+
+
+def check_bench(a):
+    """Bench numbers of both programs; stops if one does not match the expected number."""
+    if a.no_bench:
+        if a.new_bench is not None or a.base_bench is not None:
+            fail("--no-bench excludes --new-bench and --base-bench")
+        return None, None
+    result = []
+    for side, path, expected in (("new", a.new, a.new_bench), ("base", a.base, a.base_bench)):
+        nodes = bench(os.path.abspath(path))
+        if expected is not None and nodes != expected:
+            fail("bench of --%s is %s, expected %d; is this the right program?"
+                 % (side, "missing" if nodes is None else nodes, expected))
+        result.append(nodes)
+    new, base = result
+    if new is not None or base is not None:
+        print("Bench: new %s, base %s" % (new or "-", base or "-"))
+    if new is not None and new == base and a.new_option == a.base_option:
+        print("Note: both programs have the same bench number; the change does not affect the search")
+    return new, base
+
+
 def parse_tc(text):
     m = re.fullmatch(r"(\d+(?:\.\d+)?)\+(\d+(?:\.\d+)?)", text)
     if not m or float(m.group(1)) <= 0:
@@ -250,6 +286,8 @@ def report(out):
     text = ["%s: new = %s, base = %s" % (os.path.basename(out), info["new"], info["base"]),
             "%s s, SPRT [%g, %g] normalized Elo, alpha %g, beta %g, at most %d games"
             % (info["tc"], sprt["elo0"], sprt["elo1"], sprt["alpha"], sprt["beta"], 2 * cfg["rounds"])]
+    if info.get("new_bench") or info.get("base_bench"):
+        text.append("Bench: new %s, base %s" % (info.get("new_bench") or "-", info.get("base_bench") or "-"))
     text += block
     if llr is not None:
         text.append("LLR: %s (%.1f %% of the way to %s)" % (llr, abs(percent), "H0" if llr.startswith("-") else "H1"))
@@ -295,6 +333,7 @@ def start(a):
     names = uci_name(os.path.abspath(a.new)), uci_name(os.path.abspath(a.base))
     if digest(a.new) == digest(a.base) and a.new_option == a.base_option:
         print("Note: both programs are the same file with the same options")
+    benches = check_bench(a)
     out = os.path.join(runs_folder(), "%s_%s" % (a.name, time.strftime("%Y%m%d_%H%M%S")))
     os.makedirs(out)
     for source, name in ((a.new, "new"), (a.base, "base")):
@@ -306,6 +345,7 @@ def start(a):
         json.dump({"fastchess": fastchess, "tc": a.tc,
                    "new": " ".join([names[0]] + a.new_option), "base": " ".join([names[1]] + a.base_option),
                    "new_sha256": digest(a.new), "base_sha256": digest(a.base),
+                   "new_bench": benches[0], "base_bench": benches[1],
                    "new_rev": {"commit": a.new_rev} if a.new_rev else revision(a.new),
                    "base_rev": {"commit": a.base_rev} if a.base_rev else revision(a.base),
                    "title": a.title, "text": a.text}, f, indent=2)
@@ -367,6 +407,9 @@ def main():
     s.add_argument("--no-adjudication", action="store_true", help="play every game to its end")
     s.add_argument("--title", help="name of the test on the spectator page")
     s.add_argument("--text", help="what is tested, for the spectator page")
+    s.add_argument("--new-bench", type=int, metavar="NODES", help="stop unless 'bench' of --new prints this")
+    s.add_argument("--base-bench", type=int, metavar="NODES", help="stop unless 'bench' of --base prints this")
+    s.add_argument("--no-bench", action="store_true", help="do not run 'bench' before the match")
     s.add_argument("--new-rev", help="commit of --new (default: the checkout it was built in)")
     s.add_argument("--base-rev", help="commit of --base")
     s.add_argument("--no-live", action="store_true", help="do not log the engines for the spectator page")

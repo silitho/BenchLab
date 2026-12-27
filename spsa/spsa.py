@@ -13,11 +13,16 @@ perturbation stochastic approximation, as in OpenBench). Needs python-chess
     python3 spsa/spsa.py --engine build/engine --iterations 2000 --pairs 4 \\
         --tc 5+0.05 --concurrency 4 --state spsa_state.json
 
+Games start from the positions of an EPD file (--openings) and are cut short like the SPRT matches
+(resign and draw rules, off with --no-adjudication). Games lost on time, by a crash or by an illegal
+move count as losses and are reported separately.
+
 The state file is
 written after every iteration; running the script again with the same file continues the run.
 The result is printed as `setoption` lines and can be put into a profile or a GUI.
 """
 import argparse
+import asyncio
 import concurrent.futures as cf
 import json
 import os
@@ -32,11 +37,34 @@ try:
 except ImportError:
     sys.exit("spsa.py needs python-chess: pip install chess")
 
-OPENINGS = [
-    "e2e4 e7e5 g1f3 b8c6", "e2e4 c7c5 g1f3 d7d6", "d2d4 d7d5 c2c4 e7e6", "d2d4 g8f6 c2c4 g7g6",
-    "c2c4 e7e5 b1c3 g8f6", "e2e4 e7e6 d2d4 d7d5", "e2e4 c7c6 d2d4 d7d5", "g1f3 d7d5 g2g3 g8f6",
-    "d2d4 g8f6 c2c4 e7e6 g1f3 b7b6", "e2e4 e7e5 g1f3 g8f6", "d2d4 d7d5 c2c4 c7c6", "e2e4 d7d5 e4d5 d8d5",
-]
+HERE = os.path.dirname(os.path.abspath(__file__))
+OPENINGS = os.path.join(os.path.dirname(HERE), "sprt", "openings.epd")
+RESIGN_SCORE, RESIGN_PLIES = 600, 6  # both engines agree for 3 moves each
+DRAW_SCORE, DRAW_PLIES, DRAW_MOVE = 10, 16, 40
+FAULTS = {"time": "on time", "crash": "by a crash", "illegal": "by an illegal move"}
+
+
+def start_position(line):
+    """Board of an EPD line; lines with the move counters (FEN) are accepted as well."""
+    fields = line.split(";")[0].split()
+    if len(fields) == 6 and fields[4].isdigit() and fields[5].isdigit():
+        return chess.Board(" ".join(fields))
+    board = chess.Board()
+    board.set_epd(line)
+    return board
+
+
+def read_openings(path):
+    with open(path, encoding="utf-8") as f:
+        lines = [line.strip() for line in f if line.strip()]
+    if not lines:
+        sys.exit("no positions in " + path)
+    try:
+        for line in lines:
+            start_position(line)
+    except ValueError as e:
+        sys.exit(f"{path}: not an EPD or FEN line: {e}")
+    return lines
 
 
 def read_params(engine, names, path=None):
@@ -65,38 +93,71 @@ def read_params(engine, names, path=None):
     return params
 
 
-def play_game(engine, opts_white, opts_black, opening, base, inc, hash_mb):
-    """Returns the result from White's view: 1, 0.5 or 0."""
+def adjudicate(board, scores):
+    """Result from White's view if the last scores (White's view, one per ply) settle the game, else None."""
+    last = scores[-RESIGN_PLIES:]
+    if len(last) == RESIGN_PLIES:
+        if min(last) >= RESIGN_SCORE:
+            return 1.0
+        if max(last) <= -RESIGN_SCORE:
+            return 0.0
+    last = scores[-DRAW_PLIES:]
+    if board.fullmove_number > DRAW_MOVE and len(last) == DRAW_PLIES and max(map(abs, last)) <= DRAW_SCORE:
+        return 0.5
+    return None
+
+
+def play_game(engine, opts_white, opts_black, opening, base, inc, hash_mb, margin=0.05, adjudication=True):
+    """Returns (result from White's view: 1, 0.5 or 0, fault: None, "time", "crash" or "illegal")."""
     engines = []
+    side = 0
     try:
-        for opts in (opts_white, opts_black):
+        for side, opts in enumerate((opts_white, opts_black)):
             e = chess.engine.SimpleEngine.popen_uci(engine)
-            e.configure(dict(opts, Hash=hash_mb, Threads=1))
             engines.append(e)
-        board = chess.Board()
-        for m in opening.split():
-            board.push_uci(m)
+            e.configure(dict(opts, Hash=hash_mb, Threads=1))
+        board = start_position(opening)
         clock = [base, base]
-        while not board.is_game_over(claim_draw=True) and board.fullmove_number < 250:
+        scores = []
+        while not board.is_game_over(claim_draw=True) and board.ply() < 500:
             side = 0 if board.turn == chess.WHITE else 1
-            limit = chess.engine.Limit(white_clock=clock[0], black_clock=clock[1], white_inc=inc, black_inc=inc)
+            limit = chess.engine.Limit(white_clock=max(clock[0], 0.001), black_clock=max(clock[1], 0.001),
+                                       white_inc=inc, black_inc=inc)
             t0 = time.monotonic()
-            result = engines[side].play(board, limit, info=chess.engine.INFO_NONE)
+            result = engines[side].play(board, limit, info=chess.engine.INFO_SCORE)
             clock[side] -= time.monotonic() - t0
-            if clock[side] < 0 or result.move is None or result.move not in board.legal_moves:
-                return 0.0 if side == 0 else 1.0  # time loss or illegal move
+            lost = 0.0 if side == 0 else 1.0
+            if clock[side] < -margin:
+                return lost, "time"
+            if result.move is None or result.move not in board.legal_moves:
+                return lost, "illegal"
             board.push(result.move)
             clock[side] += inc
+            score = result.info.get("score")
+            if adjudication and score is not None:
+                scores.append(score.white().score(mate_score=100000))
+                decided = adjudicate(board, scores)
+                if decided is not None:
+                    return decided, None
+            else:
+                scores.clear()
         outcome = board.outcome(claim_draw=True)
         if outcome is None or outcome.winner is None:
-            return 0.5
-        return 1.0 if outcome.winner == chess.WHITE else 0.0
+            return 0.5, None
+        return (1.0 if outcome.winner == chess.WHITE else 0.0), None
+    except (asyncio.TimeoutError, TimeoutError):  # no answer at all
+        return (0.0 if side == 0 else 1.0), "time"
+    except chess.engine.EngineTerminatedError:
+        return (0.0 if side == 0 else 1.0), "crash"
+    except chess.engine.EngineError:  # python-chess rejects an illegal or unreadable best move
+        return (0.0 if side == 0 else 1.0), "illegal"
     finally:
         for e in engines:
             try:
                 e.quit()
             except Exception:
                 pass
+            e.close()
 
 
 def main():
@@ -107,6 +168,10 @@ def main():
     ap.add_argument("--tc", default="5+0.05", help="base+increment in seconds")
     ap.add_argument("--concurrency", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     ap.add_argument("--hash", type=int, default=16)
+    ap.add_argument("--openings", default=OPENINGS, help="EPD file; default: sprt/openings.epd")
+    ap.add_argument("--no-adjudication", action="store_true", help="play every game to its end")
+    ap.add_argument("--time-margin", type=int, default=50, metavar="MS",
+                    help="milliseconds a clock may run over before the game is lost on time")
     ap.add_argument("--params", default="", help="comma-separated subset (default: all)")
     ap.add_argument("--params-file", help="constants from a file instead of the engine's tune command")
     ap.add_argument("--state", default="spsa_state.json")
@@ -117,12 +182,14 @@ def main():
 
     base, inc = (float(x) for x in args.tc.split("+")) if "+" in args.tc else (float(args.tc), 0.0)
     names = [n.strip() for n in args.params.split(",") if n.strip()]
+    openings = read_openings(args.openings)
     if os.path.exists(args.state):
         with open(args.state) as f:
             state = json.load(f)
     else:
         state = {"iteration": 0, "params": read_params(args.engine, names, args.params_file)}
     params = state["params"]
+    faults = state.setdefault("faults", {kind: 0 for kind in FAULTS})
     N = args.iterations
     A = args.a_ratio * N
 
@@ -141,13 +208,21 @@ def main():
         jobs = []
         with cf.ThreadPoolExecutor(args.concurrency) as ex:
             for g in range(args.pairs):
-                opening = random.choice(OPENINGS)
-                jobs.append((1, ex.submit(play_game, args.engine, plus, minus, opening, base, inc, args.hash)))
-                jobs.append((-1, ex.submit(play_game, args.engine, minus, plus, opening, base, inc, args.hash)))
+                opening = random.choice(openings)
+                for sign, white, black in ((1, plus, minus), (-1, minus, plus)):
+                    jobs.append((sign, ex.submit(play_game, args.engine, white, black, opening, base, inc, args.hash,
+                                                 args.time_margin / 1000, not args.no_adjudication)))
             score = 0.0  # wins - losses of the "plus" engine
+            new = dict.fromkeys(FAULTS, 0)
             for sign, job in jobs:
-                r = job.result()
+                r, fault = job.result()
+                if fault:
+                    new[fault] += 1
                 score += (r - 0.5) * 2 * sign
+        if new["crash"] == len(jobs):
+            sys.exit("every game of this iteration ended in a crash; check the engine")
+        for kind, count in new.items():
+            faults[kind] = faults.get(kind, 0) + count
         for name, p in params.items():
             p["value"] = min(p["max"], max(p["min"], p["value"] + p["a_k"] * score / (p["c_k"] * deltas[name])))
         state["iteration"] = k + 1
@@ -156,7 +231,12 @@ def main():
         os.replace(args.state + ".tmp", args.state)
         print(f"iteration {k + 1}/{N}: score {score:+.0f}  " +
               " ".join(f"{n}={p['value']:.1f}" for n, p in params.items()), flush=True)
+        if any(new.values()):
+            print("  games lost " + ", ".join(f"{FAULTS[k]}: {n}" for k, n in new.items() if n), flush=True)
 
+    total = sum(faults.values())
+    print("\nGames lost " + ", ".join(f"{FAULTS[k]}: {faults.get(k, 0)}" for k in FAULTS) +
+          (" (of %d games)" % (2 * args.pairs * N) if total else ""))
     print("\nResult:")
     for n, p in params.items():
         print(f"setoption name {n} value {int(round(p['value']))}")

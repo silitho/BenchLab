@@ -13,11 +13,11 @@ DEFAULTS = {
                 "language": ""},
     "engine": {"args": "", "process_pattern": r"(fastchess|engine-(new|base))$",
                "measure_pattern": r"^\S+ (\S+ )*bench\b"},
-    "paths": {"fastchess": "", "ordo": "", "openings": "", "runs": ""},
+    "paths": {"fastchess": "", "qapla": "", "ordo": "", "openings": "", "runs": ""},
     "bot": {"account": "", "log": "", "pgn": "", "process_pattern": "/lichess-bot/",
             "quiet_command": "", "restore_command": "", "idle_command": ""},
 }
-PATHS = {"paths": ("fastchess", "ordo", "openings", "runs"), "bot": ("log", "pgn")}
+PATHS = {"paths": ("fastchess", "qapla", "ordo", "openings", "runs"), "bot": ("log", "pgn")}
 
 
 class Config:

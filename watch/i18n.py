@@ -62,6 +62,8 @@ EN = {
     "Neu": "New",
     "Vergleich": "Base",
     "%s (Programm %s)": "%s (program %s)",
+    "Bench-Knoten": "Bench nodes",
+    "neu %s, Vergleich %s": "new %s, base %s",
     "Bedenkzeit": "Time control",
     "Eröffnungen": "Openings",
     "keine Datei (Buch der Engines)": "no file (the engines' books)",

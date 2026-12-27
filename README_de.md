@@ -3,7 +3,7 @@
 Testwerkzeuge für UCI-Schachengines: herausfinden, ob eine Änderung die Engine stärker macht, die
 Tests live im Heimnetz verfolgen, Suchkonstanten abstimmen und das Tempo auf einem ruhigen Rechner
 messen. Python 3.9 oder neuer, nur Standardbibliothek (die Abstimmung braucht zusätzlich
-`python-chess`). macOS und Linux. Version 0.2.1.
+`python-chess`). macOS und Linux. Version 0.3.0.
 
 [English](README.md) · [Installation](INSTALL_de.md) · [Hilfe](help_de.md) · [Anforderungen](docs/SPEC.md) · [Änderungen](docs/CHANGELOG.md)
 
@@ -29,6 +29,11 @@ Suchkonstanten auf einmal ab, indem verschobene Kopien der Engine gegeneinander 
 gegeneinander, bis ein sequenzieller Test die Änderung annimmt oder ablehnt. Läuft im Hintergrund,
 lässt sich anhalten und fortsetzen und hebt Kopien beider Programme auf.
 
+Vor dem Match läuft `bench` in beiden Programmen, damit ein falscher oder unveränderter Build auffällt.
+
+**Engine-Prüflauf** (`check/check.py`): Protokoll, Optionen und Zeitverhalten, mit
+`fastchess --compliance` und, falls installiert, qapla-engine-tester.
+
 **Zuschauerseite** (`watch/server.py`, deutsch oder englisch):
 
 - laufende Partien mit Live-Brettern, Uhren, Bewertung, Tiefe und Hauptvariante
@@ -37,7 +42,8 @@ lässt sich anhalten und fortsetzen und hebt Kopien beider Programme auf.
 - Warteschlange mit geschätzter Dauer, Abstimmungskurven, Auslastung des Rechners, Großbild
 - auf Wunsch die laufende Partie deines Lichess-Bots
 
-**Parameter-Abstimmung** (`spsa/spsa.py`): SPSA über die Suchkonstanten, die die Engine anbietet.
+**Parameter-Abstimmung** (`spsa/spsa.py`): SPSA über die Suchkonstanten, die die Engine anbietet, mit den
+Eröffnungen einer EPD-Datei; Zeitverluste, Abstürze und illegale Züge werden gezählt.
 
 **Tempomessung** (`bench/quiet.py`): hält andere Rechenlast an, misst und stellt wieder her.
 

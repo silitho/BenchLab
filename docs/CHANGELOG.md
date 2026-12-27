@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 (2026-12-27)
+
+- New: `check/check.py` checks protocol, options and time handling of an engine with
+  `fastchess --compliance` and, if installed, qapla-engine-tester (`[paths] qapla`).
+- `sprt.py start` runs `bench` on both programs, records and shows the node counts, and can require
+  them (`--new-bench`, `--base-bench`, `--no-bench`).
+- `spsa.py`: openings from an EPD file (`--openings`) instead of 12 fixed lines, adjudication like
+  the SPRT match, `--time-margin`; time losses, crashes and illegal moves are counted and reported,
+  and a hanging or crashing engine no longer ends the tuning.
+
 ## 0.2.1 (2026-12-27)
 
 Findings of the first test on macOS.
