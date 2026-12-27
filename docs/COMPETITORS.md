@@ -53,8 +53,8 @@ bei den Partieverwaltern.
 | Feature | Fishtest | OpenBench | qapla | Crucible | fastchess | cutechess | Banksia | c-chess-cli | BenchLab |
 |---|---|---|---|---|---|---|---|---|---|
 | SPRT | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Match mit fester Partienzahl und Elo | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
-| Gauntlet oder Rundenturnier mit fremden Engines | – | – | ✓ | ✓ (Gauntlet) | ✓ | ✓ | ✓ | ✓ | – |
+| Match mit fester Partienzahl und Elo | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Gauntlet oder Rundenturnier mit fremden Engines | – | – | ✓ | ✓ (Gauntlet) | ✓ | ✓ | ✓ | ✓ | ✓ |
 | SPSA | ✓ | ✓ | ✓ | – | – | – | – | – | ✓ |
 | CLOP | – | – | ✓ | – | – | – | – | – | – |
 | Trainingsdaten erzeugen | ? | ✓ | – | ✓ | – | – | – | ✓ | – |
@@ -62,15 +62,15 @@ bei den Partieverwaltern.
 | Baut selbst aus Git | ✓ | ✓ | – | ✓ | – | – | – | – | – |
 | Bench-Zahl als Fingerabdruck prüfen | ✓ | ✓ | – | ? | – | – | – | – | ✓ |
 | Bedenkzeit nach Rechnertempo anpassen | ✓ | ✓ | – | – | – | – | – | – | – |
-| Feste Knotenzahl oder Tiefe | ? | ? | ✓ (EPD) | ? | ✓ | ? | ✓ | ✓ | – |
-| Eröffnungen aus PGN (außer EPD) | ? | ? | ✓ | ? | ✓ | ✓ | ✓ | – | – |
-| Abbruch nach Syzygy-Tabellen | ? | ✓ | – | ? | ✓ | ✓ | ✓ | – | – |
+| Feste Knotenzahl oder Tiefe | ? | ? | ✓ (EPD) | ? | ✓ | ? | ✓ | ✓ | ✓ |
+| Eröffnungen aus PGN (außer EPD) | ? | ? | ✓ | ? | ✓ | ✓ | ✓ | – | ✓ |
+| Abbruch nach Syzygy-Tabellen | ? | ✓ | – | ? | ✓ | ✓ | ✓ | – | ✓ |
 | Chess960 | ✓ | ✓ | – | ? | ✓ | ✓ | ✓ | ✓ | – |
 | Verhaltensprüfung der Engine (UCI) | – | – | ✓ | – | ✓ | – | – | – | ✓ |
 | EPD-Teststellungen auswerten | – | – | ✓ | – | – | – | – | – | – |
 | Perft | – | – | ✓ | – | – | – | – | – | – |
 | Stabilität bei parallelen Partien messen | – | – | ✓ | – | – | – | – | – | – |
-| SPRT-Rechner oder -Simulation | ✓ | ? | ✓ | ? | – | – | – | – | – |
+| SPRT-Rechner oder -Simulation | ✓ | ? | ✓ | ? | – | – | – | – | ✓ |
 | Weboberfläche | ✓ | ✓ | – | ✓ | – | – | – | – | ✓ |
 | Live-Bretter im Browser | – | – | – | ? | – | – | – | – | ✓ |
 | Warteschlange mit Zeitschätzung | Warteschlange | Warteschlange | – | ? | – | – | – | – | ✓ |
@@ -107,9 +107,9 @@ eine von Michael eingefügte Zusammenfassung, die SiCE-SPEC samt Tests und die [
 | Ungültige UCI-Eingaben (Fuzzing) | ✓ | – | ERR-07, 10 000 Zeilen | FR-18 |
 | Speicher- und Thread-Prüfer (Sanitizer, Valgrind) | ✓ | – | gehört zur Engine, nicht in BenchLab | keiner |
 | SPRT | ✓ | ✓ | | |
-| Feste Partienzahl und Gauntlet | ◐ | – | SiCE: Skripte gegen Stockfish und Arasan, Elo-Kalibrierung | FR-3 |
-| STC, danach LTC | – | ◐ | BenchLab: `--tc` von Hand; kein fester zweiter Schritt, Läufe meist 6+0,06 oder 10+0,1 | FR-4 |
-| Feste Knotenzahl oder Tiefe im Match | ◐ | – | SiCE: eigene Skripte | FR-6 |
+| Feste Partienzahl und Gauntlet | ◐ | ✓ | BenchLab seit 0.4.0 | FR-3 (umgesetzt) |
+| STC, danach LTC | – | ✓ | BenchLab seit 0.4.0 mit `--ltc` | FR-4 (umgesetzt) |
+| Feste Knotenzahl oder Tiefe im Match | ◐ | ✓ | BenchLab seit 0.4.0 | FR-6 (umgesetzt) |
 | Eröffnungssätze | ✓ | ✓ | EPD | FR-11 (PGN) |
 | Teststellungen Win at Chess | ✓ | – | 300 Stellungen, NFR-04 | FR-9 |
 | Bratko-Kopec, LCT II, Strategic Test Suite | – | – | `epd`-Befehl vorhanden, nur die Dateien fehlen (Lizenz vorher prüfen) | FR-9 |

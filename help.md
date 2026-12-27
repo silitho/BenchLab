@@ -116,25 +116,34 @@ upper one accepts the change, reaching the lower one rejects it.
     sprt.py status [run folder]
     sprt.py stop   [run folder]
     sprt.py resume [run folder] [--max-games N] [--concurrency N] [--wait]
+    sprt.py preview [--test gain] [--tc 10+0.1] [--concurrency N] [--nelo X ...]
 
 Without a run folder the latest run is meant. `--config` stands before the command.
 
 | Option of `start` | Default | Meaning |
 | :-- | :-- | :-- |
-| `--new`, `--base` | required | program with and without the change |
+| `--new` | required | program with the change |
+| `--base` | | program without the change; exactly one of `--base` and `--opponent` |
+| `--opponent PROGRAM` | | another engine; repeat for a gauntlet, needs `--games` |
+| `--games N` | | a fixed number of games instead of an SPRT |
 | `--name` | `sprt` | name of the run folder: letters, digits, `.`, `_`, `-` |
 | `--test` | `gain` | `gain` = [0, 10], `small` = [0, 5], `noloss` = [-10, 0] |
 | `--elo0`, `--elo1` | from `--test` | own bounds; give both, `elo0` smaller |
 | `--alpha` | 0.05 | risk of accepting a useless change (between 0 and 0.5) |
 | `--beta` | 0.05 | risk of rejecting a good change (between 0 and 0.5) |
 | `--tc` | `6+0.06` | seconds per game + increment per move |
+| `--nodes N`, `--depth N` | | fixed nodes or depth per move; without `--tc` there is no clock then |
+| `--ltc TC` | | if the SPRT passes, the same test runs again at this time control |
 | `--max-games` | 20000 | stop without a decision after this many games |
 | `--concurrency` | fast cores | games at the same time (where fast cores are unknown: half the cores) |
 | `--hash` | 16 | UCI option `Hash` in MB |
 | `--threads` | 1 | UCI option `Threads` |
 | `--option NAME=VALUE` | | UCI option for both, may be repeated |
 | `--new-option`, `--base-option` | | UCI option for one side, may be repeated |
-| `--openings` | `sprt/openings.epd` | EPD file with start positions |
+| `--openings` | `sprt/openings.epd` | EPD or PGN file with start positions |
+| `--plies N` | all | so many half moves of a PGN opening |
+| `--tb FOLDER` | | Syzygy tables: end games by their result; leave out when endgames are tested |
+| `--tb-pieces N` | all found | only up to this many pieces |
 | `--no-adjudication` | off | play every game to its end |
 | `--title`, `--text` | | name and description shown on the page |
 | `--new-rev`, `--base-rev` | git checkout of the program | commit of each version, for the "compare code" link |
@@ -144,6 +153,29 @@ Without a run folder the latest run is meant. `--config` stands before the comma
 | `--fastchess` | ini, then `PATH` | the fastchess program |
 | `--wait` | off | stay in the foreground until the end; Ctrl+C stops the match |
 | `--dry-run` | off | only prepare the run folder; start it later with `resume` |
+
+**Matches with a fixed number of games** measure how strong a version is, not only whether a change
+helps: `--games 400` against your earlier version, or one or more `--opponent` programs (gauntlet:
+your new version plays each of them). Opponents are started where they are, without `[engine] args`.
+`status` shows wins, draws, losses, score and Elo with a 95 % range per opponent; exit code 0 once all
+games are played.
+
+    sprt.py start --new build/engine --opponent /opt/a/a --opponent /opt/b/b --games 800 --tc 10+0.1
+
+**Fixed nodes or depth** (`--nodes`, `--depth`) is a quick pre-check of evaluation changes. It says
+nothing about lost speed; the page marks such runs.
+
+**Long time control.** With `--ltc 60+0.6` a passed test starts again with that time control in its
+own run folder (`<name>-ltc_...`). A small process waits for the end of the first run; after a
+restart of the computer, `resume` starts it again.
+
+**Preview.** `preview` shows for assumed true differences (normalized Elo) the chance that the test
+passes, the expected number of games and the hours. The duration per game is taken as both clocks
+with 60 moves each, or `--seconds-per-game`. These are averages of an approximation.
+
+**Latency and time left.** `status` and the page show per program the latency (time measured by
+fastchess minus time reported by the engine) and the smallest time left on the clock, with a warning
+below 50 ms.
 
 **Bench check.** `start` runs `<program> bench` for both programs, records the node counts and
 shows them on the page. The number is a fingerprint of the search: if both programs have the same

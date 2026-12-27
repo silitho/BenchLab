@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.3.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.4.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -32,6 +32,15 @@ distributing games over several computers.
 - SPRT-7 `start` runs `bench` for both programs and records the node counts; a program without them
   is accepted. It stops before creating a run folder if a number given with `--new-bench` or
   `--base-bench` does not match, and notes when both numbers are equal.
+- SPRT-8 With `--games` a fixed number of games is played; `status` reports wins, draws, losses and
+  Elo per opponent and exits with 0 once all games are played.
+- SPRT-9 With `--opponent` other engines play instead of `--base` (several: gauntlet), started in
+  their folder without the engine arguments of the configuration; `--games` is required.
+- SPRT-10 `--nodes` or `--depth` limit each move (without `--tc` there is no clock), `--openings`
+  takes EPD or PGN, `--tb` ends games by Syzygy tables.
+- SPRT-11 With `--ltc` a passed SPRT is repeated at that time control in a new run folder.
+- SPRT-12 `preview` gives chance to pass, expected games and hours per assumed difference.
+- SPRT-13 Latency and the smallest time left per program are reported. *(no test)*
 
 ## Spectator page (PAGE)
 - PAGE-1 The page shows the runs found below the test folder, with games and results.

@@ -122,25 +122,34 @@ an, die untere lehnt sie ab.
     sprt.py status [Laufordner]
     sprt.py stop   [Laufordner]
     sprt.py resume [Laufordner] [--max-games N] [--concurrency N] [--wait]
+    sprt.py preview [--test gain] [--tc 10+0.1] [--concurrency N] [--nelo X ...]
 
 Ohne Laufordner ist der neueste Lauf gemeint. `--config` steht vor dem Befehl.
 
 | Option von `start` | Vorgabe | Bedeutung |
 | :-- | :-- | :-- |
-| `--new`, `--base` | Pflicht | Programm mit und ohne Änderung |
+| `--new` | Pflicht | Programm mit Änderung |
+| `--base` | | Programm ohne Änderung; genau eines von `--base` und `--opponent` |
+| `--opponent PROGRAMM` | | andere Engine; mehrfach für ein Gauntlet, braucht `--games` |
+| `--games N` | | feste Partienzahl statt SPRT |
 | `--name` | `sprt` | Name des Laufordners: Buchstaben, Ziffern, `.`, `_`, `-` |
 | `--test` | `gain` | `gain` = [0, 10], `small` = [0, 5], `noloss` = [-10, 0] |
 | `--elo0`, `--elo1` | aus `--test` | eigene Grenzen; beide angeben, `elo0` kleiner |
 | `--alpha` | 0,05 (`0.05`) | Risiko, eine nutzlose Änderung anzunehmen (zwischen 0 und 0,5) |
 | `--beta` | 0,05 (`0.05`) | Risiko, eine gute Änderung abzulehnen (zwischen 0 und 0,5) |
 | `--tc` | `6+0.06` | Sekunden je Partie + Zuschlag je Zug |
+| `--nodes N`, `--depth N` | | feste Knotenzahl oder Tiefe je Zug; ohne `--tc` läuft dann keine Uhr |
+| `--ltc TC` | | besteht der SPRT, läuft derselbe Test mit dieser Bedenkzeit noch einmal |
 | `--max-games` | 20000 | ohne Entscheidung aufhören nach so vielen Partien |
 | `--concurrency` | schnelle Kerne | gleichzeitige Partien (wo die unbekannt sind: die halbe Kernzahl) |
 | `--hash` | 16 | UCI-Option `Hash` in MB |
 | `--threads` | 1 | UCI-Option `Threads` |
 | `--option NAME=WERT` | | UCI-Option für beide, mehrfach möglich |
 | `--new-option`, `--base-option` | | UCI-Option für eine Seite, mehrfach möglich |
-| `--openings` | `sprt/openings.epd` | EPD-Datei mit Startstellungen |
+| `--openings` | `sprt/openings.epd` | EPD- oder PGN-Datei mit Startstellungen |
+| `--plies N` | alle | so viele Halbzüge einer PGN-Eröffnung |
+| `--tb ORDNER` | | Syzygy-Tabellen: Partien nach Tabelle werten; weglassen, wenn Endspiele getestet werden |
+| `--tb-pieces N` | alle gefundenen | nur bis zu so vielen Steinen |
 | `--no-adjudication` | aus | jede Partie zu Ende spielen |
 | `--title`, `--text` | | Name und Beschreibung auf der Seite |
 | `--new-rev`, `--base-rev` | Git-Stand beim Programm | Commit je Fassung, für den Vergleichslink |
@@ -150,6 +159,29 @@ Ohne Laufordner ist der neueste Lauf gemeint. `--config` steht vor dem Befehl.
 | `--fastchess` | ini, dann `PATH` | das fastchess-Programm |
 | `--wait` | aus | im Vordergrund bis zum Ende bleiben; Strg+C hält das Match an |
 | `--dry-run` | aus | nur den Laufordner vorbereiten; später mit `resume` starten |
+
+**Matches mit fester Partienzahl** messen, wie stark eine Fassung ist, nicht nur ob eine Änderung
+hilft: `--games 400` gegen deine Vorversion, oder gegen ein oder mehrere `--opponent`-Programme
+(Gauntlet: die neue Fassung spielt gegen jedes). Gegner starten dort, wo sie liegen, ohne
+`[engine] args`. `status` zeigt je Gegner Siege, Remis, Niederlagen, Punkte und Elo mit
+95-%-Bereich; Rückgabewert 0, sobald alle Partien gespielt sind.
+
+    sprt.py start --new build/engine --opponent /opt/a/a --opponent /opt/b/b --games 800 --tc 10+0.1
+
+**Feste Knotenzahl oder Tiefe** (`--nodes`, `--depth`) ist eine schnelle Vorprüfung von
+Bewertungsänderungen. Über verlorenes Tempo sagt sie nichts; die Seite kennzeichnet solche Läufe.
+
+**Lange Bedenkzeit.** Mit `--ltc 60+0.6` startet ein bestandener Test noch einmal mit dieser
+Bedenkzeit in einem eigenen Laufordner (`<name>-ltc_...`). Ein kleiner Prozess wartet auf das Ende
+des ersten Laufs; nach einem Neustart des Rechners startet `resume` ihn wieder.
+
+**Vorschau.** `preview` zeigt für angenommene wahre Unterschiede (normalisierte Elo) die Chance, dass
+der Test besteht, die erwartete Partienzahl und die Stunden. Als Dauer einer Partie gelten beide Uhren
+bei je 60 Zügen, oder `--seconds-per-game`. Es sind Mittelwerte einer Näherung.
+
+**Latenz und Restzeit.** `status` und die Seite zeigen je Programm die Latenz (von fastchess
+gemessene minus von der Engine gemeldete Zeit) und die kleinste Restzeit auf der Uhr, mit Warnung
+unter 50 ms.
 
 **Bench-Prüfung.** `start` führt `<Programm> bench` für beide Programme aus, hält die Knotenzahlen
 fest und zeigt sie auf der Seite. Die Zahl ist ein Fingerabdruck der Suche: Haben beide Programme

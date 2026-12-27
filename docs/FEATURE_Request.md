@@ -6,7 +6,8 @@ Schätzung (klein, mittel, groß).
 
 ## Zuerst (großer Nutzen für SiCE)
 
-FR-1, FR-2 und FR-5 sind seit 0.3.0 umgesetzt.
+FR-1, FR-2 und FR-5 sind seit 0.3.0 umgesetzt, FR-3, FR-4, FR-6, FR-7, FR-10, FR-11 und FR-12 seit
+0.4.0. Alle übrigen sind freigegeben (27.12.2026).
 
 | Nr. | Feature | Vorbild | Nutzen | Aufwand |
 |---|---|---|---|---|
