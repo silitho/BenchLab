@@ -18,6 +18,8 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
     await page.goto(base);
     await page.locator('#finished details', { hasText: TITLE }).waitFor({ state: 'attached', timeout: 20000 });
     check('WATCH-13 overview and four views', await page.locator('#summary dt').count() >= 3 && await page.locator('#views a').count() === 4);
+    await page.waitForFunction(() => document.querySelectorAll('#v-now #machine .bars i').length > 0, null, { timeout: 20000 }).catch(() => {});
+    check('WATCH-15 load bars in the Now view', await page.locator('#v-now #machine .bars i').count() > 0);
     check('WATCH-13 only one view shows', await page.isHidden('#v-results') && await page.isVisible('#v-now'));
     await page.click('#views a[href="#results"]');
     const done = page.locator('#finished details', { hasText: TITLE });

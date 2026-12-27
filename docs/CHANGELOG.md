@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.1 (2026-12-27)
+
+- Fixed: the CPU time bars of the test computer, lost in 0.11.0, are back in the "Now" view; the
+  dashboard shows them as bars too.
+
 ## No new version (2026-12-27)
 
 - New website in English and German (`website/`, published with GitHub Pages).

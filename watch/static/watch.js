@@ -432,6 +432,14 @@ function runs(){
   if(!done.length)$('finished').append(el('p',T('In den letzten drei Tagen ist kein Test zu Ende gegangen. Ältere stehen im Archiv.','No test ended in the last three days. Older ones are in the archive.')));
   if(scrollY!==y)scrollTo(0,y);
 }
+// Load of the test computer: figures and one bar per program group
+function machine(){
+  const m=state.machine,box=$('machine');if(!m)return;
+  const gb=v=>num(v/2**30),cores=m.cores.fast?T(`${m.cores.fast} schnelle + ${m.cores.slow} sparsame`,`${m.cores.fast} fast + ${m.cores.slow} efficient`):m.cores.all;
+  box.replaceChildren(facts([[T('Auslastung (1 / 5 / 15 min)','Load (1 / 5 / 15 min)'),m.load.map(x=>num(x)).join(' / ')],[T('Kerne','Cores'),cores],[T('Arbeitsspeicher','Memory'),m.memory.used?`${gb(m.memory.used)} ${T('von','of')} ${gb(m.memory.total)} GB`:T('nicht verfügbar','not available')]]),
+    el('h4',T('Rechenzeit (100 % = ein Kern)','CPU time (100 % = one core)')),m.cpu?bars(m.cpu.map(c=>[c.what,c.percent])):el('p',T('Wird in einigen Sekunden gemessen.','Measured in a few seconds.'),'tiny'));
+  if(m.cpu)box.append(el('p',T(`Mittel der letzten ${m.cpu_seconds} Sekunden.`,`Mean of the last ${m.cpu_seconds} seconds.`),'tiny'));
+}
 // The short overview above the views
 function summary(){
   const live=state.runs.filter(r=>r.running),first=live[0],m=state.machine,q=state.queue;
@@ -580,7 +588,7 @@ async function refresh(){
   if(!document.hidden)try{
     const r=await fetch(api('state'),{cache:'no-store'});if(!r.ok)throw 0;
     state=await r.json();got=Date.now();$('offline').hidden=true;
-    summary();bot();runs();progress();testsuites();versions();queue();sources();big();linked();
+    summary();bot();runs();progress();testsuites();versions();machine();queue();sources();big();linked();
   }catch(e){$('offline').hidden=false}
   setTimeout(refresh,3000);
 }
