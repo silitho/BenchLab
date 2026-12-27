@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.4.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.5.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -69,6 +69,20 @@ distributing games over several computers.
 - CHECK-1 `check.py` runs `fastchess --compliance` and, if installed, `qapla-engine-tester --test`
   and keeps their output and a summary in its own folder.
 - CHECK-2 Exit code: 0 passed, 1 the engine failed a check, 2 a check could not run.
+- CHECK-3 If the engine counts with `go perft` or `perft`, `check.py` compares six positions with
+  the published node counts and reports every difference; otherwise the step is skipped.
+- CHECK-4 The stress test fails if the engine ends, stops answering or gives an illegal move after
+  broken input, very short time, `stop`, the smallest hash or a long game.
+
+## Test positions (EPD)
+- EPD-1 `epd.py run` counts a position as solved if the move is among `bm` (when given) and not among
+  `am`, stores the run per suite, limit and label and names the differences to the run before.
+- EPD-2 The history is shown by `epd.py history` and on the spectator page. *(page checked by hand)*
+- EPD-3 A suite that cannot be read is refused and nothing is stored.
+
+## Games at the same time (PAR)
+- PAR-1 `parallel.py` measures `bench` with 1 to n processes and recommends the largest n whose mean
+  speed loss is within `--loss`; without a speed in the output it ends with code 2.
 
 ## Spectator page in detail (WATCH)
 

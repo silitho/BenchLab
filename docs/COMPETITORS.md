@@ -67,9 +67,9 @@ bei den Partieverwaltern.
 | Abbruch nach Syzygy-Tabellen | ? | ✓ | – | ? | ✓ | ✓ | ✓ | – | ✓ |
 | Chess960 | ✓ | ✓ | – | ? | ✓ | ✓ | ✓ | ✓ | – |
 | Verhaltensprüfung der Engine (UCI) | – | – | ✓ | – | ✓ | – | – | – | ✓ |
-| EPD-Teststellungen auswerten | – | – | ✓ | – | – | – | – | – | – |
-| Perft | – | – | ✓ | – | – | – | – | – | – |
-| Stabilität bei parallelen Partien messen | – | – | ✓ | – | – | – | – | – | – |
+| EPD-Teststellungen auswerten | – | – | ✓ | – | – | – | – | – | ✓ |
+| Perft | – | – | ✓ | – | – | – | – | – | ✓ |
+| Stabilität bei parallelen Partien messen | – | – | ✓ | – | – | – | – | – | ✓ |
 | SPRT-Rechner oder -Simulation | ✓ | ? | ✓ | ? | – | – | – | – | ✓ |
 | Weboberfläche | ✓ | ✓ | – | ✓ | – | – | – | – | ✓ |
 | Live-Bretter im Browser | – | – | – | ? | – | – | – | – | ✓ |

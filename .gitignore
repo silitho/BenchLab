@@ -6,3 +6,4 @@ benchlab.ini
 spsa_state.json
 watch-data/
 checks/
+epd_history.json

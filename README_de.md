@@ -3,7 +3,7 @@
 Testwerkzeuge für UCI-Schachengines: herausfinden, ob eine Änderung die Engine stärker macht, die
 Tests live im Heimnetz verfolgen, Suchkonstanten abstimmen und das Tempo auf einem ruhigen Rechner
 messen. Python 3.9 oder neuer, nur Standardbibliothek (die Abstimmung braucht zusätzlich
-`python-chess`). macOS und Linux. Version 0.4.0.
+`python-chess`). macOS und Linux. Version 0.5.0.
 
 [English](README.md) · [Installation](INSTALL_de.md) · [Hilfe](help_de.md) · [Anforderungen](docs/SPEC.md) · [Änderungen](docs/CHANGELOG.md)
 
@@ -34,7 +34,14 @@ Knotenzahl oder Tiefe; ein bestandener Test lässt sich bei langer Bedenkzeit wi
 schätzt ein Befehl die Dauer. Vor dem Match läuft `bench` in beiden Programmen, damit ein falscher oder unveränderter Build auffällt.
 
 **Engine-Prüflauf** (`check/check.py`): Protokoll, Optionen und Zeitverhalten, mit
-`fastchess --compliance` und, falls installiert, qapla-engine-tester.
+`fastchess --compliance` und, falls installiert, qapla-engine-tester, dazu Perft gegen bekannte
+Knotenzahlen und ein Stresstest mit kaputten Eingaben und sehr wenig Zeit.
+
+**Teststellungen** (`epd/epd.py`): rechnet einen EPD-Testsatz und merkt sich die gelösten Stellungen
+je Version.
+
+**Gleichzeitige Partien** (`bench/parallel.py`): wie viele Partien der Rechner spielt, ohne langsamer
+zu werden.
 
 **Zuschauerseite** (`watch/server.py`, deutsch oder englisch):
 
