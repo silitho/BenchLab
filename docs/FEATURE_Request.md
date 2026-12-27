@@ -1,7 +1,8 @@
 # Feature Requests für BenchLab
 
 Stand: 27.12.2026. Abgeleitet aus [COMPETITORS.md](COMPETITORS.md). Das sind Vorschläge: Umgesetzt wird
-erst, was Michael freigibt; dann bekommt jeder Punkt ein Linear-Issue. Aufwand ist eine grobe
+erst, was Michael freigibt; dann bekommt jeder Punkt ein Linear-Issue. **Stand 0.14.0:
+FR-1 bis FR-40 sind umgesetzt**, offen ist nur das Verteilen auf mehrere Rechner (zurückgestellt). Aufwand ist eine grobe
 Schätzung (klein, mittel, groß).
 
 ## Zuerst (großer Nutzen für SiCE)
@@ -30,7 +31,6 @@ FR-37 (Chess960) ist seit 0.12.0 gebaut.
 | FR-10 | **Abbruch nach Syzygy-Tabellen** (`--tb <Ordner>`) | fastchess, OpenBench | kürzere Partien; aus, wenn Endspiele getestet werden | klein |
 | FR-11 | **Eröffnungen aus PGN** | fastchess | vorhandene Bücher direkt nutzen | klein |
 | FR-12 | **Latenz und Zeitreserve** je Partie auswerten und warnen | fastchess `latency`, qapla | Zeitverluste erklären | klein |
-
 | FR-17 | **Perft-Prüfung** für jede Engine mit `go perft`: Referenzstellungen mit bekannten Knotenzahlen vergleichen | Chess Programming Wiki, qapla `--perft` | findet Zugfehler vor jedem Match | klein |
 | FR-18 | **Stresstest:** zufällige und kaputte UCI-Eingaben, sehr kurze Bedenkzeit, kleinste Hashtabelle unter langer Suche | SiCE `tests/tools/fuzz`, qapla `--test` | findet Abstürze und Hänger ohne ganzes Match | mittel |
 
