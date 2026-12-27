@@ -152,7 +152,7 @@ TERMS = {'SPRT': ('sprt-erklärt', 'sprt-explained'), 'LLR': ('sprt-erklärt', '
          'SPSA': ('spsa-erklärt', 'spsa-explained'), 'Gauntlet': ('sprt-matches', 'sprt-matches'), 'UCI_Elo': ('aufbau-und-engines-prüfen', 'checking-the-setup-and-the-engines'),
          'Perft': ('engine-prüflauf', 'engine-check'), 'perft': ('engine-prüflauf', 'engine-check'), 'EPD': ('teststellungen', 'test-positions'),
          'MCP': ('ki-assistenten-mcp', 'ai-assistants-mcp')}
-NO_TERMS = {'a', 'button', 'code', 'pre', 'svg', 'nav', 'h1', 'h2', 'h3', 'h4'}  # no links inside these
+NO_TERMS = {'a', 'button', 'code', 'pre', 'svg', 'nav', 'title'}  # no links inside these; headings are linked too
 
 
 def link_terms(body, i):
