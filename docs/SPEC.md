@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.2.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.2.1. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -10,7 +10,7 @@ distributing games over several computers.
 
 ## General (GEN)
 - GEN-1 Python 3.9 or newer; only the standard library, except `spsa.py` (`python-chess`). *(no test)*
-- GEN-2 macOS and Linux. Checked on Linux only. *(no test)*
+- GEN-2 macOS and Linux. Checked on Linux and on macOS (Apple silicon). *(no test)*
 - GEN-3 No tool depends on one particular engine or computer. *(no test)*
 
 ## Configuration (CFG)
@@ -58,7 +58,7 @@ installed. The page is in German or English (WATCH-12).
 
 | ID | Requirement | Acceptance criterion |
 |---|---|---|
-| WATCH-01 | **Server:** `server.py --root <folder> --port <n>` serves page and data. It accepts requests from private networks and the computer itself only, only reads the test folder and starts no engine. The page loads nothing from other computers. | Page and data with status 200, unknown address 404. Public addresses refused, private ones not. Test folder unchanged after all requests. |
+| WATCH-01 | **Server:** `server.py --root <folder> --port <n>` serves page and data. It accepts requests from private networks and the computer itself only, only reads the test folder and starts no engine. The page loads nothing from other computers and starts without looking up the name of the computer. | Page and data with status 200, unknown address 404. Public addresses refused, private ones not. Test folder unchanged after all requests. |
 | WATCH-02 | **Matches:** matches below the folder are found by themselves (`games.pgn` with `output.txt`, or `match.pgn` with `match.log`). Per match: games, wins, draws, losses of the new program, draw ratio, game pairs, Elo with 95 % range, nElo, for SPRT bounds and LLR, conditions, results by colour and opening, how games ended, game length, depth and speed per program. | Four games with 2 wins, 1 draw, 1 loss give these figures; Elo from the pairs; SPRT [0, 10] with alpha = beta = 0.05 gives bounds -2.94 and 2.94. |
 | WATCH-03 | **Warnings:** time forfeits, crashes, hangs and illegal moves in the log of fastchess are counted per program, also if its name contains spaces. | "White loses on time" gives one time forfeit for White's program; no message, no warning. |
 | WATCH-04 | **Replay and PGN:** finished games can be replayed move by move with score (White's view) and depth; all games of a match and each single one can be downloaded. | A Black move with `+0.50/12` shows -0.50. Downloads hold all or exactly one game; unknown match or game gives 404. |
@@ -66,7 +66,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-06 | **Queue:** prepared, running and recently finished runs appear by themselves; a JSON file adds entries. Open entries have a duration marked as estimate, as far as an earlier run gives a speed. | A `--dry-run` run is planned (`geplant`), a finished one done (`erledigt`), a file entry without folder is listed too. |
 | WATCH-07 | **Tuning:** iteration, total and course of each constant come from the output of `spsa/spsa.py`. | Three lines `iteration k/n:` give iteration 3 and start and current value per constant. |
 | WATCH-08 | **Progress and archive:** all stored SPRT tests with Elo and verdict in time order; the archive holds every match. | LLR above the upper bound is accepted, below the lower one rejected. |
-| WATCH-09 | **Rating list:** with Ordo a list from the stored games; without Ordo only the list is missing. | A stand-in Ordo gives a list with its figures. |
+| WATCH-09 | **Rating list:** with Ordo a list from the stored games; without Ordo only the list is missing. Programs that cannot be rated (only wins or only losses against the rest) are left out, and Ordo does not outlive the server. | A stand-in Ordo gives a list with its figures; one-sided games give no list; stopping ends a hanging Ordo. |
 | WATCH-10 | **Lichess bot:** from the log of lichess-bot the current or last game with position, clocks, side of the own bot and its score from White's view, without any network request. | Bot with Black, +1.00 from its view, shows -1.00 on the curve. |
 | WATCH-11 | **Interface:** matches with figures, warnings, queue, replay and big screen; if the server is gone the page says so. | In the browser: title and game count, replayed game, big screen opens and closes; server stopped gives "Keine Verbindung". |
 | WATCH-12 | **Two languages:** the page is German or English. It takes `?lang=de` or `?lang=en`, else the choice made with the button on the page (remembered), else `[project] language`, else the language of the browser (German for `de`, otherwise English). Titles, names and notes written by people are not translated. | An English browser shows the page in English without German texts, the button switches to German and the choice stays; `api/state?lang=en` gives the conditions and reasons in English. |

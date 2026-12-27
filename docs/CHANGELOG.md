@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.1 (2026-12-27)
+
+Findings of the first test on macOS.
+
+- The spectator page starts at once; on macOS it took about 35 seconds because the name of the
+  computer was looked up.
+- Ordo could loop forever on games that only one side won. Programs without a finite rating are
+  left out, and Ordo ends with the server.
+- Installation guide: command to build Ordo on macOS, the macOS question about the local network.
+
 ## No new version (2026-12-27)
 
 - Comparison of test frameworks: Banksia (command line tool behind BanksiaGUI) added (ME-506).

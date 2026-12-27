@@ -3,7 +3,7 @@
 Testwerkzeuge für UCI-Schachengines: herausfinden, ob eine Änderung die Engine stärker macht, die
 Tests live im Heimnetz verfolgen, Suchkonstanten abstimmen und das Tempo auf einem ruhigen Rechner
 messen. Python 3.9 oder neuer, nur Standardbibliothek (die Abstimmung braucht zusätzlich
-`python-chess`). macOS und Linux. Version 0.2.0.
+`python-chess`). macOS und Linux. Version 0.2.1.
 
 [English](README.md) · [Installation](INSTALL_de.md) · [Hilfe](help_de.md) · [Anforderungen](docs/SPEC.md) · [Änderungen](docs/CHANGELOG.md)
 
@@ -46,6 +46,6 @@ lässt sich anhalten und fortsetzen und hebt Kopien beider Programme auf.
 ## Grenzen
 
 Die Seite hat keine Anmeldung
-und antwortet nur privaten Netzen. Unter Linux getestet, unter macOS noch nicht.
+und antwortet nur privaten Netzen. Unter Linux und macOS getestet.
 
 Lizenz: GPL 3, siehe [LICENSE](LICENSE). Genutzte, nicht enthaltene Programme: [THIRD_PARTY.md](THIRD_PARTY.md).

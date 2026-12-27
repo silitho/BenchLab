@@ -40,15 +40,18 @@ gespeicherten Partien. Ohne Ordo arbeitet die Seite wie sonst, nur die Rangliste
 
     cd ~
     git clone https://github.com/michiguel/Ordo
-    make -C Ordo
+    make -C Ordo                 # Linux
     ~/Ordo/ordo --version
+
+Unter macOS schlägt das einfache `make` fehl (`unknown type name 'pthread_spinlock_t'`). Dort:
+
+    make -C Ordo CFLAGS="-DNDEBUG -DMY_SEMAPHORES -DNSPINLOCKS -flto -I myopt -I sysport"
 
 Danach wieder eines davon: `[paths] ordo = ~/Ordo/ordo` in `benchlab.ini`,
 `server.py --ordo ~/Ordo/ordo`, eine Kopie im `PATH` (`sudo make -C Ordo install`), oder gleich
 nach `<Testordner>/tools/Ordo` klonen, dort findet die Seite es von selbst.
 
-Der Bau ist unter Linux geprüft (Ordo 1.2.6), unter macOS nicht. Schlägt er dort fehl:
-`make -C Ordo clean && make -C Ordo CC=clang`.
+Beide Wege sind mit Ordo 1.2.6 geprüft.
 
 ## 5. python-chess (nur für die Abstimmung)
 
@@ -80,7 +83,9 @@ Die Datei anpassen, mindestens `[project] name`. Nicht benötigte Zeilen lösche
     python3 ~/chess-benchlab/watch/server.py --root . --cache watch-cache.json
 
 `http://localhost:8765/` auf demselben Rechner öffnen, oder `http://<Rechnername>.local:8765/` von
-einem anderen Gerät im Heimnetz. macOS fragt eventuell, ob Python eingehende Verbindungen annehmen darf.
+einem anderen Gerät im Heimnetz. macOS fragt eventuell, ob „Python“ nach Geräten in lokalen Netzwerken
+suchen oder (bei eingeschalteter Firewall) eingehende Verbindungen annehmen darf. Erlauben, wenn
+andere Geräte die Seite erreichen sollen.
 
 Der Server hat keine Anmeldung. Keine Portfreigabe, kein Tunnel.
 
