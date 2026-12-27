@@ -508,8 +508,8 @@ function facts(pairs){
   for(const [k,v] of pairs){const c=el('div');c.append(el('dt',k),el('dd',v??T('offen','open')));dl.append(c)}
   return dl;
 }
-// One colour per queue position; finished tests are grey
-const SHADES=['#2a78d6','#1baf7a','#eda100','#008300','#4a3aa7','#e34948','#e87ba4','#eb6834'];
+// One shade of the page's green per queue position, neighbours light and dark in turn; finished tests are grey
+const SHADES=['#1f7a4a','#3ecf78','#23584a','#7fd6a0','#178a6a','#5cb85c','#0f5c36','#4fb594'];
 function timeline(q){
   const parts=q.items.map((item,i)=>({item,n:i+1,min:item.total_minutes,done:item.state.includes('erledigt'),colour:SHADES[i%SHADES.length]})).filter(p=>p.min>0);
   if(!parts.length)return[];

@@ -132,6 +132,13 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
     const spill = await links.evaluate(() => { document.querySelector('.events b').textContent = 'nodeshare068_20261224_105236_'.repeat(3); const b = document.querySelector('.events b'), card = b.closest('.card'); return Math.round(b.scrollWidth - b.clientWidth) + Math.max(0, Math.round(b.getBoundingClientRect().right - card.getBoundingClientRect().right)); });
     check('DASH-01 long names stay inside their card', spill === 0, spill);
     await links.close();
+    const green = await (await browser.newContext({ viewport: { width: 1200, height: 900 }, locale: 'de-DE' })).newPage();
+    await green.goto(base + '#queue');
+    await green.locator('.timekey i').first().waitFor({ timeout: 20000 });
+    const off = await green.locator('.timekey i').evaluateAll(all => all.map(e => getComputedStyle(e).backgroundColor).filter(c => { const [r, g, b] = c.match(/\d+/g).map(Number); return !(g > r && g >= b) && !(Math.abs(r - g) < 20 && Math.abs(g - b) < 20); }));
+    check('WATCH-06 the queue uses shades of green', off.length === 0, off.join(' '));
+    if (process.env.QSHOT) await green.locator('#v-queue').screenshot({ path: process.env.QSHOT });
+    await green.close();
     server.stdin.end();
     await page.locator('#offline').waitFor({ state: 'visible', timeout: 20000 });
     check('WATCH-11 server gone is reported', OFFLINE.test(await page.textContent('#offline')));
