@@ -3,7 +3,7 @@
 Test tools for UCI chess engines: find out whether a change makes your engine stronger, watch the
 tests live in your home network, tune search constants and measure speed on a quiet machine.
 Python 3.9 or newer, standard library only (tuning also needs `python-chess`). macOS and Linux.
-Version 0.15.1.
+Version 0.15.2.
 
 [Website](https://silitho.github.io/BenchLab/) · [Deutsch](README_de.md) · [Installation](INSTALL.md) · [Help](help.md) · [Requirements](docs/SPEC.md) · [Changelog](docs/CHANGELOG.md)
 
@@ -83,6 +83,13 @@ different move of two versions (`history/diverge.py`), perft differences narrowe
 **For scripts and CI**: `--json` on the commands, and a GitHub Action (`action.yml`).
 
 **Settings** (`benchlab.ini`): engine name, engine arguments, paths and bot commands per test folder.
+
+## Changing things from the page
+
+With `--allow-control` the page can stop and continue runs and reorder the queue. No typing: the
+server prints a link that enters the token, `python3 watch/server.py --link` shows it again, and
+`--keep-token` keeps the token over restarts. Do not pass the link on. See
+[The token](help.md#the-token).
 
 ## Limits
 

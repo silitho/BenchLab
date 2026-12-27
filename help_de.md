@@ -10,6 +10,7 @@
 - [Teststellungen](#teststellungen)
 - [Zuschauerseite](#zuschauerseite)
 - [Dashboards](#dashboards)
+- [Das Token](#das-token)
 - [Warteschlangendatei](#warteschlangendatei)
 - [Parameter-Abstimmung](#parameter-abstimmung)
 - [Versionen](#versionen)
@@ -375,6 +376,8 @@ nicht laufen.
 | `--ordo` | ini, `PATH`, `<root>/tools/Ordo/ordo` | Ordo für die Rangliste |
 | `--events` | `events.json` neben `--cache` | Datei, die die Meldungen behält |
 | `--allow-control` | aus | das Dashboard darf vorhandene Läufe starten, anhalten und fortsetzen, die Seite die Warteschlange umsortieren, mit Token |
+| `--keep-token` | aus | mit `--allow-control`: nach einem Neustart dasselbe Token |
+| `--link` | | nur die Links mit dem Token des auf `--port` laufenden Servers zeigen |
 | `--bot-log` | `<root>/lichess/lichess-bot/lichess_bot_auto_logs/lichess-bot.log` | Protokoll von lichess-bot |
 | `--bot-pgn` | `<root>/lichess/games.pgn` | beendete Partien des Bots |
 
@@ -490,6 +493,28 @@ Diagramme:
 
 Die Nachspielansicht der Zuschauerseite zeigt die Bewertungen beider Programme als zwei Linien,
 markiert, wo sie um mehr als 1,5 Bauern auseinanderliegen, und ein Klick auf die Kurve springt zum Zug.
+
+## Das Token
+
+Mit `--allow-control` verlangen Anhalten, Fortsetzen und Umsortieren ein Token. Abtippen muss man es
+nicht:
+
+1. Den Server starten. Er gibt zwei Links aus, die das Token enthalten, einen für diesen Rechner und
+   einen für das Heimnetz:
+
+       python3 watch/server.py --root <Testordner> --queue queue.json --allow-control
+
+2. Einen davon öffnen. Der Browser merkt sich das Token; es verschwindet aus der Adresse.
+3. Link verloren? Auf dem Testrechner als derselbe Benutzer wieder anzeigen:
+
+       python3 watch/server.py --link                  # mit --port <n> bei anderem Port
+
+Jeder Start erzeugt ein neues Token, alte Links gelten dann nicht mehr. Mit `--keep-token` bleibt es
+über Neustarts gleich. `BENCHLAB_TOKEN=<eigenes>` legt es selbst fest. Der Server hält das aktuelle
+Token in `~/.config/benchlab/link-<port>.json` (anderer Ordner: `BENCHLAB_STATE`), nur für dich
+lesbar. Wer den Link hat, kann deine Tests anhalten: nicht weitergeben. Die Seite ist
+unverschlüsselt, also nur in einem Netz benutzen, dem du vertraust. Ein behaltenes Token wechselt
+man, indem man diese Datei löscht und den Server neu startet.
 
 ## Warteschlangendatei
 

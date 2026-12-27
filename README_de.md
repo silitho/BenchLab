@@ -3,7 +3,7 @@
 Testwerkzeuge für UCI-Schachengines: herausfinden, ob eine Änderung die Engine stärker macht, die
 Tests live im Heimnetz verfolgen, Suchkonstanten abstimmen und das Tempo auf einem ruhigen Rechner
 messen. Python 3.9 oder neuer, nur Standardbibliothek (die Abstimmung braucht zusätzlich
-`python-chess`). macOS und Linux. Version 0.15.1.
+`python-chess`). macOS und Linux. Version 0.15.2.
 
 [Webseite](https://silitho.github.io/BenchLab/de/) · [English](README.md) · [Installation](INSTALL_de.md) · [Hilfe](help_de.md) · [Anforderungen](docs/SPEC.md) · [Änderungen](docs/CHANGELOG.md)
 
@@ -86,6 +86,13 @@ zweier Fassungen (`history/diverge.py`), Perft-Fehler bis zum Zug eingegrenzt.
 **Für Skripte und CI**: `--json` bei den Befehlen und eine GitHub Action (`action.yml`).
 
 **Einstellungen** (`benchlab.ini`): Name und Argumente der Engine, Pfade und Bot-Befehle je Testordner.
+
+## Von der Seite aus steuern
+
+Mit `--allow-control` kann die Seite Läufe anhalten und fortsetzen und die Warteschlange umsortieren.
+Ohne Abtippen: Der Server gibt einen Link aus, der das Token einträgt, `python3 watch/server.py --link`
+zeigt ihn wieder, und `--keep-token` behält das Token über Neustarts. Den Link nicht weitergeben.
+Siehe [Das Token](help_de.md#das-token).
 
 ## Grenzen
 

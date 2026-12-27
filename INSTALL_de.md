@@ -94,7 +94,9 @@ suchen oder (bei eingeschalteter Firewall) eingehende Verbindungen annehmen darf
 andere Geräte die Seite erreichen sollen.
 
 Der Server hat keine Anmeldung (`--allow-control` verlangt zum Starten und Anhalten ein Token, über
-unverschlüsseltes HTTP). Keine Portfreigabe, kein Tunnel.
+unverschlüsseltes HTTP). Keine Portfreigabe, kein Tunnel. Mit `--allow-control` gibt der Server
+Links aus, die das Token eintragen; `watch/server.py --link` zeigt sie wieder (siehe
+[Das Token](help_de.md#das-token)).
 
 Damit er nach dem Schließen des Terminals weiterläuft:
 

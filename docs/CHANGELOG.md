@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.2 (2026-12-27)
+
+- `server.py --allow-control` prints links that enter the token; `--link` shows them again, `--keep-token` keeps the token over restarts; the browser remembers it (ME-602).
+
 ## 0.15.1 (2026-12-27)
 
 - Spectator page: the BenchLab version at the bottom (ME-601).

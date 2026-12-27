@@ -601,15 +601,22 @@ function groups(q){
   return[tools,...list];
 }
 // Reordering and the automatic start need the token of the server, the same as on the dashboard
-try{$('token').value=sessionStorage.getItem('token')??''}catch(e){}
+// The link that server.py prints carries it behind #token=; it is kept and taken out of the address.
+function linkToken(){
+  const m=location.hash.match(/^#token=(.+)$/);if(!m)return;
+  const token=decodeURIComponent(m[1]);$('token').value=token;
+  try{localStorage.setItem('benchlab-token',token)}catch(e){}
+  history.replaceState(null,'',location.pathname+location.search+'#queue');
+}
+try{$('token').value=localStorage.getItem('benchlab-token')??''}catch(e){}
 async function change(action,key){
   const box=$('queuemessage'),token=$('token').value.trim(),say=text=>{box.textContent=text;box.hidden=!text};
-  if(!token){say(T('Bitte zuerst das Token eintragen; es steht in der Ausgabe von server.py.','Please enter the token first; it is in the output of server.py.'));$('token').focus();return}
+  if(!token){say(T('Bitte zuerst das Token eintragen oder die Seite über den Link von „server.py --link“ öffnen.','Please enter the token first, or open the page with the link of "server.py --link".'));$('token').focus();return}
   try{
     const r=await fetch('api/control',{method:'POST',headers:{'X-BenchLab-Token':token,'Content-Type':'application/json'},body:JSON.stringify({action,run:key??''})});
     if(!r.ok){say(r.status===401?T('Das Token stimmt nicht.','The token is wrong.'):T('Fehlgeschlagen.','Failed.'));return}
     const out=await r.json();say(out.done?'':out.message);
-    try{sessionStorage.setItem('token',token)}catch(e){}
+    try{localStorage.setItem('benchlab-token',token)}catch(e){}
     state=await (await fetch(api('state'),{cache:'no-store'})).json();queue();summary();
   }catch(e){say(T('Keine Antwort.','No answer.'))}
 }
@@ -708,7 +715,7 @@ async function refresh(){
   setTimeout(refresh,3000);
 }
 board($('rboard'),START);
-addEventListener('hashchange',()=>{view();$('views').scrollIntoView()});view();
+addEventListener('hashchange',()=>{linkToken();view();$('views').scrollIntoView()});linkToken();view();
 refresh();setInterval(clocks,500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-got>5000)fetch(api('state')).then(r=>r.json()).then(s=>{state=s;got=Date.now();bot()}).catch(()=>{})});
 })();

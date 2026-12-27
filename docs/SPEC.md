@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.15.1. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.15.2. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -70,6 +70,13 @@ distributing games over several computers.
   watching a log or the page does not.
 - QUEUE-6 The automatic start can be paused; a run that cannot be started pauses it.
 - QUEUE-7 Only one `queuerun.py` works on a queue file; the page shows whether it runs.
+
+## Token (TOKEN)
+- TOKEN-1 With `--allow-control` the server prints links that carry the token behind `#`; the page
+  takes it over, remembers it and removes it from the address.
+- TOKEN-2 `server.py --link` shows the links of the running server, and nothing if none runs.
+- TOKEN-3 Every start makes a new token; with `--keep-token` it stays.
+- TOKEN-4 The file with the token is readable by its owner only.
 
 ## Speed measurement (QUIET)
 - QUIET-1 The measurement starts only when `idle_command` succeeds.

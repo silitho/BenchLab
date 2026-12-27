@@ -10,6 +10,7 @@
 - [Test positions](#test-positions)
 - [Spectator page](#spectator-page)
 - [Dashboards](#dashboards)
+- [The token](#the-token)
 - [Queue file](#queue-file)
 - [Parameter tuning](#parameter-tuning)
 - [Versions](#versions)
@@ -360,6 +361,8 @@ the spectator page shows the history. Exit code: 0 stored, 2 it could not run.
 | `--ordo` | ini, `PATH`, `<root>/tools/Ordo/ordo` | Ordo for the rating list |
 | `--events` | `events.json` beside `--cache` | file that keeps the messages |
 | `--allow-control` | off | let the dashboard start, stop and continue existing runs, and the page reorder the queue, with a token |
+| `--keep-token` | off | with `--allow-control`: the same token again after a restart |
+| `--link` | | only show the links with the token of the server running on `--port` |
 | `--bot-log` | `<root>/lichess/lichess-bot/lichess_bot_auto_logs/lichess-bot.log` | log of lichess-bot |
 | `--bot-pgn` | `<root>/lichess/games.pgn` | finished games of the bot |
 
@@ -473,6 +476,26 @@ as charts:
 
 The replay on the spectator page shows the scores of both programs as two lines, marks where they
 differ by more than 1.5 pawns, and a click on the curve jumps to the move.
+
+## The token
+
+With `--allow-control`, stopping, continuing and reordering need a token. You do not have to type it:
+
+1. Start the server. It prints two links that carry the token, one for this computer and one for the
+   home network:
+
+       python3 watch/server.py --root <test folder> --queue queue.json --allow-control
+
+2. Open one of them. The browser remembers the token; it disappears from the address.
+3. Lost the link? Show it again, on the test computer and as the same user:
+
+       python3 watch/server.py --link                  # with --port <n> if you use another port
+
+Every start makes a new token, so old links stop working. With `--keep-token` the token stays the
+same over restarts. `BENCHLAB_TOKEN=<your own>` sets it yourself. The server keeps the current token
+in `~/.config/benchlab/link-<port>.json` (another folder: `BENCHLAB_STATE`), readable by you only.
+Whoever has the link can stop your tests: do not pass it on. The page runs without encryption, so use
+it in a network you trust only. To replace a kept token, delete that file and restart the server.
 
 ## Queue file
 
