@@ -63,11 +63,13 @@ Rückschritts.
 
 **Tempomessung** (`bench/quiet.py`): hält andere Rechenlast an, misst und stellt wieder her.
 
+**Dashboards** (`/dashboard` der Zuschauerseite): Übersicht, laufender SPRT, SPSA-Parameter,
+Engine-Zustand und Ergebnisse gegen fremde Engines.
+
+**KI-Anbindung** (`mcp/benchlab_mcp.py`): ein MCP-Server, über den eine KI die Ergebnisse liest und,
+wenn du es erlaubst, Matches startet und anhält.
+
 **Einstellungen** (`benchlab.ini`): Name und Argumente der Engine, Pfade und Bot-Befehle je Testordner.
-- **Dashboards** (`/dashboard` der Zuschauerseite): Übersicht, laufender SPRT, SPSA-Parameter,
-  Engine-Zustand und Ergebnisse gegen fremde Engines.
-- **KI-Anbindung** (`mcp/benchlab_mcp.py`): ein MCP-Server, über den eine KI die Ergebnisse liest
-  und, wenn du es erlaubst, Matches startet und anhält.
 
 ## Grenzen
 

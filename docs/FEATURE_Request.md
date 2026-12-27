@@ -8,7 +8,8 @@ Schätzung (klein, mittel, groß).
 
 FR-1, FR-2 und FR-5 sind seit 0.3.0 umgesetzt, FR-3, FR-4, FR-6, FR-7, FR-10, FR-11 und FR-12 seit
 0.4.0, FR-8, FR-9, FR-17 und FR-18 seit 0.5.0, FR-13 bis FR-16 seit 0.6.0 (FR-14 als Bayes-Optimierung,
-nicht CLOP). Damit sind FR-1 bis FR-18 umgesetzt; FR-19 ist seit 0.8.0 umgesetzt, damit ist kein Punkt mehr offen.
+nicht CLOP). FR-19 ist seit 0.8.0 umgesetzt.
+Damit ist kein Punkt mehr offen.
 
 | Nr. | Feature | Vorbild | Nutzen | Aufwand |
 |---|---|---|---|---|

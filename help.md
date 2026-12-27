@@ -9,9 +9,11 @@
 - [Engine check](#engine-check)
 - [Test positions](#test-positions)
 - [Spectator page](#spectator-page)
+- [Dashboards](#dashboards)
 - [Queue file](#queue-file)
 - [Parameter tuning](#parameter-tuning)
 - [Versions](#versions)
+- [AI assistants (MCP)](#ai-assistants-mcp)
 - [Speed measurement](#speed-measurement)
 - [Settings file benchlab.ini](#settings-file-benchlabini)
 - [Troubleshooting](#troubleshooting)
@@ -95,7 +97,7 @@ changing something:
 
 | File | What it checks |
 | :-- | :-- |
-| `test_benchlab.py` | settings file, preparing SPRT runs, bench check and exit codes, page basics, speed measurement, tuning, engine check |
+| `test_benchlab.py` | settings file, preparing SPRT runs, bench check and exit codes, page basics, dashboards, speed measurement, tuning, engine check, test positions, games at once, versions, Bayesian optimization, tuning positions, events, AI access, documentation |
 | `test_watch_page.py` | the spectator page on a made-up test folder: figures, warnings, replay, live boards, queue, rating list, bot; in the browser too |
 | `fake_engine.py` | a tiny engine with random moves, used by the tests |
 

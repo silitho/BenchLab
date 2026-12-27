@@ -101,6 +101,12 @@ To keep it running after you close the terminal:
 
 `ps ax | grep watch/server.py` shows its process number, `kill <number>` stops it.
 
+## 9. Dashboards and AI assistant (optional)
+
+The page also has charts at `http://localhost:8765/dashboard`; there is nothing to install for them.
+To let an AI assistant read your results over the Model Context Protocol, see
+[AI assistants (MCP)](help.md#ai-assistants-mcp).
+
 ## Update and remove
 
 Update: `git -C ~/chess-benchlab pull`, then restart the server. Remove: delete the folder. Your

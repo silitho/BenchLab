@@ -4,12 +4,13 @@ Version 0.8.0. Tests in `tests/` are written against these statements and name t
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
-Test tools for UCI chess engines on one computer: SPRT matches, a spectator page for the home
-network, SPSA tuning, speed measurements and a behaviour check of the engine. Not in scope: Windows, access from the internet,
+Test tools for UCI chess engines on one computer: SPRT and fixed matches, a spectator page with
+dashboards for the home network, SPSA and Bayesian tuning, speed measurements, a behaviour check of
+the engine, test positions, version history, tuning positions and access for AI assistants. Not in scope: Windows, access from the internet,
 distributing games over several computers.
 
 ## General (GEN)
-- GEN-1 Python 3.9 or newer; only the standard library, except `spsa.py` (`python-chess`). *(no test)*
+- GEN-1 Python 3.9 or newer; only the standard library, except `spsa.py` and `bayes.py` (`python-chess`). *(no test)*
 - GEN-2 macOS and Linux. Checked on Linux and on macOS (Apple silicon). *(no test)*
 - GEN-3 No tool depends on one particular engine or computer. *(no test)*
 
