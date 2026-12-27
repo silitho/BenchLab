@@ -38,6 +38,8 @@ except ImportError:
     sys.exit("spsa.py needs python-chess: pip install chess")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import jsonout  # noqa: E402
 OPENINGS = os.path.join(os.path.dirname(HERE), "sprt", "openings.epd")
 RESIGN_SCORE, RESIGN_PLIES = 600, 6  # both engines agree for 3 moves each
 DRAW_SCORE, DRAW_PLIES, DRAW_MOVE = 10, 16, 40
@@ -237,10 +239,11 @@ def main():
     total = sum(faults.values())
     print("\nGames lost " + ", ".join(f"{FAULTS[k]}: {faults.get(k, 0)}" for k in FAULTS) +
           (" (of %d games)" % (2 * args.pairs * N) if total else ""))
+    jsonout.add(values={n: int(round(p["value"])) for n, p in params.items()}, faults=faults)
     print("\nResult:")
     for n, p in params.items():
         print(f"setoption name {n} value {int(round(p['value']))}")
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(jsonout.run(main))

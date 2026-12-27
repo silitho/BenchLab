@@ -4,6 +4,7 @@ Ordo is not part of this project: it is run as a program if it is there. Only fi
 
 import csv
 import json
+import math
 import os
 import re
 import shutil
@@ -76,6 +77,22 @@ def largest_group(games):
             done |= group
             groups.append(group)
     return max(groups, key=lambda g: (len(g) > 1, sum(played[p] for p in g))) if groups else set()
+
+
+def figures(players, games, group):
+    """Adds to each player the chance of being stronger than the next one, and returns White's score
+    and the draw ratio of all games between the listed players, both in %."""
+    for upper, lower in zip(players, players[1:]):
+        spread = math.hypot((upper["error"] or 0) / 1.959964, (lower["error"] or 0) / 1.959964)
+        gap = upper["rating"] - lower["rating"]
+        upper["cfs"] = round(50 * (1 + math.erf(gap / spread / math.sqrt(2)))) if spread else None
+    total = white = draws = 0
+    for (w, b, result), n in games.items():
+        if w in group and b in group:
+            total += n
+            white += n * {"1-0": 1, "1/2-1/2": 0.5}.get(result, 0)
+            draws += n * (result == "1/2-1/2")
+    return (round(100 * white / total, 1), round(100 * draws / total, 1)) if total else (None, None)
 
 
 class Ratings:
@@ -162,5 +179,6 @@ class Ratings:
             except (OSError, subprocess.SubprocessError, KeyError, ValueError):
                 return
         self.stamps = sorted(stamps)
-        self.result = {"players": players, "anchor": anchor, "left_out": len(order) - len(group),
+        white, draws = figures(players, games, group)
+        self.result = {"white_score": white, "draw_ratio": draws, "players": players, "anchor": anchor, "left_out": len(order) - len(group),
                        "time": time.time()}

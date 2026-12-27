@@ -3,7 +3,8 @@
 
     nice -n 15 python3 watch/server.py --root <test folder> [--queue queue.json] [--port 8765]
 
-Reads the files the tests write anyway. It starts no engine and changes nothing.
+Reads the files the tests write anyway. It starts no engine and changes nothing, unless it is run
+with --allow-control: then existing runs can be stopped and continued with a token.
 """
 
 import argparse
@@ -24,6 +25,8 @@ from urllib.parse import parse_qs, urlsplit
 
 from html import escape
 
+import bayesview
+import control
 import machine
 from i18n import LANGUAGES, translate
 import queueplan
@@ -41,6 +44,8 @@ class Watch:
     def __init__(self, a, config):
         self.matches = sources.Matches(a.root, a.cache)
         self.tunings = tuning.Tunings(self.matches.root)
+        self.bayes = bayesview.Views(self.matches.root)
+        self.control = control.Control(a.root, a.config and os.path.abspath(a.config)) if getattr(a, "allow_control", False) else None
         self.ratings = ratings.Ratings(a.ordo or config.get("paths", "ordo") or None, self.matches.root)
         self.name, self.repository = config.get("project", "name"), config.get("project", "repository_url").rstrip("/")
         queueplan.TICKET = config.get("project", "ticket_pattern")
@@ -107,7 +112,8 @@ class Watch:
                                         "queue": queue, "tuning": tunings,
                                         "progress": progress, "ratings": rated, "epd": tests,
                                         "versions": versions, "health": self.engine_history(history),
-                                        "opponents": self.opponent_history(history)}
+                                        "opponents": self.opponent_history(history),
+                                        "bayes": self.bayes.state(time.time()), "control": bool(self.control)}
                 self.bodies = {}
                 self.at = time.time()
             if lang not in self.bodies:
@@ -202,6 +208,13 @@ class Watch:
             data["changed"] = os.path.getmtime(run.pgn.tail.path)
             return encode(data, lang)
 
+    def game_rows(self, key, lang="de"):
+        with self.lock:
+            run = self.matches.get(key)
+            if not run:
+                return None
+            return encode({"games": sources.game_list(run.pgn.games)}, lang)
+
     def game(self, run, n, lang="de"):
         with self.lock:
             if run == "lichess":
@@ -255,6 +268,9 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/api/run":
             body = watch.run(parse_qs(url.query).get("id", [""])[0], lang)
             return self.reply(body, "application/json") if body else self.send_error(404)
+        if url.path == "/api/games":
+            body = watch.game_rows(parse_qs(url.query).get("id", [""])[0], lang)
+            return self.reply(body, "application/json") if body else self.send_error(404)
         if url.path == "/api/pgn":
             q = parse_qs(url.query)
             try:
@@ -280,6 +296,31 @@ class Handler(BaseHTTPRequestHandler):
                 body = body.replace(b"{{symbols}}", watch.symbols.encode())
             return self.reply(body, kind)
         self.send_error(404)
+
+    def do_POST(self):
+        """Only /api/control. The token header cannot be set by another web site without permission."""
+        control = self.server.watch.control
+        if not local(self.client_address[0]) or not control:
+            return self.send_error(403)
+        if urlsplit(self.path).path != "/api/control":
+            return self.send_error(404)
+        if not control.allowed(self.headers.get("X-BenchLab-Token")):
+            time.sleep(1)  # slows down guessing
+            return self.send_error(401)
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+            if not 0 < length <= 4096:
+                raise ValueError
+            data = json.loads(self.rfile.read(length))
+            action, run = data["action"], str(data.get("run", ""))
+        except (ValueError, KeyError, TypeError):
+            return self.send_error(400)
+        if action == "list":
+            out = {"runs": control.runs()}
+        else:
+            done, message = control.act(action, run)
+            out = {"done": done, "message": message}
+        self.reply(json.dumps(out).encode(), "application/json")
 
     def reply(self, body, kind, download=None):
         self.send_response(200)
@@ -314,6 +355,8 @@ def main():
     p.add_argument("--bot-log", help="default: the lichess-bot debug log below --root")
     p.add_argument("--bot-pgn", help="default: the bot's collected games below --root")
     p.add_argument("--ordo", help="Ordo program for the rating list; default: PATH, then tools/Ordo below --root")
+    p.add_argument("--allow-control", action="store_true",
+                   help="let the dashboard stop and continue runs; needs the token printed at the start")
     a = p.parse_args()
     server = Server(("0.0.0.0", a.port), Handler)
     try:
@@ -321,6 +364,8 @@ def main():
     except ValueError as e:
         sys.exit("ERROR: %s" % e)
     print("http://localhost:%d/" % a.port, flush=True)
+    if server.watch.control:
+        print("Token for stopping and continuing runs (keep it private): " + server.watch.control.token, flush=True)
     for name in ("SIGTERM", "SIGHUP"):
         if hasattr(signal, name) and signal.getsignal(getattr(signal, name)) != signal.SIG_IGN:
             signal.signal(getattr(signal, name), lambda *_: sys.exit(0))

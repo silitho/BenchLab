@@ -37,6 +37,8 @@ sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(1, os.path.join(os.path.dirname(HERE), "watch"))
 import analysis  # noqa: E402
 import benchlab_config  # noqa: E402
+import jsonout  # noqa: E402
+import load as machine_load  # noqa: E402
 
 CONFIG = benchlab_config.load(folder=os.getcwd()) if __name__ != "__main__" else None
 
@@ -201,7 +203,8 @@ def write_config(a, out):
     # Other people's engines stay where they are (they may need their files there) and get no [engine] args.
     for i, path in enumerate(a.opponent, 1):
         path = os.path.abspath(path)
-        engines.append(engine_entry("opp%d" % i, path, os.path.dirname(path), "", options([]), a))
+        level = {"UCI_LimitStrength": "true", "UCI_Elo": str(a.levels[i - 1])} if a.levels else {}
+        engines.append(engine_entry("opp%d" % i, path, os.path.dirname(path), "", {**options([]), **level}, a))
     opponents = len(engines) - 1
     games = a.games or a.max_games
     rounds = max(1, games // 2 // opponents)
@@ -285,6 +288,10 @@ def check_started(out, start_of_run, failed=False):
 def launch(out, wait):
     """Starts fastchess in its own session, so that closing the terminal does not end it."""
     info = load(out, "run.json")
+    if info.get("load_check"):
+        total, used = machine_load.sample(2)
+        if total >= machine_load.LIMIT:
+            print("WARNING: other programs use %d %% of a core (%s); the result may suffer" % (total, machine_load.describe(used)))
     cmd = [info["fastchess"], "-config", "file=" + os.path.join(out, "state.json"),
            "outname=" + os.path.join(out, "state.json")]
     if info.get("events"):  # moves and evaluations for the spectator page
@@ -298,6 +305,10 @@ def launch(out, wait):
     if sys.platform == "darwin":  # no idle sleep while the match runs
         subprocess.Popen(["caffeinate", "-i", "-w", str(p.pid)], stdin=subprocess.DEVNULL,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    if info.get("load_check"):  # a second process watches the load until fastchess ends
+        with open(os.path.join(out, "monitor.log"), "ab") as log:
+            subprocess.Popen([sys.executable, os.path.abspath(__file__), "monitor", out], stdin=subprocess.DEVNULL,
+                             stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
     if wait:
         try:
             p.wait()
@@ -318,6 +329,62 @@ def launch(out, wait):
                              stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
     print("Running in the background. Result: python3 %s status %s" % (os.path.relpath(__file__), os.path.relpath(out)))
     return 0
+
+
+def monitor(a):
+    """Samples the load of other programs while the run goes on and keeps the figures in load.json."""
+    out = run_folder(a.run)
+    path = os.path.join(out, "load.json")
+    try:
+        figures = load(out, "load.json")
+    except (OSError, ValueError):
+        figures = {"samples": 0, "busy": 0, "most": 0, "programs": {}}
+    pid, before, since = running_pid(out), None, 0.0
+    while pid:
+        now = machine_load.snapshot()
+        if before:
+            total, used = machine_load.foreign(before, now, time.monotonic() - since, [pid])
+            figures["samples"] += 1
+            if total >= machine_load.LIMIT:
+                figures["busy"] += 1
+                figures["most"] = max(figures["most"], total)
+                for percent, name in used[:3]:
+                    figures["programs"][name] = max(figures["programs"].get(name, 0), percent)
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(figures, f)
+        before, since = now, time.monotonic()
+        for _ in range(30):
+            time.sleep(1)
+            if not running_pid(out):
+                return 0
+    return 0
+
+
+def load_lines(out):
+    try:
+        f = load(out, "load.json")
+    except (OSError, ValueError):
+        return []
+    if not f.get("busy"):
+        return []
+    programs = sorted(((v, k) for k, v in f["programs"].items()), reverse=True)
+    return ["WARNING: foreign load in %d of %d samples, up to %d %% of a core (%s)"
+            % (f["busy"], f["samples"], f["most"], machine_load.describe(programs))]
+
+
+def levels_estimate(tally, levels):
+    """(rating, 95 % error) of an engine from its results against opponents of known rating, or None."""
+    rows = [(levels[side], w + d + l, w + d / 2) for side, (w, d, l) in tally.items() if side in levels and w + d + l]
+    games, points = sum(r[1] for r in rows), sum(r[2] for r in rows)
+    if not rows or points <= 0 or points >= games:
+        return None
+    share = lambda rating, other: 1 / (1 + 10 ** ((other - rating) / 400))
+    low, high = -2000.0, 8000.0
+    for _ in range(60):
+        mid = (low + high) / 2
+        low, high = (mid, high) if sum(n * share(mid, level) for level, n, _ in rows) < points else (low, mid)
+    spread = sum(n * share(low, level) * (1 - share(low, level)) for level, n, _ in rows)
+    return round(low), round(1.959964 * 400 / math.log(10) / math.sqrt(spread))
 
 
 def prepare_confirmation(out):
@@ -368,8 +435,8 @@ def confirm(a):
     return launch(prepare_confirmation(out), False)
 
 
-def match_lines(lines, info, total):
-    """Result of a fixed number of games per opponent, from the finished games."""
+def match_tally(lines):
+    """{opponent: [wins, draws, losses]} of "new", and the set of finished games."""
     tally, done = {}, set()
     for line in lines:
         m = FINISHED.match(line)
@@ -384,6 +451,12 @@ def match_lines(lines, info, total):
         other = black if white == "new" else white
         kind = points if white == "new" else 1 - points
         tally.setdefault(other, [0, 0, 0])[0 if kind == 1 else 1 if kind == 0.5 else 2] += 1
+    return tally, done
+
+
+def match_lines(lines, info, total):
+    """Result of a fixed number of games per opponent, from the finished games."""
+    tally, done = match_tally(lines)
     names = info.get("opponents") or {"base": info.get("base")}
     text = []
     for other, (w, d, l) in sorted(tally.items()):
@@ -465,6 +538,21 @@ def report(out):
         results, complete = match_lines(lines, info, total)
         text += results
     text += clock_lines(out)
+    text += load_lines(out)
+    verdict = None
+    if info.get("levels"):
+        estimate = levels_estimate(match_tally(lines)[0], info["levels"])
+        if estimate:
+            text.append("Estimated rating against these levels: %d +/- %d (a rough guide, not a rating list)" % estimate)
+            jsonout.add(rating=estimate[0], rating_error=estimate[1])
+        elif complete:
+            text.append("No rating estimate: every point or none was scored; use other levels")
+    if info.get("calibrate") and complete:
+        w, d, lost = match_tally(lines)[0].get("base", [0, 0, 0])
+        n = w + d + lost
+        score = (w + d / 2) / max(n, 1)
+        spread = 1.959964 * math.sqrt(max(0.0, (w + d / 4) / max(n, 1) - score * score) / max(n, 1))
+        verdict = 0 if abs(score - 0.5) <= spread else 1
     # In a match against other engines only our own failures make the result useless.
     if info.get("opponents"):
         for side in [s for s in bad if s != "new"]:
@@ -476,6 +564,11 @@ def report(out):
         code = 2
         text.append("NOT USABLE: games ended by a crash, a hang or an illegal move: "
                     + ", ".join("%s %d" % kv for kv in sorted(bad.items())))
+    elif verdict is not None:
+        code = verdict
+        text.append("CALIBRATION OK: the same program against itself is within the noise" if not verdict else
+                    "CALIBRATION SUSPICIOUS: the same program against itself is off zero (by chance 1 time in 20); "
+                    "repeat it, then look at the setup")
     elif fixed and complete:
         code = 0
         text.append("FINISHED: all %d games played" % total)
@@ -487,6 +580,8 @@ def report(out):
         code = 3
         text.append("NO DECISION: " + ("still running" if running else
                     "stopped; continue with resume (--max-games if the limit was reached)"))
+    jsonout.add(run=out, code=code, running=running, llr=None if llr is None else float(llr),
+                results={k: dict(zip(("wins", "draws", "losses"), v)) for k, v in match_tally(lines)[0].items()})
     text = "\n".join(text)
     if not running:
         with open(os.path.join(out, "summary.txt"), "w", encoding="utf-8") as f:
@@ -496,6 +591,18 @@ def report(out):
 
 
 def prepare_arguments(a):
+    if a.calibrate:
+        if a.base or a.opponent:
+            fail("--calibrate plays --new against itself; leave out --base and --opponent")
+        a.base, a.games = a.new, a.games or 1000
+    if a.levels:
+        if len(a.opponent) != 1 or not a.games:
+            fail("--levels needs exactly one --opponent (for example Stockfish) and --games")
+        try:
+            a.levels = [int(x) for x in a.levels.split(",")]
+        except ValueError:
+            fail("--levels are numbers, for example 1500,1800,2100")
+        a.opponent = a.opponent * len(a.levels)
     if bool(a.base) == bool(a.opponent):
         fail("give either --base (your earlier version) or --opponent (other engines)")
     if a.opponent and not a.games:
@@ -542,7 +649,9 @@ def start(a):
     else:
         names = uci_name(os.path.abspath(a.new)), None
     others = {"opp%d" % i: uci_name(os.path.abspath(x), []) for i, x in enumerate(a.opponent, 1)}
-    if a.base and digest(a.new) == digest(a.base) and a.new_option == a.base_option:
+    levels = {"opp%d" % i: level for i, level in enumerate(a.levels or [], 1)}
+    others = {k: "%s @ %d" % (v, levels[k]) if k in levels else v for k, v in others.items()}
+    if a.base and not a.calibrate and digest(a.new) == digest(a.base) and a.new_option == a.base_option:
         print("Note: both programs are the same file with the same options")
     benches = check_bench(a)
     out = os.path.join(runs_folder(), "%s_%s" % (a.name, time.strftime("%Y%m%d_%H%M%S")))
@@ -560,7 +669,9 @@ def start(a):
                    "new_bench": benches[0], "base_bench": benches[1],
                    "new_rev": {"commit": a.new_rev} if a.new_rev else revision(a.new),
                    "base_rev": {"commit": a.base_rev} if a.base_rev else a.base and revision(a.base),
-                   "title": a.title, "text": a.text}, f, indent=2)
+                   "title": a.title, "text": a.text, "calibrate": a.calibrate, "levels": levels or None,
+                   "load_check": not a.no_load_check}, f, indent=2)
+    jsonout.add(run=out)
     print("Folder: " + os.path.relpath(out))
     return 0 if a.dry_run else launch(out, a.wait)
 
@@ -635,6 +746,10 @@ def main():
     s.add_argument("--opponent", action="append", default=[], metavar="PROGRAM",
                    help="other engine instead of --base; repeat for a gauntlet")
     s.add_argument("--games", type=int, help="play this many games instead of an SPRT")
+    s.add_argument("--calibrate", action="store_true",
+                   help="--new against itself (default 1000 games); the result must be about zero")
+    s.add_argument("--levels", metavar="ELO,ELO",
+                   help="play --opponent limited to these UCI_Elo ratings and estimate the rating")
     s.add_argument("--name", default="sprt", help="name of the run folder")
     s.add_argument("--test", choices=sorted(TESTS), default="gain",
                    help="gain = [0, 10] (default), small = [0, 5], noloss = [-10, 0]")
@@ -665,6 +780,7 @@ def main():
     s.add_argument("--no-bench", action="store_true", help="do not run 'bench' before the match")
     s.add_argument("--new-rev", help="commit of --new (default: the checkout it was built in)")
     s.add_argument("--base-rev", help="commit of --base")
+    s.add_argument("--no-load-check", action="store_true", help="do not watch what else uses the processor")
     s.add_argument("--no-live", action="store_true", help="do not log the engines for the spectator page")
     s.add_argument("--fastchess", help="default: benchlab.ini, then PATH")
     s.add_argument("--wait", action="store_true", help="stay in the foreground until the end")
@@ -690,6 +806,9 @@ def main():
     c = sub.add_parser("confirm")  # used by --ltc
     c.add_argument("run")
     c.set_defaults(run_command=confirm)
+    c = sub.add_parser("monitor")  # watches the load of other programs
+    c.add_argument("run")
+    c.set_defaults(run_command=monitor)
     for name, function, text in (("status", lambda a: report(run_folder(a.run)), "show the result so far"),
                                  ("stop", stop, "stop a match; resume continues it")):
         c = sub.add_parser(name, help=text)
@@ -705,6 +824,6 @@ def main():
 
 if __name__ == "__main__":
     try:
-        sys.exit(main())
+        sys.exit(jsonout.run(main))
     except (OSError, ValueError, KeyError) as e:
         fail("%s: %s" % (type(e).__name__, e))

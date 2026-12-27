@@ -93,7 +93,8 @@ einem anderen Gerät im Heimnetz. macOS fragt eventuell, ob „Python“ nach Ge
 suchen oder (bei eingeschalteter Firewall) eingehende Verbindungen annehmen darf. Erlauben, wenn
 andere Geräte die Seite erreichen sollen.
 
-Der Server hat keine Anmeldung. Keine Portfreigabe, kein Tunnel.
+Der Server hat keine Anmeldung (`--allow-control` verlangt zum Starten und Anhalten ein Token, über
+unverschlüsseltes HTTP). Keine Portfreigabe, kein Tunnel.
 
 Damit er nach dem Schließen des Terminals weiterläuft:
 

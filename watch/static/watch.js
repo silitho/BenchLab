@@ -165,12 +165,24 @@ async function openRun(id){
   $('archiverun').replaceChildren(runCard(shownRun));sources();$('archiverun').scrollIntoView();
 }
 
-// points: [{ply,score|mate}] from White's view; the scale ends at ±6 pawns
-function curve(svg,points,plies,mark){
+// points: [{ply,score|mate}] from White's view; the scale ends at ±6 pawns. With first (did White make the
+// first move?) the two programs get a line each, and moves where their scores differ by 1.5 are marked.
+// pick(ply): a click chooses the move.
+function curve(svg,points,plies,mark,first,pick){
   if(!points.length){svg.innerHTML='';return}
   const max=Math.max(plies,2),x=p=>p/max*600,y=v=>80-Math.max(-6,Math.min(6,v))*13;
-  const line=points.map(p=>`${x(p.ply).toFixed(1)},${y(p.mate!=null?(p.mate<0?-6:6):p.score).toFixed(1)}`).join(' ');
-  svg.innerHTML=`<line x1="0" x2="600" y1="80" y2="80"/><polyline points="${line}"/>`+(mark!=null?`<line class="at" x1="${x(mark)}" x2="${x(mark)}" y1="0" y2="160"/>`:'');
+  const value=p=>p.mate!=null?(p.mate<0?-6:6):p.score;
+  const line=(list,cls)=>`<polyline class="${cls}" points="${list.map(p=>`${x(p.ply).toFixed(1)},${y(value(p)).toFixed(1)}`).join(' ')}"/>`;
+  let s='<line x1="0" x2="600" y1="80" y2="80"/>';
+  if(first==null)s+=line(points,'');
+  else{
+    const white=p=>(p.ply%2===1)===first;
+    for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i];
+      if(b.ply-a.ply===1&&Math.abs(Math.max(-6,Math.min(6,value(a)))-Math.max(-6,Math.min(6,value(b))))>=1.5)s+=`<line class="split" x1="${x(b.ply)}" x2="${x(b.ply)}" y1="${y(value(a))}" y2="${y(value(b))}"/>`}
+    s+=line(points.filter(white),'w')+line(points.filter(p=>!white(p)),'b');
+  }
+  svg.innerHTML=s+(mark!=null?`<line class="at" x1="${x(mark)}" x2="${x(mark)}" y1="0" y2="160"/>`:'');
+  svg.onclick=pick?e=>{const r=svg.getBoundingClientRect();pick(Math.round((e.clientX-r.left)/r.width*max))}:null;
 }
 
 const clock=s=>s==null?'':`${s>=3600?Math.floor(s/3600)+':':''}${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}`;
@@ -262,7 +274,7 @@ function liveGame(g){
   }
   const chart=document.createElementNS('http://www.w3.org/2000/svg','svg');
   chart.setAttribute('class','curve');chart.setAttribute('viewBox','0 0 600 160');chart.setAttribute('preserveAspectRatio','none');
-  curve(chart,g.curve,g.plies);card.append(chart);return card;
+  curve(chart,g.curve,g.plies,null,(g.clock.turn!=='b')===(g.plies%2===0));card.append(chart);return card;
 }
 // From the drift of the LLR so far; only a rough guide, the LLR is a random walk
 function forecast(run){
@@ -291,7 +303,7 @@ async function show_game(id,n,ply){
   sources();$('source').value=id;games(true);
   const sel=$('pick');
   if(![...sel.options].some(o=>o.value===String(n)))sel.add(new Option(`${T('Partie','Game')} ${n+1}`,n));
-  sel.value=n;await load();if(game){go(ply)}$('replay').scrollIntoView();
+  sel.value=n;await load();if(game&&ply!=null)go(ply);$('replay').scrollIntoView();
 }
 function runCard(run){
     const e=explain(run),s=run.stats,d=el('article',null,'run'),h=el('h3',e.title);
@@ -510,7 +522,7 @@ function show(){
   if(p.time!=null)info.push(T('Zugzeit ','Move time ')+num(p.time,2)+' s');
   if(game.error)info.push(game.error);
   $('rinfo').textContent=info.join(' · ');
-  curve($('rcurve'),game.plies.map((q,i)=>({...q,ply:i})).filter(q=>q.score!=null||q.mate!=null),game.plies.length-1,at);
+  curve($('rcurve'),game.plies.map((q,i)=>({...q,ply:i})).filter(q=>q.score!=null||q.mate!=null),game.plies.length-1,at,game.plies[0].fen.split(' ')[1]!=='b',go);
   moveList($('rmoves'),game.plies,at,i=>{at=i;show()});
 }
 const go=i=>{if(game){at=Math.max(0,Math.min(game.plies.length-1,i));show()}};
@@ -523,11 +535,17 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('big').hidden)bi
 $('source').onchange=()=>games();$('pick').onchange=load;
 document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;if(e.key==='ArrowLeft')go(at-1);if(e.key==='ArrowRight')go(at+1)});
 
+// ?game=<run>:<number> (from the game list of the dashboard) opens that game once
+let asked=new URLSearchParams(location.search).get('game');
+function linked(){
+  const m=asked?.match(/^(.*):(\d+)$/);asked=null;
+  if(m)show_game(m[1],+m[2]);
+}
 async function refresh(){
   if(!document.hidden)try{
     const r=await fetch(api('state'),{cache:'no-store'});if(!r.ok)throw 0;
     state=await r.json();got=Date.now();$('offline').hidden=true;
-    bot();runs();tunings();progress();testsuites();versions();machine();queue();sources();big();
+    bot();runs();tunings();progress();testsuites();versions();machine();queue();sources();big();linked();
   }catch(e){$('offline').hidden=false}
   setTimeout(refresh,3000);
 }

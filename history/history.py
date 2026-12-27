@@ -25,6 +25,8 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import jsonout  # noqa: E402
 SPRT = os.path.join(os.path.dirname(HERE), "sprt", "sprt.py")
 RESULT = re.compile(r"^new vs .*: (\d+) games, \+(\d+) =(\d+) -(\d+), [\d.]+ %(?:, Elo ([+-]\d+) \+/- (\d+))?", re.M)
 
@@ -195,7 +197,7 @@ def main():
 
 if __name__ == "__main__":
     try:
-        sys.exit(main())
+        sys.exit(jsonout.run(main))
     except (OSError, ValueError, KeyError) as e:
         print("ERROR: %s" % e, file=sys.stderr)
         sys.exit(2)

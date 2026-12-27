@@ -133,6 +133,9 @@ class Tally:
         self.search = {}  # engine -> [moves, sum of depth, seconds, moves with nps, sum of nps]
         self.clock = {}  # engine -> see add_clock
         self.versus = {}  # opponent -> [wins, draws, losses] of self.first
+        self.cross = {}  # (engine, opponent) -> [wins, draws, losses] of the first of the two
+        self.course = {}  # opponent -> [[games, score of self.first in %]]
+        self.moves = {}  # engine -> {move number: [moves, seconds, depth, moves with nodes, nodes]}
 
     def add(self, game):
         tags = game["tags"]
@@ -146,6 +149,14 @@ class Tally:
         self.wdl[kind] += 1
         self.versus.setdefault(tags.get("Black" if white else "White"), [0, 0, 0])[kind] += 1
         self.color["white" if white else "black"][kind] += 1
+        names = tags.get("White"), tags.get("Black")
+        for a, b, k in ((names[0], names[1], 0 if POINTS[result] == 1 else 2 - 2 * POINTS[result]),
+                        (names[1], names[0], 2 if POINTS[result] == 1 else 2 * POINTS[result])):
+            self.cross.setdefault((a, b), [0, 0, 0])[int(k)] += 1
+        other_name = names[1 if white else 0]
+        tally = self.versus[other_name]
+        self.course.setdefault(other_name, []).append(
+            [sum(tally), round(100 * (tally[0] + tally[1] / 2) / sum(tally), 1)])
         other = self.open_pairs.pop(tags.get("Round"), None)
         if other is None:
             self.open_pairs[tags.get("Round")] = points
@@ -177,6 +188,14 @@ class Tally:
                 s[0] += 1
                 s[1] += int(m.group(1))
                 s[2] += float(m.group(2))
+                number = min(i // 2 + 1, 100)
+                row = self.moves.setdefault(tags.get(mover), {}).setdefault(number, [0, 0.0, 0, 0, 0.0])
+                row[0] += 1
+                row[1] += float(m.group(2))
+                row[2] += int(m.group(1))
+                if m.group(3):
+                    row[3] += 1
+                    row[4] += int(m.group(3)) * float(m.group(2))
                 if m.group(3):
                     s[3] += 1
                     s[4] += int(m.group(3))
@@ -243,6 +262,21 @@ class Tally:
                         "max_latency_ms": round(c["max_latency_ms"]) if c else None,
                         "time_left": c["time_left"] if c else None})
         return out
+
+    def per_move(self):
+        """{engine: [[move number, seconds, depth, nodes or None]]}: means over all finished games."""
+        return {name: [[number, round(sec / n, 3), round(depth / n, 1), round(nodes / k) if k else None]
+                       for number, (n, sec, depth, k, nodes) in sorted(rows.items()) if n >= 3]
+                for name, rows in self.moves.items() if name}
+
+    def crosstable(self):
+        """{"engines": names, "cells": [[[wins, draws, losses] or None]], "course": {opponent: points}} for
+        more than one opponent, else None."""
+        if len(self.versus) < 2:
+            return None
+        names = sorted({a for a, _ in self.cross if a}, key=lambda n: (n != self.first, n))
+        return {"engines": names, "cells": [[self.cross.get((a, b)) for b in names] for a in names],
+                "course": {str(k): thin(v) for k, v in self.course.items()}}
 
     def opponents(self):
         """[[opponent, games, wins, draws, losses, score in %]] if there is more than one."""

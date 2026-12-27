@@ -378,6 +378,9 @@ class Run:
         out["striking"] = self.tally.striking()
         out["search"] = self.tally.engines()
         out["opponents"] = self.tally.opponents()
+        out["cross"] = self.tally.crosstable()
+        out["per_move"] = self.tally.per_move()
+        out["names"] = (info or {}).get("opponents") or {}  # opp1, opp2 in the PGN stand for these
         # sprt.py's older PGN files carry no comments; the console output has the reasons.
         if self.how and sum(self.how.values()) > self.tally.how.get("unbekannt", 0) * 0.5 \
                 and self.tally.how.get("unbekannt", 0) > sum(self.tally.how.values()) * 0.5:
@@ -389,6 +392,17 @@ class Run:
                              "result": t.get("Result"), "eco": t.get("ECO"), "opening": t.get("Opening")})
         out["finished"] = finished
         return out
+
+
+def game_list(games):
+    """One row per finished game, for the list with filters."""
+    out = []
+    for n, game in enumerate(games):
+        t = game["tags"]
+        how = analysis.ending(re.findall(r"\{([^}]*)\}", game["text"]), t.get("Termination"))
+        out.append({"n": n, "white": t.get("White"), "black": t.get("Black"), "result": t.get("Result"),
+                    "how": how, "opening": t.get("Opening"), "moves": (game["plies"] + 1) // 2})
+    return out
 
 
 def fastchess_processes(found):
