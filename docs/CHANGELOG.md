@@ -2,6 +2,10 @@
 
 ## No new version (2026-12-27)
 
+- Website: no links in the introduction of the home page (ME-591).
+
+## No new version (2026-12-27)
+
 - Website: the MCP server is listed on the Features page, and every mention of it links to the docs (ME-590).
 
 ## No new version (2026-12-27)
