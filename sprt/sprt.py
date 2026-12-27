@@ -11,6 +11,7 @@ its configuration, keeps the match running in the background and reads the resul
     python3 sprt/sprt.py resume
     python3 sprt/sprt.py start --new build/engine --opponent /opt/other --games 400    # match, gauntlet
     python3 sprt/sprt.py preview --test small --tc 10+0.1                             # how long will it take?
+    python3 sprt/sprt.py start --new build/engine --base build-old/engine --chess960   # Chess960
     python3 sprt/sprt.py nps --engine build/engine                                    # speed of this computer
 
 The match runs detached from the terminal and survives closing it. Every run has its own
@@ -90,7 +91,7 @@ def writes_events(fastchess):
         return False
 
 
-def uci_name(path, args=None):
+def uci_name(path, args=None, chess960=False):
     try:
         out = subprocess.run([path, *(CONFIG.engine_args() if args is None else args)], input="uci\nquit\n", capture_output=True, text=True, timeout=20).stdout
     except (OSError, subprocess.TimeoutExpired) as e:
@@ -98,6 +99,8 @@ def uci_name(path, args=None):
     m = re.search(r"^id name (.+)$", out, re.M)
     if not m:
         fail("engine sent no 'id name': " + path)
+    if chess960 and not re.search(r"^option name UCI_Chess960 ", out, re.M):
+        fail("engine has no option UCI_Chess960, it cannot play Chess960: " + path)
     return m.group(1).strip()
 
 
@@ -249,7 +252,7 @@ def count_openings(path):
 def engine_entry(name, cmd, folder, args, options, a):
     base, inc = scaled_tc(a.tc, a.scale) if a.tc else (0, 0)
     return {"name": name, "dir": folder, "cmd": cmd, "args": args, "restart": False,
-            "options": [[k, v] for k, v in options.items()], "variant": 0,
+            "options": [[k, v] for k, v in options.items()], "variant": int(a.chess960),
             "limit": {"tc": {"time": base, "increment": inc, "fixed_time": 0, "moves": 0, "timemargin": 0},
                       "nodes": a.nodes or 0, "plies": a.depth or 0}}
 
@@ -294,7 +297,7 @@ def write_config(a, out):
                  "elo0": a.elo0 if not a.games else 0, "elo1": a.elo1 if not a.games else 10,
                  "model": "normalized"},
         "config_name": os.path.join(out, "state.json"), "output": 0, "seed": time.time_ns() % 2 ** 63,
-        "variant": 0, "type": int(opponents > 1), "gauntlet_seeds": 1, "ratinginterval": 10, "scoreinterval": 1,
+        "variant": int(a.chess960), "type": int(opponents > 1), "gauntlet_seeds": 1, "ratinginterval": 10, "scoreinterval": 1,
         "wait": 0, "autosaveinterval": 20, "games": 2, "rounds": rounds, "concurrency": a.concurrency,
         "force_concurrency": False, "recover": True, "noswap": False, "reverse": False, "report_penta": True,
         "affinity": False, "check_mate_pvs": False, "show_latency": False,
@@ -591,6 +594,8 @@ def report(out):
             "%s, match of %d games" % (info["tc"], total) if fixed else
             "%s s, SPRT [%g, %g] normalized Elo, alpha %g, beta %g, at most %d games"
             % (info["tc"], sprt["elo0"], sprt["elo1"], sprt["alpha"], sprt["beta"], total)]
+    if info.get("chess960"):
+        text.append("Chess960")
     if info.get("scale"):
         text.append("Time control scaled by %.3f for this computer (%d nodes per second, reference %d): %g+%g s"
                     % (info["scale"], info["measured_nps"], info["reference_nps"],
@@ -718,10 +723,10 @@ def start(a):
         if not os.path.isfile(path):
             fail("file not found: " + path)
     if a.base:
-        names = uci_name(os.path.abspath(a.new)), uci_name(os.path.abspath(a.base))
+        names = tuple(uci_name(os.path.abspath(x), chess960=a.chess960) for x in (a.new, a.base))
     else:
-        names = uci_name(os.path.abspath(a.new)), None
-    others = {"opp%d" % i: uci_name(os.path.abspath(x), []) for i, x in enumerate(a.opponent, 1)}
+        names = uci_name(os.path.abspath(a.new), chess960=a.chess960), None
+    others = {"opp%d" % i: uci_name(os.path.abspath(x), [], a.chess960) for i, x in enumerate(a.opponent, 1)}
     levels = {"opp%d" % i: level for i, level in enumerate(a.levels or [], 1)}
     others = {k: "%s @ %d" % (v, levels[k]) if k in levels else v for k, v in others.items()}
     if a.base and not a.calibrate and digest(a.new) == digest(a.base) and a.new_option == a.base_option:
@@ -744,7 +749,7 @@ def start(a):
                    "new_rev": {"commit": a.new_rev} if a.new_rev else revision(a.new),
                    "base_rev": {"commit": a.base_rev} if a.base_rev else a.base and revision(a.base),
                    "title": a.title, "text": a.text, "calibrate": a.calibrate, "levels": levels or None,
-                   "load_check": not a.no_load_check,
+                   "load_check": not a.no_load_check, "chess960": a.chess960,
                    "scale": a.scale, "measured_nps": measured, "reference_nps": reference}, f, indent=2)
     jsonout.add(run=out, scale=a.scale, measured_nps=measured)
     print("Folder: " + os.path.relpath(out))
@@ -848,6 +853,8 @@ def main():
     s.add_argument("--new-option", action="append", default=[], metavar="NAME=VALUE")
     s.add_argument("--base-option", action="append", default=[], metavar="NAME=VALUE")
     s.add_argument("--openings", help="EPD or PGN file; default: sprt/openings.epd")
+    s.add_argument("--chess960", action="store_true",
+                   help="play Chess960; default openings: the 960 start positions in sprt/chess960.epd")
     s.add_argument("--plies", type=int, default=-1, help="moves of a PGN opening, in half moves (default: all)")
     s.add_argument("--tb", metavar="FOLDER", help="Syzygy tables: end games by their result")
     s.add_argument("--tb-pieces", type=int, default=0, help="only up to this many pieces (0: all found)")
@@ -903,7 +910,10 @@ def main():
     global CONFIG
     CONFIG = benchlab_config.load(a.config, os.getcwd())
     if a.command == "start":
-        a.openings = a.openings or CONFIG.get("paths", "openings") or os.path.join(HERE, "openings.epd")
+        # [paths] openings holds standard positions, so Chess960 does not use it
+        default = (os.path.join(HERE, "chess960.epd") if a.chess960
+                   else CONFIG.get("paths", "openings") or os.path.join(HERE, "openings.epd"))
+        a.openings = a.openings or default
     return a.run_command(a)
 
 

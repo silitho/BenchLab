@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.join(ROOT, "check"))
 import analysis  # noqa: E402
 import bayesview  # noqa: E402
 import benchlab_config  # noqa: E402
+import chessmini  # noqa: E402
 import load  # noqa: E402
 import probe  # noqa: E402
 import ratings  # noqa: E402
@@ -107,6 +108,43 @@ class TimeScale(Stubs):
         self.assertEqual(self.start("--new", FAKE, "--base", FAKE).returncode, 0)
         self.assertIsNone(self.read("run.json")["scale"])
         self.assertEqual(self.read("state.json")["engines"][0]["limit"]["tc"]["time"], 6000)
+
+
+class Chess960(Stubs):
+    def test_tool12_start_positions(self):
+        with open(os.path.join(ROOT, "sprt", "chess960.epd")) as f:
+            rows = [line.split()[0].split("/") for line in f]
+        self.assertEqual(len({r[7] for r in rows}), 960)
+        for r in rows:
+            back = r[7]
+            self.assertEqual((back.lower(), r[0]), (r[0], back.lower()))
+            self.assertLess(back.index("R"), back.index("K"))
+            self.assertGreater(back.rindex("R"), back.index("K"))
+            self.assertNotEqual(back.index("B") % 2, back.rindex("B") % 2)
+
+    def test_tool12_castling(self):
+        board = chessmini.Board("1k4r1/8/8/8/8/8/8/1KR5 w Cg - 0 1")
+        move = board.from_uci("b1c1")  # the king takes its rook: long castling, the king stays on the c-file
+        self.assertEqual(board.san(move), "O-O-O" if move[1] < move[0] else "O-O")
+        self.assertEqual(board.after(move).fen().split()[0], "1k4r1/8/8/8/8/8/8/5RK1")
+        self.assertEqual(board.from_san("O-O"), move)
+
+    def test_tool12_perft_of_the_reference_board(self):
+        for name, fen, counts in probe.PERFT960:
+            self.assertEqual(probe.count(chessmini.Board(fen), 2), counts[2], name)
+
+    def test_tool12_match(self):
+        out = self.start("--new", FAKE, "--base", FAKE, "--chess960", "--no-load-check")
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        state = self.read("state.json")
+        self.assertEqual([state["variant"]] + [e["variant"] for e in state["engines"]], [1, 1, 1])
+        self.assertTrue(state["opening"]["file"].endswith("chess960.epd"))
+        self.assertIn("Chess960", self.run_tool(SPRT, "status").stdout)
+
+    def test_tool12_engine_without_chess960(self):
+        out = self.start("--new", "new", "--base", "base", "--chess960")
+        self.assertEqual(out.returncode, 2)
+        self.assertIn("UCI_Chess960", out.stderr)
 
 
 class Load(unittest.TestCase):
