@@ -346,6 +346,7 @@ class Handler(BaseHTTPRequestHandler):
                 body = body.replace(b"{{name}}", escape(watch.name).encode())
                 body = body.replace(b"{{repository}}", escape(watch.repository).encode())
                 body = body.replace(b"{{symbols}}", watch.symbols.encode())
+                body = body.replace(b"{{version}}", benchlab_config.VERSION.encode())
             return self.reply(body, kind)
         self.send_error(404)
 
