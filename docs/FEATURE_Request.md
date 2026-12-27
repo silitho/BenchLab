@@ -98,9 +98,16 @@ Elo-Schätzung aus Teststellungen (Zugbench), Puzzletests (EngineBattle) und Tur
 oder K.-o.-System (EngineBattle) sind bewusst nicht aufgenommen: Sie helfen beim Verbessern einer
 Engine wenig, oder `epd.py` deckt sie ab.
 
+## Backlog, noch nicht freigegeben
+
+Von Michael am 27.12.2026 ins Backlog genommen.
+
+| Nr. | Feature | Vorbild | Nutzen | Aufwand |
+|---|---|---|---|---|
+| FR-40 | **Bedenkzeit ans Rechnertempo anpassen:** vor dem Lauf das Tempo mit `bench` messen und die Bedenkzeit im Verhältnis zu einem Bezugswert skalieren; Tempo und verwendete Zeit beim Lauf festhalten | Fishtest, OpenBench | Ergebnisse von verschieden schnellen Rechnern (Mac mini, iMac) sind vergleichbar | mittel |
+
 ## Nicht vorgeschlagen
 
 - **Verteiltes Testen** (Fishtest, OpenBench, auch Maui): laut [SPEC.md](SPEC.md) nicht Ziel,
   solange nur ein Rechner testet (von Michael am 27.12.2026 zurückgestellt). Kommt ein zweiter Rechner dauerhaft dazu, ist OpenBench die
   naheliegende Wahl statt eines Nachbaus.
-- **Tempo-Skalierung der Bedenkzeit:** nur bei verschieden schnellen Rechnern nötig.
