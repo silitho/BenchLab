@@ -274,11 +274,23 @@ class Run:
         engines = (cfg or {}).get("engines") or []
         if info:
             rows += [[Msg("Neu"), Msg("%s (Programm %s)", info.get("new"), str(info.get("new_sha256"))[:12])],
-                     [Msg("Vergleich"), Msg("%s (Programm %s)", info.get("base"), str(info.get("base_sha256"))[:12])]]
+                     [Msg("Vergleich"), Msg("%s (Programm %s)", info.get("base"), str(info.get("base_sha256"))[:12])
+                      if info.get("base_sha256") else str(info.get("base"))]]
         if info and (info.get("new_bench") or info.get("base_bench")):
             rows.append([Msg("Bench-Knoten"), Msg("neu %s, Vergleich %s", info.get("new_bench") or "–",
                                                   info.get("base_bench") or "–")])
+        if info and info.get("opponents"):
+            rows.append([Msg("Gegner"), ", ".join("%s: %s" % kv for kv in info["opponents"].items())])
+        if info and info.get("ltc"):
+            rows.append([Msg("Bestätigung bei langer Bedenkzeit"), info["ltc"]])
+        if info and info.get("confirms"):
+            rows.append([Msg("Bestätigt den Lauf"), info["confirms"]])
         if engines:
+            limit = engines[0].get("limit", {})
+            if limit.get("nodes"):
+                rows.append([Msg("Feste Grenze"), Msg("%d Knoten je Zug (sagt nichts über das Tempo)", limit["nodes"])])
+            if limit.get("plies"):
+                rows.append([Msg("Feste Grenze"), Msg("Tiefe %d je Zug (sagt nichts über das Tempo)", limit["plies"])])
             tc = engines[0].get("limit", {}).get("tc", {})
             if tc.get("time"):
                 rows.append([Msg("Bedenkzeit"), "%g s + %g s" % (tc["time"] / 1000, tc.get("increment", 0) / 1000)])
@@ -292,6 +304,8 @@ class Run:
             rows.append([Msg("Eröffnungen"), os.path.basename(opening) if opening else Msg("keine Datei (Buch der Engines)")])
             if cfg.get("concurrency"):
                 rows.append([Msg("Gleichzeitige Partien"), str(cfg["concurrency"])])
+            if (cfg.get("tb_adjudication") or {}).get("enabled"):
+                rows.append([Msg("Tablebases"), Msg("Partien werden nach Syzygy gewertet")])
             if "draw" in cfg:
                 rows.append([Msg("Vorzeitige Wertung"), Msg("Remis und Aufgabe durch fastchess")
                              if cfg["draw"].get("enabled") or cfg.get("resign", {}).get("enabled") else Msg("aus")])
@@ -342,6 +356,7 @@ class Run:
         out["breakdown"] = self.tally.breakdown()
         out["striking"] = self.tally.striking()
         out["search"] = self.tally.engines()
+        out["opponents"] = self.tally.opponents()
         # sprt.py's older PGN files carry no comments; the console output has the reasons.
         if self.how and sum(self.how.values()) > self.tally.how.get("unbekannt", 0) * 0.5 \
                 and self.tally.how.get("unbekannt", 0) > sum(self.tally.how.values()) * 0.5:

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 (2026-12-27)
+
+- `sprt.py`: matches with a fixed number of games (`--games`), against other engines and as a
+  gauntlet (`--opponent`), fixed nodes or depth (`--nodes`, `--depth`), openings from PGN
+  (`--openings`, `--plies`), Syzygy adjudication (`--tb`), repetition of a passed test at a long time
+  control (`--ltc`), `preview` of games and duration, latency and smallest time left.
+- The spectator page shows results per opponent, latency, time left and the new conditions.
+
 ## 0.3.0 (2026-12-27)
 
 - New: `check/check.py` checks protocol, options and time handling of an engine with

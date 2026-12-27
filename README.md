@@ -3,7 +3,7 @@
 Test tools for UCI chess engines: find out whether a change makes your engine stronger, watch the
 tests live in your home network, tune search constants and measure speed on a quiet machine.
 Python 3.9 or newer, standard library only (tuning also needs `python-chess`). macOS and Linux.
-Version 0.3.0.
+Version 0.4.0.
 
 [Deutsch](README_de.md) · [Installation](INSTALL.md) · [Help](help.md) · [Requirements](docs/SPEC.md) · [Changelog](docs/CHANGELOG.md)
 
@@ -28,7 +28,9 @@ program computes. [Explained in the help](help.md#what-the-tests-are-for).
 fastchess until a sequential probability ratio test accepts or rejects the change. Runs in the
 background, can be stopped and resumed, and keeps copies of both programs.
 
-Before a match it runs `bench` on both programs, so that a wrong or unchanged build is noticed.
+It also plays matches with a fixed number of games, also as a gauntlet against other engines, at
+fixed nodes or depth, repeats a passed test at a long time control and estimates beforehand how long a
+test takes. Before a match it runs `bench` on both programs, so that a wrong or unchanged build is noticed.
 
 **Engine check** (`check/check.py`): protocol, options and time handling, with
 `fastchess --compliance` and, if installed, qapla-engine-tester.
