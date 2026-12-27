@@ -132,7 +132,7 @@ class Sprt(Folder):
         self.assertEqual((state["type"], state["rounds"]), (1, 2))
         self.assertEqual([(e["name"], e["args"]) for e in state["engines"]],
                          [("new", "--quiet"), ("opp1", ""), ("opp2", "")])
-        self.assertEqual(state["engines"][1]["cmd"], os.path.realpath(other))
+        self.assertEqual(state["engines"][1]["cmd"], os.path.abspath(other))
 
     def test_sprt10_fixed_nodes_pgn_openings_tablebases(self):
         put(self.dir, "book.pgn", '[Event "a"]\n\n1. e4 e5 *\n')
