@@ -510,47 +510,95 @@ function facts(pairs){
 }
 // One shade of the page's green per queue position, neighbours light and dark in turn; finished tests are grey
 const SHADES=['#1f7a4a','#3ecf78','#23584a','#7fd6a0','#178a6a','#5cb85c','#0f5c36','#4fb594'];
+const isDone=item=>item.state.includes('erledigt');
+const shade=(item,i)=>isDone(item)?'#8a949a':SHADES[i%SHADES.length];
+// The queue's three groups; whether each is open survives the refreshes
+const GROUPS=[['run',['Läuft','Running'],i=>i.state==='läuft'],['plan',['Geplant','Planned'],i=>i.state!=='läuft'&&!isDone(i)],['done',['Erledigt','Finished'],isDone]];
+const opened={run:true,plan:true,done:false};
+let marked=null;
+const entryKey=item=>item.folder||item.title;
+function chip(item,i){const c=el('i',i+1,'chip');c.style.background=shade(item,i);return c}
+function link(node,target,handler){
+  const a=el('a');a.href='#queue';a.append(node);a.dataset.to=target;
+  a.onclick=e=>{e.preventDefault();handler()};return a;
+}
+function showEntry(i){
+  const item=state.queue.items[i];marked=entryKey(item);
+  const card=$('entry'+i),group=card.closest('details');
+  opened[group.dataset.group]=true;group.open=true;
+  for(const other of $('queue').querySelectorAll('article'))other.classList.toggle('marked',other===card);
+  card.scrollIntoView();
+}
 function timeline(q){
-  const parts=q.items.map((item,i)=>({item,n:i+1,min:item.total_minutes,done:item.state.includes('erledigt'),colour:SHADES[i%SHADES.length]})).filter(p=>p.min>0);
-  if(!parts.length)return[];
+  const parts=q.items.map((item,i)=>({item,i,min:item.total_minutes})).filter(p=>p.min>0);
   const sum=parts.reduce((a,p)=>a+p.min,0),bar=el('div',null,'timeline'),key=el('ul',null,'timekey'),late=q.total.at_latest;
-  bar.setAttribute('role','img');bar.setAttribute('aria-label',T('Zeitanteile der Warteschlange, Einzelwerte in der Liste darunter','Shares of time in the queue, single values in the list below'));
+  const share=min=>{const v=min/sum*100;return v<1?T('unter 1 %','under 1 %'):Math.round(v)+' %'};
   for(const p of parts){
-    const share=p.min/sum*100,percent=share<1?T('unter 1 %','under 1 %'):Math.round(share)+' %';
-    const seg=el('span',share>=4?p.n:'');seg.style.flexGrow=p.min;seg.style.background=p.done?'#8a949a':p.colour;
-    seg.title=`${p.n}. ${p.item.title}: ${span(p.min)} (${percent})`;
-    if(p.item.state==='läuft'&&p.item.remaining_minutes!=null){const gone=el('i');gone.style.width=Math.max(0,Math.min(100,(1-p.item.remaining_minutes/p.min)*100))+'%';seg.append(gone)}
+    const seg=el('button',p.min/sum>=0.04?p.i+1:'');seg.type='button';seg.style.flexGrow=p.min;seg.style.background=shade(p.item,p.i);
+    seg.title=`${p.i+1}. ${p.item.title}: ${span(p.min)} (${share(p.min)})`;seg.setAttribute('aria-label',seg.title);seg.onclick=()=>showEntry(p.i);
+    if(p.item.state==='läuft'&&p.item.remaining_minutes!=null){const gone=el('span');gone.style.width=Math.max(0,Math.min(100,(1-p.item.remaining_minutes/p.min)*100))+'%';seg.append(gone)}
     bar.append(seg);
-    const li=el('li'),dot=el('i',p.n);dot.style.background=seg.style.background;
-    li.append(dot,el('span',p.item.title),el('b',`${span(p.min)} · ${percent}`));key.append(li);
   }
+  q.items.forEach((item,i)=>{
+    const li=el('li');
+    li.append(chip(item,i),link(el('span',item.title),'entry'+i,()=>showEntry(i)),el('b',item.total_minutes>0?`${span(item.total_minutes)} · ${share(item.total_minutes)}`:T('Dauer offen','duration open')),el('span','↓','go'));
+    key.append(li);
+  });
+  if(!parts.length)return[key];
   const ends=el('div',null,'timeends');
   ends.append(el('span',parts[0].item.start?T('Beginn ','Start ')+when(parts[0].item.start):''),
     el('span',q.total.end?T(`Ende ${late?'spätestens ':''}${when(q.total.end)}`,`End ${late?'at the latest ':''}${when(q.total.end)}`):T('Ende offen','End open')));
   const missing=q.items.length-parts.length;
-  return[bar,ends,key,el('p',T(`Die Breite zeigt den Anteil an der gesamten Dauer${late?', bei SPRT-Tests bis zur Partiegrenze':''}. Beim laufenden Test ist der erledigte Teil abgedunkelt.${missing?` Ohne belegbare Dauer und deshalb nicht im Balken: ${missing}.`:''}`,`The width shows the share of the total duration${late?', for SPRT tests up to the game limit':''}. In the running test the finished part is darkened.${missing?` Without a known duration and therefore not in the bar: ${missing}.`:''}`),'tiny')];
+  return[bar,ends,key,el('p',T(`Die Breite zeigt den Anteil an der gesamten Dauer${late?', bei SPRT-Tests bis zur Partiegrenze':''}. Beim laufenden Test ist der erledigte Teil abgedunkelt.${missing?` Ohne belegbare Dauer und deshalb nicht im Balken: ${missing}.`:''} Ein Klick auf einen Eintrag führt zu seinen Details.`,`The width shows the share of the total duration${late?', for SPRT tests up to the game limit':''}. In the running test the finished part is darkened.${missing?` Without a known duration and therefore not in the bar: ${missing}.`:''} A click on an entry leads to its details.`),'tiny')];
+}
+function entry(item,i){
+  const card=el('article',null,entryKey(item)===marked?'marked':''),head=el('h3'),done=isDone(item),late=item.at_latest;
+  card.id='entry'+i;
+  const up=el('button',T('↑ zur Übersicht','↑ to the overview'),'up');up.type='button';up.onclick=()=>$('queuesum').scrollIntoView();
+  head.append(chip(item,i),el('span',item.title),el('span',T(item.state,{'läuft':'running','geplant':'planned','angehalten':'stopped','erledigt':'done','vermutlich erledigt':'probably done'}[item.state]??item.state),'badge'+(item.state==='läuft'?'':' off')),up);
+  card.append(head,el('p',item.text));
+  const games=item.total_games?(item.games!=null?T(`${item.games} von ${late?'höchstens ':''}${item.total_games} Partien`,`${item.games} of ${late?'at most ':''}${item.total_games} games`):T(`${late?'höchstens ':''}${item.total_games} Partien`,`${late?'at most ':''}${item.total_games} games`)):null;
+  if(games)card.append(el('p',games,'tiny'));
+  card.append(facts(done?[[T('Tatsächliche Dauer','Actual duration'),span(item.total_minutes)],[T('Fertig seit','Finished'),when(item.end)]]:
+    [[late?T('Gesamtdauer höchstens','Total duration at most'):T('Gesamtdauer','Total duration'),span(item.total_minutes)],
+     [late?T('Restzeit höchstens','Time left at most'):T('Restzeit','Time left'),span(item.remaining_minutes)],
+     [item.state==='geplant'?(item.earliest?T('Start frühestens','Start at the earliest'):T('Start voraussichtlich','Expected start')):T('Gestartet','Started'),when(item.start)],
+     [late?T('Fertig spätestens','Finished at the latest'):T('Fertig voraussichtlich','Expected finish'),when(item.end)]]));
+  if(item.note)card.append(el('p',item.note,'tiny'));
+  if(item.basis)card.append(el('p',(item.estimate?T('Schätzung: ','Estimate: '):T('Grundlage: ','Based on: '))+item.basis+'.','tiny'));
+  return card;
+}
+function groupNote(key,items){
+  if(key==='done'){const last=Math.max(0,...items.map(i=>i.end??0));return last?T('zuletzt ','last ')+when(last):''}
+  if(key==='run'){const end=Math.max(0,...items.map(i=>i.end??0));return end?T('fertig etwa ','done about ')+when(end):''}
+  const known=items.filter(i=>i.remaining_minutes!=null),sum=known.reduce((a,i)=>a+i.remaining_minutes,0);
+  return known.length?T('zusammen ','together ')+span(sum)+(known.length<items.length?T(' und mehr',' and more'):''):'';
+}
+function groups(q){
+  const tools=el('div',null,'grouptools'),list=[];
+  for(const [word,open] of [[T('Alle aufklappen','Open all'),true],[T('Alle einklappen','Close all'),false]]){
+    const b=el('button',word);b.type='button';
+    b.onclick=()=>{for(const d of $('queue').querySelectorAll('details')){opened[d.dataset.group]=open;d.open=open}};
+    tools.append(b);
+  }
+  for(const [key,name,member] of GROUPS){
+    const rows=q.items.map((item,i)=>[item,i]).filter(([item])=>member(item));
+    if(!rows.length)continue;
+    const d=el('details'),s=el('summary');d.dataset.group=key;d.open=opened[key];
+    s.append(el('span',T(...name)),el('span',rows.length,'count'),el('small',groupNote(key,rows.map(r=>r[0]))));
+    s.onclick=()=>{opened[key]=!d.open};
+    d.append(s,...rows.map(([item,i])=>entry(item,i)));list.push(d);
+  }
+  return[tools,...list];
 }
 function queue(){
-  const q=state.queue,ol=$('queue'),sum=$('queuesum');ol.replaceChildren();sum.replaceChildren();
-  if(!q){ol.append(el('li',T('Keine Warteschlange hinterlegt.','No queue stored.')));return}
+  const q=state.queue,box=$('queue'),sum=$('queuesum');box.replaceChildren();sum.replaceChildren();
+  if(!q){box.append(el('p',T('Keine Warteschlange hinterlegt.','No queue stored.')));return}
   const all=q.total,pre=(flag,word,v)=>v==null?null:(flag?word+' ':'')+v;
   sum.append(el('p',T(`Noch offen: ${all.items} ${all.items===1?'Test':'Tests'}${all.unknown?`, davon ${all.unknown} ohne belegbare Dauer (nicht in der Summe)`:''}.`,`Still open: ${all.items} ${all.items===1?'test':'tests'}${all.unknown?`, ${all.unknown} of them without a known duration (not in the sum)`:''}.`),'strong'),
     facts([[T('Restzeit aller offenen Tests','Time left for all open tests'),pre(all.at_latest,T('höchstens','at most'),span(all.remaining_minutes))],
       [T('Alles fertig','All finished'),pre(all.at_latest,T('spätestens','at the latest'),when(all.end))]]),...timeline(q));
-  for(const item of q.items){
-    const li=el('li'),done=item.state.includes('erledigt'),late=item.at_latest;
-    li.append(el('b',item.title),el('span',T(item.state,{'läuft':'running','geplant':'planned','angehalten':'stopped','erledigt':'done','vermutlich erledigt':'probably done'}[item.state]??item.state),'badge'+(item.state==='läuft'?'':' off')),el('p',item.text));
-    const games=item.total_games?(item.games!=null?T(`${item.games} von ${late?'höchstens ':''}${item.total_games} Partien`,`${item.games} of ${late?'at most ':''}${item.total_games} games`):T(`${late?'höchstens ':''}${item.total_games} Partien`,`${late?'at most ':''}${item.total_games} games`)):null;
-    if(games)li.append(el('p',games,'tiny'));
-    li.append(facts(done?[[T('Tatsächliche Dauer','Actual duration'),span(item.total_minutes)],[T('Fertig seit','Finished'),when(item.end)]]:
-      [[late?T('Gesamtdauer höchstens','Total duration at most'):T('Gesamtdauer','Total duration'),span(item.total_minutes)],
-       [late?T('Restzeit höchstens','Time left at most'):T('Restzeit','Time left'),span(item.remaining_minutes)],
-       [item.state==='geplant'?(item.earliest?T('Start frühestens','Start at the earliest'):T('Start voraussichtlich','Expected start')):T('Gestartet','Started'),when(item.start)],
-       [late?T('Fertig spätestens','Finished at the latest'):T('Fertig voraussichtlich','Expected finish'),when(item.end)]]));
-    if(item.note)li.append(el('p',item.note,'tiny'));
-    if(item.basis)li.append(el('p',(item.estimate?T('Schätzung: ','Estimate: '):T('Grundlage: ','Based on: '))+item.basis+'.','tiny'));
-    ol.append(li);
-  }
+  if(q.items.length)box.append(...groups(q));
   $('queuenote').textContent=T('Zeiten in der Zeitzone dieses Geräts, laufend neu berechnet. Wartende Tests sind direkt hintereinander gerechnet; Pausen dazwischen verschieben alles. Ein SPRT kann lange vor der Partiegrenze entscheiden. Vorbereitete und laufende Tests erscheinen von selbst','Times in the time zone of this device, recalculated all the time. Waiting tests are counted back to back; pauses in between move everything. An SPRT can decide long before the game limit. Prepared and running tests appear by themselves')+(q.changed?T(', von Hand ergänzte Einträge Stand ',', entries added by hand as of ')+when(q.changed):'')+'.';
 }
 
