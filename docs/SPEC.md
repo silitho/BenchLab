@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.13.3. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.14.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -126,7 +126,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-03 | **Warnings:** time forfeits, crashes, hangs and illegal moves in the log of fastchess are counted per program, also if its name contains spaces. | "White loses on time" gives one time forfeit for White's program; no message, no warning. |
 | WATCH-04 | **Replay and PGN:** finished games can be replayed move by move with score (White's view) and depth; all games of a match and each single one can be downloaded. | A Black move with `+0.50/12` shows -0.50. Downloads hold all or exactly one game; unknown match or game gives 404. |
 | WATCH-05 | **Live boards:** while fastchess runs, position, last move, clocks, score, depth, speed and variation of each game come from the engine log. Without a log only the games are named. | A stand-in process and log give position, clocks from `wtime`/`btime`, score and variation. |
-| WATCH-06 | **Queue:** prepared, running and recently finished runs appear by themselves; a JSON file adds entries. Open entries have a duration marked as estimate, as far as an earlier run gives a speed. | A `--dry-run` run is planned (`geplant`), a finished one done (`erledigt`), a file entry without folder is listed too. |
+| WATCH-06 | **Queue:** prepared, running and recently finished runs appear by themselves; a JSON file adds entries. Entries are grouped into Running, Planned and Finished (closed at first); the bar and its legend link to the details of each. Open entries have a duration marked as estimate, as far as an earlier run gives a speed. | A `--dry-run` run is planned (`geplant`), a finished one done (`erledigt`), a file entry without folder is listed too. |
 | WATCH-07 | **Tuning:** iteration, total and course of each constant come from the output of `spsa/spsa.py`. | Three lines `iteration k/n:` give iteration 3 and start and current value per constant. |
 | WATCH-08 | **Progress and archive:** all stored SPRT tests with Elo and verdict in time order; the archive holds every match. | LLR above the upper bound is accepted, below the lower one rejected. |
 | WATCH-09 | **Rating list:** with Ordo a list from the stored games; without Ordo only the list is missing. Programs that cannot be rated (only wins or only losses against the rest) are left out, and Ordo does not outlive the server. Opponents of a match or gauntlet appear under their engine names. | A stand-in Ordo gives a list with its figures; one-sided games give no list; stopping ends a hanging Ordo. |
