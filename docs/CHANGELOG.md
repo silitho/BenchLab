@@ -2,6 +2,10 @@
 
 ## No new version (2026-12-27)
 
+- Website: on the Install page two buttons in the header replace the two large download cards (ME-583).
+
+## No new version (2026-12-27)
+
 - Website: new About page with the decision to build for the home network only; the GitHub link in the footer is now the GitHub logo (ME-582).
 
 ## No new version (2026-12-27)
