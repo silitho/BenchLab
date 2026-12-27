@@ -20,6 +20,8 @@ measure_pattern = ^\S+ (\S+ )*bench\b
 
 [paths]
 fastchess =
+# qapla-engine-tester, used by check/check.py
+qapla =
 ordo =
 openings =
 runs =

@@ -6,6 +6,8 @@ Schätzung (klein, mittel, groß).
 
 ## Zuerst (großer Nutzen für SiCE)
 
+FR-1, FR-2 und FR-5 sind seit 0.3.0 umgesetzt.
+
 | Nr. | Feature | Vorbild | Nutzen | Aufwand |
 |---|---|---|---|---|
 | FR-1 | **Engine-Prüflauf:** ein Befehl, der `fastchess --compliance` und, wenn installiert, `qapla-engine-tester --test` ausführt und das Ergebnis speichert | fastchess, qapla | findet Protokoll-, Zeit- und Optionsfehler vor einem Release | klein |

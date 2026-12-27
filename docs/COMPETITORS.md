@@ -60,13 +60,13 @@ bei den Partieverwaltern.
 | Trainingsdaten erzeugen | ? | ✓ | – | ✓ | – | – | – | ✓ | – |
 | Verteilt auf mehrere Rechner | ✓ | ✓ | – | – | – | – | – | – | – |
 | Baut selbst aus Git | ✓ | ✓ | – | ✓ | – | – | – | – | – |
-| Bench-Zahl als Fingerabdruck prüfen | ✓ | ✓ | – | ? | – | – | – | – | – |
+| Bench-Zahl als Fingerabdruck prüfen | ✓ | ✓ | – | ? | – | – | – | – | ✓ |
 | Bedenkzeit nach Rechnertempo anpassen | ✓ | ✓ | – | – | – | – | – | – | – |
 | Feste Knotenzahl oder Tiefe | ? | ? | ✓ (EPD) | ? | ✓ | ? | ✓ | ✓ | – |
 | Eröffnungen aus PGN (außer EPD) | ? | ? | ✓ | ? | ✓ | ✓ | ✓ | – | – |
 | Abbruch nach Syzygy-Tabellen | ? | ✓ | – | ? | ✓ | ✓ | ✓ | – | – |
 | Chess960 | ✓ | ✓ | – | ? | ✓ | ✓ | ✓ | ✓ | – |
-| Verhaltensprüfung der Engine (UCI) | – | – | ✓ | – | ✓ | – | – | – | – |
+| Verhaltensprüfung der Engine (UCI) | – | – | ✓ | – | ✓ | – | – | – | ✓ |
 | EPD-Teststellungen auswerten | – | – | ✓ | – | – | – | – | – | – |
 | Perft | – | – | ✓ | – | – | – | – | – | – |
 | Stabilität bei parallelen Partien messen | – | – | ✓ | – | – | – | – | – | – |
@@ -100,7 +100,7 @@ eine von Michael eingefügte Zusammenfassung, die SiCE-SPEC samt Tests und die [
 | Testart | SiCE | BenchLab | Anmerkung | Feature Request |
 |---|---|---|---|---|
 | Perft mit Referenzwerten (auch Kiwipete) | ✓ | – | SPEC TOOL-02, NFR-01 | FR-17 |
-| `bench`-Knotenzahl als Fingerabdruck | ✓ | – | SPEC TOOL-01, CI auf drei Systemen; BenchLab misst nur das Tempo | FR-2 |
+| `bench`-Knotenzahl als Fingerabdruck | ✓ | ✓ | SPEC TOOL-01, CI auf drei Systemen; BenchLab prüft sie seit 0.3.0 vor dem SPRT | FR-2 (umgesetzt) |
 | Zeitnot | ✓ | ◐ | SiCE-Zeittests; BenchLab zählt Zeitverluste im Match | FR-18 |
 | Volle Hashtabelle unter Last | – | – | kein eigener Test gefunden | FR-18 |
 | Mattbewertungen | ✓ | – | SRC-05, Mattlöser; engine-eigene Tests | keiner |

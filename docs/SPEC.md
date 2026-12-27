@@ -1,11 +1,11 @@
 # Requirements
 
-Version 0.2.1. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.3.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
 Test tools for UCI chess engines on one computer: SPRT matches, a spectator page for the home
-network, SPSA tuning and speed measurements. Not in scope: Windows, access from the internet,
+network, SPSA tuning, speed measurements and a behaviour check of the engine. Not in scope: Windows, access from the internet,
 distributing games over several computers.
 
 ## General (GEN)
@@ -29,6 +29,9 @@ distributing games over several computers.
 - SPRT-5 A run continues after the terminal is closed; `stop` keeps its results, `resume` continues
   it, and `resume` starts a run prepared with `--dry-run`. *(no test)*
 - SPRT-6 Each opening is played with both colours; adjudication can be switched off. *(no test)*
+- SPRT-7 `start` runs `bench` for both programs and records the node counts; a program without them
+  is accepted. It stops before creating a run folder if a number given with `--new-bench` or
+  `--base-bench` does not match, and notes when both numbers are equal.
 
 ## Spectator page (PAGE)
 - PAGE-1 The page shows the runs found below the test folder, with games and results.
@@ -48,6 +51,15 @@ distributing games over several computers.
 ## Tuning (SPSA)
 - SPSA-1 The constants come from the engine's `tune` output or from `--params-file`.
 - SPSA-2 A run continues from its state file.
+- SPSA-3 Games start from the positions of an EPD or FEN file (default `sprt/openings.epd`) and are
+  adjudicated like SPRT games unless switched off. *(partly tested)*
+- SPSA-4 Games lost on time, by a crash or by an illegal move count as losses and are reported
+  separately.
+
+## Engine check (CHECK)
+- CHECK-1 `check.py` runs `fastchess --compliance` and, if installed, `qapla-engine-tester --test`
+  and keeps their output and a summary in its own folder.
+- CHECK-2 Exit code: 0 passed, 1 the engine failed a check, 2 a check could not run.
 
 ## Spectator page in detail (WATCH)
 

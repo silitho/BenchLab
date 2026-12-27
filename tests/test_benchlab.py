@@ -36,8 +36,8 @@ class Folder(unittest.TestCase):
         self.dir = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.dir)
 
-    def run_tool(self, *args):
-        env = {k: v for k, v in os.environ.items() if k != "BENCHLAB_CONFIG"}
+    def run_tool(self, *args, env=None):
+        env = {k: v for k, v in (env or os.environ).items() if k != "BENCHLAB_CONFIG"}
         return subprocess.run([PYTHON, *args], cwd=self.dir, capture_output=True, text=True, env=env, timeout=60)
 
 
@@ -87,6 +87,22 @@ class Sprt(Folder):
         for extra in (["--tc", "10"], ["--elo0", "5", "--elo1", "0"], ["--openings", "missing.epd"]):
             with self.subTest(extra=extra):
                 self.assertEqual(self.start(*extra).returncode, 2)
+
+    def test_sprt7_bench_numbers(self):
+        body = ('#!%s\nimport sys\nif sys.argv[-1] == "bench":\n    print("Nodes searched  : 123", file=sys.stderr)\n'
+                'else:\n    print("id name Stub 1\\nuciok")\n' % PYTHON)
+        for name in ("new", "base"):
+            put(self.dir, name, body)
+        for extra in (["--new-bench", "124"], ["--base-bench", "1"], ["--no-bench", "--new-bench", "123"]):
+            with self.subTest(extra=extra):
+                self.assertEqual(self.start(*extra).returncode, 2)
+                self.assertFalse(os.path.exists(os.path.join(self.dir, "runs")))
+        done = self.start("--new-bench", "123")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("same bench number", done.stdout)
+        with open(os.path.join(self.folder(), "run.json"), encoding="utf-8") as f:
+            info = json.load(f)
+        self.assertEqual((info["new_bench"], info["base_bench"]), (123, 123))
 
     def status(self, output):
         self.start()
@@ -199,6 +215,35 @@ class Spsa(Folder):
         self.assertEqual(second.returncode, 0, second.stderr)
         self.assertNotIn("iteration 1/2", second.stdout)
         self.assertIn("iteration 2/2", second.stdout)
+        self.assertIn("Games lost on time: 0, by a crash: 0, by an illegal move: 0", second.stdout)
+
+    def test_spsa3_time_losses_are_counted(self):
+        engine = os.path.join(ROOT, "tests", "fake_engine.py")
+        put(self.dir, "p.txt", "Margin, int, 40, 0, 100, 5, 0.002\n")
+        run = self.run_tool(os.path.join(ROOT, "spsa", "spsa.py"), "--engine", engine, "--pairs", "1",
+                            "--tc", "0.1+0", "--state", "s.json", "--params-file", "p.txt", "--iterations", "1",
+                            env=dict(os.environ, FAKE_DELAY="0.4"))
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn("games lost on time: 2", run.stdout)
+
+
+class Check(Folder):
+    """check/check.py with stubs in place of fastchess and qapla-engine-tester."""
+
+    def check(self, fastchess, *extra):
+        for name, text in (("engine", ""), ("fc", fastchess)):
+            os.chmod(put(self.dir, name, "#!%s\n%s" % (PYTHON, text)), 0o755)
+        return self.run_tool(os.path.join(ROOT, "check", "check.py"), "--engine", "engine", "--fastchess", "./fc",
+                             "--qapla", "", *extra)
+
+    def test_check1_passed_and_failed(self):
+        ok = self.check('print("Step 1: Start...\\r Passed Step 1: Start the engine")\n')
+        self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
+        self.assertIn("1 steps passed", ok.stdout)
+        bad = self.check('import sys\nprint("Step 3: Check...\\r\\x1b[1;31m Failed\\x1b[0m Step 3: Check id name")\n'
+                         'sys.exit(1)\n', "--name", "bad")
+        self.assertEqual(bad.returncode, 1, bad.stdout + bad.stderr)
+        self.assertIn("Step 3: Check id name", bad.stdout)
 
 
 if __name__ == "__main__":
