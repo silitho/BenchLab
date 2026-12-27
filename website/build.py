@@ -156,13 +156,14 @@ NO_TERMS = {'a', 'button', 'code', 'pre', 'svg', 'nav', 'title'}  # no links ins
 
 
 def link_terms(body, i):
-    parts, depth = re.split(r'(<[^>]+>)', body), 0
+    parts, depth, plain = re.split(r'(<[^>]+>)', body), 0, False  # <p class="plain">: a paragraph without links
     for n, part in enumerate(parts):
         if n % 2:
             tag = re.match(r'</?(\w+)', part)
+            plain = part.startswith('<p class="plain"') or plain and part != '</p>'
             if tag and tag[1] in NO_TERMS and not part.endswith('/>'):
                 depth += -1 if part.startswith('</') else 1
-        elif not depth:
+        elif not depth and not plain:
             parts[n] = re.sub(r'\b(' + '|'.join(TERMS) + r')\b', lambda m: f'<a class="ex" href="docs.html#{TERMS[m[1]][i]}">{m[1]}</a>', part)
     return ''.join(parts)
 
