@@ -2,6 +2,10 @@
 
 ## No new version (2026-12-27)
 
+- Website: the board in the "Watching" card on the About page shows chess pieces instead of circles (ME-595).
+
+## No new version (2026-12-27)
+
 - Website: the comparison text on the Features page looks like the feature descriptions, without the link (ME-594).
 
 ## No new version (2026-12-27)
