@@ -392,18 +392,25 @@ bieten eine an). Öffne die Seite auf Englisch und lass sie vom Browser überset
 Programmausgaben sind so markiert, dass sie bleiben; ein Name mitten in einem Satz kann trotzdem
 mitübersetzt werden. Onlinedienste zur Übersetzung im Browser bekommen dabei den Text der Seite.
 
-### Abschnitte der Seite
+### Aufbau der Seite
 
-| Überschrift | Inhalt |
-| :-- | :-- |
-| Laufende Partie auf Lichess | laufende oder letzte Partie deines Bots: Brett, Uhren, Bewertung, Tiefe, Knoten, erwartete Zugfolge, Bewertungskurve. Ohne Bot-Dateien ausgeblendet |
-| Testpartien | laufende Matches und bis zu 3 weitere, die sich in den letzten 3 Tagen geändert haben |
-| Parameter-Abstimmung | laufende Abstimmungen und die zuletzt beendete, je Konstante eine Kurve |
-| Fortschritt | alle gespeicherten SPRT-Tests mit Elo und Ergebnis, Summe der angenommenen Änderungen, Rangliste |
-| Der Testrechner | Last, Kerne, Arbeitsspeicher, Rechenzeit von Testpartien, Bot, Seite und allem anderen |
-| Archiv | alle Matches im Ordner; „Archiv laden“ drücken, dann auf einen Namen zum Öffnen |
-| Partie nachspielen | beendete Partie nachspielen; Pfeiltasten oder die vier Knöpfe; PGN-Download |
-| Warteschlange | geplante, laufende und beendete Tests mit Zeiten |
+Oben bleibt eine Kurzübersicht sichtbar: was läuft, wie weit es ist, wann es endet, was als Nächstes
+kommt, die Last des Rechners und Warnungen. Darunter liegen vier Reiter; die Adresse merkt sich den
+gewählten (`#now`, `#queue`, `#results`, `#games`).
+
+| Reiter | Überschrift | Inhalt |
+| :-- | :-- | :-- |
+| Jetzt | Laufende Tests | die laufenden Matches, je als Karte; Knopf „Großbild“ |
+| Jetzt | Laufende Partie auf Lichess | laufende oder letzte Partie deines Bots: Brett, Uhren, Bewertung, Tiefe, Knoten, erwartete Zugfolge, Bewertungskurve. Ohne Bot-Dateien ausgeblendet |
+| Warteschlange | Warteschlange | geplante, laufende und beendete Tests mit Zeiten |
+| Ergebnisse | Beendete Tests | in den letzten 3 Tagen beendete Tests, je eine Zeile mit Urteil und Elo; Klick öffnet die Karte |
+| Ergebnisse | Fortschritt von … | alle gespeicherten SPRT-Tests mit Elo und Ergebnis, Summe der angenommenen Änderungen, Rangliste |
+| Ergebnisse | Versionen, Teststellungen | gemessene Versionen und Testsätze, falls vorhanden |
+| Ergebnisse | Archiv | alle Matches im Ordner; „Archiv laden“ drücken, dann auf einen Namen zum Öffnen |
+| Partien | Partie nachspielen | beendete Partie nachspielen; Pfeiltasten oder die vier Knöpfe; PGN-Download |
+
+Der Testrechner (Kerne, Arbeitsspeicher, Rechenzeit) steht im Dashboard auf der Übersicht, die Kurven
+einer Parameter-Abstimmung auf dem SPSA-Reiter.
 
 **Eine Testkarte** zeigt Partien, Siege, Remis und Niederlagen der neuen Fassung, Elo und nElo mit
 95-%-Bereich, den LLR-Balken zwischen „abgelehnt“ und „angenommen“, eine Hochrechnung und eine rote
