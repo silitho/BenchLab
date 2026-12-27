@@ -7,6 +7,7 @@
 - [The test folder](#the-test-folder)
 - [SPRT matches](#sprt-matches)
 - [Engine check](#engine-check)
+- [Test positions](#test-positions)
 - [Spectator page](#spectator-page)
 - [Queue file](#queue-file)
 - [Parameter tuning](#parameter-tuning)
@@ -215,7 +216,14 @@ Finds errors in how an engine behaves, without a match. Use it before a release.
 
 It runs `fastchess --compliance` (start, UCI commands, positions) and, if it is installed,
 [qapla-engine-tester](https://github.com/Mangar2/qapla-engine-tester) `--test` (options, time
-handling, games against itself).
+handling, games against itself). Then Chess BenchLab checks two things itself:
+
+- **perft**: counts the positions of six well known test positions and compares them with the
+  [published numbers](https://www.chessprogramming.org/Perft_Results). A difference means a bug in
+  move generation. Skipped if the engine has neither `go perft N` nor `perft N`.
+- **stress test**: broken and random commands, clocks with 1 ms, `stop` right after `go infinite`,
+  a search with 1 MB hash and a game of 400 moves. The engine must stay alive and answer with legal
+  moves.
 
 | Option | Default | Meaning |
 | :-- | :-- | :-- |
@@ -227,11 +235,41 @@ handling, games against itself).
 | `--tc` | `10+0.1` | time control of these games |
 | `--concurrency` | 2 | games at the same time |
 | `--timeout` | 3600 | seconds for each tool; fastchess gets at most 600 |
+| `--perft-depth` | 4 | depth of the perft comparison, 0 leaves it out; deeper takes much longer |
+| `--no-stress` | off | leave out the stress test |
 | `--config` | `benchlab.ini` | settings file |
 
 `[engine] args` is passed to the engine. The output of both tools and `summary.txt` are kept in
 `checks/<name>_<date>_<time>/`. Exit code: 0 passed, 1 the engine failed a check, 2 a check could
 not run. A tool that is not installed is listed as skipped. With 10 games a run takes a few minutes.
+
+## Test positions
+
+A test suite is a file in EPD format: one position per line with the best move (`bm`) or a move to
+avoid (`am`), for example Win at Chess, Bratko-Kopec or the Strategic Test Suite. Chess BenchLab
+brings no suite; take one whose licence you accept. The number of solved positions shows tactical
+or endgame blunders between versions. It does not tell whether a version is stronger: that is what
+an SPRT is for.
+
+    epd.py run --engine PROGRAM --suite FILE.epd [options]
+    epd.py history
+
+| Option | Default | Meaning |
+| :-- | :-- | :-- |
+| `--engine` | required | the engine |
+| `--suite` | required | EPD file |
+| `--label` | engine's name | name of the version |
+| `--movetime` | 1000 | milliseconds per position |
+| `--depth`, `--nodes` | | fixed depth or nodes instead (give only one of the three) |
+| `--hash` | 16 | hash table in MB |
+| `--concurrency` | 1 | positions at the same time |
+| `--timeout` | 600 | seconds per position with `--depth` or `--nodes` |
+| `--history` | `epd_history.json` | file with all runs |
+| `--config` | `benchlab.ini` | settings file, given before `run` |
+
+Every run is added to the history file in the current folder and compared with the run before it on
+the same suite and limit: newly solved and no longer solved positions. Run it in the test folder and
+the spectator page shows the history. Exit code: 0 stored, 2 it could not run.
 
 ## Spectator page
 
@@ -378,6 +416,17 @@ The three commands run in a shell in the folder of `benchlab.ini`. Each may be e
 `quiet_command` and `restore_command` belong together. `--config` names another settings file.
 The exit code is that of the measurement, 2 if it could not be run or restoring failed.
 Running matches are not stopped; stop them yourself.
+
+### How many games at the same time
+
+    parallel.py --engine PROGRAM [--max N] [--rounds N] [--loss PERCENT] [--command ARGS]
+
+Runs `bench` of the engine once, then twice at the same time, up to `--max` times (the number of
+cores), and shows the nodes per second of each process and the loss against a single one. It
+recommends the largest number with a loss of at most `--loss` percent (10) as `--concurrency`.
+`--rounds` (1) repeats every step, `--command` (`bench`) is the argument that starts the benchmark,
+`--config` names a settings file. Keep the computer quiet meanwhile. Exit code: 0 measured, 2 the
+engine prints no speed.
 
 ## Settings file benchlab.ini
 

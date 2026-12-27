@@ -2,7 +2,9 @@
 """Checks whether a UCI engine behaves: protocol, options, time handling, legal moves.
 
 Runs fastchess --compliance and, if it is installed, qapla-engine-tester --test
-(https://github.com/Mangar2/qapla-engine-tester) and keeps their output.
+(https://github.com/Mangar2/qapla-engine-tester) and keeps their output. Then it compares perft node
+counts with known values (if the engine can count) and stresses the engine with broken input, very
+short time and the smallest hash table.
 
     python3 check/check.py --engine build/engine
     python3 check/check.py --engine build/engine --games 40 --tc 10+0.1
@@ -21,6 +23,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import benchlab_config  # noqa: E402
+import probe  # noqa: E402
 
 COLOR = re.compile(r"\x1b\[[0-9;]*m")
 RESULT = re.compile(r"^(PASS|FAIL) +(.*?)\s*$")
@@ -94,6 +97,8 @@ def main():
     p.add_argument("--games", type=int, default=10, help="games of the engine against itself (qapla)")
     p.add_argument("--tc", default="10+0.1", help="time control of these games")
     p.add_argument("--concurrency", type=int, default=2)
+    p.add_argument("--perft-depth", type=int, default=4, help="depth of the perft comparison, 0 to leave it out")
+    p.add_argument("--no-stress", action="store_true", help="leave out the stress test")
     p.add_argument("--timeout", type=int, default=3600, help="seconds for each tool")
     a = p.parse_args()
     config = benchlab_config.load(a.config, os.getcwd())
@@ -104,9 +109,10 @@ def main():
         raise ValueError("engine cannot be run: " + a.engine)
     fastchess = find(a.fastchess, config.get("paths", "fastchess"), "fastchess")
     qapla = find(a.qapla, config.get("paths", "qapla"), "qapla-engine-tester")
-    if not fastchess and not qapla:
-        raise ValueError("neither fastchess nor qapla-engine-tester found; use --fastchess or --qapla")
     out = os.path.abspath(os.path.join("checks", "%s_%s" % (a.name, time.strftime("%Y%m%d_%H%M%S"))))
+    n, stem = 1, out
+    while os.path.exists(out):  # two checks within one second
+        n, out = n + 1, "%s_%d" % (stem, n + 1)
     os.makedirs(out)
     args = config.get("engine", "args")
 
@@ -119,6 +125,11 @@ def main():
         results.append(("qapla-engine-tester --test", behaviour(qapla, engine, args, a, out)))
     else:
         results.append(("qapla-engine-tester --test", ("skipped", ["not installed"])))
+
+    if a.perft_depth > 0:
+        results.append(("perft against known counts", probe.perft(engine, config.engine_args(), a.perft_depth)))
+    if not a.no_stress:
+        results.append(("stress test", probe.stress(engine, config.engine_args())))
 
     states = [state for _, (state, _) in results]
     code = 1 if "failed" in states else 2 if "not run" in states else 0

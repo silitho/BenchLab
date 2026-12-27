@@ -7,6 +7,7 @@
 - [Der Testordner](#der-testordner)
 - [SPRT-Matches](#sprt-matches)
 - [Engine-Prüflauf](#engine-prüflauf)
+- [Teststellungen](#teststellungen)
 - [Zuschauerseite](#zuschauerseite)
 - [Warteschlangendatei](#warteschlangendatei)
 - [Parameter-Abstimmung](#parameter-abstimmung)
@@ -222,7 +223,14 @@ Findet Fehler im Verhalten einer Engine, ohne ein Match. Sinnvoll vor einer Ver�
 
 Er führt `fastchess --compliance` aus (Start, UCI-Befehle, Stellungen) und, falls installiert,
 [qapla-engine-tester](https://github.com/Mangar2/qapla-engine-tester) `--test` (Optionen,
-Zeitverhalten, Partien gegen sich selbst).
+Zeitverhalten, Partien gegen sich selbst). Danach prüft Chess BenchLab selbst zwei Dinge:
+
+- **Perft**: zählt die Stellungen von sechs bekannten Teststellungen und vergleicht sie mit den
+  [veröffentlichten Zahlen](https://www.chessprogramming.org/Perft_Results). Eine Abweichung heißt:
+  Fehler in der Zugerzeugung. Entfällt, wenn die Engine weder `go perft N` noch `perft N` kennt.
+- **Stresstest**: kaputte und zufällige Befehle, Uhren mit 1 ms, `stop` direkt nach `go infinite`,
+  eine Suche mit 1 MB Hash und eine Partie mit 400 Zügen. Die Engine muss am Leben bleiben und mit
+  legalen Zügen antworten.
 
 | Option | Vorgabe | Bedeutung |
 | :-- | :-- | :-- |
@@ -234,12 +242,43 @@ Zeitverhalten, Partien gegen sich selbst).
 | `--tc` | `10+0.1` | Bedenkzeit dieser Partien |
 | `--concurrency` | 2 | gleichzeitige Partien |
 | `--timeout` | 3600 | Sekunden je Werkzeug; fastchess bekommt höchstens 600 |
+| `--perft-depth` | 4 | Tiefe des Perft-Vergleichs, 0 lässt ihn weg; tiefer dauert viel länger |
+| `--no-stress` | aus | den Stresstest weglassen |
 | `--config` | `benchlab.ini` | Einstellungsdatei |
 
 `[engine] args` wird an die Engine weitergegeben. Die Ausgabe beider Werkzeuge und `summary.txt`
 liegen in `checks/<name>_<Datum>_<Zeit>/`. Rückgabewert: 0 bestanden, 1 die Engine ist in einer
 Prüfung durchgefallen, 2 eine Prüfung konnte nicht laufen. Ein nicht installiertes Werkzeug wird
 als übersprungen genannt. Mit 10 Partien dauert ein Lauf wenige Minuten.
+
+## Teststellungen
+
+Ein Testsatz ist eine Datei im EPD-Format: je Zeile eine Stellung mit dem besten Zug (`bm`) oder
+einem zu vermeidenden Zug (`am`), zum Beispiel Win at Chess, Bratko-Kopec oder die Strategic Test
+Suite. Chess BenchLab liefert keinen mit; nimm einen, dessen Lizenz dir passt. Die Zahl gelöster
+Stellungen zeigt Taktik- oder Endspielpatzer zwischen Versionen. Ob eine Version stärker ist, sagt
+sie nicht: dafür ist der SPRT da.
+
+    epd.py run --engine PROGRAMM --suite DATEI.epd [Optionen]
+    epd.py history
+
+| Option | Vorgabe | Bedeutung |
+| :-- | :-- | :-- |
+| `--engine` | Pflicht | die Engine |
+| `--suite` | Pflicht | EPD-Datei |
+| `--label` | Name der Engine | Name der Version |
+| `--movetime` | 1000 | Millisekunden je Stellung |
+| `--depth`, `--nodes` | | stattdessen feste Tiefe oder Knoten (nur eine der drei Angaben) |
+| `--hash` | 16 | Hashtabelle in MB |
+| `--concurrency` | 1 | gleichzeitige Stellungen |
+| `--timeout` | 600 | Sekunden je Stellung bei `--depth` oder `--nodes` |
+| `--history` | `epd_history.json` | Datei mit allen Läufen |
+| `--config` | `benchlab.ini` | Einstellungsdatei, vor `run` angeben |
+
+Jeder Lauf kommt in die Verlaufsdatei im aktuellen Ordner und wird mit dem vorigen Lauf desselben
+Testsatzes und derselben Grenze verglichen: neu gelöste und nicht mehr gelöste Stellungen. Im
+Testordner ausgeführt, zeigt die Zuschauerseite den Verlauf. Rückgabewert: 0 gespeichert, 2 konnte
+nicht laufen.
 
 ## Zuschauerseite
 
@@ -386,6 +425,17 @@ Die drei Befehle laufen in einer Shell im Ordner der `benchlab.ini`. Jeder darf 
 `quiet_command` und `restore_command` gehören zusammen. `--config` nennt eine andere
 Einstellungsdatei. Rückgabewert ist der der Messung, 2, wenn sie nicht laufen konnte oder das
 Wiederherstellen scheiterte. Laufende Matches werden nicht angehalten, das machst du selbst.
+
+### Wie viele Partien gleichzeitig
+
+    parallel.py --engine PROGRAMM [--max N] [--rounds N] [--loss PROZENT] [--command ARGUMENTE]
+
+Lässt `bench` der Engine einmal laufen, dann zweimal gleichzeitig, bis `--max` (Zahl der Kerne), und
+zeigt die Knoten je Sekunde jedes Prozesses und den Verlust gegenüber einem einzelnen. Als
+`--concurrency` empfiehlt es die größte Zahl mit höchstens `--loss` Prozent Verlust (10). `--rounds`
+(1) wiederholt jede Stufe, `--command` (`bench`) ist das Argument, das die Messung startet,
+`--config` nennt eine Einstellungsdatei. Den Rechner dabei ruhig halten. Rückgabewert: 0 gemessen,
+2 die Engine nennt kein Tempo.
 
 ## Einstellungsdatei benchlab.ini
 

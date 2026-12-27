@@ -294,7 +294,7 @@ class Check(Folder):
         for name, text in (("engine", ""), ("fc", fastchess)):
             os.chmod(put(self.dir, name, "#!%s\n%s" % (PYTHON, text)), 0o755)
         return self.run_tool(os.path.join(ROOT, "check", "check.py"), "--engine", "engine", "--fastchess", "./fc",
-                             "--qapla", "", *extra)
+                             "--qapla", "", "--perft-depth", "0", "--no-stress", *extra)
 
     def test_check1_passed_and_failed(self):
         ok = self.check('print("Step 1: Start...\\r Passed Step 1: Start the engine")\n')
@@ -304,6 +304,127 @@ class Check(Folder):
                          'sys.exit(1)\n', "--name", "bad")
         self.assertEqual(bad.returncode, 1, bad.stdout + bad.stderr)
         self.assertIn("Step 3: Check id name", bad.stdout)
+
+    def counting_engine(self, name, offset=0):
+        """Answers 'perft N' with the published counts (plus offset at depth 3)."""
+        sys.path.insert(0, os.path.join(ROOT, "check"))
+        import probe
+        counts = {fen: {d: n + (offset if d == 3 else 0) for d, n in c.items()} for _, fen, c in probe.PERFT}
+        code = """#!%s
+import sys
+counts = %r
+fen = None
+for line in sys.stdin:
+    w = line.split()
+    if not w:
+        continue
+    if w[0] == "uci":
+        print("id name Counter\\nuciok")
+    elif w[0] == "isready":
+        print("readyok")
+    elif w[:2] == ["position", "fen"]:
+        fen = " ".join(w[2:])
+    elif w[0] == "perft":
+        print("Nodes: %%d" %% counts[fen][int(w[1])])
+    elif w[0] == "go":
+        print("bestmove e2e4")
+    elif w[0] == "quit":
+        break
+    sys.stdout.flush()
+""" % (PYTHON, counts)
+        path = put(self.dir, name, code)
+        os.chmod(path, 0o755)
+        return probe, path
+
+    def test_check2_perft_against_known_counts(self):
+        probe, right = self.counting_engine("right")
+        state, notes = probe.perft(right, [], depth=3)
+        self.assertEqual(state, "passed", notes)
+        state, notes = probe.perft(self.counting_engine("wrong", offset=1)[1], [], depth=3)
+        self.assertEqual(state, "failed")
+        self.assertIn("start position, depth 3: 8903 nodes, expected 8902", notes)
+        state, notes = probe.perft(os.path.join(ROOT, "tests", "fake_engine.py"), [], depth=3)
+        self.assertEqual(state, "skipped", notes)
+
+    def test_check3_stress(self):
+        sys.path.insert(0, os.path.join(ROOT, "check"))
+        import probe
+        state, notes = probe.stress(os.path.join(ROOT, "tests", "fake_engine.py"), [], search_ms=100)
+        self.assertEqual(state, "passed", notes)
+        crashing = put(self.dir, "crashing", """#!%s
+import sys
+for line in sys.stdin:
+    w = line.split()
+    if w[:1] == ["uci"]:
+        print("id name Crash\\nuciok")
+    elif w[:1] == ["isready"]:
+        print("readyok")
+    elif w[:1] == ["xyzzy"]:
+        sys.exit(3)
+    sys.stdout.flush()
+""" % PYTHON)
+        os.chmod(crashing, 0o755)
+        state, notes = probe.stress(crashing, [])
+        self.assertEqual(state, "failed", notes)
+        self.assertIn("broken commands", notes[0])
+
+
+class Epd(Folder):
+    SUITE = ('6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - bm Rd8+; id "mate";\n'
+             '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - am Rd8+; id "avoid";\n')
+
+    def engine(self, move):
+        path = put(self.dir, "engine-" + move, """#!%s
+import sys
+for line in sys.stdin:
+    w = line.split()
+    if w[:1] == ["uci"]:
+        print("id name Always %s\\nuciok")
+    elif w[:1] == ["isready"]:
+        print("readyok")
+    elif w[:1] == ["go"]:
+        print("bestmove %s")
+    elif w[:1] == ["quit"]:
+        break
+    sys.stdout.flush()
+""" % (PYTHON, move, move))
+        os.chmod(path, 0o755)
+        return path
+
+    def test_epd1_and_2_run_and_history(self):
+        put(self.dir, "suite.epd", self.SUITE)
+        tool = os.path.join(ROOT, "epd", "epd.py")
+        first = self.run_tool(tool, "run", "--engine", self.engine("d1d7"), "--suite", "suite.epd", "--label", "v1")
+        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+        self.assertIn("1 of 2 solved", first.stdout)
+        second = self.run_tool(tool, "run", "--engine", self.engine("d1d8"), "--suite", "suite.epd", "--label", "v2")
+        self.assertIn("Newly solved: mate", second.stdout)
+        self.assertIn("No longer solved: avoid", second.stdout)
+        shown = self.run_tool(tool, "history")
+        self.assertIn("v1", shown.stdout)
+        self.assertIn("v2", shown.stdout)
+        import sources
+        self.assertEqual([e["label"] for e in sources.epd_history(self.dir)], ["v1", "v2"])
+
+    def test_epd3_unreadable_suite(self):
+        put(self.dir, "bad.epd", "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - bm Qh8;\n")
+        p = self.run_tool(os.path.join(ROOT, "epd", "epd.py"), "run", "--engine", self.engine("d1d8"),
+                          "--suite", "bad.epd")
+        self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+        self.assertFalse(os.path.exists(os.path.join(self.dir, "epd_history.json")))
+
+
+class Parallel(Folder):
+    def test_par1_recommendation(self):
+        engine = put(self.dir, "engine", "#!%s\nprint('Nodes: 1000\\nNPS: 5000')\n" % PYTHON)
+        os.chmod(engine, 0o755)
+        tool = os.path.join(ROOT, "bench", "parallel.py")
+        p = self.run_tool(tool, "--engine", engine, "--max", "3")
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("Use at most --concurrency 3", p.stdout)
+        put(self.dir, "engine", "#!%s\n" % PYTHON)
+        p = self.run_tool(tool, "--engine", engine, "--max", "2")
+        self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
 
 
 if __name__ == "__main__":

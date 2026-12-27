@@ -3,7 +3,7 @@
 Test tools for UCI chess engines: find out whether a change makes your engine stronger, watch the
 tests live in your home network, tune search constants and measure speed on a quiet machine.
 Python 3.9 or newer, standard library only (tuning also needs `python-chess`). macOS and Linux.
-Version 0.4.0.
+Version 0.5.0.
 
 [Deutsch](README_de.md) · [Installation](INSTALL.md) · [Help](help.md) · [Requirements](docs/SPEC.md) · [Changelog](docs/CHANGELOG.md)
 
@@ -33,7 +33,12 @@ fixed nodes or depth, repeats a passed test at a long time control and estimates
 test takes. Before a match it runs `bench` on both programs, so that a wrong or unchanged build is noticed.
 
 **Engine check** (`check/check.py`): protocol, options and time handling, with
-`fastchess --compliance` and, if installed, qapla-engine-tester.
+`fastchess --compliance` and, if installed, qapla-engine-tester, plus perft against known node
+counts and a stress test with broken input and very short time.
+
+**Test positions** (`epd/epd.py`): runs an EPD suite and keeps the solved positions per version.
+
+**Games at once** (`bench/parallel.py`): how many games the computer plays without slowing down.
 
 **Spectator page** (`watch/server.py`, in English or German):
 

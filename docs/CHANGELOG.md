@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0 (2026-12-27)
+
+- `check.py` also compares perft node counts with published values (`go perft` or `perft`,
+  `--perft-depth`) and stresses the engine with broken input, very short time, immediate stop, the
+  smallest hash and a 400 move game (`--no-stress`). It now runs without fastchess too.
+- New: `epd/epd.py` runs EPD test suites (`bm`, `am`) and keeps the history per version; the
+  spectator page shows it.
+- New: `bench/parallel.py` measures how much `bench` slows down with several runs at once and
+  recommends a `--concurrency`.
+
 ## 0.4.0 (2026-12-27)
 
 - `sprt.py`: matches with a fixed number of games (`--games`), against other engines and as a
