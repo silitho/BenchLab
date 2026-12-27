@@ -233,7 +233,8 @@ den Vergleichslink, Ergebnisse nach Farbe und Eröffnung, wie Partien endeten un
 behält die aktuelle, „Nächste“ schaltet weiter, Escape schließt.
 
 **Rangliste:** höchstens alle 10 Minuten neu berechnet und nicht während einer Tempomessung. Das
-älteste Programm steht auf 0. Nur Programme mit gemeinsamen Gegnern erscheinen; Läufe ohne
+älteste Programm steht auf 0. Ein Programm, das gegen den Rest nur gewonnen oder nur verloren hat,
+hat keine Wertung und fehlt. Nur Programme mit gemeinsamen Gegnern erscheinen; Läufe ohne
 `run.json`, deren Spieler nur `new` und `base` heißen, bleiben außen vor. Verschiedene
 Bedenkzeiten machen den Vergleich grob.
 

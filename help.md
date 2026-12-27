@@ -226,7 +226,8 @@ opening, how games ended and game length.
 "Keep this game" keeps the current one, "Next" moves on, Escape closes.
 
 **Rating list:** computed at most every 10 minutes and not during a speed measurement. The oldest
-program is set to 0. Only programs connected through common opponents appear; runs without
+program is set to 0. A program that only won or only lost against the rest has no rating and is
+left out. Only programs connected through common opponents appear; runs without
 `run.json` whose players are just called `new` and `base` are left out. Different time controls
 make it a rough comparison.
 
