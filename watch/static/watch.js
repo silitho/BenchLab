@@ -138,15 +138,6 @@ function more(run){
   return d;
 }
 
-function machine(){
-  const m=state.machine,box=$('machine');if(!m)return;
-  const dl=el('dl',null,'nums'),gb=v=>num(v/2**30);
-  for(const [k,v] of [[T('Auslastung (1 / 5 / 15 min)','Load (1 / 5 / 15 min)'),m.load.map(x=>num(x)).join(' / ')],[T('Kerne','Cores'),m.cores.fast?T(`${m.cores.fast} schnelle + ${m.cores.slow} sparsame`,`${m.cores.fast} fast + ${m.cores.slow} efficient`):m.cores.all],[T('Arbeitsspeicher','Memory'),m.memory.used?`${gb(m.memory.used)} ${T('von','of')} ${gb(m.memory.total)} GB`:T('nicht verfügbar','not available')]]){const c=el('div');c.append(el('dt',k),el('dd',v));dl.append(c)}
-  box.replaceChildren(dl,el('h4',T('Rechenzeit (100 % = ein Kern)','CPU time (100 % = one core)')),m.cpu?bars(m.cpu.map(c=>[c.what,c.percent])):el('p',T('Wird in einigen Sekunden gemessen.','Measured in a few seconds.'),'tiny'));
-  if(m.cpu)box.append(el('p',T(`Mittel der letzten ${m.cpu_seconds} Sekunden.`,`Mean of the last ${m.cpu_seconds} seconds.`),'tiny'));
-  if(m.measuring)box.append(el('p',T('Gerade läuft eine Tempomessung. Das Archiv wird so lange nicht neu berechnet.','A speed measurement is running. The archive is not recalculated during it.'),'strong'));
-}
-
 let shownRun=null;
 async function loadArchive(){
   const b=$('loadarchive'),box=$('archive');b.disabled=true;b.textContent=T('Lade …','Loading …');
@@ -310,7 +301,7 @@ async function show_game(id,n,ply){
   sources();$('source').value=id;games(true);
   const sel=$('pick');
   if(![...sel.options].some(o=>o.value===String(n)))sel.add(new Option(`${T('Partie','Game')} ${n+1}`,n));
-  sel.value=n;await load();if(game&&ply!=null)go(ply);$('replay').scrollIntoView();
+  sel.value=n;await load();if(game&&ply!=null)go(ply);goView('games',$('replay'));
 }
 function runCard(run){
     const e=explain(run),s=run.stats,d=el('article',null,'run'),h=el('h3',e.title);
@@ -340,23 +331,8 @@ function runCard(run){
     const notable=strikes(run);if(notable)d.append(notable);
     d.append(more(run));
     const dl_pgn=el('p',null,'tiny');dl_pgn.append(pgnLink(run.id,null,T('Alle Partien dieses Tests als PGN herunterladen','Download all games of this test as PGN')));d.append(dl_pgn);
-    if(run.finished.length){const b=el('button',T('Letzte beendete Partie ansehen','Show the last finished game'),'btn');b.type='button';b.onclick=()=>{$('source').value=run.id;games();$('replay').scrollIntoView()};d.append(el('p'),b)}
+    if(run.finished.length){const b=el('button',T('Letzte beendete Partie ansehen','Show the last finished game'),'btn');b.type='button';b.onclick=()=>{$('source').value=run.id;games();goView('games',$('replay'))};d.append(el('p'),b)}
     return d;
-}
-const openTunings=new Set();let tuned='';
-function tunings(){
-  const list=state.tuning??[];$('tuningsec').hidden=!list.length;
-  const key=JSON.stringify(list);if(key===tuned)return;tuned=key;
-  $('tuning').replaceChildren(...list.map(t=>{
-    const card=el('article',null,'run'),h=el('h3');h.append(kp(t.id.split('/').pop()));
-    h.append(el('span',t.running?'läuft':'beendet/angehalten','badge'+(t.running?'':' off')));
-    card.append(h,el('p',T(`Iteration ${t.iteration} von ${t.total}${t.remaining_minutes!=null?' · noch etwa '+duration(t.remaining_minutes):''}. Jeder Wert ist eine Einstellung der Suche; die gestrichelte Linie zeigt den Anfangswert.`,`Iteration ${t.iteration} of ${t.total}${t.remaining_minutes!=null?' · about '+duration(t.remaining_minutes)+' left':''}. Each value is a setting of the search; the dashed line shows the start value.`)));
-    const d=el('details');d.open=openTunings.has(t.id);d.ontoggle=()=>d.open?openTunings.add(t.id):openTunings.delete(t.id);
-    d.append(el('summary',T(`Verlauf der ${t.params.length} Parameter`,`Course of the ${t.params.length} parameters`)));
-    const grid=el('div',null,'params');
-    for(const p of t.params){const c=chart(`${p.name}: ${num(p.start)} → ${num(p.now)}`,p.points,[[p.start,'Start']],'Iteration');asis(c.firstChild);grid.append(c)}
-    d.append(grid);card.append(d);return card;
-  }));
 }
 let progressed='';
 function rating(){
@@ -428,11 +404,62 @@ function bigShow(on){
   $('big').hidden=!on;document.body.style.overflow=on?'hidden':'';
   if(on){bigSince=Date.now();$('big').requestFullscreen?.().catch(()=>{});big()}else if(document.fullscreenElement)document.exitFullscreen();
 }
+// Running tests in full, finished ones as one line that opens on a click
+const problems=run=>run.problems?.list?.length>0;
+function shortVerdict(run){
+  const p=run.sprt;
+  if(/spsa/i.test(run.id))return T('Abstimmung','Tuning');
+  if(!p)return T('Match','Match');
+  return p.llr!=null&&p.llr>=p.upper?T('angenommen','accepted'):p.llr!=null&&p.llr<=p.lower?T('abgelehnt','rejected'):T('ohne Entscheidung','no decision');
+}
+function doneRow(run){
+  const d=el('details',null,'done'),key='done '+run.id,s=run.stats,sum=el('summary');
+  d.dataset.run=run.id;
+  sum.append(el('span',explain(run).title,'name'),el('span',shortVerdict(run),'badge off'),
+    el('span',s.elo==null?'–':`Elo ${signed(s.elo)} ± ${num(s.error)}`,'elo'));
+  if(problems(run))sum.append(el('span',T('⚠ Fehler','⚠ problems'),'bad'));
+  d.append(sum);
+  const fill=()=>{if(d.children.length<2)d.append(runCard(run))};
+  d.open=open.has(key);if(d.open)fill();
+  d.ontoggle=()=>{if(d.open){open.add(key);fill()}else open.delete(key)};
+  return d;
+}
 function runs(){
-  const box=$('runs'),y=scrollY;box.replaceChildren();
-  if(!state.runs.length){box.append(el('p',T('Zurzeit keine Testpartien der letzten drei Tage gefunden.','No test games from the last three days found at the moment.')));return}
-  for(const run of state.runs)box.append(runCard(run));
+  const box=$('runs'),y=scrollY,live=state.runs.filter(r=>r.running),done=state.runs.filter(r=>!r.running);
+  box.replaceChildren(...live.map(runCard));
+  if(!live.length)box.append(el('p',state.runs.length?T('Gerade läuft kein Test. Beendete Tests stehen unter „Ergebnisse“.','No test is running right now. Finished tests are under "Results".'):T('Zurzeit keine Testpartien der letzten drei Tage gefunden.','No test games from the last three days found at the moment.')));
+  $('finished').replaceChildren(...done.map(doneRow));
+  if(!done.length)$('finished').append(el('p',T('In den letzten drei Tagen ist kein Test zu Ende gegangen. Ältere stehen im Archiv.','No test ended in the last three days. Older ones are in the archive.')));
   if(scrollY!==y)scrollTo(0,y);
+}
+// The short overview above the views
+function summary(){
+  const live=state.runs.filter(r=>r.running),first=live[0],m=state.machine,q=state.queue;
+  const next=q?.items?.find(i=>i.state==='geplant');
+  const pairs=[[T('Läuft gerade','Running now'),live.length?live.map(r=>explain(r).title).join(', '):T('kein Test','no test')]];
+  if(first){
+    const s=first.stats,llr=first.sprt?.llr,end=first.pace?.end;
+    pairs.push([T('Stand','So far'),`${s.games}${first.total?' / '+first.total:''} ${T('Partien','games')}${llr!=null?' · LLR '+num(llr,2):s.elo!=null?' · Elo '+signed(s.elo):''}`],
+      [first.sprt?T('Ende spätestens','End at the latest'):T('Voraussichtliches Ende','Expected end'),end?when(end):'–']);
+  }
+  pairs.push([T('Als Nächstes','Next'),next?next.title+(next.start?' · '+when(next.start):''):'–']);
+  if(m)pairs.push([T('Testrechner','Test computer'),T(`Last ${num(m.load[0])} bei ${m.cores.all??m.cores.fast+m.cores.slow} Kernen`,`load ${num(m.load[0])} on ${m.cores.all??m.cores.fast+m.cores.slow} cores`)]);
+  const box=$('summary');box.replaceChildren(facts(pairs));
+  const note=(text,href)=>{const p=el('p',null,'notice'),a=el('a',text);a.href=href;p.append(a);box.append(p)};
+  for(const r of state.runs.filter(problems))note(T(`⚠ ${explain(r).title}: Partien sind nicht sauber zu Ende gegangen`,`⚠ ${explain(r).title}: games did not end properly`),r.running?'#now':'#results');
+  if(m?.measuring)note(T('Gerade läuft eine Tempomessung.','A speed measurement is running.'),'dashboard?lang='+LANG+'#overview');
+  for(const t of (state.tuning??[]).filter(t=>t.running))note(T(`Abstimmung läuft: Iteration ${t.iteration} von ${t.total}`,`Tuning is running: iteration ${t.iteration} of ${t.total}`),'dashboard?lang='+LANG+'#spsa');
+  if(state.bot&&!state.bot.over)note(T(`${NAME} spielt gerade auf Lichess`,`${NAME} is playing on Lichess`),'#now');
+}
+// One view at a time, named in the address
+const VIEWS=['now','queue','results','games'];
+function view(){
+  const name=VIEWS.find(v=>'#'+v===location.hash)??'now';
+  for(const v of VIEWS)$('v-'+v).hidden=v!==name;
+  for(const a of $('views').children)a.setAttribute('aria-current',a.hash==='#'+name?'page':'false');
+}
+function goView(name,target){
+  history.replaceState(null,'','#'+name);view();target.scrollIntoView();
 }
 const when=t=>t==null?null:new Date(t*1000).toLocaleString(LOCALE,{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+T(' Uhr','');
 const span=m=>{if(m==null)return null;if(m<90)return m+T(' Min.',' min');const h=Math.floor(m/60),r=m%60;return h<48?T(`${h} Std. ${r} Min.`,`${h} h ${r} min`):T(`${Math.floor(h/24)} Tage ${h%24} Std.`,`${Math.floor(h/24)} days ${h%24} h`)};
@@ -553,11 +580,12 @@ async function refresh(){
   if(!document.hidden)try{
     const r=await fetch(api('state'),{cache:'no-store'});if(!r.ok)throw 0;
     state=await r.json();got=Date.now();$('offline').hidden=true;
-    bot();runs();tunings();progress();testsuites();versions();machine();queue();sources();big();linked();
+    summary();bot();runs();progress();testsuites();versions();queue();sources();big();linked();
   }catch(e){$('offline').hidden=false}
   setTimeout(refresh,3000);
 }
 board($('rboard'),START);
+addEventListener('hashchange',()=>{view();$('views').scrollIntoView()});view();
 refresh();setInterval(clocks,500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-got>5000)fetch(api('state')).then(r=>r.json()).then(s=>{state=s;got=Date.now();bot()}).catch(()=>{})});
 })();

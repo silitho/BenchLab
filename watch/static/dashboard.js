@@ -74,6 +74,15 @@ function llrBar(run){
   return bar;
 }
 
+function machineCard(m){
+  if(!m)return null;
+  const gb=v=>num(v/2**30),cores=m.cores.fast?T(`${m.cores.fast} schnelle + ${m.cores.slow} sparsame`,`${m.cores.fast} fast + ${m.cores.slow} efficient`):m.cores.all;
+  return card(T('Der Testrechner','The test computer'),m.measuring?T('Gerade läuft eine Tempomessung.','A speed measurement is running.'):null,
+    table([T('Auslastung (1 / 5 / 15 min)','Load (1 / 5 / 15 min)'),T('Kerne','Cores'),T('Arbeitsspeicher','Memory')],
+      [[m.load.map(x=>num(x)).join(' / '),cores,m.memory.used?`${gb(m.memory.used)} ${T('von','of')} ${gb(m.memory.total)} GB`:T('nicht verfügbar','not available')]]),
+    m.cpu?table([T('Rechenzeit (100 % = ein Kern)','CPU time (100 % = one core)'),'%'],m.cpu.map(c=>[c.what,num(c.percent,0)]))
+      :el('p','dim',T('Wird in einigen Sekunden gemessen.','Measured in a few seconds.')));
+}
 function overview(s){
   const running=s.runs.filter(r=>r.running),run=sprts(s).find(r=>r.running),week=s.time-7*86400;
   const recent=s.progress.filter(r=>r.date>week),count=v=>recent.filter(r=>r.verdict===v).length;
@@ -101,6 +110,7 @@ function overview(s){
       chart(curve,{rules:[[0,'']],dots:true,digits:0,height:280,from:curve[0]?.name,to:curve[curve.length-1]?.name,label:'Elo'}),
       measured&&table(T(['Version','Elo zur vorigen','± (95 %)','Summe'],['Version','Elo to the one before','± (95 %)','Sum']),[...s.versions].reverse().map(v=>[v.label,v.games?signed(v.elo,0):'–',v.games?num(v.error,0):'–',signed(v.total,0)]))),
     el('section','card narrow',el('h2','',T('Gewinne und Rückschritte','Gains and setbacks')),events.length?el('ol','events',...events):el('p','dim',T('Noch kein entschiedener Test.','No decided test yet.')))),
+    machineCard(s.machine),
     card(T('Als Nächstes in der Warteschlange','Next in the queue'),null,open.length?el('div','queue',...open.map(q=>el('div','',el('b','',q.title),el('p','dim',q.end?T('fertig etwa ','done about ')+clock(q.end):''))))
       :el('p','dim',T('Die Warteschlange ist leer.','The queue is empty.')))];
 }
@@ -332,7 +342,7 @@ function show(){
   const on=$('tabs').querySelector('[aria-current=page]'),nav=$('tabs');
   nav.scrollLeft=Math.max(0,on.offsetLeft+on.offsetWidth-nav.clientWidth+16);
   if(!state)return;
-  const {time,machine,bot,lichess,...rest}=state,key=tab[0]+(tab[0]==='control'?'':tab[0]==='games'?JSON.stringify(rest.runs.map(r=>[r.id,r.stats.games])):JSON.stringify(rest));
+  const {time,machine,bot,lichess,...rest}=state,key=tab[0]+(tab[0]==='overview'?JSON.stringify(machine):'')+(tab[0]==='control'?'':tab[0]==='games'?JSON.stringify(rest.runs.map(r=>[r.id,r.stats.games])):JSON.stringify(rest));
   if(key===shown)return;shown=key;
   $('main').replaceChildren(...tab[2](state));
 }

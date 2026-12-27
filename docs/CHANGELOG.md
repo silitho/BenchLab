@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0 (2026-12-27)
+
+- Spectator page restructured: a short overview on top and four views (Now, Queue, Results, Games);
+  finished tests are one line that opens on a click.
+- The test computer moved to the overview of the dashboard; the tuning curves are on its SPSA tab.
+
 ## 0.10.2 (2026-12-27)
 
 - Fixed: with the events of fastchess, the live board showed the score of the program with Black with
