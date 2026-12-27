@@ -17,6 +17,7 @@
 - [Tempomessung](#tempomessung)
 - [Einstellungsdatei benchlab.ini](#einstellungsdatei-benchlabini)
 - [Fehlersuche](#fehlersuche)
+- [Abkürzungen](#abkürzungen)
 
 Jedes Werkzeug zeigt seine Optionen mit `--help`. `~/benchlab` steht unten für den geklonten
 Ordner; `sprt.py` steht für `python3 ~/benchlab/sprt/sprt.py`, die anderen entsprechend.
@@ -746,3 +747,24 @@ Die drei Skripte schreibst du selbst.
 | keine Rangliste | Ordo nicht gefunden, weniger als zwei Programme, oder nach einer Änderung sind noch keine 10 Minuten um |
 | Seite von anderem Gerät nicht erreichbar | gleiches Netz? Firewall? mit der IP-Adresse versuchen |
 | `spsa.py needs python-chess` | das Python aus dem `venv` nehmen |
+
+## Abkürzungen
+
+| Kürzel | Bedeutung |
+| :-- | :-- |
+| CI | Continuous Integration: automatische Prüfungen bei jeder Codeänderung |
+| CPU | der Prozessor |
+| GPL | GNU General Public License, die Lizenz von BenchLab |
+| HTTP | das Protokoll, mit dem Browser Seiten laden |
+| INI | ein einfaches Textformat für Einstellungen |
+| IP | Internet Protocol; die IP-Adresse benennt einen Rechner im Netz |
+| JSON | JavaScript Object Notation, ein Textformat für Daten |
+| KI | künstliche Intelligenz |
+| LOS | Likelihood of Superiority: Wahrscheinlichkeit, dass eine Fassung die stärkere ist |
+| MB | Megabyte |
+| MIT | eine kurze, freizügige Softwarelizenz des Massachusetts Institute of Technology |
+| nElo | normalisierte Elo, siehe [SPRT erklärt](#sprt-erklärt) |
+| PGN | Portable Game Notation, das Dateiformat für Schachpartien |
+| TSV | Tab-Separated Values, eine Tabelle als Textdatei |
+| UCI | Universal Chess Interface, das Protokoll zwischen Engine und dem Programm, das sie benutzt |
+| ZIP | eine gepackte Archivdatei |

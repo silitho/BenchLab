@@ -151,7 +151,8 @@ def fragments(lang):
 TERMS = {'SPRT': ('sprt-erklärt', 'sprt-explained'), 'LLR': ('sprt-erklärt', 'sprt-explained'), 'Elo': ('sprt-erklärt', 'sprt-explained'),
          'SPSA': ('spsa-erklärt', 'spsa-explained'), 'Gauntlet': ('sprt-matches', 'sprt-matches'), 'UCI_Elo': ('aufbau-und-engines-prüfen', 'checking-the-setup-and-the-engines'),
          'Perft': ('engine-prüflauf', 'engine-check'), 'perft': ('engine-prüflauf', 'engine-check'), 'EPD': ('teststellungen', 'test-positions'),
-         'MCP': ('ki-assistenten-mcp', 'ai-assistants-mcp')}
+         'MCP': ('ki-assistenten-mcp', 'ai-assistants-mcp'),
+         **dict.fromkeys(('UCI', 'PGN', 'GPL', 'MIT', 'CI', 'AI', 'KI', 'CPU', 'JSON', 'ZIP', 'HTTP', 'IP', 'INI', 'TSV', 'LOS', 'MB', 'nElo'), ('abkürzungen', 'abbreviations'))}
 NO_TERMS = {'a', 'button', 'code', 'pre', 'svg', 'nav', 'title'}  # no links inside these; headings are linked too
 
 
