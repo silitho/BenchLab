@@ -1,7 +1,9 @@
 """Acceptance tests for docs/SPEC.md. Run: python3 -m unittest discover -s tests"""
 
+import glob
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -87,6 +89,22 @@ class Sprt(Folder):
         for extra in (["--tc", "10"], ["--elo0", "5", "--elo1", "0"], ["--openings", "missing.epd"]):
             with self.subTest(extra=extra):
                 self.assertEqual(self.start(*extra).returncode, 2)
+
+    def test_sprt6_both_colours_and_adjudication_off(self):
+        self.assertEqual(self.start("--no-adjudication").returncode, 0)
+        with open(os.path.join(self.folder(), "state.json"), encoding="utf-8") as f:
+            cfg = json.load(f)
+        self.assertEqual((cfg["games"], cfg["noswap"]), (2, False))
+        self.assertEqual((cfg["draw"]["enabled"], cfg["resign"]["enabled"]), (False, False))
+
+    def test_sprt13_latency_and_smallest_time_left(self):
+        self.start()
+        put(self.folder(), "games.pgn", '[Event "x"]\n[White "new"]\n[Black "base"]\n[Result "1-0"]\n\n'
+            '1. e4 {+0.20/10 0.100s, tl=0.030s, latency=0.004s} e5 {+0.10/10 0.100s, tl=5.000s, latency=0.002s} 1-0\n')
+        put(self.folder(), "output.txt", "")
+        out = self.run_tool(SPRT, "status").stdout
+        self.assertIn("new: latency 4 ms on average, 4 ms at most, smallest time left 0.03 s", out)
+        self.assertIn("WARNING: new nearly ran out of time", out)
 
     def test_sprt7_bench_numbers(self):
         body = ('#!%s\nimport sys\nif sys.argv[-1] == "bench":\n    print("Nodes searched  : 123", file=sys.stderr)\n'
@@ -229,6 +247,19 @@ class Watch(Folder):
         self.assertEqual((row["opponent"], row["wins"], row["draws"], row["losses"], row["score"], row["elo"]),
                          ("Other 1", 1, 1, 0, 75.0, 190.8))
 
+    def test_dash2_and_3_verdict_and_parameter_course(self):
+        put(self.dir, "runs/t/run.json", json.dumps({"new": "Mine", "base": "base"}))
+        put(self.dir, "runs/t/state.json",
+            json.dumps({"sprt": {"enabled": True, "elo0": 0, "elo1": 5, "alpha": 0.05, "beta": 0.05}}))
+        put(self.dir, "runs/t/games.pgn", (PGN * 2) + PGN.replace('"1-0"', '"1/2-1/2"') * 2)
+        put(self.dir, "runs/t/output.txt", "Games: 4, Wins: 2, Losses: 0, Draws: 2\nLLR: 3.00 (102%) (-2.94, 2.94)\n")
+        put(self.dir, "spsa.log", "".join("iteration %d/9: score +1 Margin=%d\n" % (i, 40 + i) for i in (1, 2, 3)))
+        state = json.loads(self.serve()("/api/state"))
+        self.assertEqual([r["verdict"] for r in state["progress"]], ["angenommen"])
+        self.assertEqual(state["runs"][0]["history"]["llr"], [[4, 3.0]])
+        [param] = state["tuning"][0]["params"]
+        self.assertEqual((param["name"], param["start"], param["now"], len(param["points"])), ("Margin", 41, 43, 3))
+
     def test_page2_name_is_escaped(self):
         put(self.dir, "benchlab.ini", "[project]\nname = <b>X\n")
         page = self.serve()("/")
@@ -275,6 +306,13 @@ class Quiet(Folder):
         self.config(quiet="false")
         self.assertEqual(self.measure(), 2)
         self.assertEqual(self.log(), ["restore"])
+
+    def test_quiet6_failing_restore_is_reported(self):
+        self.config(restore="false")
+        script = "raise SystemExit(0)"
+        done = self.run_tool(QUIET, "--", PYTHON, "-c", script)
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("restore_command failed", done.stdout + done.stderr)
 
     def test_quiet4_both_or_none(self):
         self.config(restore="")
@@ -583,6 +621,27 @@ class Events(Folder):
                 self.assertEqual(json.load(f)["events"], expected)
             with open(os.path.join(out, "state.json"), encoding="utf-8") as f:
                 self.assertEqual(json.load(f)["log"]["engine_coms"], not expected)
+
+
+class Documentation(unittest.TestCase):
+    def read(self, name):
+        with open(os.path.join(ROOT, name), encoding="utf-8") as f:
+            return f.read()
+
+    def test_doc1_both_languages(self):
+        for name in ("README", "INSTALL", "help"):
+            for file in (name + ".md", name + "_de.md"):
+                self.assertTrue(self.read(file).startswith("#"), file)
+
+    def test_doc2_help_names_every_option_and_key(self):
+        words = {"--" + o for tool in glob.glob(os.path.join(ROOT, "*", "*.py"))
+                 if os.path.basename(os.path.dirname(tool)) not in ("tests", "tools")
+                 for o in re.findall(r'add_argument\(\s*"--([a-z0-9-]+)"', self.read(tool))}
+        words |= {key for keys in benchlab_config.DEFAULTS.values() for key in keys}
+        for file in ("help.md", "help_de.md"):
+            text = self.read(file)
+            missing = sorted(w for w in words if not re.search(re.escape(w) + r"(?![a-z0-9-])", text))
+            self.assertEqual(missing, [], file)
 
 
 if __name__ == "__main__":
