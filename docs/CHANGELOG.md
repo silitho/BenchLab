@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.1 (2026-12-27)
+
+- Spectator page and dashboards can be translated by the browser: the page holds one language only
+  and is marked with it; names, moves and program output are marked as not to be translated.
+- English is the default: without `?lang=`, the API now answers in English (it was German). The page
+  still follows the browser: German for a German browser, else English.
+
 ## 0.9.0 (2026-12-27)
 
 - New in the dashboards: game pairs, LOS and nElo per SPRT; time, depth and nodes by move number; game

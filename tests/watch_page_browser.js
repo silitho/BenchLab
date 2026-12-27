@@ -41,6 +41,13 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
     check('WATCH-12 English browser gets English', /Test games/.test(text) && /Games\s*4/.test(text) && /Time control/i.test(text), text);
     const german = text.match(/Partie|Schwarz|Weiß|Warteschlange|Bedenkzeit|verfügbar|Zeitüberschreitung/g);
     check('WATCH-12 no German left on the English page', !german, german);
+    check('WATCH-12 one language only in the page, marked for the browser', await en.evaluate(() => document.documentElement.lang === 'en' && !document.querySelector('body [lang]:not([lang=en])')));
+    check('WATCH-12 names and moves are not translated', await en.evaluate(() => !!document.querySelector('#rmoves[translate=no]') && [...document.querySelectorAll('#runs .pl b')].every(e => e.getAttribute('translate') === 'no')));
+    const fr = await (await browser.newContext({ locale: 'fr-FR' })).newPage();
+    await fr.goto(base);
+    await fr.locator('#runs article', { hasText: TITLE }).waitFor({ timeout: 20000 });
+    check('WATCH-12 other browser languages get English', await fr.getAttribute('html', 'lang') === 'en' && /Test games/.test(await fr.evaluate(() => document.body.innerText)));
+    await fr.close();
     await en.click('#lang');
     await en.locator('#runs article', { hasText: TITLE }).waitFor({ timeout: 20000 });
     check('WATCH-12 the button changes the language', /Testpartien/.test(await en.evaluate(() => document.body.innerText)));
@@ -52,7 +59,7 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
     await page.locator('#offline').waitFor({ state: 'visible', timeout: 20000 });
     check('WATCH-11 server gone is reported', OFFLINE.test(await page.textContent('#offline')));
   } catch (e) {
-    check('WATCH-11 browser test', false, e.message);
+    check('WATCH-11 browser test', false, e.message + ' ' + errors);
   } finally {
     await browser.close();
     server.kill();

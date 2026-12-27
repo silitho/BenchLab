@@ -7,12 +7,15 @@ let stored=null;try{stored=localStorage.getItem('lang')}catch(e){}
 const LANG=pick(new URLSearchParams(location.search).get('lang'))??pick(stored)??pick(document.documentElement.dataset.default)??(navigator.language.toLowerCase().startsWith('de')?'de':'en');
 const T=(de,en)=>LANG==='de'?de:en,LOCALE=T('de-DE','en-GB');
 document.documentElement.lang=LANG;
+// Names, moves and program output stay as they are when the browser translates the page
+const asis=e=>(e.setAttribute('translate','no'),e);
 $('lang').textContent=T('English','Deutsch');
 $('lang').onclick=()=>{const other=T('en','de');try{localStorage.setItem('lang',other)}catch(e){}const u=new URL(location.href);u.searchParams.set('lang',other);location.replace(u)};
 $('live').textContent=T('Zuschauerseite','Spectator page');$('live').href='./?lang='+LANG;
 $('offline').textContent=T('Keine Verbindung zum Testrechner. Die Anzeige steht.','No connection to the test computer. The page has stopped updating.');
 
 const el=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids.filter(k=>k!=null&&k!==false).map(k=>k instanceof Node?k:String(k)));return e};
+const kp=text=>asis(el('span','',text??'–'));
 const num=(v,d=1)=>v==null?'–':v.toLocaleString(LOCALE,{minimumFractionDigits:d,maximumFractionDigits:d});
 const signed=(v,d=1)=>v==null?'–':(v>0?'+':'')+num(v||0,d);
 const tone=v=>v==null?'':v<0?'down':'up';
@@ -47,7 +50,7 @@ function chart(points,{rules=[],dots=false,digits=1,height=220,from,to,label,sec
   for(const [v,text] of rules)if(text){const s=el('span','',text);s.style.top=y(v)+'%';box.append(s)}
   for(const p of dots?points:[last]){const d=el('i',p.cls??'');d.style.left=x(p.x)+'%';d.style.top=y(p.y)+'%';box.append(d)}
   const wrap=el('div','',box);
-  if(names)wrap.append(el('div','legend',el('span','one',names[0]),el('span','two',names[1])));
+  if(names)wrap.append(el('div','legend',el('span','one',kp(names[0])),el('span','two',kp(names[1]))));
   if(from!=null||to!=null)wrap.append(el('div','ends',el('span','',from??''),el('span','',to??'')));
   return wrap;
 }
@@ -107,7 +110,7 @@ function sprtBoard(s){
   if(!list.length)return[card(T('Laufender SPRT','Running SPRT'),T('Zurzeit läuft kein SPRT und keiner ist kürzlich beendet.','No SPRT is running or recently finished.'))];
   return list.map(run=>{
     const p=run.sprt,st=run.stats,done=decided(run),curve=run.history.llr.map(([x,y])=>({x,y}));
-    return el('section','card',el('h2','',testName(run)),
+    return el('section','card',el('h2','',run.title?testName(run):kp(testName(run))),
       el('p','dim',`${run.running?T('läuft','running'):T('beendet oder angehalten','ended or stopped')} · ${done==='accepted'?T('angenommen','accepted'):done==='rejected'?T('abgelehnt','rejected'):T('noch ohne Entscheidung','not decided')} · [${p.elo0}, ${p.elo1}] nElo`),
       llrBar(run),
       el('div','tiles',tile('LLR',num(p.llr,2),`${T('Grenzen','Bounds')} ${num(p.lower,2)} / ${num(p.upper,2)}`),
@@ -149,7 +152,7 @@ function gamesBoard(s){
   if(!tests.length)return[card(T('Partien','Games'),T('Noch kein Test mit Partien.','No test with games yet.'))];
   if(!tests.some(t=>t[0]===picked.run))Object.assign(picked,{run:tests[0][0],engine:'',how:''});
   const run=s.runs.find(r=>r.id===picked.run)??fetched[picked.run]?.summary,list=el('div',''),cross=el('div','');
-  const select=(label,key,options,change)=>{const e=el('select','',...options.map(([v,t])=>{const o=el('option','',t);o.value=v;return o}));e.value=picked[key];e.setAttribute('aria-label',label);
+  const select=(label,key,options,change)=>{const e=el('select','',...options.map(([v,t])=>{const o=el('option','',t);o.value=v;return key==='engine'?asis(o):o}));e.value=picked[key];e.setAttribute('aria-label',label);
     e.onchange=()=>{picked[key]=e.target.value;change()};return el('label','',el('span','label',label),e)};
   const filters=el('div','filters');
   const draw=()=>{
@@ -168,7 +171,7 @@ function gamesBoard(s){
     list.replaceChildren(el('p','dim',T(`${num(rows.length,0)} Partien`,`${num(rows.length,0)} games`)+(rows.length>200?T(', die letzten 200',', the latest 200'):'')),
       table(T(['Nr.','Weiß','Schwarz','Ergebnis','Ende','Züge','Eröffnung'],['No.','White','Black','Result','Ending','Moves','Opening']),shown.map(g=>{
         const a=el('a','',String(g.n+1));a.href=`./?lang=${LANG}&game=${encodeURIComponent(picked.run+':'+g.n)}`;
-        return[a,nm(g.white),nm(g.black),g.result,g.how,g.moves,g.opening]})));
+        return[a,kp(nm(g.white)),kp(nm(g.black)),g.result,g.how,g.moves,g.opening]})));
   };
   const load=async()=>{
     const id=picked.run,known=s.runs.find(r=>r.id===id);
@@ -189,10 +192,10 @@ function crossTable(box,run){
   if(!c){box.replaceChildren();return}
   const cell=v=>{if(!v)return'–';const n=v[0]+v[1]+v[2];return`${num(v[0]+v[1]/2)} / ${num(n,0)} (${v[0]}-${v[1]}-${v[2]})`};
   const nm=n=>run.names?.[n]??n;
-  const courses=Object.entries(c.course).map(([name,points])=>el('section','card',el('h3','',T('gegen ','against ')+nm(name)),
+  const courses=Object.entries(c.course).map(([name,points])=>el('section','card',el('h3','',T('gegen ','against '),kp(nm(name))),
     chart(points.map(([x,y])=>({x,y})),{rules:[[50,'50 %']],digits:1,height:130,from:T('Partie 1','Game 1'),to:T('Partie ','Game ')+points[points.length-1][0],label:name})));
   box.replaceChildren(el('section','card',el('h2','',T('Kreuztabelle','Crosstable')),el('p','dim',T('Punkte der Zeile gegen die Spalte, in Klammern Siege, Remis, Niederlagen.','Points of the row against the column, in brackets wins, draws, losses.')),
-    table(['',...c.engines.map(nm)],c.engines.map((name,i)=>[nm(name),...c.cells[i].map(cell)])),
+    table(['',...c.engines.map(n=>kp(nm(n)))],c.engines.map((name,i)=>[kp(nm(name)),...c.cells[i].map(cell)])),
     el('h3','',T(`Punkteverlauf von „${run.engines[0]}“ in %`,`Score of "${run.engines[0]}" over time in %`)),el('div','tiles',...courses)));
 }
 
@@ -207,24 +210,24 @@ function spsaOverview(t){
     const pre=b.parentNode.parentNode.querySelector(`pre[data-for="${label}"]`);pre.hidden=false;
     try{await navigator.clipboard.writeText(text);b.textContent=T('Kopiert','Copied')}catch(e){getSelection().selectAllChildren(pre)}};return b};
   const boxes=[[T('Werte kopieren','Copy the values'),values],[T('SPRT-Befehl kopieren','Copy the SPRT command'),command]];
-  const pres=boxes.map(([label,text])=>{const pre=el('pre','',text);pre.hidden=true;pre.dataset.for=label;return pre});
+  const pres=boxes.map(([label,text])=>{const pre=asis(el('pre','',text));pre.hidden=true;pre.dataset.for=label;return pre});
   return el('div','',el('h3','',stepped?T('Abweichung vom Start in Schrittweiten (c_end)','Distance from the start in step sizes (c_end)'):T('Abweichung vom Start in Prozent','Distance from the start in percent')),
     el('div','moves',...rows.flatMap((r,i)=>{const fill=el('i',(r.move<0?'down':'up')+(i<3?' strong':'')),half=Math.abs(r.move)/max*50;
       fill.style.left=(r.move<0?50-half:50)+'%';fill.style.width=half+'%';
-      return[el('span',i<3?'strong':'',r.p.name),el('span','track',fill,el('b')),el('span','',signed(r.move,1))]})),
+      return[asis(el('span',i<3?'strong':'',r.p.name)),el('span','track',fill,el('b')),el('span','',signed(r.move,1))]})),
     el('p','dim',T('Ein Wert unter etwa einer Schrittweite kann auch nur Zufall sein. Der SPRT-Befehl prüft die neuen Werte; ENGINE durch den Pfad ersetzen.','A value below about one step size may be chance. The SPRT command tests the new values; replace ENGINE with the path.')),
     el('p','buttons',...boxes.map(([label,text])=>copy(label,text))),...pres);
 }
 
 function spsaBoard(s){
   if(!s.tuning.length)return[card('SPSA',T('Keine Abstimmung gefunden. Die Kurven erscheinen, wenn die Ausgabe von spsa.py in einer .log-, .txt- oder .out-Datei im Testordner landet.','No tuning found. The curves appear when the output of spsa.py goes into a .log, .txt or .out file in the test folder.'))];
-  return s.tuning.map(t=>el('section','card',el('h2','',t.id.split('/').pop()),
+  return s.tuning.map(t=>el('section','card',el('h2','',kp(t.id.split('/').pop())),
     el('p','dim',`${t.running?T('läuft','running'):T('beendet oder angehalten','ended or stopped')} · ${T('Runde','iteration')} ${num(t.iteration,0)} / ${num(t.total,0)}${t.remaining_minutes!=null?T(' · noch etwa ',' · about ')+duration(t.remaining_minutes)+T('',' left'):''}`),
     spsaOverview(t),
     el('div','tiles',...t.params.map(p=>{
       // Settled: how far the value still moved in the last fifth of the run, compared with its whole way.
       const all=p.points.map(q=>q[1]),tail=all.slice(-Math.max(2,Math.ceil(all.length/5))),move=Math.max(...tail)-Math.min(...tail),range=Math.max(...all)-Math.min(...all);
-      return el('section','card',el('span','label',p.name),el('span','big',num(p.now,0)),
+      return el('section','card',asis(el('span','label',p.name)),el('span','big',num(p.now,0)),
         el('p','dim',`${T('Start','Start')} ${num(p.start,0)} · ${all.length<5?T('zu wenige Werte','too few values'):range&&move<=range*.15?T('pendelt sich ein','settling'):T('bewegt sich noch','still moving')}`),
         chart(p.points.map(([x,y])=>({x,y})),{rules:[[p.start,'']],digits:0,height:110,label:p.name}));
     }))));
@@ -245,7 +248,7 @@ function engineBoard(s){
     el('div','tiles',series('nps',T('Knoten je Sekunde (Millionen)','Nodes per second (millions)'),2,1e6),series('depth',T('Suchtiefe je Zug','Search depth per move'),1)),
     card(T('Je Test','Per test'),T('Tempo und Tiefe sind nur bei gleicher Bedenkzeit, gleichem Rechner und gleicher Zahl gleichzeitiger Partien vergleichbar.','Speed and depth compare only with the same time control, computer and number of games at once.'),
       table(T(['Datum','Test','Version','Knoten/s','Tiefe','Zeit','Absturz','Hänger','Illegal'],['Date','Test','Version','Nodes/s','Depth','Time','Crash','Hang','Illegal']),
-        [...rows].reverse().map(r=>[day(r.date),testName(r),r.version,nps(r.nps),num(r.depth),r.time,r.crash,r.stall,r.illegal])))];
+        [...rows].reverse().map(r=>[day(r.date),testName(r),kp(r.version),nps(r.nps),num(r.depth),r.time,r.crash,r.stall,r.illegal])))];
 }
 
 function opponentBoard(s){
@@ -254,20 +257,20 @@ function opponentBoard(s){
   return[el('div','tiles',...names.map(name=>{
       const rows=s.opponents.filter(o=>o.opponent===name),last=rows[rows.length-1];
       const points=rows.map((r,i)=>({x:i,y:r.elo,error:r.error,cls:tone(r.elo)})).filter(p=>p.y!=null);
-      return el('section','card',el('h2','',name),el('span','big '+tone(last.elo),last.elo==null?num(last.score)+' %':signed(last.elo,0)+' Elo'),
+      return el('section','card',el('h2','',kp(name)),el('span','big '+tone(last.elo),last.elo==null?num(last.score)+' %':signed(last.elo,0)+' Elo'),
         el('p','dim',`${last.version??testName(last)} · ${last.wins} / ${last.draws} / ${last.losses}`),
         chart(points,{rules:[[0,'']],dots:true,digits:0,height:150,from:day(rows[0].date),to:day(last.date),label:name}));
     })),
     card(T('Alle Ergebnisse','All results'),T('Elo aus Sicht der eigenen Engine gegen den Gegner. Der Bereich ist aus einzelnen Partien gerechnet.','Elo of your engine against the opponent. The range is calculated from single games.'),
       table(T(['Datum','Gegner','Version','Partien','S / R / N','Punkte','Elo','± (95 %)'],['Date','Opponent','Version','Games','W / D / L','Score','Elo','± (95 %)']),
-        [...s.opponents].reverse().map(o=>[day(o.date),o.opponent,o.version,num(o.games,0),`${o.wins} / ${o.draws} / ${o.losses}`,num(o.score)+' %',signed(o.elo,0),num(o.error,0)])))];
+        [...s.opponents].reverse().map(o=>[day(o.date),kp(o.opponent),kp(o.version),num(o.games,0),`${o.wins} / ${o.draws} / ${o.losses}`,num(o.score)+' %',signed(o.elo,0),num(o.error,0)])))];
 }
 
 // FR-26
 function bayesBoard(s){
   if(!s.bayes.length)return[card(T('Bayes-Optimierung','Bayesian optimization'),T('Keine Zustandsdatei gefunden. spsa/bayes.py im Testordner mit --state bayes_….json starten.','No state file found. Run spsa/bayes.py in the test folder with --state bayes_….json.'))];
-  return s.bayes.map(b=>el('section','card',el('h2','',b.id),el('p','dim',T(`${b.iterations} Runden`,`${b.iterations} iterations`)),
-    el('div','tiles',...b.params.map(p=>el('section','card',el('span','label',p.name),el('span','big',num(p.best,0)),
+  return s.bayes.map(b=>el('section','card',el('h2','',kp(b.id)),el('p','dim',T(`${b.iterations} Runden`,`${b.iterations} iterations`)),
+    el('div','tiles',...b.params.map(p=>el('section','card',asis(el('span','label',p.name)),el('span','big',num(p.best,0)),
       el('p','dim',`${T('Start','Start')} ${num(p.start,0)} · ${T('Wichtigkeit','importance')} ${p.share==null?'–':p.share+' %'}`),
       chart(p.line.map(([x,y,error])=>({x,y,error})),{band:true,rules:[[50,'50 %']],digits:1,height:160,from:num(p.line[0][0],0),to:num(p.line[p.line.length-1][0],0),label:p.name})))),
     el('p','dim',T('Geschätzte Punkte in % gegen die Startwerte, mit 95-%-Bereich. Jede Kurve ist ein Schnitt durch die besten Werte der anderen Parameter.','Estimated score in % against the start values, with the 95 % range. Each curve is a cut through the best values of the other parameters.')),
@@ -282,17 +285,17 @@ function ratingBoard(s){
   const values=r.players.flatMap(p=>[p.rating-(p.error??0),p.rating+(p.error??0)]),lo=Math.min(...values),span=Math.max(...values)-lo||1,at=v=>(v-lo)/span*100;
   return[card(T('Rangliste mit Fehlerbalken','Rating list with error bars'),T(`„${r.anchor}“ ist auf 0 gesetzt. Weiß holt ${num(r.white_score)} % der Punkte, Remisquote ${num(r.draw_ratio)} %.`,`"${r.anchor}" is set to 0. White scores ${num(r.white_score)} %, draw ratio ${num(r.draw_ratio)} %.`),
     el('div','moves',...r.players.flatMap(p=>{const bar=el('i','range'),dot=el('em');bar.style.left=at(p.rating-(p.error??0))+'%';bar.style.width=(2*(p.error??0))/span*100+'%';dot.style.left=at(p.rating)+'%';
-      return[el('span','',p.name),el('span','track',bar,dot),el('span','',signed(p.rating,0))]})),
+      return[asis(el('span','',p.name)),el('span','track',bar,dot),el('span','',signed(p.rating,0))]})),
     table(T(['Platz','Programm','Elo','± (95 %)','Partien','Punkte','CFS zum nächsten'],['Rank','Program','Elo','± (95 %)','Games','Score','CFS over the next']),
-      r.players.map((p,i)=>[i+1,p.name,signed(p.rating,0),p.error==null?'–':num(p.error,0),num(p.games,0),num(p.percent)+' %',p.cfs==null?'–':p.cfs+' %'])),
+      r.players.map((p,i)=>[i+1,kp(p.name),signed(p.rating,0),p.error==null?'–':num(p.error,0),num(p.games,0),num(p.percent)+' %',p.cfs==null?'–':p.cfs+' %'])),
     el('p','dim',T('CFS: Wahrscheinlichkeit, dass der Platz wirklich vor dem nächsten liegt (Näherung aus den Fehlerbalken). Unter 95 % ist die Reihenfolge nicht gesichert.','CFS: chance that this rank really is ahead of the next one (approximated from the error bars). Below 95 % the order is not certain.')))];
 }
 
 // FR-38
 let token='';try{token=sessionStorage.getItem('token')??''}catch(e){}
 function controlBoard(){
-  const list=el('div',''),message=el('pre','');message.hidden=true;
-  const input=el('input','');input.type='password';input.value=token;input.setAttribute('aria-label','Token');input.autocomplete='off';
+  const list=el('div',''),message=asis(el('pre',''));message.hidden=true;
+  const input=asis(el('input',''));input.type='password';input.value=token;input.setAttribute('aria-label','Token');input.autocomplete='off';
   const ask=async(action,run)=>{
     const r=await fetch('api/control',{method:'POST',headers:{'X-BenchLab-Token':token,'Content-Type':'application/json'},body:JSON.stringify({action,run})});
     if(!r.ok)throw r.status;return r.json();
@@ -310,7 +313,7 @@ function controlBoard(){
           try{const out=await ask(action,run.id);message.hidden=false;message.textContent=out.message}catch(e){message.hidden=false;message.textContent=T('Fehlgeschlagen','Failed')}
           fill();
         };
-        return[run.id,word[run.state],b]})));
+        return[kp(run.id),word[run.state],b]})));
     }catch(e){list.replaceChildren(el('p','dim',e===401?T('Das Token stimmt nicht.','The token is wrong.'):T('Keine Antwort.','No answer.')))}
   };
   const form=el('form','filters',el('label','',el('span','label','Token'),input),el('button','btn',T('Läufe zeigen','Show runs')));

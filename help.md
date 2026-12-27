@@ -355,7 +355,12 @@ the choice made with the button at the top right (the browser remembers it), `[p
 `benchlab.ini`, and otherwise the language of the browser (German for a German browser, else
 English). Titles, texts and names that you wrote yourself are not translated. Times are shown in the
 time zone of the device you look from. `api/state`, `api/run`, `api/game` and `api/archive` take
-`?lang=en` too.
+`?lang=en` or `?lang=de`, English without it.
+
+For any other language use the translation of your browser (Safari, Chrome, Edge and Firefox offer
+one). Open the page in English and let the browser translate it. Names, moves and program output are
+marked so that they stay as they are; a name inside a full sentence may still be translated. Online
+translation services of the browser receive the text of the page.
 
 ### Sections of the page
 
