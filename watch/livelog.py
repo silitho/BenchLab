@@ -210,11 +210,15 @@ class EventLog(LiveLog):
         if not game or kind not in ("thinking", "move"):
             return
         name, info = event["engine"], event_info(event)
+        white = event["side"] == "white"
+        # Events give scores from White's view; kept here as from the program that is moving.
+        if info and not white:
+            key = "mate" if "mate" in info else "score"
+            info[key] = -info[key]
         if kind == "thinking":
             if info:
                 game.info[name] = info
             return
-        white = event["side"] == "white"
         game.moves.append(event["move"])
         if info:
             ply, sign = len(game.moves), 1 if white else -1
