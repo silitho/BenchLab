@@ -272,6 +272,16 @@ def running_pid(out):
     return pid if os.path.join(out, "state.json") in ps and not ps.startswith("Z") else None
 
 
+def check_started(out, start_of_run, failed=False):
+    """Stops with the message of fastchess if this run of it ended with an error before any game."""
+    with open(os.path.join(out, "output.txt"), "rb") as f:
+        f.seek(start_of_run)
+        new = f.read().decode("utf-8", "replace")
+    error = re.search(r"(?m)^(Error|Fatal)\b", new)
+    if "Finished game " not in new and (failed or error):
+        fail("fastchess ended at once:\n" + new[-2000:])
+
+
 def launch(out, wait):
     """Starts fastchess in its own session, so that closing the terminal does not end it."""
     info = load(out, "run.json")
@@ -280,6 +290,7 @@ def launch(out, wait):
     if info.get("events"):  # moves and evaluations for the spectator page
         cmd += ["-events", "file=" + os.path.join(out, "events.ndjson"), "info=true", "interval=500"]
     with open(os.path.join(out, "output.txt"), "ab") as log:
+        start_of_run = log.tell()
         p = subprocess.Popen(cmd, cwd=out, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
                              start_new_session=True)
     with open(os.path.join(out, "pid"), "w", encoding="ascii") as f:
@@ -293,14 +304,14 @@ def launch(out, wait):
         except KeyboardInterrupt:
             os.kill(p.pid, signal.SIGINT)
             p.wait()
+        check_started(out, start_of_run)
         code = report(out)
         if code == 0 and info.get("ltc"):
             return launch(prepare_confirmation(out), True)
         return code
     time.sleep(2)
-    if p.poll() not in (None, 0):
-        with open(os.path.join(out, "output.txt"), encoding="utf-8", errors="replace") as f:
-            fail("fastchess ended at once:\n" + f.read()[-2000:])
+    if p.poll() is not None:
+        check_started(out, start_of_run, p.returncode != 0)
     if info.get("ltc"):  # a second process waits for the end and starts the long time control
         with open(os.path.join(out, "confirm.log"), "ab") as log:
             subprocess.Popen([sys.executable, os.path.abspath(__file__), "confirm", out], stdin=subprocess.DEVNULL,
@@ -441,6 +452,9 @@ def report(out):
     if info.get("new_bench") or info.get("base_bench"):
         text.append("Bench: new %s, base %s" % (info.get("new_bench") or "-", info.get("base_bench") or "-"))
     text += block
+    if llr is not None and "nan" in llr:
+        llr = None
+        text.append("LLR: not computable, every game pair ended the same way; check the bounds and both programs")
     if llr is not None:
         text.append("LLR: %s (%.1f %% of the way to %s)" % (llr, abs(percent), "H0" if llr.startswith("-") else "H1"))
     for side in ("new", "base"):
@@ -465,7 +479,7 @@ def report(out):
     elif fixed and complete:
         code = 0
         text.append("FINISHED: all %d games played" % total)
-    elif completed and abs(percent) >= 100:
+    elif completed and llr is not None and abs(percent) >= 100:
         code = 1 if llr.startswith("-") else 0
         text.append("FAILED: H0 accepted, no sign of %+g Elo" % sprt["elo1"] if code else
                     "PASSED: H1 accepted, better than %+g Elo" % sprt["elo0"])
@@ -670,7 +684,7 @@ def main():
     v.add_argument("--beta", type=float, default=0.05)
     v.add_argument("--tc", default="6+0.06")
     v.add_argument("--concurrency", type=int, default=fast_cores())
-    v.add_argument("--nelo", type=float, action="append", help="assumed true difference; may be repeated")
+    v.add_argument("--nelo", type=float, action="extend", nargs="+", help="assumed true difference; may be repeated")
     v.add_argument("--seconds-per-game", type=float, help="measured duration of one game")
     v.set_defaults(run_command=preview)
     c = sub.add_parser("confirm")  # used by --ltc

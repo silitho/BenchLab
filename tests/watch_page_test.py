@@ -255,6 +255,12 @@ def tests(project, work):
               and (bot.get("clock") or {}).get("b") == 240 and bot.get("over") is False, bot.get("clock"))
         check("WATCH-10 score from White's view", bot.get("curve") == [{"score": -1.0, "ply": 2}], bot.get("curve"))
         check("WATCH-01 test folder unchanged", snapshot(root) == before)
+        check("WATCH-04 every match can be chosen for a replay",
+              {x["id"] for x in s.get("sources", [])} == {"sprt/good_1", "sprt/bad_1", "old"}, s.get("sources"))
+        import analysis
+        tally = analysis.Tally("a")
+        tally.wdl, tally.pairs, tally.sum, tally.squares = [10, 0, 10], 10, 5.0, 2.5
+        check("WATCH-02 a range also when every pair ends alike", tally.elo()[0] == 0 and tally.elo()[1] > 100, tally.elo())
 
         import socket
         real, socket.getfqdn = socket.getfqdn, lambda *a: sys.exit("FAIL WATCH-01 name of the computer looked up")

@@ -57,7 +57,7 @@ main{display:block}[hidden]{display:none!important}
 .prose>*+*{margin-top:16px}.prose h2{margin-top:44px}.prose h3{margin-top:28px}.prose h2:first-child{margin-top:0}
 pre{background:var(--soft);padding:14px 16px;border-radius:8px}.soft pre,.flow pre{background:none;padding:0}.soft .prose pre{background:var(--bg);padding:14px 16px}
 .pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 56px;margin-top:28px}.pairs p{margin-top:6px;color:var(--dim)}
-.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto}@media(max-width:600px){.scroll table{font-size:13px}.scroll th,.scroll td{padding-right:7px}}table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}
 code{overflow-wrap:anywhere}td:first-child code{overflow-wrap:normal}
 article+article{margin-top:52px;padding-top:44px;border-top:1px solid var(--line)}article time{color:var(--dim)}article h2{margin:4px 0 14px}
 .docs{display:grid;grid-template-columns:260px minmax(0,1fr);gap:56px;align-items:start}

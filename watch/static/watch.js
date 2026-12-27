@@ -364,7 +364,7 @@ function versions(){
   const key=JSON.stringify(list);if(key===versioned)return;versioned=key;
   const parts=[];
   if(list.length>1)parts.push(chart(T('Summe seit der ersten Version (Elo)','Sum since the first version (Elo)'),list.map((v,i)=>[i+1,v.total]),[[0,T('Null','Zero')]],T('Version','Version')));
-  parts.push(table(T(['Version','Elo zur vorigen','± (95 %)','Summe','Partien'],['Version','Elo to the one before','± (95 %)','Sum','Games']),[...list].reverse().map(v=>[v.label,v.games?signed(v.elo,0):'–',v.games?num(v.error,0):'–',signed(v.total,0),v.games])));
+  parts.push(table(T(['Version','Elo zur vorigen','± (95 %)','Summe','Partien'],['Version','Elo to the one before','± (95 %)','Sum','Games']),[...list].reverse().map(v=>[v.label,v.games&&v.elo!=null?signed(v.elo,0):'–',v.games&&v.error!=null?num(v.error,0):'–',signed(v.total,0),v.games])));
   $('versions').replaceChildren(...parts);
 }
 let tested='';
@@ -467,16 +467,24 @@ function queue(){
   $('queuenote').textContent=T('Zeiten in der Zeitzone dieses Geräts, laufend neu berechnet. Wartende Tests sind direkt hintereinander gerechnet; Pausen dazwischen verschieben alles. Ein SPRT kann lange vor der Partiegrenze entscheiden. Vorbereitete und laufende Tests erscheinen von selbst','Times in the time zone of this device, recalculated all the time. Waiting tests are counted back to back; pauses in between move everything. An SPRT can decide long before the game limit. Prepared and running tests appear by themselves')+(q.changed?T(', von Hand ergänzte Einträge Stand ',', entries added by hand as of ')+when(q.changed):'')+'.';
 }
 
-const allRuns=()=>shownRun&&!state.runs.some(r=>r.id===shownRun.id)?[...state.runs,shownRun]:state.runs;
+// Runs older than three days are not in the state; they are fetched when chosen for a replay
+const loaded={};
+const allRuns=()=>{const all=new Map();for(const r of [...state.runs,shownRun,...Object.values(loaded)])if(r&&!all.has(r.id))all.set(r.id,r);return[...all.values()]};
+async function need(id){
+  if(!id||id==='lichess'||allRuns().some(r=>r.id===id))return;
+  const r=await fetch(api('run','id='+encodeURIComponent(id)));if(!r.ok)return;
+  loaded[id]=await r.json();if($('source').value===id)games();
+}
 const list=()=>$('source').value==='lichess'?state.lichess:allRuns().find(r=>r.id===$('source').value)?.finished??[];
 function sources(){
-  const want=[...allRuns().map(r=>[r.id,explain(r).title]),...(state.has_bot?[['lichess',T('Lichess-Bot','Lichess bot')]]:[])],key=JSON.stringify(want);
+  const known=allRuns(),want=[...known.map(r=>[r.id,explain(r).title]),...(state.sources??[]).filter(s=>!known.some(r=>r.id===s.id)).map(s=>[s.id,s.title]),...(state.has_bot?[['lichess',T('Lichess-Bot','Lichess bot')]]:[])],key=JSON.stringify(want);
   if(key!==listed){const old=$('source').value;$('source').replaceChildren(...want.map(([v,t])=>new Option(t,v)));if(want.some(w=>w[0]===old))$('source').value=old;listed=key}
   if(game)games(true);else games();
 }
 function games(keep){
   const sel=$('pick');
   if(keep===true&&document.activeElement===sel)return;
+  need($('source').value);
   const old=sel.value;
   sel.replaceChildren(new Option(T('– wählen –','– choose –'),''),...list().map(g=>new Option(`${g.n+1}: ${g.white} – ${g.black} ${g.result??''}${g.opening?' · '+g.opening:''}`,g.n)));
   if(keep===true){if(old!==''&&!list().some(g=>String(g.n)===old))sel.add(new Option(`${T('Partie','Game')} ${+old+1}`,old));sel.value=old}else if(list().length){sel.value=list()[0].n;load()}
