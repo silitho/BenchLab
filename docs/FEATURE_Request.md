@@ -2,7 +2,7 @@
 
 Stand: 27.12.2026. Abgeleitet aus [COMPETITORS.md](COMPETITORS.md). Das sind Vorschläge: Umgesetzt wird
 erst, was Michael freigibt; dann bekommt jeder Punkt ein Linear-Issue. **Stand 0.14.0:
-FR-1 bis FR-40 sind umgesetzt**, offen ist nur das Verteilen auf mehrere Rechner (zurückgestellt). Aufwand ist eine grobe
+FR-1 bis FR-40 sind umgesetzt**, offen sind FR-41 (noch nicht freigegeben) und das Verteilen auf mehrere Rechner (zurückgestellt). Aufwand ist eine grobe
 Schätzung (klein, mittel, groß).
 
 ## Zuerst (großer Nutzen für SiCE)
@@ -106,6 +106,14 @@ Von Michael am 27.12.2026 ins Backlog genommen, am selben Tag freigegeben und in
 | Nr. | Feature | Vorbild | Nutzen | Aufwand |
 |---|---|---|---|---|
 | FR-40 | **Bedenkzeit ans Rechnertempo anpassen:** vor dem Lauf das Tempo mit `bench` messen und die Bedenkzeit im Verhältnis zu einem Bezugswert skalieren; Tempo und verwendete Zeit beim Lauf festhalten | Fishtest, OpenBench | Ergebnisse von verschieden schnellen Rechnern (Mac mini, iMac) sind vergleichbar | mittel |
+
+## Warteschlange
+
+Von Michael am 27.12.2026 als Feature-Request aufgenommen (ME-600), noch nicht zur Umsetzung freigegeben.
+
+| Nr. | Feature | Vorbild | Nutzen | Aufwand |
+|---|---|---|---|---|
+| FR-41 | **Warteschlange per Klick umsortieren:** geplante Tests auf der Zuschauerseite nach oben oder unten schieben, mit `--allow-control` und Token. Heute bestimmt die Warteschlangendatei die Reihenfolge, und sie wirkt nur auf die Anzeige samt geschätzter Zeiten; ob BenchLab danach auch Tests selbst starten soll, ist offen | Wunsch Michael | Reihenfolge ändern, ohne die Datei von Hand zu bearbeiten | mittel |
 
 ## Nicht vorgeschlagen
 
