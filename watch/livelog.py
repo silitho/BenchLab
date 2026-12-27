@@ -1,5 +1,7 @@
-"""The running games of a fastchess match, from its log written with engine communication."""
+"""The running games of a fastchess match: from its event file (fastchess -events), or else from its
+log written with engine communication."""
 
+import json
 import re
 import time
 
@@ -24,6 +26,8 @@ def seconds_since(clock):
 
 def parse_info(text):
     """The numbers of one "info" line, or None for lines without a score of the first variation."""
+    if isinstance(text, dict):  # already read from an event
+        return dict(text)
     words, out = text.split(), {}
     if "string" in words or "score" not in words:
         return None
@@ -160,3 +164,65 @@ class LiveLog:
                 "clock": {"w": g.clock.get("w"), "b": g.clock.get("b"), "turn": turn,
                           "age": round(seconds_since(g.go[0]), 1) if g.go else None},
                 "search": search, "curve": [g.curve[p] for p in sorted(g.curve)]}
+
+
+def event_info(event):
+    """The fields of a "thinking" or "move" event in the form of parse_info, or None without a score."""
+    score = event.get("score") or {}
+    if "cp" not in score and "mate" not in score:
+        return None
+    out = {k: event[k] for k in ("depth", "nodes", "nps") if k in event}
+    out["mate" if "mate" in score else "score"] = score.get("mate", score.get("cp"))
+    out["pv"] = event.get("pv", [])[:12]
+    return out
+
+
+class EventLog(LiveLog):
+    """The same from the NDJSON events of fastchess, which are much smaller than its log. The events
+    carry no time of day, so the age of a clock is taken from the time the file was last written."""
+
+    def update(self):
+        lines, restarted = self.tail.read()
+        if restarted:
+            self.games = {}
+        if not lines:
+            return
+        written = sources.os.path.getmtime(self.tail.path)
+        stamp = time.strftime("%H:%M:%S", time.localtime(written)) + ".%03d" % (written % 1 * 1000)
+        for line in lines:
+            try:
+                self.event(json.loads(line), stamp)
+            except (ValueError, KeyError, TypeError, AttributeError):
+                pass  # an unknown or cut line
+
+    def event(self, event, stamp):
+        kind, number = event.get("event"), event.get("game")
+        if kind == "tournament_started":
+            self.games = {}
+        elif kind == "game_started":
+            game = self.games[number] = Game(number, event["white"], event["black"])
+            game.fen, game.moves = event.get("start_fen"), list(event.get("opening") or [])
+            game.clock = {"w": event["wtime"] / 1000, "b": event["btime"] / 1000}
+            game.go = (stamp, game.white if game.white_to_move() else game.black, len(game.moves))
+        elif kind in ("game_finished", "game_aborted"):
+            self.games.pop(number, None)
+        game = self.games.get(number)
+        if not game or kind not in ("thinking", "move"):
+            return
+        name, info = event["engine"], event_info(event)
+        if kind == "thinking":
+            if info:
+                game.info[name] = info
+            return
+        white = event["side"] == "white"
+        game.moves.append(event["move"])
+        if info:
+            ply, sign = len(game.moves), 1 if white else -1
+            game.curve[ply] = ({"ply": ply, "mate": sign * info["mate"]} if "mate" in info
+                               else {"ply": ply, "score": sign * info["score"] / 100})
+            game.last[name] = info
+        if "wtime" in event:
+            game.clock = {"w": event["wtime"] / 1000, "b": event["btime"] / 1000}
+        other = game.black if white else game.white
+        game.go = (stamp, other, len(game.moves))
+        game.info.pop(other, None)

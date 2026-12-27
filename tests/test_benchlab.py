@@ -426,6 +426,138 @@ class Parallel(Folder):
         p = self.run_tool(tool, "--engine", engine, "--max", "2")
         self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
 
+def script(folder, name, body):
+    path = put(folder, name, "#!%s\n%s" % (PYTHON, body))
+    os.chmod(path, 0o755)
+    return path
+
+
+STUB = """import sys
+for line in sys.stdin:
+    if line.startswith("uci"):
+        print("id name Stub\\nuciok")
+        sys.stdout.flush()
+    if line.startswith("quit"):
+        break
+"""
+
+
+def git(folder, *args):
+    subprocess.run(["git", "-C", folder, "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True,
+                   capture_output=True)
+
+
+class History(Folder):
+    TOOL = os.path.join(ROOT, "history", "history.py")
+
+    def repo(self, contents):
+        repo = os.path.join(self.dir, "repo")
+        os.makedirs(repo)
+        git(repo, "init", "-q")
+        for i, text in enumerate(contents, 1):
+            script(repo, "engine", STUB + "# %s %d\n" % (text, i))
+            git(repo, "add", "engine")
+            git(repo, "commit", "-qm", "change %d" % i)
+            git(repo, "tag", "r%d" % i)
+        return repo
+
+    def test_hist1_bisect_finds_the_first_bad_commit(self):
+        repo = self.repo(["good"] * 4 + ["bad"] * 3)
+        args = [self.TOOL, "bisect", "--repo", repo, "--build", "true", "--binary", "engine", "--good", "r1",
+                "--bad", "r7", "--check", "grep -q good {engine}"]
+        p = self.run_tool(*args)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("First bad commit: ", p.stdout)
+        self.assertTrue(p.stdout.split("First bad commit: ")[1].splitlines()[0].endswith("change 5"), p.stdout)
+        again = self.run_tool(*args)  # decided commits are remembered
+        self.assertNotIn("testing", again.stdout)
+
+    def test_hist2_series(self):
+        repo = self.repo(["a", "b"])
+        fastchess = script(self.dir, "fc", '''print("Finished game 1 (new vs base): 1-0 {White mates}")
+print("Finished game 2 (base vs new): 1/2-1/2 {Draw by 3-fold repetition}")
+''')
+        put(self.dir, "openings.epd", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\n")
+        p = self.run_tool(self.TOOL, "series", "--repo", repo, "--build", "true", "--binary", "engine", "--games", "2",
+                          "--fastchess", fastchess, "--openings", "openings.epd", "r1", "r2")
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        import sources
+        rows = sources.version_history(self.dir)
+        self.assertEqual([r["label"] for r in rows], ["r1", "r2"])
+        self.assertEqual((rows[1]["elo"], rows[1]["total"], rows[1]["games"]), (191, 191, 2))
+
+
+class Bayes(unittest.TestCase):
+    def test_bayes1_finds_the_best_value(self):
+        sys.path.insert(0, os.path.join(ROOT, "spsa"))
+        import random
+        import bayes
+        params = [bayes.parse_param("Margin,0,100,20", {"Margin": 50})]
+        rng, seen = random.Random(3), []
+        for _ in range(15):
+            v = bayes.next_point(params, seen, rng)
+            score = 0.6 - ((v[0] - 70) / 100) ** 2  # strongest at 70
+            seen.append((bayes.unit(params, v), score, 400))
+        best, _ = bayes.best_point(params, seen, rng)
+        self.assertLess(abs(best[0] - 70), 10, best)
+        with self.assertRaises(ValueError):
+            bayes.parse_param("Nothing,0,1", {"Margin": 50})
+
+
+class Positions(Folder):
+    def test_pos1_quiet_positions_with_results(self):
+        game = ('[White "a"]\n[Black "b"]\n[Result "%s"]\n[Termination "%s"]\n\n'
+                '1. e4 {+0.20/10 0.1s} e5 {-0.20/10 0.1s} 2. Nf3 {+0.20/10 0.1s} Nc6 {-0.10/10 0.1s} '
+                '3. Bb5 {+0.30/10 0.1s} a6 {-0.20/10 0.1s} 4. Bxc6 {+0.30/10 0.1s} dxc6 {-0.20/10 0.1s} %s\n\n')
+        put(self.dir, "games.pgn", game % ("1-0", "normal", "1-0") + game % ("0-1", "time forfeit", "0-1"))
+        tool = os.path.join(ROOT, "tune", "positions.py")
+        p = self.run_tool(tool, "games.pgn", "--out", "train.epd", "--skip", "2", "--per-game", "50")
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("from 1 games", p.stdout)
+        with open(os.path.join(self.dir, "train.epd"), encoding="utf-8") as f:
+            lines = f.read().splitlines()
+        # after plies 2 to 5: the next move is quiet; before the two captures nothing is taken
+        self.assertEqual(len(lines), 4, lines)
+        self.assertTrue(all(line.endswith('c9 "1-0";') for line in lines))
+
+
+class Events(Folder):
+    def test_events1_live_board(self):
+        import livelog
+        events = [
+            {"event": "game_started", "game": 1, "white": "new", "black": "base", "wtime": 2000, "btime": 2000,
+             "start_fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "opening": []},
+            {"event": "move", "game": 1, "ply": 1, "side": "white", "engine": "new", "move": "e2e4", "wtime": 1900,
+             "btime": 2000, "score": {"cp": 30}, "depth": 12, "nodes": 1000, "nps": 5000, "pv": ["e2e4"]},
+            {"event": "thinking", "game": 1, "ply": 2, "side": "black", "engine": "base", "score": {"cp": -20},
+             "depth": 3, "nodes": 10, "nps": 100, "pv": ["e7e5"]}]
+        path = put(self.dir, "events.ndjson", "".join(json.dumps(e) + "\n" for e in events))
+        log = livelog.EventLog(path)
+        log.update()
+        state = log.state(1)
+        self.assertEqual((state["san"], state["plies"], state["clock"]["turn"], state["clock"]["w"]), ("e4", 1, "b", 1.9))
+        self.assertEqual(state["search"]["b"]["pv"], "1... e5")
+        self.assertEqual(state["curve"], [{"ply": 1, "score": 0.3}])
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"event": "game_finished", "game": 1}) + "\n")
+        log.update()
+        self.assertIsNone(log.state(1))
+
+    def test_events2_used_when_fastchess_has_them(self):
+        put(self.dir, "openings.epd", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\n")
+        engine = script(self.dir, "engine", STUB)
+        for name, body, expected in (("old", "", False), ("new", "# tournament_started\n", True)):
+            fastchess = script(self.dir, "fc-" + name, body)
+            p = self.run_tool(SPRT, "start", "--new", engine, "--base", engine, "--name", name, "--no-bench",
+                              "--fastchess", fastchess, "--openings", "openings.epd", "--dry-run")
+            self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+            runs = os.path.join(self.dir, "runs")
+            out = os.path.join(runs, next(d for d in os.listdir(runs) if d.startswith(name)))
+            with open(os.path.join(out, "run.json"), encoding="utf-8") as f:
+                self.assertEqual(json.load(f)["events"], expected)
+            with open(os.path.join(out, "state.json"), encoding="utf-8") as f:
+                self.assertEqual(json.load(f)["log"]["engine_coms"], not expected)
+
 
 if __name__ == "__main__":
     unittest.main()

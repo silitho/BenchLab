@@ -3,7 +3,7 @@
 Testwerkzeuge für UCI-Schachengines: herausfinden, ob eine Änderung die Engine stärker macht, die
 Tests live im Heimnetz verfolgen, Suchkonstanten abstimmen und das Tempo auf einem ruhigen Rechner
 messen. Python 3.9 oder neuer, nur Standardbibliothek (die Abstimmung braucht zusätzlich
-`python-chess`). macOS und Linux. Version 0.5.0.
+`python-chess`). macOS und Linux. Version 0.6.0.
 
 [English](README.md) · [Installation](INSTALL_de.md) · [Hilfe](help_de.md) · [Anforderungen](docs/SPEC.md) · [Änderungen](docs/CHANGELOG.md)
 
@@ -53,6 +53,13 @@ zu werden.
 
 **Parameter-Abstimmung** (`spsa/spsa.py`): SPSA über die Suchkonstanten, die die Engine anbietet, mit den
 Eröffnungen einer EPD-Datei; Zeitverluste, Abstürze und illegale Züge werden gezählt.
+
+**Bayes-Optimierung** (`spsa/bayes.py`): für eine bis drei UCI-Optionen über ihren ganzen Bereich.
+
+**Versionen** (`history/history.py`): Elo von Version zu Version und der erste schlechte Commit eines
+Rückschritts.
+
+**Tuning-Stellungen** (`tune/positions.py`): ruhige Stellungen mit Ergebnis aus gespielten Partien.
 
 **Tempomessung** (`bench/quiet.py`): hält andere Rechenlast an, misst und stellt wieder her.
 
