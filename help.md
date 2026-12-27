@@ -148,6 +148,7 @@ Without a run folder the latest run is meant. `--config` stands before the comma
 | `--option NAME=VALUE` | | UCI option for both, may be repeated |
 | `--new-option`, `--base-option` | | UCI option for one side, may be repeated |
 | `--openings` | `sprt/openings.epd` | EPD or PGN file with start positions |
+| `--chess960` | off | play Chess960 from the 960 start positions in `sprt/chess960.epd` (see below) |
 | `--plies N` | all | so many half moves of a PGN opening |
 | `--tb FOLDER` | | Syzygy tables: end games by their result; leave out when endgames are tested |
 | `--tb-pieces N` | all found | only up to this many pieces |
@@ -214,6 +215,13 @@ same time as the match keeps cores busy, `--speed-nodes` (1000000) nodes per pos
 the factor. The reference belongs to the engine it was measured with: after a change that makes the
 engine much faster or slower, measure it again. A resumed run keeps its times. Engines of others get
 the same factor.
+
+**Chess960.** `--chess960` plays Fischer Random: fastchess sends `UCI_Chess960 true` to the engines
+(all of them need that option, otherwise `start` stops) and castling is written as "king takes own
+rook". Without `--openings` the games start from `sprt/chess960.epd`, all 960 start positions;
+`[paths] openings` is not used because it holds standard positions. Replay, live boards and the engine
+check (`check.py --chess960`) understand these castlings. A time control is measured and scaled as in
+standard chess. `datagen.py` and the Lichess bot part stay with standard chess.
 
 **Result of `status`** (also the exit code, and that of `--wait`):
 
@@ -285,6 +293,7 @@ handling, games against itself). Then Chess BenchLab checks two things itself:
 | `--timeout` | 3600 | seconds for each tool; fastchess gets at most 600 |
 | `--perft-depth` | 4 | depth of the perft comparison, 0 leaves it out; deeper takes much longer |
 | `--no-stress` | off | leave out the stress test |
+| `--chess960` | off | also compare perft in six Chess960 positions with castling |
 | `--config` | `benchlab.ini` | settings file |
 
 `[engine] args` is passed to the engine. The output of both tools and `summary.txt` are kept in

@@ -8,6 +8,7 @@ short time and the smallest hash table.
 
     python3 check/check.py --engine build/engine
     python3 check/check.py --engine build/engine --games 40 --tc 10+0.1
+    python3 check/check.py --engine build/engine --chess960
 
 Every check has its own folder checks/<name>_<time>/ below the current folder with summary.txt and
 the output of the tools. Settings come from benchlab.ini ([engine] args, [paths] fastchess, qapla).
@@ -99,6 +100,7 @@ def main():
     p.add_argument("--tc", default="10+0.1", help="time control of these games")
     p.add_argument("--concurrency", type=int, default=2)
     p.add_argument("--perft-depth", type=int, default=4, help="depth of the perft comparison, 0 to leave it out")
+    p.add_argument("--chess960", action="store_true", help="also compare perft in Chess960 positions")
     p.add_argument("--no-stress", action="store_true", help="leave out the stress test")
     p.add_argument("--timeout", type=int, default=3600, help="seconds for each tool")
     a = p.parse_args()
@@ -129,6 +131,8 @@ def main():
 
     if a.perft_depth > 0:
         results.append(("perft against known counts", probe.perft(engine, config.engine_args(), a.perft_depth)))
+    if a.chess960:
+        results.append(("Chess960 perft", probe.perft(engine, config.engine_args(), max(1, a.perft_depth), chess960=True)))
     if not a.no_stress:
         results.append(("stress test", probe.stress(engine, config.engine_args())))
 

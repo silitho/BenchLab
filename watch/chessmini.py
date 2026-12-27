@@ -1,4 +1,8 @@
-"""Just enough chess to show games: legal moves, SAN both ways, FEN. Standard chess only."""
+"""Just enough chess to show games: legal moves, SAN both ways, FEN. Standard chess and Chess960.
+
+A castling move is (king, king's target) in standard chess and (king, own rook) in Chess960, as UCI
+writes it. Castling rights are read from KQkq (the outermost rook of that side) or from the files of
+the rooks (Shredder-FEN, for example HAha)."""
 
 START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 KNIGHT = ((1, 2), (2, 1), (2, -1), (1, -2), (-1, -2), (-2, -1), (-2, 1), (-1, 2))
@@ -34,6 +38,49 @@ class Board:
         self.ep = square(parts[3]) if len(parts) > 3 and parts[3] != "-" else None
         self.half = int(parts[4]) if len(parts) > 4 else 0  # plies without capture or pawn move
         self.full = int(parts[5]) if len(parts) > 5 else 1
+        self.chess960 = any(c.lower() in "abcdefgh" for c in self.castle) or any(
+            king % 8 != 4 or rook % 8 not in (0, 7) for _, king, rook in self.castlings())
+
+    def castlings(self, white=None):
+        """(FEN letter, square of the king, square of the rook) for every castling right."""
+        out = []
+        for flag in self.castle:
+            if flag == "-" or (white is not None and flag.isupper() != white):
+                continue
+            colour = flag.isupper()
+            row, king, rook = (56, "K", "R") if colour else (0, "k", "r")
+            rank = self.b[row:row + 8]
+            if king not in rank:
+                continue
+            k = rank.index(king)
+            side = flag.lower()
+            if side == "k":
+                files = [x for x in range(7, k, -1) if rank[x] == rook]
+            elif side == "q":
+                files = [x for x in range(k) if rank[x] == rook]
+            else:
+                x = "abcdefgh".find(side)
+                files = [x] if x >= 0 and rank[x] == rook else []
+            if files:
+                out.append((flag, row + k, row + files[0]))
+        return out
+
+    def castle_target(self, move):
+        """For a castling move (king's target, rook's square, rook's target), else None."""
+        s, t = move[0], move[1]
+        if self.b[s].lower() != "k" or s // 8 != t // 8:
+            return None
+        own = self.b[t] == ("R" if self.b[s] == "K" else "r")
+        if not own and abs(t - s) != 2:
+            return None
+        row, right = s - s % 8, t > s
+        if own:
+            rook = t
+        else:  # standard notation: the outermost rook on that side
+            name_ = "R" if self.b[s] == "K" else "r"
+            files = [x for x in (range(7, s % 8, -1) if right else range(s % 8)) if self.b[row + x] == name_]
+            rook = row + (files[0] if files else 7 if right else 0)
+        return row + (6 if right else 2), rook, row + (5 if right else 3)
 
     def fen(self):
         rows = []
@@ -96,14 +143,9 @@ class Board:
                     if t is not None and (not self.b[t] or self.b[t].isupper() != self.white):
                         yield s, t, ""
                 if k == "k":
-                    home = 60 if self.white else 4
-                    if s != home or self.attacked(home, not self.white):
-                        continue
-                    for flag, empty, safe, to in (("K", (1, 2), 1, 2), ("Q", (-1, -2, -3), -1, -2)):
-                        if ((flag if self.white else flag.lower()) in self.castle
-                                and not any(self.b[home + i] for i in empty)
-                                and not self.attacked(home + safe, not self.white)):
-                            yield s, home + to, ""
+                    for _, king, rook in self.castlings(self.white):
+                        if king == s and self.can_castle(king, rook):
+                            yield s, rook if self.chess960 else s - s % 8 + (6 if rook > s else 2), ""
             else:
                 for d in RAYS[k]:
                     t = step(s, *d)
@@ -114,14 +156,32 @@ class Board:
                             break
                         t = step(t, *d)
 
+    def can_castle(self, king, rook):
+        """Free way and no check on the king's way; the final square is checked by legal()."""
+        row = king - king % 8
+        king_to, rook_to = (row + 6, row + 5) if rook > king else (row + 2, row + 3)
+        for a, z in ((king, king_to), (rook, rook_to)):
+            if any(self.b[x] and x not in (king, rook) for x in range(min(a, z), max(a, z) + 1)):
+                return False
+        step_ = 1 if king_to > king else -1
+        return not any(self.attacked(x, not self.white) for x in range(king, king_to, step_))
+
     def after(self, move):
         s, t, promo = move
         n = Board.__new__(Board)
         n.b = self.b[:]
+        n.chess960 = self.chess960
         p = n.b[s]
-        n.b[t], n.b[s] = p, ""
+        castling = self.castle_target(move)
         n.ep = None
-        n.half = 0 if p.lower() == "p" or self.b[t] else self.half + 1
+        n.half = 0 if p.lower() == "p" or (self.b[t] and not castling) else self.half + 1
+        if castling:
+            king_to, rook, rook_to = castling
+            piece = n.b[rook]
+            n.b[s] = n.b[rook] = ""
+            n.b[king_to], n.b[rook_to] = p, piece
+        else:
+            n.b[t], n.b[s] = p, ""
         if p.lower() == "p":
             if t == self.ep:
                 n.b[t + (8 if self.white else -8)] = ""
@@ -129,14 +189,8 @@ class Board:
                 n.ep = (s + t) // 2
             if promo:
                 n.b[t] = promo.upper() if self.white else promo
-        if p.lower() == "k" and abs(t - s) == 2:
-            rook, to = (s + 3, s + 1) if t > s else (s - 4, s - 1)
-            n.b[to], n.b[rook] = n.b[rook], ""
-        castle = self.castle
-        for sq, flags in ((60, "KQ"), (4, "kq"), (63, "K"), (56, "Q"), (7, "k"), (0, "q")):
-            if sq in (s, t):
-                castle = "".join(c for c in castle if c not in flags)
-        n.castle = castle or "-"
+        lost = {flag for flag, king, rook in self.castlings() if king == s or rook in (s, t)}
+        n.castle = "".join(c for c in self.castle if c not in lost) or "-"
         n.white = not self.white
         n.full = self.full + (0 if self.white else 1)
         return n
@@ -147,8 +201,9 @@ class Board:
     def san(self, move):
         s, t, promo = move
         p = self.b[s].lower()
-        capture = bool(self.b[t]) or (p == "p" and t == self.ep)
-        if p == "k" and abs(t - s) == 2:
+        castling = self.castle_target(move)
+        capture = not castling and (bool(self.b[t]) or (p == "p" and t == self.ep))
+        if castling:
             text = "O-O" if t > s else "O-O-O"
         elif p == "p":
             text = (name(s)[0] + "x" if capture else "") + name(t) + ("=" + promo.upper() if promo else "")
@@ -171,16 +226,23 @@ class Board:
 
     def from_uci(self, text):
         s, t, promo = square(text[:2]), square(text[2:4]), text[4:]
-        # Lichess may write castling as "king takes own rook".
-        if self.b[s].lower() == "k" and self.b[t] and self.b[t].isupper() == self.white:
+        # Lichess and Chess960 engines write castling as "king takes own rook".
+        own = self.b[s].lower() == "k" and self.b[t] and self.b[t].isupper() == self.white
+        if own and not self.chess960:
             t = s + (2 if t > s else -2)
         return s, t, promo
 
     def from_san(self, text):
         text = text.rstrip("+#!?").replace("0", "O")
         if text in ("O-O", "O-O-O"):
-            s = 60 if self.white else 4
-            return s, s + (2 if text == "O-O" else -2), ""
+            short = text == "O-O"
+            for m in self.pseudo():
+                if self.castle_target(m) and (m[1] > m[0]) == short:
+                    return m
+            if self.chess960:
+                raise ValueError("cannot read move " + text)
+            s = 60 if self.white else 4  # a game without castling rights in its FEN
+            return s, s + (2 if short else -2), ""
         promo = ""
         if "=" in text:
             text, promo = text.split("=")
