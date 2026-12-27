@@ -153,7 +153,7 @@ function gamesBoard(s){
   if(!tests.some(t=>t[0]===picked.run))Object.assign(picked,{run:tests[0][0],engine:'',how:''});
   const run=s.runs.find(r=>r.id===picked.run)??fetched[picked.run]?.summary,list=el('div',''),cross=el('div','');
   const select=(label,key,options,change)=>{const e=el('select','',...options.map(([v,t])=>{const o=el('option','',t);o.value=v;return key==='engine'?asis(o):o}));e.value=picked[key];e.setAttribute('aria-label',label);
-    e.onchange=()=>{picked[key]=e.target.value;change()};return el('label','',el('span','label',label),e)};
+    e.onchange=()=>{picked[key]=e.value;change()};return el('label','',el('span','label',label),e)};
   const filters=el('div','filters');
   const draw=()=>{
     const games=fetched[picked.run]?.games;
@@ -202,7 +202,7 @@ function crossTable(box,run){
 // FR-25: how far every parameter has moved, in units of its step size
 function spsaOverview(t){
   const rows=t.params.map(p=>({p,move:p.step?(p.now-p.start)/p.step:p.start?100*(p.now-p.start)/Math.abs(p.start):p.now}))
-    .sort((a,b)=>Math.abs(b.move)-Math.abs(a.move)),max=Math.max(1e-9,...rows.map(r=>Math.abs(r.move))),stepped=rows.every(r=>r.p.step);
+    .sort((a,b)=>Math.abs(b.move)-Math.abs(a.move)),max=Math.max(1,...rows.map(r=>Math.abs(r.move))),stepped=rows.every(r=>r.p.step);
   const values=t.params.map(p=>`setoption name ${p.name} value ${Math.round(p.now)}`).join('\n');
   const command='python3 sprt/sprt.py start --new ENGINE --base ENGINE '+t.params.filter(p=>Math.round(p.now)!==Math.round(p.start)).map(p=>`--new-option ${p.name}=${Math.round(p.now)}`).join(' ')+' --name spsa-check';
   const copy=(label,text)=>{const b=el('button','btn',label);b.type='button';b.onclick=async()=>{
@@ -214,7 +214,7 @@ function spsaOverview(t){
   return el('div','',el('h3','',stepped?T('Abweichung vom Start in Schrittweiten (c_end)','Distance from the start in step sizes (c_end)'):T('Abweichung vom Start in Prozent','Distance from the start in percent')),
     el('div','moves',...rows.flatMap((r,i)=>{const fill=el('i',(r.move<0?'down':'up')+(i<3?' strong':'')),half=Math.abs(r.move)/max*50;
       fill.style.left=(r.move<0?50-half:50)+'%';fill.style.width=half+'%';
-      return[asis(el('span',i<3?'strong':'',r.p.name)),el('span','track',fill,el('b')),el('span','',signed(r.move,1))]})),
+      return[asis(el('span',i<3?'strong':'',r.p.name)),el('span','track',fill,el('b')),el('span','',signed(Math.round(r.move*10)/10||0,1))]})),
     el('p','dim',T('Ein Wert unter etwa einer Schrittweite kann auch nur Zufall sein. Der SPRT-Befehl prüft die neuen Werte; ENGINE durch den Pfad ersetzen.','A value below about one step size may be chance. The SPRT command tests the new values; replace ENGINE with the path.')),
     el('p','buttons',...boxes.map(([label,text])=>copy(label,text))),...pres);
 }

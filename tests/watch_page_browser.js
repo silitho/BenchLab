@@ -55,6 +55,18 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
     await en.locator('#runs article', { hasText: TITLE }).waitFor({ timeout: 20000 });
     check('WATCH-12 the choice is remembered', await en.getAttribute('html', 'lang') === 'de');
     await en.close();
+    const dash = await (await browser.newContext({ locale: 'en-US' })).newPage();
+    dash.on('pageerror', e => errors.push(e.message));
+    await dash.goto(base + 'dashboard');
+    await dash.getByRole('button', { name: 'Games', exact: true }).or(dash.getByRole('tab', { name: 'Games', exact: true })).or(dash.getByRole('link', { name: 'Games', exact: true })).first().click();
+    await dash.locator('.filters select').nth(2).waitFor({ timeout: 20000 });
+    for (const [label, value] of [['Result', 'win'], ['Result', 'loss'], ['Seen from', null], ['Ending', null]]) {
+      const box = dash.getByLabel(label, { exact: true });
+      await box.selectOption(value ?? { index: 1 });
+      check(`DASH-08 the filter "${label}" keeps its choice`, value == null || await box.inputValue() === value);
+    }
+    check('DASH-08 filters without script errors', errors.length === 0, errors);
+    await dash.close();
     server.stdin.end();
     await page.locator('#offline').waitFor({ state: 'visible', timeout: 20000 });
     check('WATCH-11 server gone is reported', OFFLINE.test(await page.textContent('#offline')));

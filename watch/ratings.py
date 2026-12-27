@@ -18,13 +18,14 @@ RESULTS = ("1-0", "0-1", "1/2-1/2")
 
 
 def names(folder):
-    """{"new": player, "base": player} for a run of sprt.py: one player per program."""
+    """{name in the PGN: player} for a run of sprt.py: one player per program, the opponents of a
+    match or gauntlet by their engine name."""
     try:
         with open(os.path.join(folder, "run.json"), encoding="utf-8") as f:
             info = json.load(f)
     except (OSError, ValueError):
         return {}
-    out = {}
+    out = dict(info.get("opponents") or {})  # opp1, opp2 in the PGN stand for these
     for side in ("new", "base"):
         name, rev = info.get(side), info.get(side + "_rev") or {}
         mark = rev.get("commit", "")[:7] + ("+" if rev.get("dirty") else "") or str(info.get(side + "_sha256", ""))[:7]

@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.10.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.10.1. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -124,7 +124,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-06 | **Queue:** prepared, running and recently finished runs appear by themselves; a JSON file adds entries. Open entries have a duration marked as estimate, as far as an earlier run gives a speed. | A `--dry-run` run is planned (`geplant`), a finished one done (`erledigt`), a file entry without folder is listed too. |
 | WATCH-07 | **Tuning:** iteration, total and course of each constant come from the output of `spsa/spsa.py`. | Three lines `iteration k/n:` give iteration 3 and start and current value per constant. |
 | WATCH-08 | **Progress and archive:** all stored SPRT tests with Elo and verdict in time order; the archive holds every match. | LLR above the upper bound is accepted, below the lower one rejected. |
-| WATCH-09 | **Rating list:** with Ordo a list from the stored games; without Ordo only the list is missing. Programs that cannot be rated (only wins or only losses against the rest) are left out, and Ordo does not outlive the server. | A stand-in Ordo gives a list with its figures; one-sided games give no list; stopping ends a hanging Ordo. |
+| WATCH-09 | **Rating list:** with Ordo a list from the stored games; without Ordo only the list is missing. Programs that cannot be rated (only wins or only losses against the rest) are left out, and Ordo does not outlive the server. Opponents of a match or gauntlet appear under their engine names. | A stand-in Ordo gives a list with its figures; one-sided games give no list; stopping ends a hanging Ordo. |
 | WATCH-10 | **Lichess bot:** from the log of lichess-bot the current or last game with position, clocks, side of the own bot and its score from White's view, without any network request. | Bot with Black, +1.00 from its view, shows -1.00 on the curve. |
 | WATCH-11 | **Interface:** matches with figures, warnings, queue, replay and big screen; if the server is gone the page says so. | In the browser: title and game count, replayed game, big screen opens and closes; server stopped gives "Keine Verbindung". |
 | WATCH-12 | **Two languages:** the page is German or English. It takes `?lang=de` or `?lang=en`, else the choice made with the button on the page (remembered), else `[project] language`, else the language of the browser (German for `de`, otherwise English). The API answers in English without `?lang=`. So that the browser can translate the page into other languages, the page holds only one language, is marked with it, and names, moves and program output carry `translate="no"`. Titles, names and notes written by people are not translated by the page. | An English browser shows the page in English without German texts, the button switches to German and the choice stays; `api/state?lang=en` gives the conditions and reasons in English; a French browser gets English. |

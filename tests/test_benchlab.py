@@ -138,6 +138,14 @@ class Sprt(Folder):
         put(self.folder(), "output.txt", games.split("\n")[0] + "\n")
         self.assertEqual(self.run_tool(SPRT, "status").returncode, 3)
 
+    def test_watch9_rating_list_names_the_opponents_of_a_gauntlet(self):
+        sys.path.insert(0, os.path.join(ROOT, "watch"))
+        import ratings
+        put(self.dir, "run.json", json.dumps({"new": "Mine", "new_sha256": "a" * 64,
+                                              "opponents": {"opp1": "Other 1.0", "opp2": "Stockfish @ 1800"}}))
+        self.assertEqual(ratings.names(self.dir),
+                         {"new": "Mine (aaaaaaa)", "opp1": "Other 1.0", "opp2": "Stockfish @ 1800"})
+
     def test_sprt9_gauntlet(self):
         other = put(self.dir, "other", '#!%s\nprint("id name Other\\nuciok")\n' % PYTHON)
         os.chmod(other, 0o755)
