@@ -623,6 +623,80 @@ class Events(Folder):
                 self.assertEqual(json.load(f)["log"]["engine_coms"], not expected)
 
 
+class Mcp(Folder):
+    SERVER = os.path.join(ROOT, "mcp", "benchlab_mcp.py")
+
+    def setUp(self):
+        super().setUp()
+        body = '#!%s\nprint("id name Stub 1\\nuciok")\n' % PYTHON
+        for name in ("new", "base", "fastchess"):
+            os.chmod(put(self.dir, name, body), 0o755)
+        put(self.dir, "benchlab.ini", "[paths]\nfastchess = fastchess\n")
+
+    def talk(self, *messages, options=()):
+        lines = "".join(m if isinstance(m, str) else json.dumps(m) + "\n" for m in messages)
+        done = subprocess.run([PYTHON, self.SERVER, "--root", self.dir, *options], input=lines,
+                              capture_output=True, text=True, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return [json.loads(line) for line in done.stdout.splitlines()]
+
+    def request(self, method, params=None, modern=True):
+        params = dict(params or {})
+        if modern:
+            params["_meta"] = {"io.modelcontextprotocol/protocolVersion": "2026-07-28",
+                               "io.modelcontextprotocol/clientCapabilities": {}}
+        return {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
+
+    def call(self, name, arguments, options=("--allow-control",)):
+        [reply] = self.talk(self.request("tools/call", {"name": name, "arguments": arguments}), options=options)
+        return reply["result"]["isError"], reply["result"]["content"][0]["text"]
+
+    def test_mcp1_both_protocol_eras(self):
+        replies = self.talk(
+            self.request("initialize", {"protocolVersion": "2025-06-18"}, modern=False),
+            {"jsonrpc": "2.0", "method": "notifications/initialized"},
+            self.request("server/discover"), self.request("nothing"), "{broken\n",
+            {"jsonrpc": "2.0", "id": 2, "method": "tools/list",
+             "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": "1900-01-01"}}})
+        self.assertEqual(len(replies), 5)
+        self.assertEqual(replies[0]["result"]["protocolVersion"], "2025-06-18")
+        self.assertEqual(replies[1]["result"]["supportedVersions"], ["2026-07-28"])
+        self.assertEqual(replies[1]["result"]["resultType"], "complete")
+        self.assertEqual([r["error"]["code"] for r in replies[2:]], [-32601, -32700, -32022])
+
+    def test_mcp2_and_3_reading_only_unless_allowed(self):
+        def names(options):
+            [reply] = self.talk(self.request("tools/list"), options=options)
+            return [t["name"] for t in reply["result"]["tools"]]
+
+        self.assertEqual(names(()), ["list_runs", "run_status", "results", "preview_sprt"])
+        self.assertEqual(names(("--allow-control",))[4:], ["start_test", "stop_test", "resume_test"])
+        [reply] = self.talk(self.request("tools/call", {"name": "start_test", "arguments": {"new": "new"}}))
+        self.assertEqual(reply["error"]["code"], -32602)
+
+    def test_mcp3_prepare_and_read(self):
+        failed, out = self.call("start_test", {"new": "new", "base": "base", "name": "t", "title": "--depth",
+                                               "prepare_only": True})
+        self.assertFalse(failed, out)
+        [run] = json.loads(self.call("list_runs", {})[1])
+        self.assertEqual((run["title"], run["running"]), ("--depth", False))
+        failed, out = self.call("run_status", {"run": run["run"]})
+        self.assertFalse(failed, out)
+        self.assertIn("no decision yet", out)
+        self.assertEqual(self.call("results", {"part": "progress"}), (False, "[]"))
+        failed, out = self.call("preview_sprt", {"test": "gain"})
+        self.assertIn("nElo", out)
+
+    def test_mcp4_safeguards(self):
+        for name, arguments in (("start_test", {"new": "/bin/sh", "base": "base"}),
+                                ("start_test", {"new": "new", "base": "base", "name": "../x"}),
+                                ("start_test", {"new": "new", "base": "base", "fastchess": "/bin/sh"}),
+                                ("stop_test", {"run": "../.."}), ("run_status", {"run": 5})):
+            with self.subTest(arguments=arguments):
+                self.assertTrue(self.call(name, arguments)[0])
+        self.assertFalse(os.path.exists(os.path.join(self.dir, "runs")))
+
+
 class Documentation(unittest.TestCase):
     def read(self, name):
         with open(os.path.join(ROOT, name), encoding="utf-8") as f:

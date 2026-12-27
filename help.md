@@ -461,6 +461,35 @@ Both take `--tc` (`10+0.1`), `--concurrency` (half the cores), `--openings` and 
 settings come from `benchlab.ini` in the current folder. Exit code: 0 done, 2 it could not run or a
 match gave no decision.
 
+## AI assistants (MCP)
+
+`mcp/benchlab_mcp.py` is a server for the Model Context Protocol. An AI assistant that speaks it (for
+example Claude or Mistral Vibe) can ask which tests exist, how one stands, what all tests together say,
+and how long an SPRT would take. The assistant starts the server itself; you only enter the command in
+its settings, for example
+
+```
+claude mcp add benchlab -- python3 /path/to/Chess-BenchLab/mcp/benchlab_mcp.py --root /path/to/testfolder
+```
+
+or, for programs that read a JSON file:
+
+```
+{"mcpServers": {"benchlab": {"command": "python3",
+  "args": ["/path/to/Chess-BenchLab/mcp/benchlab_mcp.py", "--root", "/path/to/testfolder"]}}}
+```
+
+Options:
+
+- `--root <folder>`: the test folder (default: the current one).
+- `--config <file>`: settings file instead of `benchlab.ini` in the test folder.
+- `--allow-control`: also offer to start, stop and resume matches. Without it the assistant only reads.
+- `--engines <folder>`: programs in this folder may be tested too; may be repeated. Without it only
+  programs inside the test folder can be started.
+
+A match started this way runs the programs on your computer. Allow control only for an assistant you
+would let run these programs.
+
 ## Speed measurement
 
     quiet.py --root <test folder> [--max-wait MINUTES] [--poll SECONDS] -- ./engine bench
