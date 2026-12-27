@@ -2,6 +2,10 @@
 
 ## No new version (2026-12-27)
 
+- Website: the comparison text on the Features page looks like the feature descriptions, without the link (ME-594).
+
+## No new version (2026-12-27)
+
 - Website: the Features page shows live boards, the queue and tuning with pictures, five more features and a short comparison; the Contribute page is new (ME-593).
 
 ## No new version (2026-12-27)
