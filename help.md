@@ -398,6 +398,7 @@ one (`#now`, `#queue`, `#results`, `#games`).
 | :-- | :-- | :-- |
 | Now | Running tests | the running matches, each as a card; button "Big screen" |
 | Now | Current game on Lichess | current or last game of your bot: board, clocks, score, depth, nodes, expected line, score curve. Hidden without bot files |
+| Now | The test computer | load, cores, memory, and bars for the CPU time of test games, bot, page and everything else |
 | Queue | Queue | planned, running and finished tests with times |
 | Results | Finished tests | tests that ended in the last 3 days, one line each with verdict and Elo; click for the card |
 | Results | Progress of … | all stored SPRT tests with Elo and result, sum of accepted changes, rating list |
@@ -405,8 +406,8 @@ one (`#now`, `#queue`, `#results`, `#games`).
 | Results | Archive | every match below the folder; press "Load archive", then a name to open it |
 | Games | Replay a game | replay a finished game; arrow keys or the four buttons; PGN download |
 
-The test computer (cores, memory, CPU time) is on the Overview tab of the dashboard, the curves of a
-parameter tuning on its SPSA tab.
+The dashboard shows the test computer on its Overview tab too, and the curves of a parameter tuning on
+its SPSA tab.
 
 **A test card** shows games, wins, draws and losses of the new version, Elo and nElo with their
 95 % range, the LLR bar between "rejected" and "accepted", a forecast, and
