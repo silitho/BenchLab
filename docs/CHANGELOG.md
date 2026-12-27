@@ -1,5 +1,9 @@
 # Changelog
 
+## No new version (2026-12-27)
+
+- New website in English and German (`website/`, published with GitHub Pages).
+
 ## 0.12.0 (2026-12-27)
 
 - Chess960: `sprt.py start --chess960` (with the 960 start positions in `sprt/chess960.epd`),

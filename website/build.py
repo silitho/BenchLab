@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""Build the BenchLab website.
+
+usage: python3 website/build.py
+
+Writes the site for GitHub Pages to website/site/ (English at the root, German in de/). The
+documentation page comes from help.md and help_de.md, the install page from INSTALL.md and
+INSTALL_de.md. Needs the Python package "markdown".
+"""
+import html, re, shutil
+from pathlib import Path
+import markdown
+
+HERE = Path(__file__).resolve().parent
+SRC, ROOT = HERE / 'src', HERE.parent
+REPO = 'https://github.com/silitho/Chess-BenchLab'
+SITE = 'https://silitho.github.io/Chess-BenchLab/'
+VERSION = re.search(r'^## (\d+\.\d+\.\d+)', (ROOT / 'docs/CHANGELOG.md').read_text(), re.M).group(1)  # entries without a version number are skipped
+LANGS = ('de', 'en')
+MONTHS = {'de': 'Januar Februar März April Mai Juni Juli August September Oktober November Dezember'.split(),
+          'en': 'January February March April May June July August September October November December'.split()}
+PAGES = {'home': ('BenchLab', 'BenchLab'), 'install': ('BenchLab installieren', 'Install BenchLab'),
+         'features': ('BenchLab: Funktionen', 'BenchLab features'), 'news': ('BenchLab: Neuigkeiten', 'BenchLab news'),
+         'docs': ('BenchLab-Dokumentation', 'BenchLab documentation'),
+         'contribute': ('Bei BenchLab mitmachen', 'Contribute to BenchLab'), 'about': ('Über BenchLab', 'About BenchLab')}
+DESC = ('Testwerkzeuge für UCI-Schach-Engines: SPRT-Partien, Parameter-Abstimmung, Tempomessung und eine Zuschauerseite. Kostenlos und quelloffen.',
+        'Test tools for UCI chess engines: SPRT matches, parameter tuning, speed measurement and a spectator page. Free and open source.')
+# Sections of help.md that the home page links to
+HOME_LINKS = {'what': ('Wofür die Tests sind', 'What the tests are for'), 'sprt': ('SPRT-Matches', 'SPRT matches'),
+              'tuning': ('Parameter-Abstimmung', 'Parameter tuning'), 'speed': ('Tempomessung', 'Speed measurement')}
+CARDS = [(('Nur Python', 'Just Python'), ('Die Standardbibliothek reicht. Nur die Abstimmung braucht zusätzlich python-chess.', 'The standard library is enough. Only tuning also needs python-chess.')),
+         (('Jede UCI-Engine', 'Any UCI engine'), ('Du gibst zwei Programme an, mehr nicht. Ein Prüflauf findet Protokoll- und Zeitfehler.', 'You name two programs, that is all. A check run finds protocol and time errors.')),
+         (('Alles bleibt bei dir', 'Stays with you'), ('Läuft auf deinem Rechner. Die Seite ist nur im Heimnetz erreichbar, ohne Konto und Cloud.', 'Runs on your computer. The page is only reachable in your home network, without account or cloud.')),
+         (('Läuft im Hintergrund', 'Runs in the background'), ('Matches überstehen ein geschlossenes Terminal und lassen sich anhalten und fortsetzen.', 'Matches survive a closed terminal and can be stopped and resumed.')),
+         (('Für Skripte und CI', 'For scripts and CI'), ('Ausgabe als JSON, eine GitHub Action und ein MCP-Server für KI-Assistenten.', 'JSON output, a GitHub Action and an MCP server for AI assistants.')),
+         (('Frei', 'Free'), ('Kostenlos unter der GPL-3, mit offenem Quellcode.', 'Free of charge under GPL-3, with open source code.'))]
+FEATURES = [(('SPRT-Matches', 'SPRT matches'), ('Alte gegen neue Version mit fastchess, bis ein sequenzieller Test entscheidet. Auch feste Partienzahl, Gauntlet, feste Knoten oder Tiefe, Wiederholung bei langer Bedenkzeit und eine Schätzung der Dauer.', 'Old against new version with fastchess until a sequential test decides. Also a fixed number of games, gauntlets, fixed nodes or depth, a repeat at long time control and an estimate of the duration.')),
+            (('Engine-Prüflauf', 'Engine check'), ('Protokoll, Optionen, Zeitverhalten, Perft gegen bekannte Zahlen und ein Belastungstest mit fehlerhaften Eingaben.', 'Protocol, options, time handling, perft against known counts and a stress test with broken input.')),
+            (('Teststellungen', 'Test positions'), ('Führt eine EPD-Sammlung aus und merkt sich die gelösten Stellungen je Version.', 'Runs an EPD suite and keeps the solved positions per version.')),
+            (('Zuschauerseite', 'Spectator page'), ('Laufende Partien mit Brettern und Uhren, Warteschlange, Ergebnisse mit Elo und LLR, Rangliste, Archiv und Nachspielen. Auf Deutsch oder Englisch.', 'Running games with boards and clocks, queue, results with Elo and LLR, rating list, archive and replay. In English or German.')),
+            (('Dashboards', 'Dashboards'), ('Diagramme zu SPRT, SPSA, Zustand der Engine, Gegnern, Partien und Rangliste.', 'Charts for SPRT, SPSA, engine health, opponents, games and ratings.')),
+            (('Parameter abstimmen', 'Parameter tuning'), ('SPSA über die Konstanten deiner Engine und Bayes-Optimierung für ein bis drei UCI-Optionen.', 'SPSA over the constants of your engine and Bayesian optimization for one to three UCI options.')),
+            (('Versionen', 'Versions'), ('Elo von Version zu Version, der erste schlechte Commit und der erste abweichende Zug.', 'Elo from version to version, the first bad commit and the first differing move.')),
+            (('Tempomessung', 'Speed measurement'), ('Hält andere Rechnungen an, misst und stellt sie wieder her. Vergleicht auch zwei Builds.', 'Pauses other computing, measures and restores it. Also compares two builds.')),
+            (('Aufbau prüfen', 'Check your setup'), ('Kalibrierlauf, Bewertung gegen UCI_Elo-Stufen, Warnung vor fremder Last und Prüfung der Eröffnungsdatei.', 'Calibration run, rating against UCI_Elo levels, warning about foreign load and a check of the opening file.')),
+            (('Chess960', 'Chess960'), ('Matches und Prüflauf auch mit den 960 Startstellungen von Fischer Random.', 'Matches and check runs with the 960 Fischer Random start positions, too.')),
+            (('Trainingsstellungen', 'Training positions'), ('Ruhige Stellungen mit Ergebnis, aus gespielten Partien oder aus Selbstspiel.', 'Quiet positions with results, from played games or from self-play.'))]
+SHOTS = [('results', ('Ergebnisse', 'Results'), ('Beendete Tests mit Urteil und Elo, darunter der Fortschritt.', 'Finished tests with verdict and Elo, with the progress below.')),
+         ('queue', ('Warteschlange', 'Queue'), ('Was als Nächstes kommt und wann alles fertig ist.', 'What comes next and when everything is done.')),
+         ('games', ('Partien', 'Games'), ('Jede Partie nachspielen, mit Bewertung und Tiefe.', 'Replay any game, with score and depth.')),
+         ('dashboard', ('Dashboard', 'Dashboard'), ('Der Überblick als Diagramme.', 'The overview as charts.'))]
+# The website calls the software BenchLab; the repository keeps its name.
+RENAME = [('git clone https://github.com/silitho/Chess-BenchLab.git chess-benchlab', f'git clone {REPO}.git benchlab'),
+          ('~/chess-benchlab', '~/benchlab'), ('Chess BenchLab', 'BenchLab')]
+# Links between the Markdown files become links between the pages
+FILES = {'help.md': 'docs', 'help_de.md': 'docs', 'INSTALL.md': 'install', 'INSTALL_de.md': 'install'}
+
+
+def slug(title):
+    return re.sub(r'[^\w\- ]', '', title.lower()).replace(' ', '-')
+
+
+def doc(name, lang, here):
+    """A Markdown file of the repository as HTML with GitHub's heading ids, without its title and language line.
+    Returns the HTML and the (id, title) of every "##" heading."""
+    text = (ROOT / name).read_text()
+    for old, new in RENAME:
+        text = text.replace(old, new)
+    text = text[re.search(r'^## ', text, re.M).start():]
+    suffix = '_de' if lang == 'de' else ''
+    if here == 'docs':  # the contents list is the side bar
+        text = re.sub(r'(?m)^- \[.*\]\(#.*\n(?:  .*\n)*', '', text)
+    body = markdown.markdown(text, extensions=['tables', 'fenced_code', 'sane_lists'])
+    seen, heads = {}, []
+
+    def head(m):
+        level, inner = m[1], m[2]
+        title = html.unescape(re.sub(r'<[^>]+>', '', inner))
+        i = slug(title)
+        seen[i] = seen.get(i, -1) + 1
+        i = f'{i}-{seen[i]}' if seen[i] else i
+        if level == '2':
+            heads.append((i, title))
+        return f'<h{level} id="{i}">{inner}</h{level}>'
+
+    body = re.sub(r'<h([2-4])>(.*?)</h\1>', head, body)
+
+    def link(m):
+        target, _, anchor = m[1].partition('#')
+        if m[1].startswith(('http', '#')):
+            return m[0]
+        if target in FILES:
+            page = FILES[target]
+            return f'href="{"" if page == here else page + ".html"}{"#" + anchor if anchor else "" if page != here else "#"}"'
+        return f'href="{REPO}/blob/main/{m[1]}"'
+
+    body = re.sub(r'href="([^"]+)"', link, body)
+    body = body.replace('<table>', '<div class="scroll"><table>').replace('</table>', '</table></div>').replace('<pre>', '<pre tabindex="0">')
+    return body, heads
+
+
+def day(iso, lang):
+    y, m, d = map(int, iso.split('-'))
+    return f'{d}{"." if lang == "de" else ""} {MONTHS[lang][m - 1]} {y}'
+
+
+def news(lang):
+    posts = []
+    # newest first; the posts of one day are all from 27 December: Chess960 is the latest
+    order = lambda f: (f.stem[:10], f.stem.endswith('chess960'), len(f.stem) == 10)
+    for f in sorted((SRC / 'news').glob('*.md'), key=order, reverse=True):
+        head, body = f.read_text().split('\n\n', 1)
+        meta = dict(line.split(': ', 1) for line in head.splitlines())
+        posts.append((f.stem, day(f.stem[:10], lang), meta[lang], meta['kurz' if lang == 'de' else 'short'],
+                      markdown.markdown(body.split('\n---\n')[LANGS.index(lang)])))
+    return posts
+
+
+def fragments(lang):
+    i = LANGS.index(lang)
+    manual, heads = doc('help_de.md' if i == 0 else 'help.md', lang, 'docs')
+    ids = {title: anchor for anchor, title in heads}
+    posts = news(lang)
+    clone = ('Mit Git', 'With Git'), ('Als ZIP', 'As ZIP')
+    return {
+        'ver': VERSION,
+        'docs': manual,
+        'toc': ''.join(f'<a href="#{a}">{html.escape(t.replace("Chess ", ""))}</a>' for a, t in heads),
+        'install': doc('INSTALL_de.md' if i == 0 else 'INSTALL.md', lang, 'install')[0],
+        'cards': ''.join(f'<div><div class="mark"></div><h3>{t[i]}</h3><p>{d[i]}</p></div>' for t, d in CARDS),
+        'features': ''.join(f'<div><h3>{t[i]}</h3><p>{d[i]}</p></div>' for t, d in FEATURES),
+        'dl': f'<a href="{{{{u:install}}}}"><b>{clone[0][i]}</b><span>git clone · Version {VERSION}</span></a>'
+              f'<a href="{REPO}/archive/refs/heads/main.zip"><b>{clone[1][i]}</b><span>macOS &amp; Linux · Version {VERSION}</span></a>',
+        'news3': ''.join(f'<li><time datetime="{s[:10]}">{t}</time><h3><a href="{{{{u:news}}}}#n{s}">{title}</a></h3><p>{short}</p></li>' for s, t, title, short, _ in posts[:3]),
+        'news': ''.join(f'<article id="n{s}"><time datetime="{s[:10]}">{t}</time><h2>{title}</h2>{body}</article>' for s, t, title, _, body in posts),
+        'gallery': '<div class="gal" id="gal"><div class="tabs">' + ''.join(f'<button type="button" aria-pressed="{str(n == 0).lower()}">{s[1][i]}</button>' for n, s in enumerate(SHOTS))
+                   + '</div><div class="reel" id="reel" tabindex="0" role="region" aria-label="Screenshots">'
+                   + ''.join(f'<figure><div><img src="{{{{img}}}}{f}-{lang}.webp" width="1650" height="1035" alt="BenchLab: {name[i]}"{" loading=lazy" if n else ""}></div><figcaption>{text[i]}</figcaption></figure>' for n, (f, name, text) in enumerate(SHOTS))
+                   + '</div><button class="arr" id="prev" type="button" aria-label="←">‹</button><button class="arr" id="next" type="button" aria-label="→">›</button></div>',
+        **{f'a:{k}': ids[v[i]] for k, v in HOME_LINKS.items()},
+    }
+
+
+def nav(page, lang, switch):
+    logo = (SRC / 'favicon.svg').read_text().replace(' xmlns="http://www.w3.org/2000/svg"', ' aria-hidden="true"').strip()
+    items = [('install', 'Installieren', 'Install'), ('features', 'Funktionen', 'Features'), ('news', 'Neuigkeiten', 'News'),
+             ('docs', 'Doku', 'Docs'), ('contribute', 'Mitmachen', 'Contribute'), ('about', 'Über', 'About')]
+    links = ''.join(f'<a href="{{{{u:{k}}}}}"{" aria-current=page" if k == page else ""}>{(a, b)[LANGS.index(lang)]}</a>' for k, a, b in items)
+    return f'<nav><a class="logo" href="{{{{u:home}}}}">{logo}BenchLab</a>{links}{switch}</nav>'
+
+
+def build():
+    out = HERE / 'site'
+    shutil.rmtree(out, ignore_errors=True)
+    (out / 'de').mkdir(parents=True)
+    for f in ('style.css', 'gallery.js', 'favicon.svg', 'apple-touch-icon.png'):
+        shutil.copy(SRC / f, out / f)
+    shutil.copytree(SRC / 'img', out / 'img')
+    (out / '.nojekyll').touch()
+    fname = lambda p: 'index.html' if p == 'home' else p + '.html'
+    for i, lang in enumerate(LANGS):
+        frag, up = fragments(lang), '../' if lang == 'de' else ''
+        for page, titles in PAGES.items():
+            target = fname(page)
+            switch = f'<a id="sw" lang="en" href="../{target}">English</a>' if lang == 'de' else f'<a id="sw" lang="de" href="de/{target}">Deutsch</a>'
+            body = (SRC / f'{page}.html').read_text() + (SRC / 'footer.html').read_text()
+            body = re.sub(r'(?s)\[\[(.*?)\|\|(.*?)\]\]', lambda m: m[1 + i], body)
+            body = body.replace('{{nav}}', nav(page, lang, switch))
+            body = re.sub(r'\{\{([\w:]+)\}\}', lambda m: frag.get(m[1], m[0]), body)
+            body = re.sub(r'\{\{u:(\w+)\}\}', lambda m: fname(m[1]), body).replace('{{img}}', up + 'img/')
+            url = SITE + ('de/' if lang == 'de' else '') + ('' if page == 'home' else target)
+            share = ''.join(f'<meta property="og:{k}" content="{html.escape(v)}">' for k, v in {
+                'type': 'website', 'site_name': 'BenchLab', 'title': titles[i], 'description': DESC[i], 'url': url,
+                'locale': ('de_DE', 'en_GB')[i], 'image': f'{SITE}img/share-{lang}.png', 'image:width': '1200', 'image:height': '630',
+                'image:alt': ('BenchLab: Testwerkzeuge für Schach-Engines', 'BenchLab: test tools for chess engines')[i]}.items())
+            script = f'<script src="{up}gallery.js"></script>' if page == 'home' else ''
+            alt = f'<link rel="alternate" hreflang="{LANGS[1 - i]}" href="{"../" if lang == "de" else "de/"}{target}">'
+            (out / up.replace('../', 'de') / target).write_text(
+                f'<!DOCTYPE html>\n<html lang="{lang}"><head><meta charset="utf-8"><title>{titles[i]}</title>\n'
+                f'<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="{html.escape(DESC[i])}">{alt}\n'
+                f'{share}<meta name="twitter:card" content="summary_large_image">\n'
+                f'<link rel="icon" type="image/svg+xml" href="{up}favicon.svg"><link rel="apple-touch-icon" href="{up}apple-touch-icon.png">'
+                f'<link rel="stylesheet" href="{up}style.css"></head><body>\n{body}{script}</body></html>\n')
+
+
+build()
+print('built', VERSION)

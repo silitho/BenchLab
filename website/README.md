@@ -1,0 +1,18 @@
+# Website
+
+The source of <https://silitho.github.io/Chess-BenchLab/>. `.github/workflows/pages.yml` builds and
+publishes it when a change to this folder, `help*.md`, `INSTALL*.md` or the changelog reaches
+`main`. The site calls the software BenchLab.
+
+Try it locally (needs the Python package `markdown`):
+
+    python3 website/build.py
+    python3 website/check_links.py
+
+The result is in `website/site/`, English at the root and German in `de/`.
+
+- **Text:** `src/*.html`, `[[Deutsch||English]]` holds both languages. Feature texts are in `build.py`.
+- **Documentation and install page:** from `help*.md` and `INSTALL*.md`.
+- **News:** add `src/news/YYYY-MM-DD.md` (a second post on a day: `YYYY-MM-DD-topic.md`).
+- **Version:** the newest heading of `docs/CHANGELOG.md`.
+- **Screenshots:** `src/img/`, our own captures with made-up example data.
