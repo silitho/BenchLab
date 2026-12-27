@@ -1,5 +1,9 @@
 # Changelog
 
+## No new version (2026-12-27)
+
+- Website: the About page says that BenchLab was built to test SiCE and links to it.
+
 ## 0.12.5 (2026-12-27)
 
 - The buttons of the spectator page and its big screen are flat like the rest of the page; they had the
