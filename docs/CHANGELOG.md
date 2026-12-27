@@ -2,6 +2,10 @@
 
 ## No new version (2026-12-27)
 
+- Website: new About page with the decision to build for the home network only; the GitHub link in the footer is now the GitHub logo (ME-582).
+
+## No new version (2026-12-27)
+
 - Website: News now comes before Features in the menu, as on the SiCE website.
 
 ## 0.14.0 (2026-12-27)
