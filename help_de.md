@@ -9,9 +9,11 @@
 - [Engine-Prüflauf](#engine-prüflauf)
 - [Teststellungen](#teststellungen)
 - [Zuschauerseite](#zuschauerseite)
+- [Dashboards](#dashboards)
 - [Warteschlangendatei](#warteschlangendatei)
 - [Parameter-Abstimmung](#parameter-abstimmung)
 - [Versionen](#versionen)
+- [KI-Assistenten (MCP)](#ki-assistenten-mcp)
 - [Tempomessung](#tempomessung)
 - [Einstellungsdatei benchlab.ini](#einstellungsdatei-benchlabini)
 - [Fehlersuche](#fehlersuche)
@@ -101,7 +103,7 @@ nach Änderungen ausführen:
 
 | Datei | Was sie prüft |
 | :-- | :-- |
-| `test_benchlab.py` | Einstellungsdatei, Vorbereiten von SPRT-Läufen, Bench-Prüfung und Rückgabewerte, Grundlagen der Seite, Tempomessung, Abstimmung, Engine-Prüflauf |
+| `test_benchlab.py` | Einstellungsdatei, Vorbereiten von SPRT-Läufen, Bench-Prüfung und Rückgabewerte, Grundlagen der Seite, Dashboards, Tempomessung, Abstimmung, Engine-Prüflauf, Teststellungen, gleichzeitige Partien, Versionen, Bayes-Optimierung, Tuning-Stellungen, Ereignisse, KI-Anbindung, Doku |
 | `test_watch_page.py` | die Zuschauerseite an einem nachgestellten Testordner: Zahlen, Warnungen, Nachspielen, Live-Bretter, Warteschlange, Rangliste, Bot; auch im Browser |
 | `fake_engine.py` | eine winzige Engine mit Zufallszügen für die Tests |
 
