@@ -377,6 +377,36 @@ function testsuites(){
   parts.push(el('p',T('Teststellungen zeigen Taktik und Endspiele im Vergleich der Versionen. Sie ersetzen keinen SPRT.','Test positions show tactics and endgames from version to version. They do not replace an SPRT.'),'tiny'));
   $('epd').replaceChildren(...parts);
 }
+function events(){
+  const list=state.events??[];$('eventsec').hidden=!list.length;
+  $('events').replaceChildren(...list.map(e=>el('li',when(e.time)+': '+e.text)));
+}
+let balanced='';
+function balance(){
+  const b=state.balance;$('balancesec').hidden=!b;
+  const key=JSON.stringify(b);if(!b||key===balanced)return;balanced=key;
+  const cards=(title,rows,none)=>{
+    const out=[el('h3',title)];if(!rows.length)return[...out,el('p',none,'tiny')];
+    const grid=el('div',null,'games small');
+    for(const r of rows){const card=el('div',null,'game'),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.setAttribute('class','board');svg.setAttribute('viewBox','0 0 800 800');svg.setAttribute('role','img');svg.setAttribute('aria-label',r.name);board(svg,r.fen);
+      card.append(asis(el('p',r.name,'strong')),svg,el('p',T(`${r.games} Partien: ${r.white} × Weiß, ${r.draws} × Remis, ${r.black} × Schwarz · ${r.fen.split(' ')[1]==='w'?'Weiß':'Schwarz'} am Zug`,`${r.games} games: ${r.white} × White, ${r.draws} × draw, ${r.black} × Black · ${r.fen.split(' ')[1]==='w'?'White':'Black'} to move`),'tiny'));grid.append(card)}
+    return[...out,grid];
+  };
+  $('balance').replaceChildren(
+    el('p',T(`${b.games.toLocaleString(LOCALE)} Partien aus ${b.positions.toLocaleString(LOCALE)} Startstellungen, davon ${b.often.toLocaleString(LOCALE)} mit mindestens ${b.enough} Partien.`,`${b.games.toLocaleString(LOCALE)} games from ${b.positions.toLocaleString(LOCALE)} start positions, ${b.often.toLocaleString(LOCALE)} of them with at least ${b.enough} games.`)),
+    ...cards(T('Fast nur Remis','Almost only draws'),b.drawish,T('Keine Stellung mit genug Partien ist fast nur Remis.','No position with enough games is almost only drawn.')),
+    ...cards(T('Einseitig','One-sided'),b.onesided,T('Keine Stellung mit genug Partien ist deutlich einseitig.','No position with enough games is clearly one-sided.')),
+    el('h3',T('Nach Eröffnung (ungefähr)','By opening (approximate)')),
+    table(T(['Eröffnung','Partien','Remis','Punkte für Weiß'],['Opening','Games','Draws','Score for White']),b.families.map(f=>[kp(f.name),f.games.toLocaleString(LOCALE),num(f.draw)+' %',num(f.white)+' %'])),
+    el('p',T('„ähnlich …“ ist die nächstliegende bekannte Stellung (höchstens drei Figuren stehen anders), sonst beschreibt der Name nur den Bauernaufbau.','"like …" is the nearest known position (at most three pieces stand differently), otherwise the name only describes the pawn structure.'),'tiny'));
+}
+// Thinking time per ply: White above the line, Black below
+function times(svg,plies,mark){
+  const max=Math.max(0.001,...plies.map(p=>p.time??0)),w=600/Math.max(1,plies.length-1);
+  svg.innerHTML=`<line x1="0" x2="600" y1="80" y2="80"/>`+plies.map((p,i)=>{if(!i||p.time==null)return'';const h=p.time/max*78,up=p.fen.split(' ')[1]==='b';
+    return`<rect x="${((i-1)*w).toFixed(1)}" y="${(up?80-h:80).toFixed(1)}" width="${Math.max(1,w-1).toFixed(1)}" height="${h.toFixed(1)}" class="${i===mark?'at':''}"/>`}).join('');
+}
 // Big screen: one game large, the next one every 20 seconds
 let bigAt=0,bigSince=0,bigKey='';
 const bigGames=()=>[...state.runs.filter(r=>r.running).flatMap(r=>r.live.filter(g=>g.fen).map(g=>({run:r,g}))),...(state.bot&&!state.bot.over?[{bot:state.bot}]:[])];
@@ -566,6 +596,7 @@ function show(){
   if(game.error)info.push(game.error);
   $('rinfo').textContent=info.join(' · ');
   curve($('rcurve'),game.plies.map((q,i)=>({...q,ply:i})).filter(q=>q.score!=null||q.mate!=null),game.plies.length-1,at,game.plies[0].fen.split(' ')[1]!=='b',go);
+  times($('rtimes'),game.plies,at);
   moveList($('rmoves'),game.plies,at,i=>{at=i;show()});
 }
 const go=i=>{if(game){at=Math.max(0,Math.min(game.plies.length-1,i));show()}};
@@ -588,7 +619,7 @@ async function refresh(){
   if(!document.hidden)try{
     const r=await fetch(api('state'),{cache:'no-store'});if(!r.ok)throw 0;
     state=await r.json();got=Date.now();$('offline').hidden=true;
-    summary();bot();runs();progress();testsuites();versions();machine();queue();sources();big();linked();
+    summary();bot();runs();progress();testsuites();versions();events();balance();machine();queue();sources();big();linked();
   }catch(e){$('offline').hidden=false}
   setTimeout(refresh,3000);
 }

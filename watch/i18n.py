@@ -16,6 +16,18 @@ class Msg(str):
         return text % tuple(translate(a, "en") for a in self.args) if self.args else text
 
 
+class Both(Msg):
+    """A text already made in both languages, as kept in a file."""
+
+    def __new__(cls, german, english):
+        self = str.__new__(cls, german)
+        self.other = english
+        return self
+
+    def english(self):
+        return self.other
+
+
 class Dec(str):
     """A number with a decimal point in English and a decimal comma in German."""
 
@@ -41,6 +53,33 @@ def translate(value, lang):
 
 
 EN = {
+    # messages and opening balance
+    'läuft nicht mehr, ohne eine gespielte Partie (Absturz oder angehalten).': 'is no longer running and has not played a game (crash or stopped).',
+    ' %d %s%s.': ' %d %s%s.',
+    'Partie': 'game',
+    'Partien': 'games',
+    ', %+.1f ± %.1f Elo': ', %+.1f ± %.1f Elo',
+    '%s%s': '%s%s',
+    'ist beendet: angenommen.': 'has ended: accepted.',
+    'ist beendet: abgelehnt.': 'has ended: rejected.',
+    'ist beendet: alle Partien gespielt.': 'has ended: all games played.',
+    'läuft nicht mehr, ohne Ergebnis (abgestürzt oder angehalten).': 'is no longer running, without a result (crashed or stopped).',
+    '„%s“ %s': '"%s" %s',
+    'Die Parameter-Abstimmung (%s) läuft nicht mehr.': 'The parameter tuning (%s) is no longer running.',
+    'Abstürze': 'crashes',
+    'Hänger': 'hangs',
+    'illegale Züge': 'illegal moves',
+    'Zeitüberschreitungen': 'time forfeits',
+    'Achtung, „%s“ meldet %s.': 'Attention, "%s" reports %s.',
+    'Endspiel': 'Endgame',
+    'Offene Stellung (e4 e5)': 'Open position (e4 e5)',
+    'Sizilianischer Aufbau': 'Sicilian structure',
+    'e4-Aufbau': 'e4 structure',
+    'Damenbauern-Aufbau (d4 d5)': "Queen's pawn structure (d4 d5)",
+    'd4-Aufbau': 'd4 structure',
+    'Englischer Aufbau': 'English structure',
+    'Flankenaufbau': 'Flank structure',
+    'ähnlich %s': 'like %s',
     # how games ended
     "Matt": "Mate",
     "Stellungswiederholung": "Repetition",

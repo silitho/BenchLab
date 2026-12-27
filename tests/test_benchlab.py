@@ -10,6 +10,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import unittest.mock
 import urllib.request
 from types import SimpleNamespace
 
@@ -594,6 +595,55 @@ class Positions(Folder):
         # after plies 2 to 5: the next move is quiet; before the two captures nothing is taken
         self.assertEqual(len(lines), 4, lines)
         self.assertTrue(all(line.endswith('c9 "1-0";') for line in lines))
+
+
+class Watching(Folder):
+    """Messages, opening balance and names of start positions of the spectator page."""
+
+    START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+    AFTER_E4_E5 = "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
+
+    def setUp(self):
+        super().setUp()
+        sys.path.insert(0, os.path.join(ROOT, "watch"))
+
+    def test_watch16_message_when_a_test_ends(self):
+        import events, sources, tuning
+        put(self.dir, "runs/a/output.txt", "Finished game 1 (new vs base): 0-1 {White loses on time}\n")
+        put(self.dir, "runs/a/games.pgn", '[White "new"]\n[Black "base"]\n[Result "0-1"]\n\n0-1\n\n')
+        put(self.dir, "runs/a/run.json", json.dumps({"title": "My test"}))
+        state = os.path.join(self.dir, "events.json")
+        watch = events.Events(sources.Matches(self.dir), tuning.Tunings(self.dir), state)
+        folder = os.path.join(os.path.abspath(self.dir), "runs", "a")
+        with unittest.mock.patch.object(sources, "fastchess_processes", lambda found: [folder] if found else []):
+            warning = watch.check("running")
+            self.assertEqual(len(warning), 1)
+            self.assertIn("My test", warning[0])
+            self.assertEqual(watch.check("running"), [])  # told once
+            self.assertEqual(watch.check(""), [])  # a resume takes a moment
+            ended = watch.check("")
+        self.assertEqual(len(ended), 1)
+        self.assertIn("My test", ended[0])
+        again = events.Events(sources.Matches(self.dir), tuning.Tunings(self.dir), state)
+        self.assertIn("My test", again.messages()[0]["text"].english())
+
+    def test_watch17_opening_balance(self):
+        import balance
+        game = '[FEN "%s"]\n[Result "%s"]\n\n*\n\n'
+        put(self.dir, "games.pgn", game % (self.START, "1/2-1/2") * 4 + game % (self.AFTER_E4_E5, "1-0") * 4)
+        found = balance.summarize(balance.count(os.path.join(self.dir, "games.pgn")))
+        self.assertEqual((found["games"], found["positions"]), (8, 2))
+        self.assertEqual([r["fen"] for r in found["drawish"]], [self.START])
+        self.assertEqual([r["fen"] for r in found["onesided"]], [self.AFTER_E4_E5])
+
+    def test_watch18_names_of_start_positions(self):
+        import openings
+        self.addCleanup(openings.use, None)
+        for line in ("C20\tKing's Pawn Game\t1. e4 e5\n", '    {"C20", "King\'s Pawn Game", "1. e4 e5"},\n'):
+            openings.use(put(self.dir, "names", "eco\tname\tpgn\n" + line))
+            self.assertEqual(openings.label(self.AFTER_E4_E5), "King's Pawn Game")
+        openings.use(None)
+        self.assertEqual(openings.label(self.AFTER_E4_E5).english(), "Open position (e4 e5)")
 
 
 class Events(Folder):
