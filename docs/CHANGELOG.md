@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.2 (2026-12-27)
+
+- Fixed: with the events of fastchess, the live board showed the score of the program with Black with
+  the wrong sign, on its line and in the curve.
+- Fixed: `sprt.py confirm` wrote the long run into the folder of the short one if that folder was
+  reached through a symbolic link or had been moved.
+- Tests run under macOS, where the temporary folder is a link.
+
 ## 0.10.1 (2026-12-27)
 
 - Fixed: the filters "seen from", "result" and "ending" of the game list in the dashboards had no effect.

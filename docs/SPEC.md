@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.10.1. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.10.2. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -105,6 +105,7 @@ distributing games over several computers.
 
 ## Events (EVENTS)
 - EVENTS-1 Live boards are read from the events of fastchess if it has `-events`, else from its log.
+  Scores in events are from White's view; each program's line shows its own view, the curve White's.
 - EVENTS-2 `sprt.py` asks for events and leaves the engine communication out of the log only then.
 
 ## Spectator page in detail (WATCH)
