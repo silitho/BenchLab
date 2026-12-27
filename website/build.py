@@ -7,7 +7,7 @@ Writes the site for GitHub Pages to website/site/ (English at the root, German i
 documentation page comes from help.md and help_de.md, the install page from INSTALL.md and
 INSTALL_de.md. Needs the Python package "markdown".
 """
-import html, re, shutil
+import hashlib, html, re, shutil
 from pathlib import Path
 import markdown
 
@@ -184,6 +184,8 @@ def build():
         shutil.copy(SRC / f, out / f)
     shutil.copytree(SRC / 'img', out / 'img')
     (out / '.nojekyll').touch()
+    # a changed file gets a new address, so that no browser shows new pages with the old one from its cache
+    ver = {f: hashlib.sha256((SRC / f).read_bytes()).hexdigest()[:8] for f in ('style.css', 'gallery.js')}
     fname = lambda p: 'index.html' if p == 'home' else p + '.html'
     for i, lang in enumerate(LANGS):
         frag, up = fragments(lang), '../' if lang == 'de' else ''
@@ -202,14 +204,14 @@ def build():
                 'type': 'website', 'site_name': 'BenchLab', 'title': titles[i], 'description': DESC[i], 'url': url,
                 'locale': ('de_DE', 'en_GB')[i], 'image': f'{SITE}img/share-{lang}.png', 'image:width': '1200', 'image:height': '630',
                 'image:alt': ('BenchLab: Testwerkzeuge für Schach-Engines', 'BenchLab: test tools for chess engines')[i]}.items())
-            script = f'<script src="{up}gallery.js"></script>' if page == 'home' else ''
+            script = f'<script src="{up}gallery.js?v={ver["gallery.js"]}"></script>' if page == 'home' else ''
             alt = f'<link rel="alternate" hreflang="{LANGS[1 - i]}" href="{"../" if lang == "de" else "de/"}{target}">'
             (out / up.replace('../', 'de') / target).write_text(
                 f'<!DOCTYPE html>\n<html lang="{lang}"><head><meta charset="utf-8"><title>{titles[i]}</title>\n'
                 f'<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="{html.escape(DESC[i])}">{alt}\n'
                 f'{share}<meta name="twitter:card" content="summary_large_image">\n'
                 f'<link rel="icon" type="image/svg+xml" href="{up}favicon.svg"><link rel="apple-touch-icon" href="{up}apple-touch-icon.png">'
-                f'<link rel="stylesheet" href="{up}style.css"></head><body>\n{body}{script}</body></html>\n')
+                f'<link rel="stylesheet" href="{up}style.css?v={ver["style.css"]}"></head><body>\n{body}{script}</body></html>\n')
 
 
 build()
