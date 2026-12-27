@@ -49,8 +49,6 @@ SHOTS = [('results', ('Ergebnisse', 'Results'), ('Beendete Tests mit Urteil und 
          ('queue', ('Warteschlange', 'Queue'), ('Was als Nächstes kommt und wann alles fertig ist.', 'What comes next and when everything is done.')),
          ('games', ('Partien', 'Games'), ('Jede Partie nachspielen, mit Bewertung und Tiefe.', 'Replay any game, with score and depth.')),
          ('dashboard', ('Dashboard', 'Dashboard'), ('Der Überblick als Diagramme.', 'The overview as charts.'))]
-# The website calls the software BenchLab.
-RENAME = [('Chess BenchLab', 'BenchLab')]
 # Links between the Markdown files become links between the pages
 FILES = {'help.md': 'docs', 'help_de.md': 'docs', 'INSTALL.md': 'install', 'INSTALL_de.md': 'install'}
 
@@ -63,8 +61,6 @@ def doc(name, lang, here):
     """A Markdown file of the repository as HTML with GitHub's heading ids, without its title and language line.
     Returns the HTML and the (id, title) of every "##" heading."""
     text = (ROOT / name).read_text()
-    for old, new in RENAME:
-        text = text.replace(old, new)
     text = text[re.search(r'^## ', text, re.M).start():]
     suffix = '_de' if lang == 'de' else ''
     if here == 'docs':  # the contents list is the side bar
@@ -124,7 +120,7 @@ def fragments(lang):
     return {
         'ver': VERSION,
         'docs': manual,
-        'toc': ''.join(f'<a href="#{a}">{html.escape(t.replace("Chess ", ""))}</a>' for a, t in heads),
+        'toc': ''.join(f'<a href="#{a}">{html.escape(t)}</a>' for a, t in heads),
         'install': doc('INSTALL_de.md' if i == 0 else 'INSTALL.md', lang, 'install')[0],
         'cards': ''.join(f'<div><div class="mark"></div><h3>{t[i]}</h3><p>{d[i]}</p></div>' for t, d in CARDS),
         'features': ''.join(f'<div><h3>{t[i]}</h3><p>{d[i]}</p></div>' for t, d in FEATURES),

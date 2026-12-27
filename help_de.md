@@ -1,9 +1,9 @@
-# Chess BenchLab Hilfe
+# BenchLab Hilfe
 
 [English](help.md) · [Installation](INSTALL_de.md)
 
 - [Wofür die Tests sind](#wofür-die-tests-sind): [SPRT](#sprt-erklärt), [SPSA](#spsa-erklärt), [Tempo](#tempomessung-erklärt)
-- [Selbsttests](#selbsttests-von-chess-benchlab)
+- [Selbsttests](#selbsttests-von-benchlab)
 - [Der Testordner](#der-testordner)
 - [SPRT-Matches](#sprt-matches)
 - [Engine-Prüflauf](#engine-prüflauf)
@@ -26,7 +26,7 @@ Ordner; `sprt.py` steht für `python3 ~/benchlab/sprt/sprt.py`, die anderen ents
 Eine Änderung an einer Schachengine kann klug aussehen und sie trotzdem schwächer machen. Den Code
 zu lesen oder ein paar Partien anzuschauen sagt das nicht: Dasselbe Programm gewinnt und verliert
 gegen sich selbst durch Zufall. Erst viele Partien oder eine Messung unter gleichen Bedingungen
-geben eine Antwort. Chess BenchLab beantwortet vier Fragen:
+geben eine Antwort. BenchLab beantwortet vier Fragen:
 
 | Frage | Test | Werkzeug |
 | :-- | :-- | :-- |
@@ -94,9 +94,9 @@ wieder her. Vergleiche nur Zahlen desselben Rechners und miss mehrmals. Tempo al
 Stärke: Eine Änderung, die die Suche klüger macht, kann sie langsamer machen und trotzdem den SPRT
 bestehen.
 
-## Selbsttests von Chess BenchLab
+## Selbsttests von BenchLab
 
-Der Ordner `tests/` prüft Chess BenchLab selbst, nicht deine Engine. Nach der Installation oder
+Der Ordner `tests/` prüft BenchLab selbst, nicht deine Engine. Nach der Installation oder
 nach Änderungen ausführen:
 
     python3 -m unittest discover -s tests
@@ -284,7 +284,7 @@ Findet Fehler im Verhalten einer Engine, ohne ein Match. Sinnvoll vor einer Ver�
 
 Er führt `fastchess --compliance` aus (Start, UCI-Befehle, Stellungen) und, falls installiert,
 [qapla-engine-tester](https://github.com/Mangar2/qapla-engine-tester) `--test` (Optionen,
-Zeitverhalten, Partien gegen sich selbst). Danach prüft Chess BenchLab selbst zwei Dinge:
+Zeitverhalten, Partien gegen sich selbst). Danach prüft BenchLab selbst zwei Dinge:
 
 - **Perft**: zählt die Stellungen von sechs bekannten Teststellungen und vergleicht sie mit den
   [veröffentlichten Zahlen](https://www.chessprogramming.org/Perft_Results). Eine Abweichung heißt:
@@ -335,7 +335,7 @@ Rechner: Ergebnisse mit Vorsicht nehmen und die Spielstärke auf einem ruhigen R
 
 Ein Testsatz ist eine Datei im EPD-Format: je Zeile eine Stellung mit dem besten Zug (`bm`) oder
 einem zu vermeidenden Zug (`am`), zum Beispiel Win at Chess, Bratko-Kopec oder die Strategic Test
-Suite. Chess BenchLab liefert keinen mit; nimm einen, dessen Lizenz dir passt. Die Zahl gelöster
+Suite. BenchLab liefert keinen mit; nimm einen, dessen Lizenz dir passt. Die Zahl gelöster
 Stellungen zeigt Taktik- oder Endspielpatzer zwischen Versionen. Ob eine Version stärker ist, sagt
 sie nicht: dafür ist der SPRT da.
 
