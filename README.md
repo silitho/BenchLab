@@ -3,7 +3,7 @@
 Test tools for UCI chess engines: find out whether a change makes your engine stronger, watch the
 tests live in your home network, tune search constants and measure speed on a quiet machine.
 Python 3.9 or newer, standard library only (tuning also needs `python-chess`). macOS and Linux.
-Version 0.10.2.
+Version 0.11.0.
 
 [Deutsch](README_de.md) · [Installation](INSTALL.md) · [Help](help.md) · [Requirements](docs/SPEC.md) · [Changelog](docs/CHANGELOG.md)
 
@@ -46,6 +46,7 @@ counts and a stress test with broken input and very short time.
 **Spectator page** (`watch/server.py`, in English or German after the browser, other languages through the
 browser's translation):
 
+- a short overview on top and four views: now, queue, results, games
 - running games with live boards, clocks, score, depth and principal variation
 - per test: games, wins, draws, losses, Elo, nElo, SPRT course, warnings, striking games
 - progress across all tests, rating list (with Ordo), archive, replay and PGN download
