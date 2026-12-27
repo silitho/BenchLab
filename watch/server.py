@@ -11,14 +11,16 @@ import ipaddress
 import json
 import os
 import re
+import signal
+import socketserver
 import subprocess
+import sys
 import textwrap
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-import sys
 from html import escape
 
 import machine
@@ -258,6 +260,14 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
+class Server(ThreadingHTTPServer):
+    def server_bind(self):
+        # HTTPServer looks up the computer's name here: on macOS that takes about 35 seconds and asks
+        # for access to the local network. The name is not used.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
 def main():
     p = argparse.ArgumentParser(description="Spectator page for engine tests (home network only).")
     p.add_argument("--root", required=True, help="test folder with the match folders and lichess/")
@@ -269,13 +279,21 @@ def main():
     p.add_argument("--bot-pgn", help="default: the bot's collected games below --root")
     p.add_argument("--ordo", help="Ordo program for the rating list; default: PATH, then tools/Ordo below --root")
     a = p.parse_args()
-    server = ThreadingHTTPServer(("0.0.0.0", a.port), Handler)
+    server = Server(("0.0.0.0", a.port), Handler)
     try:
         server.watch = Watch(a, benchlab_config.load(a.config, a.root))
     except ValueError as e:
         sys.exit("ERROR: %s" % e)
     print("http://localhost:%d/" % a.port, flush=True)
-    server.serve_forever()
+    for name in ("SIGTERM", "SIGHUP"):
+        if hasattr(signal, name) and signal.getsignal(getattr(signal, name)) != signal.SIG_IGN:
+            signal.signal(getattr(signal, name), lambda *_: sys.exit(0))
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.watch.ratings.stop()
 
 
 if __name__ == "__main__":

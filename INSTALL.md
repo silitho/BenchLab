@@ -40,15 +40,18 @@ Without it the page works as usual, only the list is missing.
 
     cd ~
     git clone https://github.com/michiguel/Ordo
-    make -C Ordo
+    make -C Ordo                 # Linux
     ~/Ordo/ordo --version
+
+On macOS the plain `make` fails (`unknown type name 'pthread_spinlock_t'`). Use instead:
+
+    make -C Ordo CFLAGS="-DNDEBUG -DMY_SEMAPHORES -DNSPINLOCKS -flto -I myopt -I sysport"
 
 Then, again, one of: `[paths] ordo = ~/Ordo/ordo` in `benchlab.ini`, `server.py --ordo ~/Ordo/ordo`,
 a copy on your `PATH` (`sudo make -C Ordo install`), or clone it to `<test folder>/tools/Ordo`,
 where the page finds it by itself.
 
-The build is checked on Linux (Ordo 1.2.6), not on macOS. If it fails there, try
-`make -C Ordo clean && make -C Ordo CC=clang`.
+Both builds are checked with Ordo 1.2.6.
 
 ## 5. python-chess (only for tuning)
 
@@ -80,7 +83,9 @@ Edit the file, at least `[project] name`. Delete the lines you do not need; see
     python3 ~/chess-benchlab/watch/server.py --root . --cache watch-cache.json
 
 Open `http://localhost:8765/` on the same computer, or `http://<computer name>.local:8765/` from
-another device in your home network. macOS may ask whether Python may accept incoming connections.
+another device in your home network. macOS may ask whether Python may find devices in the local
+network, or accept incoming connections (with the firewall on). Allow it if other devices are to reach
+the page.
 
 The server has no login. Do not forward its port and do not tunnel it.
 
