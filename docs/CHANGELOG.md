@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.0 (2026-12-27)
+
+- Messages when a test ends or goes wrong, on the page and as macOS notifications
+  (`[project] notifications`).
+- Opening balance over all stored games, with small boards; names from `[paths] opening_names`.
+- The replay shows a chart of the time per move.
+
 ## No new version (2026-12-27)
 
 - Website: the About page says that BenchLab was built to test SiCE and links to it.

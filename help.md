@@ -357,6 +357,7 @@ the spectator page shows the history. Exit code: 0 stored, 2 it could not run.
 | `--queue` | | JSON file with planned tests, see [Queue file](#queue-file) |
 | `--cache` | | file that keeps figures of old matches, so the archive loads faster |
 | `--ordo` | ini, `PATH`, `<root>/tools/Ordo/ordo` | Ordo for the rating list |
+| `--events` | `events.json` beside `--cache` | file that keeps the messages |
 | `--allow-control` | off | let the dashboard start, stop and continue existing runs, with a token |
 | `--bot-log` | `<root>/lichess/lichess-bot/lichess_bot_auto_logs/lichess-bot.log` | log of lichess-bot |
 | `--bot-pgn` | `<root>/lichess/games.pgn` | finished games of the bot |
@@ -373,6 +374,19 @@ left out of lists and figures; runs with `spsa` in their name are treated as tun
 
 For live boards of your own script add
 `-log file=<folder>/live.log level=trace engine=true realtime=true` to fastchess.
+
+### Messages, opening balance, move times
+
+**Messages:** when a test or a parameter tuning ends, or a running test reports time forfeits, crashes,
+hangs or illegal moves, this appears at the top of the page and, on macOS, as a notification. For this
+the server looks once a minute, also when nobody has the page open.
+
+**Opening balance** (Results): which start positions turn out almost only drawn or one-sided over all
+stored games, with small boards. A position counts from 4 games; the figures are renewed at most every
+10 minutes. The names are approximate: the nearest position of `[paths] opening_names`, without the file
+only the pawn structure.
+
+**Move times:** when replaying a game, a chart shows the time per move, White upwards, Black downwards.
 
 ### Language
 
@@ -654,6 +668,7 @@ Rules:
 | :-- | :-- | :-- | :-- |
 | `[project] name` | `Engine` | page | name of your engine |
 | `[project] language` | empty | page | `de` or `en` for everyone who has not used the button; empty: language of the browser |
+| `[project] notifications` | `yes` | page | messages also as macOS notifications; `no`: on the page only |
 | `[project] repository_url` | empty | page | for "compare code" links, `<url>/compare/a...b` as on GitHub |
 | `[project] ticket_pattern` | `(?<![a-z])[a-z]{2,5}-\d{2,5}` | page | ticket numbers in titles, case is ignored |
 | `[engine] args` | empty | `sprt.py`, `check.py` | arguments both engines are started with |
@@ -663,6 +678,7 @@ Rules:
 | `[paths] fastchess` | empty | `sprt.py`, `check.py` | fastchess program |
 | `[paths] qapla` | empty | `check.py` | qapla-engine-tester program |
 | `[paths] ordo` | empty | page | Ordo program |
+| `[paths] opening_names` | empty | page | named positions for the opening balance: a TSV file of `lichess-org/chess-openings`, or lines `{"ECO", "name", "moves"},` |
 | `[paths] openings` | empty | `sprt.py` | EPD file instead of `sprt/openings.epd` |
 | `[paths] runs` | empty | `sprt.py` | folder for runs instead of `runs/` below the current folder |
 | `[bot] account` | empty | page | user name of the Lichess bot |

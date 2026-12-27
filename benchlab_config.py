@@ -10,14 +10,15 @@ import shlex
 
 DEFAULTS = {
     "project": {"name": "Engine", "repository_url": "", "ticket_pattern": r"(?<![a-z])[a-z]{2,5}-\d{2,5}",
-                "language": ""},
+                "language": "", "notifications": "yes"},
     "engine": {"args": "", "process_pattern": r"(fastchess|engine-(new|base))$",
                "measure_pattern": r"^\S+ (\S+ )*bench\b", "reference_nps": ""},
-    "paths": {"fastchess": "", "qapla": "", "ordo": "", "openings": "", "runs": ""},
+    "paths": {"fastchess": "", "qapla": "", "ordo": "", "openings": "", "runs": "",
+              "opening_names": ""},
     "bot": {"account": "", "log": "", "pgn": "", "process_pattern": "/lichess-bot/",
             "quiet_command": "", "restore_command": "", "idle_command": ""},
 }
-PATHS = {"paths": ("fastchess", "qapla", "ordo", "openings", "runs"), "bot": ("log", "pgn")}
+PATHS = {"paths": ("fastchess", "qapla", "ordo", "openings", "runs", "opening_names"), "bot": ("log", "pgn")}
 
 
 class Config:
@@ -61,6 +62,8 @@ def load(path=None, folder="."):
                     raise ValueError("%s: %s in [%s] is not a regular expression: %s" % (path, key, section, e))
             if key == "language" and value.strip() not in ("", "de", "en"):
                 raise ValueError("%s: language must be de, en or empty, not '%s'" % (path, value.strip()))
+            if key == "notifications" and value.strip() not in ("yes", "no"):
+                raise ValueError("%s: notifications must be yes or no, not '%s'" % (path, value.strip()))
             if key == "reference_nps" and value.strip() and not re.fullmatch(r"[1-9]\d*", value.strip()):
                 raise ValueError("%s: reference_nps must be a whole number above 0, not '%s'" % (path, value.strip()))
             values[section][key] = value.strip()
