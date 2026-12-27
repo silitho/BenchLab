@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.3 (2026-12-27)
+
+- The bar and the legend of the queue use shades of the page's green.
+
 ## 0.13.2 (2026-12-27)
 
 - The note that a game is being played on Lichess now goes to that game.
