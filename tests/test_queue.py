@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -148,6 +149,22 @@ class Queue(test_tools.Control):
 for name in list(vars(test_tools.Control)):
     if name.startswith("test_"):
         setattr(Queue, name, None)
+
+class Version(test_tools.Control):
+    def test_watch20_the_page_names_the_version(self):
+        self.serve()
+        with self.opener.open(self.url + "/", timeout=20) as r:
+            page = r.read().decode()
+        with open(os.path.join(test_tools.ROOT, "docs", "CHANGELOG.md"), encoding="utf-8") as f:
+            version = re.search(r"(?m)^## (\d+\.\d+\.\d+)", f.read()).group(1)
+        with open(os.path.join(test_tools.ROOT, "README.md"), encoding="utf-8") as f:
+            self.assertIn("Version %s." % version, f.read())
+        self.assertIn(">BenchLab %s<" % version, page)
+
+
+for name in list(vars(test_tools.Control)):
+    if name.startswith("test_"):
+        setattr(Version, name, None)
 
 if __name__ == "__main__":
     unittest.main()

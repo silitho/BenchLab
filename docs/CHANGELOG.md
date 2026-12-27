@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.1 (2026-12-27)
+
+- Spectator page: the BenchLab version at the bottom (ME-601).
+
 ## 0.15.0 (2026-12-27)
 
 - Queue: waiting tests can be moved earlier and later on the spectator page (`--allow-control`, FR-41, ME-600).
