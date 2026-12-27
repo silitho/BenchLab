@@ -1,8 +1,8 @@
 # Feature Requests für BenchLab
 
 Stand: 27.12.2026. Abgeleitet aus [COMPETITORS.md](COMPETITORS.md). Das sind Vorschläge: Umgesetzt wird
-erst, was Michael freigibt; dann bekommt jeder Punkt ein Linear-Issue. **Stand 0.14.0:
-FR-1 bis FR-40 sind umgesetzt**, offen sind FR-41 (noch nicht freigegeben) und das Verteilen auf mehrere Rechner (zurückgestellt). Aufwand ist eine grobe
+erst, was Michael freigibt; dann bekommt jeder Punkt ein Linear-Issue. **Stand 0.15.0:
+FR-1 bis FR-41 sind umgesetzt**, offen ist nur das Verteilen auf mehrere Rechner (zurückgestellt). Aufwand ist eine grobe
 Schätzung (klein, mittel, groß).
 
 ## Zuerst (großer Nutzen für SiCE)
@@ -109,11 +109,11 @@ Von Michael am 27.12.2026 ins Backlog genommen, am selben Tag freigegeben und in
 
 ## Warteschlange
 
-Von Michael am 27.12.2026 als Feature-Request aufgenommen (ME-600), noch nicht zur Umsetzung freigegeben.
+Von Michael am 27.12.2026 freigegeben und in 0.15.0 gebaut (ME-600, `watch/queuerun.py`).
 
 | Nr. | Feature | Vorbild | Nutzen | Aufwand |
 |---|---|---|---|---|
-| FR-41 | **Warteschlange per Klick umsortieren:** geplante Tests auf der Zuschauerseite nach oben oder unten schieben, mit `--allow-control` und Token. Heute bestimmt die Warteschlangendatei die Reihenfolge, und sie wirkt nur auf die Anzeige samt geschätzter Zeiten; ob BenchLab danach auch Tests selbst starten soll, ist offen | Wunsch Michael | Reihenfolge ändern, ohne die Datei von Hand zu bearbeiten | mittel (nur Anzeige), groß (mit automatischem Start) |
+| FR-41 | **Warteschlange per Klick umsortieren:** geplante Tests auf der Zuschauerseite nach oben oder unten schieben, mit `--allow-control` und Token. Die Reihenfolge bestimmt auch, welcher vorbereitete Test als Nächstes startet | Wunsch Michael | Reihenfolge ändern, ohne die Datei von Hand zu bearbeiten | mittel (nur Anzeige), groß (mit automatischem Start) |
 
 ## Nicht vorgeschlagen
 

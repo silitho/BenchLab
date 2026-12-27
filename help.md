@@ -359,7 +359,7 @@ the spectator page shows the history. Exit code: 0 stored, 2 it could not run.
 | `--cache` | | file that keeps figures of old matches, so the archive loads faster |
 | `--ordo` | ini, `PATH`, `<root>/tools/Ordo/ordo` | Ordo for the rating list |
 | `--events` | `events.json` beside `--cache` | file that keeps the messages |
-| `--allow-control` | off | let the dashboard start, stop and continue existing runs, with a token |
+| `--allow-control` | off | let the dashboard start, stop and continue existing runs, and the page reorder the queue, with a token |
 | `--bot-log` | `<root>/lichess/lichess-bot/lichess_bot_auto_logs/lichess-bot.log` | log of lichess-bot |
 | `--bot-pgn` | `<root>/lichess/games.pgn` | finished games of the bot |
 
@@ -493,6 +493,40 @@ themselves. A JSON file adds planned tests and notes (`watch/queue.example.json`
 
 An entry without `folder` finds its run by a ticket number such as `ABC-12` in both titles.
 Estimates come from the speed of earlier runs and are marked as estimates.
+
+### Changing the order
+
+With `server.py --queue <file> --allow-control` every waiting test on the Queue view has the buttons
+"earlier" and "later". Enter the token once (it is printed when the server starts). The new order is
+written to the queue file; prepared runs that were not in it are added as `{"folder": "..."}`. A
+missing queue file is created, a broken one is left as it is.
+
+### Starting in this order
+
+The order also decides which test starts next once this runs beside the server:
+
+    nohup python3 watch/queuerun.py --root <test folder> --queue queue.json > queuerun.log &
+
+| Option | Default | Meaning |
+| :-- | :-- | :-- |
+| `--root` | required | the test folder, as for `server.py` |
+| `--queue` | required | the queue file |
+| `--config` | `<root>/benchlab.ini` | settings file |
+| `--interval` | 30 | seconds between two looks |
+| `--once` | | look once, start at most one run and end |
+| `--list` | | only say what would start next |
+
+- It starts runs that are prepared with `sprt.py start --dry-run` and were never started, the highest
+  in the queue first. Entries that are not prepared, have `not_before` or `done`, or are speed
+  measurements are passed over. Stopped runs are not continued.
+- It waits until the computer is free twice in a row: no fastchess or cutechess (also from your own
+  scripts), no tuning, measurement, data generation or `sprt.py` at work, no confirmation run waiting.
+  It never stops anything.
+- If a run cannot be started, the automatic start is paused and the page shows why, so that a broken
+  setup does not use up the whole queue.
+- The button "Pause the automatic start" on the page, or `"paused": true` in the queue file, holds it.
+  Ending `queuerun.py` ends it; running matches go on.
+- Start it without `nice`: the matches inherit its priority.
 
 ## Parameter tuning
 

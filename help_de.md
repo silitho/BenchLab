@@ -374,7 +374,7 @@ nicht laufen.
 | `--cache` | | Datei mit den Zahlen alter Matches, das Archiv lädt dann schneller |
 | `--ordo` | ini, `PATH`, `<root>/tools/Ordo/ordo` | Ordo für die Rangliste |
 | `--events` | `events.json` neben `--cache` | Datei, die die Meldungen behält |
-| `--allow-control` | aus | das Dashboard darf vorhandene Läufe starten, anhalten und fortsetzen, mit Token |
+| `--allow-control` | aus | das Dashboard darf vorhandene Läufe starten, anhalten und fortsetzen, die Seite die Warteschlange umsortieren, mit Token |
 | `--bot-log` | `<root>/lichess/lichess-bot/lichess_bot_auto_logs/lichess-bot.log` | Protokoll von lichess-bot |
 | `--bot-pgn` | `<root>/lichess/games.pgn` | beendete Partien des Bots |
 
@@ -510,6 +510,41 @@ selbst. Eine JSON-Datei ergänzt geplante Tests und Notizen (`watch/queue.exampl
 
 Ein Eintrag ohne `folder` findet seinen Lauf über eine Ticketnummer wie `ABC-12` in beiden Titeln.
 Schätzungen stammen aus dem Tempo früherer Läufe und sind als solche gekennzeichnet.
+
+### Reihenfolge ändern
+
+Mit `server.py --queue <Datei> --allow-control` hat jeder wartende Test in der Ansicht Warteschlange
+die Knöpfe „früher“ und „später“. Das Token einmal eintragen (der Server gibt es beim Start aus). Die
+neue Reihenfolge wird in die Warteschlangendatei geschrieben; vorbereitete Läufe, die nicht darin
+standen, kommen als `{"folder": "..."}` dazu. Eine fehlende Datei wird angelegt, eine fehlerhafte
+bleibt unverändert.
+
+### In dieser Reihenfolge starten
+
+Die Reihenfolge bestimmt auch, welcher Test als Nächstes startet, wenn neben dem Server dies läuft:
+
+    nohup python3 watch/queuerun.py --root <Testordner> --queue queue.json > queuerun.log &
+
+| Option | Vorgabe | Bedeutung |
+| :-- | :-- | :-- |
+| `--root` | Pflicht | der Testordner, wie bei `server.py` |
+| `--queue` | Pflicht | die Warteschlangendatei |
+| `--config` | `<root>/benchlab.ini` | Einstellungsdatei |
+| `--interval` | 30 | Sekunden zwischen zwei Blicken |
+| `--once` | | einmal nachsehen, höchstens einen Lauf starten und enden |
+| `--list` | | nur sagen, was als Nächstes starten würde |
+
+- Gestartet werden Läufe, die mit `sprt.py start --dry-run` vorbereitet und noch nie gestartet sind,
+  der oberste in der Warteschlange zuerst. Einträge, die nicht vorbereitet sind, `not_before` oder
+  `done` haben oder Tempomessungen sind, werden übergangen. Angehaltene Läufe werden nicht fortgesetzt.
+- Es wartet, bis der Rechner zweimal hintereinander frei ist: kein fastchess oder cutechess (auch aus
+  eigenen Skripten), keine Abstimmung, Messung, Datenerzeugung oder `sprt.py` bei der Arbeit, kein
+  Bestätigungslauf in Wartestellung. Es hält nie etwas an.
+- Lässt sich ein Lauf nicht starten, hält der automatische Start an und die Seite zeigt den Grund,
+  damit ein Fehler nicht die ganze Warteschlange verbraucht.
+- Der Knopf „Automatischen Start anhalten“ auf der Seite oder `"paused": true` in der Datei hält ihn an.
+  Wird `queuerun.py` beendet, ist er aus; laufende Partien laufen weiter.
+- Ohne `nice` starten: Die Partien übernehmen seine Priorität.
 
 ## Parameter-Abstimmung
 

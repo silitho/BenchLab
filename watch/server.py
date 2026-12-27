@@ -4,7 +4,8 @@
     nice -n 15 python3 watch/server.py --root <test folder> [--queue queue.json] [--port 8765]
 
 Reads the files the tests write anyway. It starts no engine and changes nothing, unless it is run
-with --allow-control: then existing runs can be stopped and continued with a token.
+with --allow-control: then existing runs can be stopped and continued with a token, and the queue
+file can be reordered (see queuerun.py for the automatic start in that order).
 """
 
 import argparse
@@ -30,6 +31,7 @@ import control
 import machine
 from i18n import LANGUAGES, translate
 import queueplan
+import queuerun
 import ratings
 import tuning
 import analysis
@@ -66,7 +68,7 @@ class Watch:
         self.events = events.Events(sources.Matches(a.root), tuning.Tunings(self.matches.root),
                                     getattr(a, "events", None) or (beside and os.path.join(beside, "events.json")),
                                     "BenchLab – " + self.name, config.get("project", "notifications") == "yes")
-        self.lock = threading.Lock()
+        self.lock, self.writing = threading.Lock(), threading.Lock()
         self.at, self.data, self.bodies = 0, None, {}
         self.language = config.get("project", "language")
         self.games = {}
@@ -79,9 +81,8 @@ class Watch:
         if not self.queue:
             return None
         try:
-            with open(self.queue, encoding="utf-8") as f:
-                data = json.load(f)
-            data["changed"] = os.path.getmtime(self.queue)
+            data = queuerun.read(self.queue) if os.path.exists(self.queue) else {"items": []}
+            data["changed"] = os.path.getmtime(self.queue) if os.path.exists(self.queue) else None
             return data
         except (OSError, ValueError):
             return None
@@ -111,6 +112,8 @@ class Watch:
                 balanced = self.balance.state(folders, host["measuring"])
                 queue = queueplan.plan(self.read_queue(), self.matches.root, runs, history, host["measuring"],
                                        self.matches.waiting, tunings)
+                if queue and self.queue:
+                    self.automatic_start(queue)
                 tests = sources.epd_history(self.matches.root)
                 versions = sources.version_history(self.matches.root)
                 self.data = {"time": time.time(), "bot": self.bot.state_json(), "machine": host,
@@ -131,11 +134,47 @@ class Watch:
                 self.bodies[lang] = encode(self.data, lang)
             return self.bodies[lang]
 
+    def automatic_start(self, queue):
+        """What the automatic start (queuerun.py) will do, for the page."""
+        data = self.read_queue() or {}
+        entry = queuerun.following(queueplan.automatic(data.get("items", []), {}, self.matches.waiting),
+                                   self.matches.root)
+        for item in queue["items"]:
+            item["next"] = bool(entry) and item.get("folder") == entry["folder"]
+        queue["auto"] = {"active": queuerun.running(self.queue), "paused": bool(data.get("paused")),
+                         "error": data.get("error")}
+        queue["editable"] = bool(self.control)
+
+    def change_queue(self, action, key):
+        """(done, message) for "up", "down", "pause" and "continue" from the page."""
+        if not self.queue:
+            return False, "the server runs without --queue"
+        with self.writing:
+            try:
+                data = queuerun.read(self.queue)
+                if action in ("up", "down"):
+                    self.at = 0
+                    self.state()
+                    queue = self.data["queue"] or {"items": []}
+                    items = queueplan.reorder(queue["items"], data["items"], key, -1 if action == "up" else 1)
+                    if items is None:
+                        return False, "this test cannot move there"
+                    data["items"] = items
+                else:
+                    data["paused"] = action == "pause"
+                    if action == "continue":
+                        data.pop("error", None)
+                queuerun.write(self.queue, data)
+            except (OSError, ValueError) as e:
+                return False, str(e)
+            self.at = 0
+        return True, ""
+
     def titles(self, rows):
         names = {q.get("folder"): q.get("title") for q in (self.read_queue() or {}).get("items", [])}
         for row in rows:
             for folder, title in names.items():
-                if folder and (row["id"] == folder or row["id"].startswith(folder + "/")):
+                if folder and title and (row["id"] == folder or row["id"].startswith(folder + "/")):
                     row["title"] = title
         return rows
 
@@ -330,6 +369,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(400)
         if action == "list":
             out = {"runs": control.runs()}
+        elif action in ("up", "down", "pause", "continue"):
+            done, message = self.server.watch.change_queue(action, run)
+            out = {"done": done, "message": message}
         else:
             done, message = control.act(action, run)
             out = {"done": done, "message": message}
@@ -370,7 +412,7 @@ def main():
     p.add_argument("--ordo", help="Ordo program for the rating list; default: PATH, then tools/Ordo below --root")
     p.add_argument("--events", help="file that keeps the messages; default: beside --cache")
     p.add_argument("--allow-control", action="store_true",
-                   help="let the dashboard stop and continue runs; needs the token printed at the start")
+                   help="let the page stop and continue runs and reorder the queue; needs the token printed at the start")
     a = p.parse_args()
     server = Server(("0.0.0.0", a.port), Handler)
     try:
@@ -380,7 +422,7 @@ def main():
     server.watch.events.start()
     print("http://localhost:%d/" % a.port, flush=True)
     if server.watch.control:
-        print("Token for stopping and continuing runs (keep it private): " + server.watch.control.token, flush=True)
+        print("Token for stopping and continuing runs and reordering the queue (keep it private): " + server.watch.control.token, flush=True)
     for name in ("SIGTERM", "SIGHUP"):
         if hasattr(signal, name) and signal.getsignal(getattr(signal, name)) != signal.SIG_IGN:
             signal.signal(getattr(signal, name), lambda *_: sys.exit(0))

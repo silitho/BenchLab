@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.15.0 (2026-12-27)
+
+- Queue: waiting tests can be moved earlier and later on the spectator page (`--allow-control`, FR-41, ME-600).
+- New `watch/queuerun.py` starts prepared runs in the order of the queue while the computer is free; the page shows the next one and can pause the automatic start.
+
 ## No new version (2026-12-27)
 
 - Website: the board in the "Watching" card on the About page shows chess pieces instead of circles (ME-595).

@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.14.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.15.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -54,10 +54,22 @@ distributing games over several computers.
 ## Spectator page (PAGE)
 - PAGE-1 The page shows the runs found below the test folder, with games and results.
 - PAGE-2 The project name of the configuration appears on the page; it is escaped.
-- PAGE-3 The server only reads (except DASH-13 and DASH-14, off by default); it answers requests from
-  private networks only.
+- PAGE-3 The server only reads (except DASH-13, DASH-14 and QUEUE-1 to 3, off by default); it answers
+  requests from private networks only.
 - PAGE-4 Without a bot log and bot games the bot section is hidden.
 - PAGE-5 A queue entry finds its run by folder name or by ticket number.
+
+## Queue order (QUEUE)
+- QUEUE-1 With `--allow-control` a waiting test can be moved one place earlier or later; the order is
+  kept in the queue file, other content of the file stays, and it decides what starts next.
+- QUEUE-2 Changing the queue needs `--allow-control` and the token.
+- QUEUE-3 A queue file that cannot be read is not overwritten.
+- QUEUE-4 `queuerun.py` starts the highest prepared, never started run, one at a time and only while
+  nothing else is testing.
+- QUEUE-5 Matches, tunings, speed measurements and other BenchLab tools at work count as busy;
+  watching a log or the page does not.
+- QUEUE-6 The automatic start can be paused; a run that cannot be started pauses it.
+- QUEUE-7 Only one `queuerun.py` works on a queue file; the page shows whether it runs.
 
 ## Speed measurement (QUIET)
 - QUIET-1 The measurement starts only when `idle_command` succeeds.
