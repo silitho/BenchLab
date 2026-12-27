@@ -11,6 +11,7 @@
 - [Spectator page](#spectator-page)
 - [Queue file](#queue-file)
 - [Parameter tuning](#parameter-tuning)
+- [Versions](#versions)
 - [Speed measurement](#speed-measurement)
 - [Settings file benchlab.ini](#settings-file-benchlabini)
 - [Troubleshooting](#troubleshooting)
@@ -205,7 +206,7 @@ Games lost on time are listed but do not make a run unusable.
 
 **Files of a run** (`runs/<name>_<date>_<time>/`): `engine-new`, `engine-base` (copies, so you can
 rebuild meanwhile), `run.json`, `state.json` (fastchess settings and state), `games.pgn`,
-`output.txt` (console of fastchess), `fastchess.log` (about 1 MB per game, safe to delete after the
+`output.txt` (console of fastchess), `events.ndjson` (moves and evaluations for the live boards, with a fastchess that has `-events`), `fastchess.log` (about 1 MB per game without `events.ndjson`, small with it; safe to delete after the
 run), `pid`, `summary.txt`.
 
 ## Engine check
@@ -401,6 +402,51 @@ plies. A game lost on time, by a crash or by an illegal move counts as a loss an
 the step and in the total at the end; many such games mean the result is not to be trusted. At the
 end the values are printed as `setoption` lines. The page shows the curves if the output goes into a `.log`, `.txt` or `.out` file below the
 test folder.
+
+### Bayesian optimization of a few values
+
+    bayes.py --engine PROGRAM --param name,min,max[,start] [--param ...] [options]
+
+For one to three UCI options. Each iteration plays `--pairs` game pairs (16) of the engine with some
+values against the same engine with the start values. A Gaussian process estimates the score over
+the whole range and picks the next values where it could be highest. Without a start value the
+option's default is used. Other options: `--iterations` (40), `--tc` (`5+0.05`), `--concurrency`
+(cores minus one), `--hash` (16), `--openings` (EPD file), `--state` (`bayes_state.json`, continues
+a run), `--seed` (1). It needs `python-chess`. The percentage is the estimated score against the
+start values with its uncertainty; with few games it is large. Confirm the result with an SPRT.
+
+### Positions for tuning an evaluation
+
+    positions.py GAMES.pgn [...] --out train.epd
+
+Takes quiet positions from played games: not in check, the next move neither captures nor promotes,
+no book moves, no mate scores. Each is written once as `<position> c9 "1-0";`, with `--format bracket`
+as `<position> [1.0]`. `--per-game` (10) limits the positions of one game, `--skip` (8) leaves out the
+first plies, `--max-score` (10) leaves out clearly decided positions, `--seed` (1) fixes the choice.
+Games lost on time, by a crash or an illegal move are not used. Exit code: 0 written, 2 nothing to
+write.
+
+## Versions
+
+    history.py series --repo DIR --build COMMAND --binary PATH REV REV [REV ...]
+    history.py bisect --repo DIR --build COMMAND --binary PATH --good REV --bad REV
+
+`--repo` is a git checkout of the engine. Every revision is built with the shell command `--build`
+in a git worktree below `builds/` in the current folder; `--binary` is the built program relative to
+it. Your checkout is not changed. Built programs are kept and used again.
+
+**series** plays every revision against the one before it, `--games` games (400), and prints the Elo
+differences and their sum. They are stored in `--file` (`versions.json`); run it in the test folder
+and the spectator page shows them. The sum of several measurements has a larger error than each one.
+
+**bisect** halves the commits between `--good` and `--bad` until it has found the first bad one. A
+commit is good if it passes a non-regression SPRT against `--good` (at most `--max-games`, 20000).
+With `--check COMMAND` your own shell command decides instead: `{engine}` is replaced by the
+program, exit code 0 means good. Decided commits are remembered in `--state` (`bisect.json`).
+
+Both take `--tc` (`10+0.1`), `--concurrency` (half the cores), `--openings` and `--fastchess`. The
+settings come from `benchlab.ini` in the current folder. Exit code: 0 done, 2 it could not run or a
+match gave no decision.
 
 ## Speed measurement
 

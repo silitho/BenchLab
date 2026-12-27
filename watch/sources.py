@@ -148,8 +148,12 @@ class Run:
         self.pgn = PgnFile(pgn)
         self.log = Tail(log)
         import livelog  # imports this module
-        self.engine_log = livelog.LiveLog(os.path.join(folder, "live.log" if os.path.isfile(
-            os.path.join(folder, "live.log")) else "fastchess.log"))
+        if os.path.isfile(os.path.join(folder, "live.log")):
+            self.engine_log = livelog.LiveLog(os.path.join(folder, "live.log"))
+        elif os.path.isfile(os.path.join(folder, "events.ndjson")) or (self.load_json("run.json") or {}).get("events"):
+            self.engine_log = livelog.EventLog(os.path.join(folder, "events.ndjson"))
+        else:
+            self.engine_log = livelog.LiveLog(os.path.join(folder, "fastchess.log"))
         self.tally = None
         self.samples = []
         self.reset()
@@ -396,6 +400,16 @@ def epd_history(root):
             entries = json.load(f)
         keys = ("suite", "limit", "label", "engine", "time", "solved", "positions")
         return sorted(({k: e[k] for k in keys} for e in entries), key=lambda e: (e["suite"], e["limit"], e["time"]))
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
+
+def version_history(root):
+    """The versions measured by history/history.py series, oldest first."""
+    try:
+        with open(os.path.join(root, "versions.json"), encoding="utf-8") as f:
+            keys = ("label", "elo", "error", "total", "games")
+            return [{k: e[k] for k in keys} for e in json.load(f)]
     except (OSError, ValueError, KeyError, TypeError):
         return []
 

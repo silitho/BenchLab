@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0 (2026-12-27)
+
+- New: `history/history.py series` measures the Elo from version to version (shown on the spectator
+  page), `bisect` finds the first bad commit with a match or your own check.
+- New: `spsa/bayes.py` optimizes one to three UCI options with a Gaussian process.
+- New: `tune/positions.py` collects tuning positions from played games.
+- With a fastchess that has `-events` (1.8 or newer) the live boards are read from `events.ndjson`
+  and `fastchess.log` stays small.
+
 ## 0.5.0 (2026-12-27)
 
 - `check.py` also compares perft node counts with published values (`go perft` or `perft`,

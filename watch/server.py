@@ -95,12 +95,14 @@ class Watch:
                 queue = queueplan.plan(self.read_queue(), self.matches.root, runs, history, host["measuring"],
                                        self.matches.waiting, tunings)
                 tests = sources.epd_history(self.matches.root)
+                versions = sources.version_history(self.matches.root)
                 self.data = {"time": time.time(), "bot": self.bot.state_json(), "machine": host,
                                         "has_bot": os.path.isfile(self.bot.tail.path) or bool(games),
                                         "runs": runs,
                                         "lichess": finished,
                                         "queue": queue, "tuning": tunings,
-                                        "progress": progress, "ratings": rated, "epd": tests}
+                                        "progress": progress, "ratings": rated, "epd": tests,
+                                        "versions": versions}
                 self.bodies = {}
                 self.at = time.time()
             if lang not in self.bodies:
