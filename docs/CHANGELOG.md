@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.1 (2026-12-27)
+
+- Opening balance: more room between the boards, and a row fills the whole width.
+
 ## 0.13.0 (2026-12-27)
 
 - Messages when a test ends or goes wrong, on the page and as macOS notifications
