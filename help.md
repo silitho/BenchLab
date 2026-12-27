@@ -1,9 +1,9 @@
-# Chess BenchLab help
+# BenchLab help
 
 [Deutsch](help_de.md) · [Installation](INSTALL.md)
 
 - [What the tests are for](#what-the-tests-are-for): [SPRT](#sprt-explained), [SPSA](#spsa-explained), [speed](#speed-measurement-explained)
-- [Self-tests](#self-tests-of-chess-benchlab)
+- [Self-tests](#self-tests-of-benchlab)
 - [The test folder](#the-test-folder)
 - [SPRT matches](#sprt-matches)
 - [Engine check](#engine-check)
@@ -25,7 +25,7 @@ cloned; `sprt.py` stands for `python3 ~/benchlab/sprt/sprt.py`, and so on.
 
 A change to a chess engine can look clever and still make it weaker. Reading the code or watching a
 few games does not tell: the same program wins and loses against itself by chance. Only many games,
-or a measurement under equal conditions, give an answer. Chess BenchLab covers four questions:
+or a measurement under equal conditions, give an answer. BenchLab covers four questions:
 
 | Question | Test | Tool |
 | :-- | :-- | :-- |
@@ -88,9 +88,9 @@ distort that number, so `quiet.py` pauses them, measures and restores them. Comp
 from the same computer, and measure more than once. Speed alone is not strength: a change that
 makes the search smarter may make it slower and still pass the SPRT.
 
-## Self-tests of Chess BenchLab
+## Self-tests of BenchLab
 
-The folder `tests/` checks Chess BenchLab itself, not your engine. Run it after installing or
+The folder `tests/` checks BenchLab itself, not your engine. Run it after installing or
 changing something:
 
     python3 -m unittest discover -s tests
@@ -272,7 +272,7 @@ Finds errors in how an engine behaves, without a match. Use it before a release.
 
 It runs `fastchess --compliance` (start, UCI commands, positions) and, if it is installed,
 [qapla-engine-tester](https://github.com/Mangar2/qapla-engine-tester) `--test` (options, time
-handling, games against itself). Then Chess BenchLab checks two things itself:
+handling, games against itself). Then BenchLab checks two things itself:
 
 - **perft**: counts the positions of six well known test positions and compares them with the
   [published numbers](https://www.chessprogramming.org/Perft_Results). A difference means a bug in
@@ -320,7 +320,7 @@ care and confirm strength on a quiet machine.
 ## Test positions
 
 A test suite is a file in EPD format: one position per line with the best move (`bm`) or a move to
-avoid (`am`), for example Win at Chess, Bratko-Kopec or the Strategic Test Suite. Chess BenchLab
+avoid (`am`), for example Win at Chess, Bratko-Kopec or the Strategic Test Suite. BenchLab
 brings no suite; take one whose licence you accept. The number of solved positions shows tactical
 or endgame blunders between versions. It does not tell whether a version is stronger: that is what
 an SPRT is for.

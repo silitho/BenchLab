@@ -2,7 +2,7 @@
 # Use it after a step that has built your engine:
 #   - uses: silitho/BenchLab@main
 #     with: {engine: build/engine}
-name: Chess BenchLab
+name: BenchLab
 description: Check a UCI chess engine and optionally run a short SPRT against a base build
 inputs:
   engine:

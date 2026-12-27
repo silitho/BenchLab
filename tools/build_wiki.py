@@ -24,7 +24,7 @@ def sections(text):
 LANG = {
     "en": dict(help="help.md", install="INSTALL.md",
                req="Requirements", inst="Installation", req_head="1. Requirements",
-               pages=[("What-the-tests-are-for", ["What the tests are for", "Self-tests of Chess BenchLab"]),
+               pages=[("What-the-tests-are-for", ["What the tests are for", "Self-tests of BenchLab"]),
                       ("SPRT-matches", ["The test folder", "SPRT matches"]),
                       ("Engine-check", ["Engine check"]),
                       ("Test-positions", ["Test positions"]),
@@ -37,7 +37,7 @@ LANG = {
                       ("Troubleshooting", ["Troubleshooting"])]),
     "de": dict(help="help_de.md", install="INSTALL_de.md",
                req="Voraussetzungen", inst="Installationsanleitung", req_head="1. Voraussetzungen",
-               pages=[("Wofür-die-Tests-sind", ["Wofür die Tests sind", "Selbsttests von Chess BenchLab"]),
+               pages=[("Wofür-die-Tests-sind", ["Wofür die Tests sind", "Selbsttests von BenchLab"]),
                       ("SPRT-Partien", ["Der Testordner", "SPRT-Matches"]),
                       ("Engine-Prüflauf", ["Engine-Prüflauf"]),
                       ("Teststellungen", ["Teststellungen"]),

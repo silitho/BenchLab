@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.3 (2026-12-27)
+
+- The program is now called just "BenchLab", in the documentation, the dashboard, the MCP server and
+  the GitHub Action.
+
 ## No new version (2026-12-27)
 
 - The repository is now `silitho/BenchLab`: links, the website address

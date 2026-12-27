@@ -18,7 +18,7 @@ Selbst ausprobiert (Linux, SiCE von `main`) wurden nur `fastchess --compliance`,
 
 | Werkzeug | Lizenz | Kurz |
 |---|---|---|
-| [Chess BenchLab](https://github.com/silitho/BenchLab) | GPL 3 | SPRT, SPSA, Tempomessung, Zuschauerseite mit Dashboards, KI-Anbindung |
+| [BenchLab](https://github.com/silitho/BenchLab) | GPL 3 | SPRT, SPSA, Tempomessung, Zuschauerseite mit Dashboards, KI-Anbindung |
 | [qapla-engine-tester](https://github.com/Mangar2/qapla-engine-tester) | GPL 3 | Turniere, SPRT, SPSA, CLOP, EPD, Verhaltensprüfung der Engine |
 | [Crucible](https://github.com/sb2bg/crucible) | GPL 3 | testet jeden Git-Commit gegen den Vorgänger, Elo-Verlauf |
 | [mache](https://pypi.org/project/mache/) | MIT | Matches auf GitHub Actions, Alpha-Stand |
@@ -45,7 +45,7 @@ vorgestellt, noch nicht veröffentlicht).
 
 | Werkzeug | Lizenz | Kurz |
 |---|---|---|
-| [fastchess](https://github.com/Disservin/fastchess) | MIT | von Chess BenchLab, OpenBench und Fishtest benutzt |
+| [fastchess](https://github.com/Disservin/fastchess) | MIT | von BenchLab, OpenBench und Fishtest benutzt |
 | [cutechess](https://github.com/cutechess/cutechess) | GPL 3 | CLI und grafische Oberfläche, UCI und XBoard |
 | [Banksia](https://github.com/nguyenpham/Banksia) (Kommandozeile zu BanksiaGUI) | GPL 3 | Turniere und SPRT ohne Oberfläche, Optionen wie cutechess, auch Xiangqi; Version 4 |
 | [c-chess-cli](https://github.com/lucasart/c-chess-cli) | GPL 3 | schlank, kann Trainingsdaten sammeln; letzter Commit Juli 2023 |
@@ -58,7 +58,7 @@ vorgestellt, noch nicht veröffentlicht).
 | [weather-factory](https://github.com/jnlt3/weather-factory) | MIT | SPSA über fastchess oder cutechess |
 | [chess-tuning-tools](https://github.com/kiudee/chess-tuning-tools) | Apache 2.0 | Bayes-Optimierung mit cutechess |
 | [SiCE `tuner`](https://github.com/silitho/SiCE/tree/main/tools/tuner) | GPL 3 | Texel-Tuning der Bewertung, nur für SiCE |
-| [Ordo](https://github.com/michiguel/Ordo) | GPL 3 | Rangliste aus PGN (von Chess BenchLab benutzt) |
+| [Ordo](https://github.com/michiguel/Ordo) | GPL 3 | Rangliste aus PGN (von BenchLab benutzt) |
 | [BayesElo](https://www.remi-coulom.fr/Bayesian-Elo/) | ? | Rangliste aus PGN, nicht geprüft |
 
 Grafische Oberflächen mit Turnierfunktion wie [BanksiaGUI](https://banksiagui.com) oder [Arena](http://www.playwitharena.de)
@@ -192,7 +192,7 @@ Perft, Stabilität bei parallelen Partien, Tempomessung.
 
 | Werkzeug | Features (von 27) | Testarten (von 12) |
 |---|---|---|
-| Chess BenchLab | 25 | 12 |
+| BenchLab | 25 | 12 |
 | OpenBench | 14 | 3 |
 | Fishtest | 13 | 3 |
 | qapla-engine-tester | 13 | 9 |
@@ -206,7 +206,7 @@ Perft, Stabilität bei parallelen Partien, Tempomessung.
 | Banksia | 7 | 3 |
 | c-chess-cli | 6 | 3 |
 
-- **Größte Featureabdeckung und meiste Testarten:** Chess BenchLab. Es fehlt Verteilen auf mehrere
+- **Größte Featureabdeckung und meiste Testarten:** BenchLab. Es fehlt Verteilen auf mehrere
   Rechner. Aus Git baut es nur beim
   Versionsvergleich.
 - **Unter den anderen:** OpenBench hat die meisten Features, qapla-engine-tester die meisten Testarten.

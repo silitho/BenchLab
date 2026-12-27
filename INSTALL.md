@@ -14,7 +14,7 @@ The commands put everything next to each other in your home folder. Other places
 Check with `python3 --version`. A browser from 2024 or later is needed for the page.
 Windows is not supported.
 
-## 2. Chess BenchLab
+## 2. BenchLab
 
     cd ~
     git clone https://github.com/silitho/BenchLab.git benchlab
