@@ -91,6 +91,14 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
       check(`DASH-01 the same bar at the top on both pages, ${width} px wide`, boxes[0] === boxes[1], boxes.join(' | '));
       await view.close();
     }
+    const raised = async p => p.evaluate(() => [...document.querySelectorAll('button')].filter(b => /outset|inset/.test(getComputedStyle(b).borderTopStyle)).map(b => b.id || b.textContent));
+    const flat = await (await browser.newContext({ locale: 'de-DE' })).newPage();
+    for (const path of ['', 'dashboard']) {
+      await flat.goto(base + path);
+      await flat.waitForTimeout(1000);
+      check(`DASH-01 no button with the raised border of the browser on /${path}`, (await raised(flat)).length === 0, await raised(flat));
+    }
+    await flat.close();
     server.stdin.end();
     await page.locator('#offline').waitFor({ state: 'visible', timeout: 20000 });
     check('WATCH-11 server gone is reported', OFFLINE.test(await page.textContent('#offline')));
