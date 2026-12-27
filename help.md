@@ -344,6 +344,19 @@ make it a rough comparison.
 [lichess-bot](https://github.com/lichess-bot-devs/lichess-bot). Set `[bot] account` to the bot's
 user name so that the page knows its side.
 
+## Dashboards
+
+`http://<computer>:8765/dashboard` (button "Dashboard" on the spectator page) shows the same data
+as charts, in five views:
+
+- **Overview:** the running test, strength over the versions (from `history.py series`, otherwise the
+  sum of the accepted SPRT tests, which is an upper limit), tests of the last 7 days, speed, gains and
+  setbacks, and what comes next.
+- **SPRT:** LLR curve with both bounds, games, Elo and a rough guess when a bound will be reached.
+- **SPSA:** one curve per parameter and whether it is settling.
+- **Engine:** nodes per second, depth, time forfeits, crashes, hangs and illegal moves per test.
+- **Opponents:** results and Elo against other engines (`sprt.py start --opponent`) over the versions.
+
 ## Queue file
 
 Prepared runs (`--dry-run`), running ones and those finished in the last 24 hours appear by

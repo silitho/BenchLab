@@ -203,6 +203,32 @@ class Watch(Folder):
         self.assertEqual([(r["id"], r["stats"]["games"]) for r in state["runs"]], [("runs/a", 1)])
         self.assertFalse(state["has_bot"])
 
+    def test_dash1_page_is_served(self):
+        get = self.serve()
+        for path, part in (("/dashboard", "dashboard.js"), ("/dashboard.js", "api/state"), ("/dashboard.css", ".card")):
+            self.assertIn(part, get(path))
+        self.assertIn('href="dashboard"', get("/"))
+
+    def test_dash4_and_5_health_and_opponents(self):
+        def game(white, black, result):
+            return '[White "%s"]\n[Black "%s"]\n[Result "%s"]\n\n1. e4 e5 %s\n\n' % (white, black, result, result)
+
+        put(self.dir, "runs/g/run.json", json.dumps({"new": "Mine 2", "opponents": {"opp1": "Other 1"}}))
+        put(self.dir, "runs/g/games.pgn", game("new", "opp1", "1-0") + game("opp1", "new", "1/2-1/2"))
+        put(self.dir, "runs/g/output.txt",
+            "Started game 1 of 2 (new vs opp1)\nFinished game 1 (new vs opp1): 0-1 {White loses on time}\n")
+        put(self.dir, "runs/nolog/games.pgn", PGN)
+        put(self.dir, "runs/nolog/output.txt", "")
+        get = self.serve()
+        state = json.loads(get("/api/state"))
+        health = {row["id"]: row for row in state["health"]}
+        self.assertEqual(health["runs/g"]["time"], 1)
+        self.assertEqual(health["runs/g"]["crash"], 0)
+        self.assertIsNone(health["runs/nolog"]["time"])
+        [row] = state["opponents"]
+        self.assertEqual((row["opponent"], row["wins"], row["draws"], row["losses"], row["score"], row["elo"]),
+                         ("Other 1", 1, 1, 0, 75.0, 190.8))
+
     def test_page2_name_is_escaped(self):
         put(self.dir, "benchlab.ini", "[project]\nname = <b>X\n")
         page = self.serve()("/")

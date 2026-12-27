@@ -9,6 +9,7 @@ Reads the files the tests write anyway. It starts no engine and changes nothing.
 import argparse
 import ipaddress
 import json
+import math
 import os
 import re
 import signal
@@ -28,6 +29,7 @@ from i18n import LANGUAGES, translate
 import queueplan
 import ratings
 import tuning
+import analysis
 import sources
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -102,7 +104,8 @@ class Watch:
                                         "lichess": finished,
                                         "queue": queue, "tuning": tunings,
                                         "progress": progress, "ratings": rated, "epd": tests,
-                                        "versions": versions}
+                                        "versions": versions, "health": self.engine_history(history),
+                                        "opponents": self.opponent_history(history)}
                 self.bodies = {}
                 self.at = time.time()
             if lang not in self.bodies:
@@ -128,6 +131,31 @@ class Watch:
                 "abgelehnt" if llr <= p["lower"] else None
             out.append({"id": r["id"], "title": r.get("title"), "date": r["changed"], "games": r["stats"]["games"],
                         "elo": r["stats"]["elo"], "error": r["stats"]["error"], "verdict": verdict})
+        return out
+
+    def engine_history(self, history):
+        """Speed, depth and failures per stored test, oldest first."""
+        rows = [dict(r) for r in history if r.get("health") and not r.get("pending")
+                and "fehlstart" not in r["id"].lower() and "spsa" not in r["id"].lower()]
+        return [{"id": r["id"], "title": r.get("title"), "version": r.get("new"), "date": r["changed"],
+                 "games": r["stats"]["games"], **r["health"]}
+                for r in sorted(self.titles(rows), key=lambda r: r["changed"])]
+
+    def opponent_history(self, history):
+        """Results against other engines, oldest first: one row per match and opponent."""
+        out = []
+        for r in sorted(self.titles([dict(r) for r in history if r.get("versus")]), key=lambda r: r["changed"]):
+            for name, wins, draws, losses in r["versus"]:
+                games = wins + draws + losses
+                score = (wins + draws / 2) / games if games else 0
+                elo = error = None
+                if games > 1 and 0 < score < 1:
+                    spread = 1.959964 * math.sqrt(max(0.0, (wins + draws / 4) / games - score * score) / games)
+                    elo = round(analysis.elo(score), 1)
+                    error = round((analysis.elo(score + spread) - analysis.elo(score - spread)) / 2, 1)
+                out.append({"opponent": name, "version": r.get("new"), "title": r.get("title"), "date": r["changed"],
+                            "games": games, "wins": wins, "draws": draws, "losses": losses,
+                            "score": round(100 * score, 1), "elo": elo, "error": error})
         return out
 
     def archive(self, lang="de"):
@@ -204,6 +232,9 @@ def local(address):
 class Handler(BaseHTTPRequestHandler):
     FILES = {"/": (HERE, "static/index.html", "text/html"),
              "/watch.js": (HERE, "static/watch.js", "text/javascript"),
+             "/dashboard": (HERE, "static/dashboard.html", "text/html"),
+             "/dashboard.js": (HERE, "static/dashboard.js", "text/javascript"),
+             "/dashboard.css": (HERE, "static/dashboard.css", "text/css"),
              "/watch.css": (HERE, "static/watch.css", "text/css"),
              "/style.css": (HERE, "static/style.css", "text/css"),
              "/favicon.svg": (HERE, "static/favicon.svg", "image/svg+xml")}
@@ -240,7 +271,7 @@ class Handler(BaseHTTPRequestHandler):
             folder, name, kind = self.FILES[url.path]
             with open(os.path.join(folder, name), "rb") as f:
                 body = f.read()
-            if url.path == "/":
+            if url.path in ("/", "/dashboard"):
                 body = body.replace(b"{{language}}", watch.language.encode())
                 body = body.replace(b"{{name}}", escape(watch.name).encode())
                 body = body.replace(b"{{repository}}", escape(watch.repository).encode())

@@ -353,6 +353,20 @@ Bedenkzeiten machen den Vergleich grob.
 [lichess-bot](https://github.com/lichess-bot-devs/lichess-bot). `[bot] account` auf den
 Benutzernamen des Bots setzen, damit die Seite seine Farbe kennt.
 
+## Dashboards
+
+`http://<Rechner>:8765/dashboard` (Knopf „Dashboard“ auf der Zuschauerseite) zeigt dieselben Daten als
+Diagramme, in fünf Ansichten:
+
+- **Übersicht:** der laufende Test, die Stärke über die Versionen (aus `history.py series`, sonst die
+  Summe der angenommenen SPRT-Tests, das ist eine Obergrenze), die Tests der letzten 7 Tage, das Tempo,
+  Gewinne und Rückschritte und was als Nächstes kommt.
+- **SPRT:** LLR-Kurve mit beiden Grenzen, Partien, Elo und eine grobe Schätzung, wann eine Grenze
+  erreicht wird.
+- **SPSA:** eine Kurve je Parameter und ob er sich einpendelt.
+- **Engine:** Knoten je Sekunde, Tiefe, Zeitverluste, Abstürze, Hänger und illegale Züge je Test.
+- **Gegner:** Ergebnisse und Elo gegen fremde Engines (`sprt.py start --opponent`) über die Versionen.
+
 ## Warteschlangendatei
 
 Vorbereitete (`--dry-run`), laufende und in den letzten 24 Stunden beendete Läufe erscheinen von

@@ -319,6 +319,23 @@ class Run:
                                              sprt["elo0"], sprt["elo1"], sprt["alpha"], sprt["beta"])])
         return rows
 
+    def health(self, data):
+        """Speed, depth and failures of the program under test, for the engine dashboard."""
+        name = self.tally.first
+        search = next((e for e in data["search"] if e["engine"] == name), {})
+        out = {k: search.get(k) for k in ("nps", "depth", "time_left", "latency_ms")}
+        # Without a console output nobody knows whether a game ended badly.
+        for kind in ("time", "crash", "stall", "illegal"):
+            out[kind] = self.problems.get((kind, name), 0) if self.lines else None
+        return out
+
+    def versus(self):
+        """[[opponent, wins, draws, losses]] of a match against other engines (sprt.py --opponent)."""
+        names = (self.load_json("run.json") or {}).get("opponents")
+        if not names:
+            return []
+        return [[names.get(other, other), *wdl] for other, wdl in sorted(self.tally.versus.items())]
+
     def summary(self, age):
         """age: seconds fastchess has been running, None if it is not."""
         running = age is not None
@@ -522,7 +539,7 @@ class Matches:
         for folder, stamp in sorted(self.find().items(), key=lambda kv: -kv[1]):
             key = os.path.relpath(folder, self.root)
             entry = self.cache.get(key)
-            if not entry or entry.get("changed") != stamp or "timing" not in entry:
+            if not entry or entry.get("changed") != stamp or "timing" not in entry or "health" not in entry:
                 if now_measuring:
                     out.append({"id": key, "changed": stamp, "pending": True})
                     continue
@@ -534,7 +551,8 @@ class Matches:
                 entry = {"id": key, "changed": stamp, "engines": data["engines"], "new": data.get("new"),
                          "title": data.get("title"), "timing": data["timing"], "total": data["total"],
                          "base": data.get("base"), "sprt": data["sprt"],
-                         "stats": {k: v for k, v in data["stats"].items() if k != "penta"}}
+                         "stats": {k: v for k, v in data["stats"].items() if k != "penta"},
+                         "health": run.health(data), "versus": run.versus()}
                 self.cache[key], changed = entry, True
             out.append(entry)
         if changed and self.cache_file:
