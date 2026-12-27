@@ -474,6 +474,35 @@ Beide kennen `--tc` (`10+0.1`), `--concurrency` (halbe Kernzahl), `--openings` u
 Einstellungen kommen aus `benchlab.ini` im aktuellen Ordner. Rückgabewert: 0 fertig, 2 konnte nicht
 laufen oder ein Match blieb ohne Entscheidung.
 
+## KI-Assistenten (MCP)
+
+`mcp/benchlab_mcp.py` ist ein Server für das Model Context Protocol. Eine KI, die es spricht (etwa
+Claude oder Mistral Vibe), kann fragen, welche Tests es gibt, wie einer steht, was alle Tests zusammen
+sagen und wie lange ein SPRT dauern würde. Die KI startet den Server selbst; du trägst nur den Befehl in
+ihre Einstellungen ein, zum Beispiel
+
+```
+claude mcp add benchlab -- python3 /pfad/zu/Chess-BenchLab/mcp/benchlab_mcp.py --root /pfad/zum/testordner
+```
+
+oder, für Programme, die eine JSON-Datei lesen:
+
+```
+{"mcpServers": {"benchlab": {"command": "python3",
+  "args": ["/pfad/zu/Chess-BenchLab/mcp/benchlab_mcp.py", "--root", "/pfad/zum/testordner"]}}}
+```
+
+Optionen:
+
+- `--root <Ordner>`: der Testordner (Vorgabe: der aktuelle).
+- `--config <Datei>`: Einstellungsdatei statt `benchlab.ini` im Testordner.
+- `--allow-control`: auch Matches starten, anhalten und fortsetzen. Ohne die Option liest die KI nur.
+- `--engines <Ordner>`: auch Programme aus diesem Ordner dürfen getestet werden; mehrfach möglich. Ohne
+  die Option lassen sich nur Programme aus dem Testordner starten.
+
+Ein so gestartetes Match führt die Programme auf deinem Rechner aus. Erlaube die Steuerung nur einer KI,
+der du das Ausführen dieser Programme erlauben würdest.
+
 ## Tempomessung
 
     quiet.py --root <Testordner> [--max-wait MINUTEN] [--poll SEKUNDEN] -- ./engine bench

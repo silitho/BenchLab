@@ -3,7 +3,7 @@
 Testwerkzeuge für UCI-Schachengines: herausfinden, ob eine Änderung die Engine stärker macht, die
 Tests live im Heimnetz verfolgen, Suchkonstanten abstimmen und das Tempo auf einem ruhigen Rechner
 messen. Python 3.9 oder neuer, nur Standardbibliothek (die Abstimmung braucht zusätzlich
-`python-chess`). macOS und Linux. Version 0.7.1.
+`python-chess`). macOS und Linux. Version 0.8.0.
 
 [English](README.md) · [Installation](INSTALL_de.md) · [Hilfe](help_de.md) · [Anforderungen](docs/SPEC.md) · [Änderungen](docs/CHANGELOG.md)
 
@@ -66,6 +66,8 @@ Rückschritts.
 **Einstellungen** (`benchlab.ini`): Name und Argumente der Engine, Pfade und Bot-Befehle je Testordner.
 - **Dashboards** (`/dashboard` der Zuschauerseite): Übersicht, laufender SPRT, SPSA-Parameter,
   Engine-Zustand und Ergebnisse gegen fremde Engines.
+- **KI-Anbindung** (`mcp/benchlab_mcp.py`): ein MCP-Server, über den eine KI die Ergebnisse liest
+  und, wenn du es erlaubst, Matches startet und anhält.
 
 ## Grenzen
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0 (2026-12-27)
+
+- New: `mcp/benchlab_mcp.py`, an MCP server: an AI assistant can list matches, read their state and the
+  results, preview an SPRT and, with `--allow-control`, start, stop and resume matches.
+
 ## 0.7.1 (2026-12-27)
 
 Findings of the test of 0.6.0 on macOS.

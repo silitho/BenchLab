@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.7.1. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.8.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -132,6 +132,16 @@ installed. The page is in German or English (WATCH-12).
 | DASH-03 | **SPSA:** per parameter start and current value, its course and whether it is settling (in the last fifth of the run it moved by at most 15 % of its whole range). | Three lines `iteration k/n:` give a curve per parameter. |
 | DASH-04 | **Engine health:** per stored test nodes per second, depth, time forfeits, crashes, hangs and illegal moves of the version under test. Without a console output the failures are unknown, not zero. | A match with "White loses on time" for the new program counts one time forfeit; without a log the count is empty. |
 | DASH-05 | **Opponents:** per match against other engines and per opponent games, wins, draws, losses, score and Elo with 95 % range; no Elo if all points went one way. | A run with `opponents` in run.json and 1 win, 1 draw against one opponent gives score 75 % and Elo +190.8; a run without gives no rows. |
+
+## AI access (MCP)
+- MCP-1 `mcp/benchlab_mcp.py` is a Model Context Protocol server on standard input and output: protocol
+  2026-07-28 with `server/discover`, and the older versions with `initialize`. A broken or unknown
+  request gets an error and the server goes on.
+- MCP-2 It lists the matches, shows the state of one, gives the figures over all tests and previews an
+  SPRT.
+- MCP-3 Starting, stopping and resuming matches is offered only with `--allow-control`.
+- MCP-4 Only programs inside the test folder or a folder named with `--engines` can be started, run and
+  folder names cannot leave the runs folder, and no argument chooses fastchess or the settings.
 
 ## Documentation (DOC)
 - DOC-1 README, installation guide and help exist in English and German.
