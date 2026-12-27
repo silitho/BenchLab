@@ -3,7 +3,7 @@ usage: python3 -I tools/build_wiki.py <repository folder> <wiki folder>"""
 import os, re, sys
 
 repo, out = sys.argv[1], sys.argv[2]
-BLOB = "https://github.com/silitho/Chess-BenchLab/blob/main/"
+BLOB = "https://github.com/silitho/BenchLab/blob/main/"
 
 
 def read(name):

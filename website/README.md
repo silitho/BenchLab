@@ -1,6 +1,6 @@
 # Website
 
-The source of <https://silitho.github.io/Chess-BenchLab/>. `.github/workflows/pages.yml` builds and
+The source of <https://silitho.github.io/BenchLab/>. `.github/workflows/pages.yml` builds and
 publishes it when a change to this folder, `help*.md`, `INSTALL*.md` or the changelog reaches
 `main`. The site calls the software BenchLab.
 

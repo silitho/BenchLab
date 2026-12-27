@@ -17,7 +17,7 @@ Windows is not supported.
 ## 2. Chess BenchLab
 
     cd ~
-    git clone https://github.com/silitho/Chess-BenchLab.git chess-benchlab
+    git clone https://github.com/silitho/BenchLab.git benchlab
 
 There is nothing to build.
 
@@ -61,15 +61,15 @@ Both builds are checked with Ordo 1.2.6.
 
 ## 5. python-chess (only for tuning)
 
-    cd ~/chess-benchlab
+    cd ~/benchlab
     python3 -m venv venv
     venv/bin/pip install chess
 
-Then start the tuning with `~/chess-benchlab/venv/bin/python`.
+Then start the tuning with `~/benchlab/venv/bin/python`.
 
 ## 6. Check
 
-    cd ~/chess-benchlab
+    cd ~/benchlab
     python3 -m unittest discover -s tests
 
 `OK` means everything works. Tests that need something you did not install (python-chess, Node with
@@ -78,15 +78,15 @@ Playwright) are skipped.
 ## 7. Set up a test folder
 
     mkdir -p ~/enginetests && cd ~/enginetests
-    cp ~/chess-benchlab/benchlab.ini.example benchlab.ini
+    cp ~/benchlab/benchlab.ini.example benchlab.ini
 
 Edit the file, at least `[project] name`. Delete the lines you do not need; see
 [the settings](help.md#settings-file-benchlabini).
 
 ## 8. First run
 
-    python3 ~/chess-benchlab/sprt/sprt.py start --new /path/new-engine --base /path/old-engine --max-games 100
-    python3 ~/chess-benchlab/watch/server.py --root . --cache watch-cache.json
+    python3 ~/benchlab/sprt/sprt.py start --new /path/new-engine --base /path/old-engine --max-games 100
+    python3 ~/benchlab/watch/server.py --root . --cache watch-cache.json
 
 Open `http://localhost:8765/` on the same computer, or `http://<computer name>.local:8765/` from
 another device in your home network. macOS may ask whether Python may find devices in the local
@@ -98,7 +98,7 @@ unencrypted HTTP). Do not forward its port and do not tunnel it.
 
 To keep it running after you close the terminal:
 
-    nohup nice -n 15 python3 ~/chess-benchlab/watch/server.py --root . > watch.log 2>&1 &
+    nohup nice -n 15 python3 ~/benchlab/watch/server.py --root . > watch.log 2>&1 &
 
 `ps ax | grep watch/server.py` shows its process number, `kill <number>` stops it.
 
@@ -110,5 +110,5 @@ To let an AI assistant read your results over the Model Context Protocol, see
 
 ## Update and remove
 
-Update: `git -C ~/chess-benchlab pull`, then restart the server. Remove: delete the folder. Your
+Update: `git -C ~/benchlab pull`, then restart the server. Remove: delete the folder. Your
 test folder is not touched.
