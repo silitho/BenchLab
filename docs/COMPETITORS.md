@@ -1,6 +1,6 @@
 # Testframeworks für Schachengines im Vergleich
 
-Stand: 27.12.2026 (BenchLab 0.6.0). Grundlage sind README, Dokumentation und teils Quelltext der Projekte;
+Stand: 27.12.2026 (BenchLab 0.8.0). Grundlage sind README, Dokumentation und teils Quelltext der Projekte;
 „?“ heißt nicht geprüft.
 Selbst ausprobiert (Linux, SiCE von `main`) wurden nur `fastchess --compliance`,
 `qapla-engine-tester --test` und ein kurzer SPRT mit Banksia. Daraus abgeleitete Wünsche stehen in [FEATURE_Request.md](FEATURE_Request.md).
@@ -22,6 +22,24 @@ Selbst ausprobiert (Linux, SiCE von `main`) wurden nur `fastchess --compliance`,
 | [qapla-engine-tester](https://github.com/Mangar2/qapla-engine-tester) | GPL 3 | Turniere, SPRT, SPSA, CLOP, EPD, Verhaltensprüfung der Engine |
 | [Crucible](https://github.com/sb2bg/crucible) | GPL 3 | testet jeden Git-Commit gegen den Vorgänger, Elo-Verlauf |
 | [mache](https://pypi.org/project/mache/) | MIT | Matches auf GitHub Actions, Alpha-Stand |
+
+### Weitere Testwerkzeuge (bei der zweiten Suche am 27.12.2026 gefunden)
+
+| Werkzeug | Lizenz | Kurz |
+|---|---|---|
+| [Colosseum CLI](https://github.com/maelic13/colosseum-cli) | GPL 3 | Matches, SPRT, SPSA, Turniere, Tempomessung und Engine-Prüfung mit eigener Partiesteuerung; Windows, Linux, macOS |
+| [Zugbench](https://github.com/iman-zamani/zugbench) | GPL 2 | Desktop-Oberfläche und CLI: SPRT, Perft-Eingrenzung, UCI-Prüfung, Elo-Schätzung aus Stellungen, GitHub Action |
+| [Maui](https://github.com/lewismj/maui) | GPL 3 | Oberfläche im Browser: SPRT, SPSA, Gauntlet, Live-Bretter, auch mehrere Rechner; Windows und Linux |
+| [EngineBattle](https://github.com/lepned/EngineBattle) | GPL 3 | Turniere, SPRT, Bayes-Tuning, Puzzletests, Web-Oberfläche, Lichess-Bot; stark auch für neuronale Engines |
+
+Kleinere oder noch unfertige Funde, nicht verglichen: [bwawa](https://github.com/looak/bwawa) (zeigt laufende
+fastchess-Matches im Browser, früher Stand), [Sparc](https://github.com/LarsAur/Sparc) (SPSA-Tuner),
+[arbiter](https://github.com/raklaptudirm/arbiter) (Engine-Verwaltung und Turniere),
+[Bencher](https://github.com/DanSamek/Bencher) (verteilt, Studienarbeit),
+[FindingChess](https://github.com/TheBlackPlague/FindingChess) (verteilt, für StockDory),
+[fastchess-gui](https://chessengines.blogspot.com/2026/10/fastchess-gui-chess-engine-tournament.html) (kleine
+Oberfläche zu fastchess) und [Caïssa Engine Lab](https://talkchess.com/viewtopic.php?p=998264) (im TalkChess
+vorgestellt, noch nicht veröffentlicht).
 
 ### Partieverwalter (spielen die Partien)
 
@@ -79,7 +97,41 @@ bei den Partieverwaltern.
 | Warteschlange für Tests | ✓ | ✓ | – | ✓ | – | – | – | – | ✓ (mit Zeitschätzung) |
 | Tempomessung mit Ruhe auf dem Rechner | – | – | – | – | – | – | – | – | ✓ |
 | Bot-Partie auf Lichess zeigen | – | – | – | – | – | – | – | – | ✓ |
-| KI-Anbindung (MCP) | ✓ | – | ✓ | – | – | – | – | – | – |
+| KI-Anbindung (MCP) | ✓ | – | ✓ | – | – | – | – | – | ✓ |
+
+### Die weiteren Testwerkzeuge
+
+Nach README und Dokumentation, nicht ausprobiert. „–“ heißt auch hier: in der Dokumentation nicht gefunden.
+
+| Feature | Colosseum CLI | Zugbench | Maui | EngineBattle |
+|---|---|---|---|---|
+| SPRT | ✓ | ✓ | ✓ | ✓ |
+| Match mit fester Partienzahl und Elo | ✓ | ✓ | ✓ | ✓ |
+| Gauntlet oder Rundenturnier mit fremden Engines | ✓ | ✓ | ✓ | ✓ |
+| SPSA | ✓ | – | ✓ | – |
+| CLOP oder Bayes-Optimierung | – | – | – | ✓ |
+| Trainingsdaten erzeugen | – | – | – | – |
+| Verteilt auf mehrere Rechner | – | – | ✓ | – |
+| Baut selbst aus Git | – | – | – | – |
+| Elo-Verlauf je Version | – | – | – | – |
+| Rückschritt auf einen Commit eingrenzen | – | – | – | – |
+| Bench-Zahl als Fingerabdruck prüfen | – | – | – | – |
+| Bedenkzeit nach Rechnertempo anpassen | – | – | – | – |
+| Feste Knotenzahl oder Tiefe | ✓ | ? | ✓ | ✓ |
+| Eröffnungen aus PGN (außer EPD) | ✓ | ✓ | ✓ | ✓ |
+| Abbruch nach Syzygy-Tabellen | – | ✓ | – | ✓ |
+| Chess960 | – | ✓ | – | ✓ |
+| Verhaltensprüfung der Engine (UCI) | ✓ | ✓ | – | – |
+| EPD-Teststellungen auswerten | ◐ | – | – | ✓ |
+| Perft | – | ✓ | – | – |
+| Stabilität bei parallelen Partien messen | ◐ | – | – | – |
+| SPRT-Rechner oder -Simulation | ✓ | – | – | – |
+| Weboberfläche | – | – | ✓ | ✓ |
+| Live-Bretter im Browser | – | – | ✓ | ✓ |
+| Warteschlange für Tests | – | – | – | – |
+| Tempomessung mit Ruhe auf dem Rechner | ◐ | – | – | – |
+| Bot-Partie auf Lichess zeigen | – | – | – | ◐ |
+| KI-Anbindung (MCP) | – | – | – | – |
 
 ## Tuning-Verfahren und Prüfungen nach dem Tuning
 
@@ -133,30 +185,37 @@ die Bewertung an, SPSA die Suche.
 
 ## Zusammenfassung: Abdeckung und Testarten
 
-Gezählt sind die Zeilen mit ✓ im Feature-Vergleich (27 Features). Als Testarten zählen davon 12:
-SPRT, Match mit fester Partienzahl, Gauntlet, SPSA, CLOP oder Bayes, Elo-Verlauf je Version, Eingrenzen
-eines Rückschritts, Verhaltensprüfung (UCI), EPD-Teststellungen, Perft, Stabilität bei parallelen
-Partien, Tempomessung.
+Gezählt sind die Zeilen mit ✓ in den beiden Feature-Vergleichen (27 Features, ◐ zählt nicht). Als
+Testarten zählen davon 12: SPRT, Match mit fester Partienzahl, Gauntlet, SPSA, CLOP oder Bayes,
+Elo-Verlauf je Version, Eingrenzen eines Rückschritts, Verhaltensprüfung (UCI), EPD-Teststellungen,
+Perft, Stabilität bei parallelen Partien, Tempomessung.
 
 | Werkzeug | Features (von 27) | Testarten (von 12) |
 |---|---|---|
-| Chess BenchLab | 21 | 12 |
+| Chess BenchLab | 22 | 12 |
 | OpenBench | 14 | 3 |
 | Fishtest | 13 | 3 |
 | qapla-engine-tester | 13 | 9 |
+| EngineBattle | 11 | 5 |
 | Crucible | 10 | 5 |
+| Maui | 9 | 4 |
 | fastchess | 8 | 4 |
+| Colosseum CLI | 8 | 5 |
+| Zugbench | 8 | 5 |
 | cutechess | 7 | 3 |
 | Banksia | 7 | 3 |
 | c-chess-cli | 6 | 3 |
 
 - **Größte Featureabdeckung und meiste Testarten:** Chess BenchLab. Es fehlen Verteilen auf mehrere
-  Rechner, Anpassen der Bedenkzeit ans Rechnertempo, Chess960 und eine KI-Anbindung. Aus Git baut es
-  nur beim Versionsvergleich, Trainingsdaten gewinnt es nur aus gespielten Partien.
+  Rechner, Anpassen der Bedenkzeit ans Rechnertempo und Chess960. Aus Git baut es nur beim
+  Versionsvergleich, Trainingsdaten gewinnt es nur aus gespielten Partien.
 - **Unter den anderen:** OpenBench hat die meisten Features, qapla-engine-tester die meisten Testarten.
-  Fishtest und OpenBench sind als einzige für viele Rechner gebaut.
-- **Einschränkung:** Die Tabelle stammt aus diesem Projekt und enthält Zeilen, die nach den Features von
-  BenchLab gewählt sind (etwa Tempomessung oder Bot-Partie). Die Zahlen gewichten nichts und sagen
+- **Am nächsten an BenchLab von den neu gefundenen:** EngineBattle und Maui (Oberfläche im Browser mit
+  Live-Partien). Was sie haben und BenchLab fehlt: Chess960 (EngineBattle), Spielen auf mehreren
+  Rechnern (Maui), eine Oberfläche, mit der man Tests startet (beide), und Turniere nach Schweizer oder
+  K.-o.-System (EngineBattle).
+- **Einschränkung:** Die Tabellen stammen aus diesem Projekt und enthalten Zeilen, die nach den Features
+  von BenchLab gewählt sind (etwa Tempomessung oder Bot-Partie). Die Zahlen gewichten nichts und sagen
   nichts über Reife: BenchLab ist neu, viele Teile liefen bisher nur unter Linux und mit wenigen
   Partien, Fishtest und OpenBench werden seit Jahren im großen Maßstab benutzt.
 
