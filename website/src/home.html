@@ -1,0 +1,46 @@
+<header class="band dark hero">{{nav}}
+<div class="top"><div>
+<h1>[[Ist deine Engine wirklich stärker geworden?||Did your engine really get stronger?]]</h1>
+<p>[[BenchLab testet Änderungen an UCI-Schach-Engines: SPRT-Partien, Parameter-Abstimmung und Tempomessung, mit einer Zuschauerseite für dein Heimnetz. Kostenlos und quelloffen, für macOS und Linux.||BenchLab tests changes to UCI chess engines: SPRT matches, parameter tuning and speed measurement, with a spectator page for your home network. Free and open source, for macOS and Linux.]]</p>
+<a class="btn" href="{{u:install}}">[[Installieren||Install]]</a><a class="btn alt" href="{{u:features}}">[[Funktionen ansehen||See the features]]</a>
+<p class="free">[[Kein Konto, keine Cloud, nur die Python-Standardbibliothek||No account, no cloud, just the Python standard library]]</p>
+</div>
+<div class="proof">
+<div class="head"><span>[[Beispiel: Änderung an der Suche||Example: a change to the search]]</span><span class="badge">✓ [[Test bestanden||Test passed]]</span></div>
+<svg viewBox="0 0 600 300" role="img" aria-label="[[Verlauf des LLR, der die obere Schranke erreicht||Course of the LLR reaching the upper bound]]">
+<path d="M0 150H600" stroke="#d3ded8" stroke-width="2"/>
+<path d="M0 30H600" stroke="#178a4a" stroke-width="2" stroke-dasharray="8 6"/><path d="M0 270H600" stroke="#a0453a" stroke-width="2" stroke-dasharray="8 6"/>
+<g font-size="19" font-family="system-ui,sans-serif" fill="#50635a"><text x="4" y="22">[[angenommen||accepted]] +2.94</text><text x="4" y="294">[[abgelehnt||rejected]] −2.94</text></g>
+<polyline pathLength="1" points="0,150 30,162 60,143 90,170 120,184 150,158 180,166 210,137 240,149 270,118 300,131 330,109 360,122 390,93 420,104 450,76 480,88 510,61 540,66 570,43 600,30"/>
+</svg>
+<dl><div><dt>[[Partien||Games]]</dt><dd>1240</dd></div><div><dt>LLR</dt><dd>+2[[,||.]]95</dd></div><div><dt>[[Ergebnis||Result]]</dt><dd>[[angenommen||accepted]]</dd></div></dl>
+</div></div></header>
+
+<section class="band"><h2>[[Was willst du wissen?||What do you want to know?]]</h2>
+<div class="goals">
+<div><h3>[[Ist es stärker?||Is it stronger?]]</h3><p>[[Alte und neue Version spielen, bis die Antwort klar ist. Oder eine feste Zahl Partien, auch gegen andere Engines.||Old and new version play until the answer is clear. Or a fixed number of games, also against other engines.]]</p><p><a href="{{u:docs}}#{{a:sprt}}">[[SPRT-Matches||SPRT matches]]</a></p></div>
+<div><h3>[[Welche Werte?||Which values?]]</h3><p>[[SPSA stellt viele Konstanten der Suche gleichzeitig ein, Bayes-Optimierung ein bis drei UCI-Optionen.||SPSA tunes many search constants at once, Bayesian optimization one to three UCI options.]]</p><p><a href="{{u:docs}}#{{a:tuning}}">[[Parameter abstimmen||Parameter tuning]]</a></p></div>
+<div><h3>[[Wie schnell ist es?||How fast is it?]]</h3><p>[[Die Tempomessung hält andere Rechnungen an, misst und stellt danach alles wieder her.||The speed measurement pauses other computing, measures and restores it afterwards.]]</p><p><a href="{{u:docs}}#{{a:speed}}">[[Tempo messen||Speed measurement]]</a></p></div>
+</div></section>
+
+<section class="band soft"><div class="two"><div><h2>[[Messen statt raten||Measure, do not guess]]</h2>
+<p class="lead">[[Eine Änderung kann klug aussehen und die Engine trotzdem schwächen. Ein SPRT spielt so lange, bis klar ist, ob sie angenommen oder abgelehnt wird. Klare Fälle sind schnell entschieden, nur knappe dauern lange.||A change can look clever and still make the engine weaker. An SPRT plays until it is clear whether the change is accepted or rejected. Clear cases are decided quickly, only close ones take long.]]</p>
+<p style="margin-top:16px"><a href="{{u:docs}}#{{a:what}}">[[Was die Tests bedeuten||What the tests mean]]</a></p></div>
+<pre class="term" tabindex="0">cd ~/enginetests
+python3 ~/benchlab/sprt/sprt.py start \
+    --new new/engine --base old/engine --name change
+python3 ~/benchlab/sprt/sprt.py status
+python3 ~/benchlab/watch/server.py --root .</pre></div></section>
+
+<section class="band"><h2>[[Zuschauen, während der Rechner arbeitet||Watch while the computer works]]</h2>
+<p class="lead">[[Die Zuschauerseite zeigt laufende Partien, Warteschlange, Ergebnisse und Diagramme auf jedem Gerät in deinem Heimnetz. Die Bilder zeigen erfundene Beispieldaten.||The spectator page shows running games, queue, results and charts on any device in your home network. The pictures show made-up example data.]]</p>
+{{gallery}}</section>
+
+<section class="band dark"><h2>[[Warum BenchLab?||Why BenchLab?]]</h2><div class="cards">{{cards}}</div>
+<p style="margin-top:36px"><a href="{{u:features}}">[[Alle Funktionen||All features]]</a></p></section>
+
+<section class="band"><h2>[[Neuigkeiten||News]]</h2><ul class="news">{{news3}}</ul></section>
+
+<section class="band soft"><h2>[[BenchLab holen||Get BenchLab]]</h2>
+<p class="lead">[[Klonen und loslegen, zu bauen gibt es nichts.||Clone it and start, there is nothing to build.]]</p>
+<div class="dl">{{dl}}</div></section>
