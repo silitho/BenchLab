@@ -2,6 +2,10 @@
 
 ## No new version (2026-12-27)
 
+- Website: abbreviations such as SPRT, SPSA, LLR and Elo link to their explanation in the docs (ME-586).
+
+## No new version (2026-12-27)
+
 - Website: a flatter footer with the links in one row (ME-585).
 
 ## No new version (2026-12-27)
