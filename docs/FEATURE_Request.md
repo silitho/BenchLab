@@ -8,7 +8,7 @@ Schätzung (klein, mittel, groß).
 
 FR-1, FR-2 und FR-5 sind seit 0.3.0 umgesetzt, FR-3, FR-4, FR-6, FR-7, FR-10, FR-11 und FR-12 seit
 0.4.0, FR-8, FR-9, FR-17 und FR-18 seit 0.5.0, FR-13 bis FR-16 seit 0.6.0 (FR-14 als Bayes-Optimierung,
-nicht CLOP). Damit sind FR-1 bis FR-18 umgesetzt; offen ist FR-19.
+nicht CLOP). Damit sind FR-1 bis FR-18 umgesetzt; FR-19 ist seit 0.8.0 umgesetzt, damit ist kein Punkt mehr offen.
 
 | Nr. | Feature | Vorbild | Nutzen | Aufwand |
 |---|---|---|---|---|
@@ -42,9 +42,9 @@ nicht CLOP). Damit sind FR-1 bis FR-18 umgesetzt; offen ist FR-19.
 | FR-15 | Stellungen für das Bewertungstuning aus gespielten Partien sammeln | OpenBench, c-chess-cli | SiCE hat `datagen` und eigene Skripte | mittel |
 | FR-16 | Live-Daten aus `fastchess -events` statt aus dem großen Protokoll | fastchess | braucht eine neue fastchess-Version; heutiger Weg funktioniert | mittel |
 
-## KI-Anbindung (noch nicht gebaut)
+## KI-Anbindung
 
-Von Michael am 27.12.2026 als Vorschlag ins Backlog genommen. Gebaut wird erst nach eigener Freigabe.
+Von Michael am 27.12.2026 freigegeben und in 0.8.0 gebaut (`mcp/benchlab_mcp.py`).
 
 | Nr. | Feature | Vorbild | Nutzen | Aufwand |
 |---|---|---|---|---|

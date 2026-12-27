@@ -3,7 +3,7 @@
 Test tools for UCI chess engines: find out whether a change makes your engine stronger, watch the
 tests live in your home network, tune search constants and measure speed on a quiet machine.
 Python 3.9 or newer, standard library only (tuning also needs `python-chess`). macOS and Linux.
-Version 0.7.1.
+Version 0.8.0.
 
 [Deutsch](README_de.md) · [Installation](INSTALL.md) · [Help](help.md) · [Requirements](docs/SPEC.md) · [Changelog](docs/CHANGELOG.md)
 
@@ -63,6 +63,8 @@ regression.
 **Settings** (`benchlab.ini`): engine name, engine arguments, paths and bot commands per test folder.
 - **Dashboards** (`/dashboard` of the spectator page): overview, running SPRT, SPSA parameters,
   engine health and results against other engines.
+- **AI access** (`mcp/benchlab_mcp.py`): an MCP server through which an assistant reads the results
+  and, if you allow it, starts and stops matches.
 
 ## Limits
 
