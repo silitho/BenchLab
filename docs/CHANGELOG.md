@@ -1,5 +1,10 @@
 # Changelog
 
+## No new version (2026-12-27)
+
+- Website: new logo, an Erlenmeyer flask instead of the letters "BL". The icon in the browser tab
+  stays "BL".
+
 ## 0.12.2 (2026-12-27)
 
 - Spectator page and dashboards in green instead of orange, with the icon "BL". Warnings stay orange.
