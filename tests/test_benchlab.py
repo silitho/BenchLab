@@ -127,7 +127,7 @@ PGN = ('[White "new"]\n[Black "base"]\n[Result "1-0"]\n\n1. e4 e5 2. Qh5 Nc6 3. 
 class Watch(Folder):
     def serve(self):
         args = SimpleNamespace(root=self.dir, cache=None, ordo=None, bot_log=None, bot_pgn=None, queue=None)
-        httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        httpd = server.Server(("127.0.0.1", 0), server.Handler)
         httpd.watch = server.Watch(args, benchlab_config.load(folder=self.dir))
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
         self.addCleanup(httpd.server_close)
