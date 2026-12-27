@@ -104,6 +104,66 @@ class Sprt(Folder):
             info = json.load(f)
         self.assertEqual((info["new_bench"], info["base_bench"]), (123, 123))
 
+    def state(self):
+        with open(os.path.join(self.folder(), "state.json"), encoding="utf-8") as f:
+            return json.load(f)
+
+    def test_sprt8_fixed_number_of_games(self):
+        self.assertEqual(self.start("--games", "4").returncode, 0)
+        self.assertFalse(self.state()["sprt"]["enabled"])
+        games = "".join("Finished game %d (%s): %s {x}\n" % (i, players, result) for i, (players, result) in enumerate(
+            [("new vs base", "1-0"), ("base vs new", "0-1"), ("new vs base", "1/2-1/2"), ("base vs new", "1-0")], 1))
+        put(self.folder(), "output.txt", games)
+        done = self.run_tool(SPRT, "status")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("+2 =1 -1", done.stdout)
+        put(self.folder(), "output.txt", games.split("\n")[0] + "\n")
+        self.assertEqual(self.run_tool(SPRT, "status").returncode, 3)
+
+    def test_sprt9_gauntlet(self):
+        other = put(self.dir, "other", '#!%s\nprint("id name Other\\nuciok")\n' % PYTHON)
+        os.chmod(other, 0o755)
+        args = [SPRT, "start", "--new", "new", "--opponent", other, "--opponent", other, "--fastchess",
+                "./fastchess", "--dry-run", "--name", "t"]
+        self.assertEqual(self.run_tool(*args).returncode, 2)  # --games is missing
+        done = self.run_tool(*args, "--games", "8")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        state = self.state()
+        self.assertEqual((state["type"], state["rounds"]), (1, 2))
+        self.assertEqual([(e["name"], e["args"]) for e in state["engines"]],
+                         [("new", "--quiet"), ("opp1", ""), ("opp2", "")])
+        self.assertEqual(state["engines"][1]["cmd"], os.path.realpath(other))
+
+    def test_sprt10_fixed_nodes_pgn_openings_tablebases(self):
+        put(self.dir, "book.pgn", '[Event "a"]\n\n1. e4 e5 *\n')
+        done = self.start("--nodes", "5000", "--openings", "book.pgn", "--plies", "4", "--tb", ".")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        state = self.state()
+        limit = state["engines"][0]["limit"]
+        self.assertEqual((limit["nodes"], limit["tc"]["time"]), (5000, 0))
+        self.assertEqual((state["opening"]["format"], state["opening"]["plies"]), (1, 4))
+        self.assertTrue(state["tb_adjudication"]["enabled"])
+
+    def test_sprt11_confirmation_at_long_time_control(self):
+        self.assertEqual(self.start("--ltc", "60+0.6").returncode, 0)
+        short = self.folder()
+        put(short, "output.txt", "LLR: 2.95 (100.3%) (-2.94, 2.94) [0.00, 10.00]\n"
+            "SPRT ([0.00, 10.00]) completed - H1 was accepted\n")
+        done = self.run_tool(SPRT, "confirm", short)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        (long,) = [d for d in os.listdir(os.path.join(self.dir, "runs")) if "-ltc_" in d]
+        with open(os.path.join(self.dir, "runs", long, "state.json"), encoding="utf-8") as f:
+            state = json.load(f)
+        self.assertEqual(state["engines"][0]["limit"]["tc"]["time"], 60000)
+        self.assertEqual(os.path.basename(state["engines"][0]["dir"]), long)
+
+    def test_sprt12_preview(self):
+        done = self.run_tool(SPRT, "preview", "--test", "gain", "--nelo", "5", "--nelo", "10")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        rows = [line.split() for line in done.stdout.splitlines()]
+        self.assertIn(["5", "50%"], [r[:2] for r in rows])
+        self.assertIn(["10", "95%"], [r[:2] for r in rows])
+
     def status(self, output):
         self.start()
         put(self.folder(), "output.txt", output)

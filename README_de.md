@@ -3,7 +3,7 @@
 Testwerkzeuge für UCI-Schachengines: herausfinden, ob eine Änderung die Engine stärker macht, die
 Tests live im Heimnetz verfolgen, Suchkonstanten abstimmen und das Tempo auf einem ruhigen Rechner
 messen. Python 3.9 oder neuer, nur Standardbibliothek (die Abstimmung braucht zusätzlich
-`python-chess`). macOS und Linux. Version 0.3.0.
+`python-chess`). macOS und Linux. Version 0.4.0.
 
 [English](README.md) · [Installation](INSTALL_de.md) · [Hilfe](help_de.md) · [Anforderungen](docs/SPEC.md) · [Änderungen](docs/CHANGELOG.md)
 
@@ -29,7 +29,9 @@ Suchkonstanten auf einmal ab, indem verschobene Kopien der Engine gegeneinander 
 gegeneinander, bis ein sequenzieller Test die Änderung annimmt oder ablehnt. Läuft im Hintergrund,
 lässt sich anhalten und fortsetzen und hebt Kopien beider Programme auf.
 
-Vor dem Match läuft `bench` in beiden Programmen, damit ein falscher oder unveränderter Build auffällt.
+Es gibt auch Matches mit fester Partienzahl, als Gauntlet gegen andere Engines, mit fester
+Knotenzahl oder Tiefe; ein bestandener Test lässt sich bei langer Bedenkzeit wiederholen, und vorab
+schätzt ein Befehl die Dauer. Vor dem Match läuft `bench` in beiden Programmen, damit ein falscher oder unveränderter Build auffällt.
 
 **Engine-Prüflauf** (`check/check.py`): Protokoll, Optionen und Zeitverhalten, mit
 `fastchess --compliance` und, falls installiert, qapla-engine-tester.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SPRT matches between two builds of a UCI chess engine.
+"""SPRT and fixed-length matches between builds of a UCI chess engine.
 
 A sequential probability ratio test plays until the result is clear instead of playing a
 fixed number of games. fastchess plays the games and does the statistics; this script writes
@@ -9,6 +9,8 @@ its configuration, keeps the match running in the background and reads the resul
     python3 sprt/sprt.py status            # latest run, or: status sprt/<run>
     python3 sprt/sprt.py stop
     python3 sprt/sprt.py resume
+    python3 sprt/sprt.py start --new build/engine --opponent /opt/other --games 400    # match, gauntlet
+    python3 sprt/sprt.py preview --test small --tc 10+0.1                             # how long will it take?
 
 The match runs detached from the terminal and survives closing it. Every run has its own
 folder runs/<name>_<time>/ below the current folder with copies of both programs, so the engine
@@ -21,6 +23,7 @@ Exit code of status and of start/resume --wait: 0 = the new build passed (H1), 1
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -31,6 +34,8 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
+sys.path.insert(1, os.path.join(os.path.dirname(HERE), "watch"))
+import analysis  # noqa: E402
 import benchlab_config  # noqa: E402
 
 CONFIG = benchlab_config.load(folder=os.getcwd()) if __name__ != "__main__" else None
@@ -69,9 +74,9 @@ def fast_cores():
         return max(1, (os.cpu_count() or 2) // 2)
 
 
-def uci_name(path):
+def uci_name(path, args=None):
     try:
-        out = subprocess.run([path, *CONFIG.engine_args()], input="uci\nquit\n", capture_output=True, text=True, timeout=20).stdout
+        out = subprocess.run([path, *(CONFIG.engine_args() if args is None else args)], input="uci\nquit\n", capture_output=True, text=True, timeout=20).stdout
     except (OSError, subprocess.TimeoutExpired) as e:
         fail("engine does not answer: %s (%s)" % (path, e))
     m = re.search(r"^id name (.+)$", out, re.M)
@@ -102,8 +107,10 @@ def check_bench(a):
             fail("--no-bench excludes --new-bench and --base-bench")
         return None, None
     result = []
+    if a.base_bench is not None and not a.base:
+        fail("--base-bench needs --base")
     for side, path, expected in (("new", a.new, a.new_bench), ("base", a.base, a.base_bench)):
-        nodes = bench(os.path.abspath(path))
+        nodes = bench(os.path.abspath(path)) if path else None
         if expected is not None and nodes != expected:
             fail("bench of --%s is %s, expected %d; is this the right program?"
                  % (side, "missing" if nodes is None else nodes, expected))
@@ -151,39 +158,65 @@ def revision(program):
     return commit and {"commit": commit, "dirty": bool(git("status", "--porcelain", "--untracked-files=no"))}
 
 
-def write_config(a, out):
-    base, inc = parse_tc(a.tc)
-    with open(a.openings, encoding="utf-8") as f:
-        positions = sum(1 for line in f if line.strip())
-    if not positions:
-        fail("no positions in " + a.openings)
-    engines = []
-    for name, extra in (("new", a.new_option), ("base", a.base_option)):
-        options = {"Hash": str(a.hash), "Threads": str(a.threads)}
-        options.update(parse_options(a.option + extra))
-        engines.append({
-            "name": name, "dir": out, "cmd": os.path.join(out, "engine-" + name), "args": CONFIG.get("engine", "args"),
-            "restart": False, "options": [[k, v] for k, v in options.items()], "variant": 0,
+def count_openings(path):
+    """(number of start positions, fastchess format number) of an EPD or PGN file."""
+    pgn = path.lower().endswith(".pgn")
+    with open(path, encoding="utf-8", errors="replace") as f:
+        n = sum(1 for line in f if (line.startswith("[Event ") if pgn else line.strip()))
+    if not n:
+        fail("no positions in " + path)
+    return n, int(pgn)
+
+
+def engine_entry(name, cmd, folder, args, options, a):
+    base, inc = parse_tc(a.tc) if a.tc else (0, 0)
+    return {"name": name, "dir": folder, "cmd": cmd, "args": args, "restart": False,
+            "options": [[k, v] for k, v in options.items()], "variant": 0,
             "limit": {"tc": {"time": base, "increment": inc, "fixed_time": 0, "moves": 0, "timemargin": 0},
-                      "nodes": 0, "plies": 0}})
+                      "nodes": a.nodes or 0, "plies": a.depth or 0}}
+
+
+def write_config(a, out):
+    positions, book_format = count_openings(a.openings)
+
+    def options(extra):
+        result = {"Hash": str(a.hash), "Threads": str(a.threads)}
+        result.update(parse_options(a.option + extra))
+        return result
+
+    own = lambda name, extra: engine_entry(name, os.path.join(out, "engine-" + name), out,
+                                           CONFIG.get("engine", "args"), options(extra), a)
+    engines = [own("new", a.new_option)]
+    if a.base:
+        engines.append(own("base", a.base_option))
+    # Other people's engines stay where they are (they may need their files there) and get no [engine] args.
+    for i, path in enumerate(a.opponent, 1):
+        path = os.path.abspath(path)
+        engines.append(engine_entry("opp%d" % i, path, os.path.dirname(path), "", options([]), a))
+    opponents = len(engines) - 1
+    games = a.games or a.max_games
+    rounds = max(1, games // 2 // opponents)
     adjudicate = not a.no_adjudication
     cfg = {
         "resign": {"enabled": adjudicate, "move_count": 3, "score": 600, "twosided": True},
         "draw": {"enabled": adjudicate, "move_number": 40, "move_count": 8, "score": 10},
         "maxmoves": {"enabled": False, "move_count": 1},
-        "tb_adjudication": {"enabled": False, "syzygy_dirs": "", "max_pieces": 0, "ignore_50_move_rule": False},
-        "opening": {"file": os.path.abspath(a.openings), "format": 0, "order": 0, "plies": -1, "start": 1},
-        "pgn": {"additional_lines_rgx": [], "event_name": "SPRT " + a.name, "site": "?",
+        "tb_adjudication": {"enabled": bool(a.tb), "syzygy_dirs": os.path.abspath(a.tb) if a.tb else "",
+                            "max_pieces": a.tb_pieces, "ignore_50_move_rule": False},
+        "opening": {"file": os.path.abspath(a.openings), "format": book_format, "order": 0, "plies": a.plies,
+                    "start": 1},
+        "pgn": {"additional_lines_rgx": [], "event_name": ("Match " if a.games else "SPRT ") + a.name, "site": "?",
                 "file": os.path.join(out, "games.pgn"), "notation": 0, "append_file": True,
                 "track_nodes": False, "track_seldepth": False, "track_nps": True, "track_hashfull": False,
-                "track_tbhits": False, "track_timeleft": False, "track_latency": False, "track_pv": False,
+                "track_tbhits": False, "track_timeleft": True, "track_latency": True, "track_pv": False,
                 "min": False, "crc": False},
         "epd": {"file": "", "append_file": True},
-        "sprt": {"enabled": True, "alpha": a.alpha, "beta": a.beta, "elo0": a.elo0, "elo1": a.elo1,
+        "sprt": {"enabled": not a.games, "alpha": a.alpha, "beta": a.beta,
+                 "elo0": a.elo0 if not a.games else 0, "elo1": a.elo1 if not a.games else 10,
                  "model": "normalized"},
         "config_name": os.path.join(out, "state.json"), "output": 0, "seed": time.time_ns() % 2 ** 63,
-        "variant": 0, "type": 0, "gauntlet_seeds": 1, "ratinginterval": 10, "scoreinterval": 1, "wait": 0,
-        "autosaveinterval": 20, "games": 2, "rounds": a.max_games // 2, "concurrency": a.concurrency,
+        "variant": 0, "type": int(opponents > 1), "gauntlet_seeds": 1, "ratinginterval": 10, "scoreinterval": 1,
+        "wait": 0, "autosaveinterval": 20, "games": 2, "rounds": rounds, "concurrency": a.concurrency,
         "force_concurrency": False, "recover": True, "noswap": False, "reverse": False, "report_penta": True,
         "affinity": False, "check_mate_pvs": False, "show_latency": False,
         # Live boards of the spectator page (tools/watch) need the engine communication: fastchess's
@@ -191,10 +224,12 @@ def write_config(a, out):
         "log": {"file": os.path.join(out, "fastchess.log"), "level": 2 if a.no_live else 1, "append_file": True,
                 "compress": False, "realtime": True, "engine_coms": not a.no_live},
         "engines": engines, "stats": {}}
-    with open(os.path.join(out, "state.json"), "w", encoding="utf-8") as f:
-        json.dump(cfg, f, indent=2)
-    if a.max_games > 4 * positions:
-        print("Note: %d games with only %d positions, each one will be used several times" % (a.max_games, positions))
+    for name in ("state.json", "initial.json"):  # initial.json: start of a confirmation run
+        with open(os.path.join(out, name), "w", encoding="utf-8") as f:
+            json.dump(cfg, f, indent=2)
+    if 2 * rounds * opponents > 4 * positions:
+        print("Note: %d games with only %d positions, each one will be used several times"
+              % (2 * rounds * opponents, positions))
 
 
 def run_folder(path):
@@ -247,19 +282,121 @@ def launch(out, wait):
         except KeyboardInterrupt:
             os.kill(p.pid, signal.SIGINT)
             p.wait()
-        return report(out)
+        code = report(out)
+        if code == 0 and info.get("ltc"):
+            return launch(prepare_confirmation(out), True)
+        return code
     time.sleep(2)
     if p.poll() not in (None, 0):
         with open(os.path.join(out, "output.txt"), encoding="utf-8", errors="replace") as f:
             fail("fastchess ended at once:\n" + f.read()[-2000:])
+    if info.get("ltc"):  # a second process waits for the end and starts the long time control
+        with open(os.path.join(out, "confirm.log"), "ab") as log:
+            subprocess.Popen([sys.executable, os.path.abspath(__file__), "confirm", out], stdin=subprocess.DEVNULL,
+                             stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
     print("Running in the background. Result: python3 %s status %s" % (os.path.relpath(__file__), os.path.relpath(out)))
     return 0
+
+
+def prepare_confirmation(out):
+    """Run folder of the same test at the long time control named in out/run.json."""
+    info, cfg = load(out, "run.json"), load(out, "initial.json")
+    name = os.path.basename(out).rsplit("_", 2)[0]
+    next_out = os.path.join(os.path.dirname(out), "%s-ltc_%s" % (name, time.strftime("%Y%m%d_%H%M%S")))
+    os.makedirs(next_out)
+    for side in ("new", "base"):
+        shutil.copy2(os.path.join(out, "engine-" + side), os.path.join(next_out, "engine-" + side))
+    cfg = json.loads(json.dumps(cfg).replace(json.dumps(out)[1:-1], json.dumps(next_out)[1:-1]))
+    base, inc = parse_tc(info["ltc"])
+    for engine in cfg["engines"]:
+        engine["limit"]["tc"].update(time=base, increment=inc)
+        engine["limit"].update(nodes=0, plies=0)
+    cfg["seed"] = time.time_ns() % 2 ** 63
+    for file in ("state.json", "initial.json"):
+        with open(os.path.join(next_out, file), "w", encoding="utf-8") as f:
+            json.dump(cfg, f, indent=2)
+    info.update(tc=info["ltc"], ltc=None, title=(info.get("title") or name) + " (LTC)",
+                confirms=os.path.basename(out))
+    with open(os.path.join(next_out, "run.json"), "w", encoding="utf-8") as f:
+        json.dump(info, f, indent=2)
+    with open(os.path.join(out, "confirmation.txt"), "w", encoding="utf-8") as f:
+        f.write(next_out + "\n")
+    print("Confirmation run: " + os.path.relpath(next_out))
+    return next_out
+
+
+def confirm(a):
+    """Waits for the short run and, if it passed, starts the long one."""
+    out = run_folder(a.run)
+    lock = os.path.join(out, "confirm.pid")
+    try:
+        with open(lock, encoding="ascii") as f:
+            other = int(f.read())
+        if other != os.getpid():
+            os.kill(other, 0)
+            return 0  # another process is already waiting
+    except (OSError, ValueError):
+        pass
+    with open(lock, "w", encoding="ascii") as f:
+        f.write(str(os.getpid()))
+    while running_pid(out):
+        time.sleep(5)
+    if report(out) != 0 or os.path.exists(os.path.join(out, "confirmation.txt")):
+        return 0
+    return launch(prepare_confirmation(out), False)
+
+
+def match_lines(lines, info, total):
+    """Result of a fixed number of games per opponent, from the finished games."""
+    tally, done = {}, set()
+    for line in lines:
+        m = FINISHED.match(line)
+        if not m:
+            continue
+        number, white, black = line.split()[2], m.group(1), m.group(2)
+        result = line[m.start(2):].split(": ", 1)[1].split()[0]
+        points = analysis.POINTS.get(result)
+        if points is None or "new" not in (white, black):
+            continue
+        done.add((number, white, black))
+        other = black if white == "new" else white
+        kind = points if white == "new" else 1 - points
+        tally.setdefault(other, [0, 0, 0])[0 if kind == 1 else 1 if kind == 0.5 else 2] += 1
+    names = info.get("opponents") or {"base": info.get("base")}
+    text = []
+    for other, (w, d, l) in sorted(tally.items()):
+        n = w + d + l
+        score = (w + d / 2) / n
+        line = "new vs %s: %d games, +%d =%d -%d, %.1f %%" % (names.get(other, other), n, w, d, l, 100 * score)
+        if 0 < score < 1 and n > 1:
+            spread = 1.959964 * math.sqrt(max(0.0, (w + d / 4) / n - score * score) / n)
+            line += ", Elo %+.0f +/- %.0f" % (analysis.elo(score),
+                                              (analysis.elo(score + spread) - analysis.elo(score - spread)) / 2)
+        text.append(line)
+    return text, len(done) >= total
+
+
+def clock_lines(out):
+    """Latency and the smallest time left of each program, from the PGN."""
+    path = os.path.join(out, "games.pgn")
+    if not os.path.isfile(path):
+        return []
+    with open(path, encoding="utf-8", errors="replace") as f:
+        figures = analysis.clock_figures(f.read())
+    text = []
+    for name, v in sorted(figures.items()):
+        left = "" if v["time_left"] is None else ", smallest time left %.2f s" % v["time_left"]
+        text.append("%s: latency %.0f ms on average, %.0f ms at most%s" % (name, v["latency_ms"], v["max_latency_ms"], left))
+        if v["time_left"] is not None and v["time_left"] < 0.05:
+            text.append("WARNING: %s nearly ran out of time" % name)
+    return text
 
 
 def report(out):
     info, cfg = load(out, "run.json"), load(out, "state.json")
     sprt, running = cfg["sprt"], running_pid(out) is not None
     block, llr, percent, completed = [], None, 0.0, False
+    fixed = not sprt["enabled"]
     bad, late = {"new": 0, "base": 0}, {"new": 0, "base": 0}
     path = os.path.join(out, "output.txt")
     lines = []
@@ -283,9 +420,13 @@ def report(out):
         elif line.startswith("SPRT (") and " completed - " in line:
             completed = True
 
-    text = ["%s: new = %s, base = %s" % (os.path.basename(out), info["new"], info["base"]),
+    total = 2 * cfg["rounds"] * (len(cfg["engines"]) - 1)
+    against = ", ".join(info["opponents"].values()) if info.get("opponents") else info.get("base")
+    text = ["%s: new = %s, %s = %s" % (os.path.basename(out), info["new"],
+                                       "against" if info.get("opponents") else "base", against),
+            "%s, match of %d games" % (info["tc"], total) if fixed else
             "%s s, SPRT [%g, %g] normalized Elo, alpha %g, beta %g, at most %d games"
-            % (info["tc"], sprt["elo0"], sprt["elo1"], sprt["alpha"], sprt["beta"], 2 * cfg["rounds"])]
+            % (info["tc"], sprt["elo0"], sprt["elo1"], sprt["alpha"], sprt["beta"], total)]
     if info.get("new_bench") or info.get("base_bench"):
         text.append("Bench: new %s, base %s" % (info.get("new_bench") or "-", info.get("base_bench") or "-"))
     text += block
@@ -294,11 +435,25 @@ def report(out):
     for side in ("new", "base"):
         if late.get(side):
             text.append("Lost on time: %s, %d games" % (side, late[side]))
+    complete = False
+    if fixed:
+        results, complete = match_lines(lines, info, total)
+        text += results
+    text += clock_lines(out)
+    # In a match against other engines only our own failures make the result useless.
+    if info.get("opponents"):
+        for side in [s for s in bad if s != "new"]:
+            if bad[side]:
+                text.append("%s: %d games ended by a crash, a hang or an illegal move"
+                            % (info["opponents"].get(side, side), bad.pop(side)))
     # fastchess names H1 also when it only ran out of games, so the ratio itself decides.
     if sum(bad.values()):
         code = 2
-        text.append("NOT USABLE: games ended by a crash, a hang or an illegal move: new %d, base %d"
-                    % (bad["new"], bad["base"]))
+        text.append("NOT USABLE: games ended by a crash, a hang or an illegal move: "
+                    + ", ".join("%s %d" % kv for kv in sorted(bad.items())))
+    elif fixed and complete:
+        code = 0
+        text.append("FINISHED: all %d games played" % total)
     elif completed and abs(percent) >= 100:
         code = 1 if llr.startswith("-") else 0
         text.append("FAILED: H0 accepted, no sign of %+g Elo" % sprt["elo1"] if code else
@@ -315,7 +470,33 @@ def report(out):
     return code
 
 
+def prepare_arguments(a):
+    if bool(a.base) == bool(a.opponent):
+        fail("give either --base (your earlier version) or --opponent (other engines)")
+    if a.opponent and not a.games:
+        fail("--opponent needs --games; an SPRT compares two versions")
+    if a.games is not None and (a.games < 2 or a.games // 2 < max(1, len(a.opponent))):
+        fail("--games must allow one game pair per opponent")
+    if a.games and (a.elo0 is not None or a.elo1 is not None or a.ltc):
+        fail("--games plays a fixed number; --elo0, --elo1 and --ltc belong to an SPRT")
+    for name in ("nodes", "depth"):
+        if getattr(a, name) is not None and getattr(a, name) < 1:
+            fail("--%s must be at least 1" % name)
+    if a.tc is None and not (a.nodes or a.depth):
+        a.tc = "6+0.06"
+    if a.tb and not os.path.isdir(a.tb):
+        fail("no folder: " + a.tb)
+    if a.ltc:
+        parse_tc(a.ltc)
+
+
+def limit_text(a):
+    parts = ([a.tc] if a.tc else []) + (["nodes=%d" % a.nodes] if a.nodes else [])
+    return " ".join(parts + (["depth=%d" % a.depth] if a.depth else []))
+
+
 def start(a):
+    prepare_arguments(a)
     if a.elo0 is None and a.elo1 is None:
         a.elo0, a.elo1 = TESTS[a.test]
     if a.elo0 is None or a.elo1 is None or a.elo0 >= a.elo1:
@@ -327,27 +508,32 @@ def start(a):
     if not re.fullmatch(r"[\w.-]+", a.name):
         fail("--name may contain letters, digits, '.', '_' and '-' only")
     fastchess = find_fastchess(a.fastchess)
-    for path in (a.new, a.base, a.openings):
+    for path in [a.new, a.openings] + ([a.base] if a.base else []) + a.opponent:
         if not os.path.isfile(path):
             fail("file not found: " + path)
-    names = uci_name(os.path.abspath(a.new)), uci_name(os.path.abspath(a.base))
-    if digest(a.new) == digest(a.base) and a.new_option == a.base_option:
+    if a.base:
+        names = uci_name(os.path.abspath(a.new)), uci_name(os.path.abspath(a.base))
+    else:
+        names = uci_name(os.path.abspath(a.new)), None
+    others = {"opp%d" % i: uci_name(os.path.abspath(x), []) for i, x in enumerate(a.opponent, 1)}
+    if a.base and digest(a.new) == digest(a.base) and a.new_option == a.base_option:
         print("Note: both programs are the same file with the same options")
     benches = check_bench(a)
     out = os.path.join(runs_folder(), "%s_%s" % (a.name, time.strftime("%Y%m%d_%H%M%S")))
     os.makedirs(out)
-    for source, name in ((a.new, "new"), (a.base, "base")):
+    for source, name in [(a.new, "new")] + ([(a.base, "base")] if a.base else []):
         target = os.path.join(out, "engine-" + name)
         shutil.copy2(source, target)
         os.chmod(target, 0o755)
     write_config(a, out)
     with open(os.path.join(out, "run.json"), "w", encoding="utf-8") as f:
-        json.dump({"fastchess": fastchess, "tc": a.tc,
-                   "new": " ".join([names[0]] + a.new_option), "base": " ".join([names[1]] + a.base_option),
-                   "new_sha256": digest(a.new), "base_sha256": digest(a.base),
+        json.dump({"fastchess": fastchess, "tc": limit_text(a), "ltc": a.ltc, "opponents": others or None,
+                   "new": " ".join([names[0]] + a.new_option),
+                   "base": " ".join([names[1]] + a.base_option) if a.base else ", ".join(others.values()),
+                   "new_sha256": digest(a.new), "base_sha256": digest(a.base) if a.base else None,
                    "new_bench": benches[0], "base_bench": benches[1],
                    "new_rev": {"commit": a.new_rev} if a.new_rev else revision(a.new),
-                   "base_rev": {"commit": a.base_rev} if a.base_rev else revision(a.base),
+                   "base_rev": {"commit": a.base_rev} if a.base_rev else a.base and revision(a.base),
                    "title": a.title, "text": a.text}, f, indent=2)
     print("Folder: " + os.path.relpath(out))
     return 0 if a.dry_run else launch(out, a.wait)
@@ -359,7 +545,7 @@ def resume(a):
         fail("this run is still running")
     if a.max_games or a.concurrency:
         cfg = load(out, "state.json")
-        cfg["rounds"] = a.max_games // 2 if a.max_games else cfg["rounds"]
+        cfg["rounds"] = a.max_games // 2 // (len(cfg["engines"]) - 1) if a.max_games else cfg["rounds"]
         cfg["concurrency"] = a.concurrency or cfg["concurrency"]
         with open(os.path.join(out, "state.json"), "w", encoding="utf-8") as f:
             json.dump(cfg, f, indent=2)
@@ -381,13 +567,48 @@ def stop(a):
     fail("fastchess (process %d) did not end within 30 s" % pid)
 
 
+def expected(elo0, elo1, alpha, beta, nelo):
+    """(chance to pass, expected games) of an SPRT if the true difference is nelo normalized Elo.
+    Wald's approximation: the LLR as a random walk with drift per game."""
+    scale = math.log(10) / 800
+    t0, t1, t = elo0 * scale, elo1 * scale, nelo * scale
+    low, high = math.log(beta / (1 - alpha)), math.log((1 - beta) / alpha)
+    drift, variance = (t1 - t0) * (t - (t0 + t1) / 2), (t1 - t0) ** 2
+    if abs(drift) < 1e-12:
+        return -low / (high - low), -low * high / variance
+    h = -2 * drift / variance
+    passed = (1 - math.exp(h * low)) / (math.exp(h * high) - math.exp(h * low))
+    return passed, (passed * high + (1 - passed) * low) / drift
+
+
+def preview(a):
+    elo0, elo1 = TESTS[a.test]
+    elo0, elo1 = a.elo0 if a.elo0 is not None else elo0, a.elo1 if a.elo1 is not None else elo1
+    if elo0 >= elo1 or not (0 < a.alpha < 0.5 and 0 < a.beta < 0.5) or a.concurrency < 1:
+        fail("bounds must be ordered, alpha and beta between 0 and 0.5, concurrency at least 1")
+    base, inc = parse_tc(a.tc)
+    # A game lasts about as long as both clocks together: 60 moves each.
+    seconds = a.seconds_per_game or 2 * (base + 60 * inc) / 1000
+    print("SPRT [%g, %g] normalized Elo, alpha %g, beta %g, %s s, %d games at a time, %.0f s per game (estimate)"
+          % (elo0, elo1, a.alpha, a.beta, a.tc, a.concurrency, seconds))
+    print("%10s %8s %10s %10s" % ("true nElo", "passes", "games", "hours"))
+    for nelo in a.nelo or sorted({elo0 - 5, elo0, (elo0 + elo1) / 2, elo1, elo1 + 5, elo1 + 10}):
+        passed, games = expected(elo0, elo1, a.alpha, a.beta, nelo)
+        print("%10g %7.0f%% %10.0f %10.1f" % (nelo, 100 * passed, games, games * seconds / a.concurrency / 3600))
+    print("Averages; a single test can take several times as long.")
+    return 0
+
+
 def main():
     p = argparse.ArgumentParser(description="SPRT matches between two builds of a UCI engine.")
     p.add_argument("--config", help="default: benchlab.ini in the current folder")
     sub = p.add_subparsers(dest="command", required=True)
     s = sub.add_parser("start", help="start a match in the background")
     s.add_argument("--new", required=True, help="program with the change")
-    s.add_argument("--base", required=True, help="program without the change")
+    s.add_argument("--base", help="program without the change")
+    s.add_argument("--opponent", action="append", default=[], metavar="PROGRAM",
+                   help="other engine instead of --base; repeat for a gauntlet")
+    s.add_argument("--games", type=int, help="play this many games instead of an SPRT")
     s.add_argument("--name", default="sprt", help="name of the run folder")
     s.add_argument("--test", choices=sorted(TESTS), default="gain",
                    help="gain = [0, 10] (default), small = [0, 5], noloss = [-10, 0]")
@@ -395,7 +616,10 @@ def main():
     s.add_argument("--elo1", type=float, help="own upper bound (normalized Elo)")
     s.add_argument("--alpha", type=float, default=0.05, help="risk of accepting a useless change")
     s.add_argument("--beta", type=float, default=0.05, help="risk of rejecting a good change")
-    s.add_argument("--tc", default="6+0.06", help="seconds per game + increment")
+    s.add_argument("--tc", help="seconds per game + increment (default 6+0.06)")
+    s.add_argument("--nodes", type=int, help="fixed nodes per move; says nothing about speed")
+    s.add_argument("--depth", type=int, help="fixed depth per move")
+    s.add_argument("--ltc", metavar="TC", help="if the test passes, repeat it at this time control")
     s.add_argument("--max-games", type=int, default=20000)
     s.add_argument("--concurrency", type=int, default=fast_cores(), help="default: number of fast cores")
     s.add_argument("--hash", type=int, default=16)
@@ -403,7 +627,10 @@ def main():
     s.add_argument("--option", action="append", default=[], metavar="NAME=VALUE", help="UCI option for both")
     s.add_argument("--new-option", action="append", default=[], metavar="NAME=VALUE")
     s.add_argument("--base-option", action="append", default=[], metavar="NAME=VALUE")
-    s.add_argument("--openings", help="EPD file; default: sprt/openings.epd")
+    s.add_argument("--openings", help="EPD or PGN file; default: sprt/openings.epd")
+    s.add_argument("--plies", type=int, default=-1, help="moves of a PGN opening, in half moves (default: all)")
+    s.add_argument("--tb", metavar="FOLDER", help="Syzygy tables: end games by their result")
+    s.add_argument("--tb-pieces", type=int, default=0, help="only up to this many pieces (0: all found)")
     s.add_argument("--no-adjudication", action="store_true", help="play every game to its end")
     s.add_argument("--title", help="name of the test on the spectator page")
     s.add_argument("--text", help="what is tested, for the spectator page")
@@ -423,6 +650,20 @@ def main():
     r.add_argument("--concurrency", type=int)
     r.add_argument("--wait", action="store_true")
     r.set_defaults(run_command=resume)
+    v = sub.add_parser("preview", help="expected games and duration of an SPRT")
+    v.add_argument("--test", choices=sorted(TESTS), default="gain")
+    v.add_argument("--elo0", type=float)
+    v.add_argument("--elo1", type=float)
+    v.add_argument("--alpha", type=float, default=0.05)
+    v.add_argument("--beta", type=float, default=0.05)
+    v.add_argument("--tc", default="6+0.06")
+    v.add_argument("--concurrency", type=int, default=fast_cores())
+    v.add_argument("--nelo", type=float, action="append", help="assumed true difference; may be repeated")
+    v.add_argument("--seconds-per-game", type=float, help="measured duration of one game")
+    v.set_defaults(run_command=preview)
+    c = sub.add_parser("confirm")  # used by --ltc
+    c.add_argument("run")
+    c.set_defaults(run_command=confirm)
     for name, function, text in (("status", lambda a: report(run_folder(a.run)), "show the result so far"),
                                  ("stop", stop, "stop a match; resume continues it")):
         c = sub.add_parser(name, help=text)

@@ -113,8 +113,9 @@ function more(run){
       bars(T(['0 Punkte (zweimal verloren)','½ Punkt','1 Punkt','1½ Punkte','2 Punkte (zweimal gewonnen)'],['0 points (lost twice)','½ point','1 point','1½ points','2 points (won twice)']).map((l,i)=>[l,s.penta[i]])));
     d.append(chart(T('Elo-Verlauf (mit 95-%-Bereich)','Elo over time (with 95 % range)'),run.history.elo,[[0,T('Null','Zero')]]));
     if(run.sprt)d.append(chart(T('LLR-Verlauf','LLR over time'),run.history.llr,[[run.sprt.upper,T('angenommen','accepted')],[run.sprt.lower,T('abgelehnt','rejected')]]));
+    if(run.opponents?.length)d.append(el('h4',T('Je Gegner','Per opponent')),table(T(['Gegner','Partien','Siege','Remis','Niederlagen','Punkte'],['Opponent','Games','Wins','Draws','Losses','Score']),run.opponents.map(o=>[...o.slice(0,5),num(o[5])+' %'])));
     if(run.search?.length){
-      d.append(el('h4',T('Suche je Version','Search per version')),table(T(['Programm','Tiefe je Zug','Zeit je Zug','Knoten je Sekunde','Züge'],['Program','Depth per move','Time per move','Nodes per second','Moves']),run.search.map(e=>[e.engine,num(e.depth),num(e.time,2)+' s',e.nps==null?'–':rate(e.nps).replace(T(' Knoten/s',' nodes/s'),''),e.moves.toLocaleString(LOCALE)])),
+      d.append(el('h4',T('Suche je Version','Search per version')),table(T(['Programm','Tiefe je Zug','Zeit je Zug','Knoten je Sekunde','Züge','Latenz (Mittel / höchste)','Kleinste Restzeit'],['Program','Depth per move','Time per move','Nodes per second','Moves','Latency (mean / most)','Smallest time left']),run.search.map(e=>[e.engine,num(e.depth),num(e.time,2)+' s',e.nps==null?'–':rate(e.nps).replace(T(' Knoten/s',' nodes/s'),''),e.moves.toLocaleString(LOCALE),e.latency_ms==null?'–':e.latency_ms+' / '+e.max_latency_ms+' ms',e.time_left==null?'–':num(e.time_left,2)+' s'])),
         el('p',T('Mittel über alle beendeten Partien dieses Tests, ohne Buchzüge.','Mean over all finished games of this test, without book moves.'),'tiny'));
     }
     d.append(el('h4',T('Testbedingungen','Test conditions')),run.conditions.length?table(['',''],run.conditions):el('p',T('Nicht gespeichert.','Not stored.')),codeLink(run));

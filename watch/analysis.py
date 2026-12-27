@@ -74,6 +74,43 @@ def stamp(text):
         return None
 
 
+CLOCK = re.compile(r"tl=([\d.]+)s, latency=(-?[\d.]+)s")
+PLAYER = re.compile(r'^\[(White|Black) "(.*)"\]', re.M)
+
+
+def add_clock(figures, game_text, white, black, black_starts):
+    """Adds the clock comments of one game to {engine: [moves, sum of latency, largest, smallest time left]}."""
+    for i, c in enumerate(re.findall(r"\{([^}]*)\}", game_text)):
+        m = CLOCK.search(c)
+        if not m:
+            continue
+        name = white if (i % 2 == 0) != black_starts else black
+        s = figures.setdefault(name, [0, 0.0, 0.0, float("inf")])
+        latency = float(m.group(2))
+        s[0] += 1
+        s[1] += latency
+        s[2] = max(s[2], latency)
+        if float(m.group(1)) > 0:  # without a clock (fixed nodes or depth) fastchess writes 0
+            s[3] = min(s[3], float(m.group(1)))
+
+
+def clock_summary(figures):
+    return {name: {"latency_ms": 1000 * total / n, "max_latency_ms": 1000 * most,
+                   "time_left": None if left == float("inf") else left}
+            for name, (n, total, most, left) in figures.items() if n}
+
+
+def clock_figures(pgn):
+    """Latency and time left per engine of a whole PGN file of fastchess."""
+    figures = {}
+    for game in re.split(r"(?m)^(?=\[Event )", pgn):
+        players = dict(PLAYER.findall(game))
+        fen = re.search(r'^\[FEN "[^ ]+ (\w)', game, re.M)
+        moves = re.sub(r"(?m)^\[.*\]$", "", game)
+        add_clock(figures, moves, players.get("White"), players.get("Black"), bool(fen) and fen.group(1) == "b")
+    return clock_summary(figures)
+
+
 def ply_count(text):
     text = re.sub(r"\{[^}]*\}", " ", text)
     return sum(1 for t in text.split() if t[0] not in "0123456789*" or re.match(r"\d+\.+[^\d.]", t))
@@ -94,6 +131,8 @@ class Tally:
         self.curve = []
         self.how, self.strikes = {}, []
         self.search = {}  # engine -> [moves, sum of depth, seconds, moves with nps, sum of nps]
+        self.clock = {}  # engine -> see add_clock
+        self.versus = {}  # opponent -> [wins, draws, losses] of self.first
 
     def add(self, game):
         tags = game["tags"]
@@ -105,6 +144,7 @@ class Tally:
         points = POINTS[result] if white else 1 - POINTS[result]
         kind = 0 if points == 1 else 1 if points == 0.5 else 2
         self.wdl[kind] += 1
+        self.versus.setdefault(tags.get("Black" if white else "White"), [0, 0, 0])[kind] += 1
         self.color["white" if white else "black"][kind] += 1
         other = self.open_pairs.pop(tags.get("Round"), None)
         if other is None:
@@ -140,6 +180,7 @@ class Tally:
                 if m.group(3):
                     s[3] += 1
                     s[4] += int(m.group(3))
+        add_clock(self.clock, game["text"], tags.get("White"), tags.get("Black"), fen[1:2] == ["b"])
         strike = striking(own_scores(comments), POINTS[result], fen[1:2] != ["b"])
         if how in ("Zeit abgelaufen", "Absturz oder Hänger", "illegaler Zug"):
             strike = (100, len(comments), how)
@@ -187,10 +228,23 @@ class Tally:
         return out
 
     def engines(self):
-        """[{engine, moves, depth, seconds per move, nps}] from the comments of the finished games."""
-        return [{"engine": name, "moves": n, "depth": round(depth / n, 1), "time": round(seconds / n, 3),
-                 "nps": round(nps / with_nps) if with_nps else None}
-                for name, (n, depth, seconds, with_nps, nps) in self.search.items()]
+        """[{engine, moves, depth, seconds per move, nps, latency, time left}] from the finished games."""
+        clocks = clock_summary(self.clock)
+        out = []
+        for name, (n, depth, seconds, with_nps, nps) in self.search.items():
+            c = clocks.get(name)
+            out.append({"engine": name, "moves": n, "depth": round(depth / n, 1), "time": round(seconds / n, 3),
+                        "nps": round(nps / with_nps) if with_nps else None,
+                        "latency_ms": round(c["latency_ms"]) if c else None,
+                        "max_latency_ms": round(c["max_latency_ms"]) if c else None,
+                        "time_left": c["time_left"] if c else None})
+        return out
+
+    def opponents(self):
+        """[[opponent, games, wins, draws, losses, score in %]] if there is more than one."""
+        if len(self.versus) < 2:
+            return []
+        return [[name, sum(v), *v, round(100 * (v[0] + v[1] / 2) / sum(v), 1)] for name, v in sorted(self.versus.items())]
 
     def striking(self):
         return [{"n": n, "ply": ply, "why": why, "white": w, "black": b, "result": r}
