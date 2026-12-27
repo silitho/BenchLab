@@ -198,6 +198,23 @@ score stays within 0.10 pawns for 8 moves. `openings.epd` holds 5000 positions;
 The match runs detached and survives closing the terminal. On macOS the computer does not fall
 asleep while it runs. `stop` lets fastchess save its results; `resume` continues.
 
+**Time control after the speed of the computer.** The same `--tc` gives a slow computer less search
+than a fast one. With a reference speed BenchLab measures the computer before a run and scales the
+time control:
+
+```sh
+python3 sprt/sprt.py nps --engine build-old/engine     # on the computer the times are meant for
+```
+
+Put the printed line into `benchlab.ini` (`[engine] reference_nps = …`), or give `--reference-nps` to
+`start`. A computer half as fast then plays twice the base time and increment, also for `--ltc`.
+`--no-scale` uses the times as given; `--nodes` and `--depth` are never scaled. The measurement is
+made with the program of `--base` (of `--new` against other engines), with as many searches at the
+same time as the match keeps cores busy, `--speed-nodes` (1000000) nodes per position. `status` shows
+the factor. The reference belongs to the engine it was measured with: after a change that makes the
+engine much faster or slower, measure it again. A resumed run keeps its times. Engines of others get
+the same factor.
+
 **Result of `status`** (also the exit code, and that of `--wait`):
 
 | Code | Meaning |
@@ -625,6 +642,7 @@ Rules:
 | `[engine] args` | empty | `sprt.py`, `check.py` | arguments both engines are started with |
 | `[engine] process_pattern` | `(fastchess\|engine-(new\|base))$` | page | program names counted as test games in the CPU display |
 | `[engine] measure_pattern` | `^\S+ (\S+ )*bench\b` | page | a command line that means a speed measurement is running |
+| `[engine] reference_nps` | empty | `sprt.py` | nodes per second the time controls are meant for; scales them to this computer |
 | `[paths] fastchess` | empty | `sprt.py`, `check.py` | fastchess program |
 | `[paths] qapla` | empty | `check.py` | qapla-engine-tester program |
 | `[paths] ordo` | empty | page | Ordo program |

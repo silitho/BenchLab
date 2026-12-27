@@ -18,6 +18,10 @@ process_pattern = (fastchess|engine-(new|base))$
 # A command line that means "a speed measurement is running"
 measure_pattern = ^\S+ (\S+ )*bench\b
 
+# Scale the time control to the speed of this computer: the nodes per second of the computer the
+# times are meant for, as printed by "sprt.py nps --engine ENGINE". Empty: times as given
+reference_nps =
+
 [paths]
 fastchess =
 # qapla-engine-tester, used by check/check.py
