@@ -9,7 +9,7 @@ Schätzung (klein, mittel, groß).
 FR-1, FR-2 und FR-5 sind seit 0.3.0 umgesetzt, FR-3, FR-4, FR-6, FR-7, FR-10, FR-11 und FR-12 seit
 0.4.0, FR-8, FR-9, FR-17 und FR-18 seit 0.5.0, FR-13 bis FR-16 seit 0.6.0 (FR-14 als Bayes-Optimierung,
 nicht CLOP). FR-19 ist seit 0.8.0 umgesetzt.
-Offen sind nur die Ideen FR-20 bis FR-38 weiter unten.
+Offen sind nur die Ideen FR-20 bis FR-39 weiter unten.
 
 | Nr. | Feature | Vorbild | Nutzen | Aufwand |
 |---|---|---|---|---|
@@ -84,6 +84,14 @@ ausprobiert wurde keines. Gebaut wird erst nach eigener Freigabe.
 | FR-36 | **GitHub Action** für Engine-Prüflauf, Perft und kurzen SPRT | Zugbench | Fehler schon beim Push finden | mittel |
 | FR-37 | **Chess960** in Match, Prüflauf und Brettanzeige | EngineBattle, Zugbench | Engines mit Chess960 testen | groß |
 | FR-38 | **Tests aus der Weboberfläche starten und anhalten.** Braucht vorher eine Anmeldung, die Seite liest heute nur | Maui, EngineBattle | Bedienung ohne Terminal | groß |
+
+### Trainingsdaten
+
+Von Michael am 27.12.2026 ins Backlog genommen. Gebaut wird erst nach eigener Freigabe.
+
+| Nr. | Feature | Vorbild | Nutzen | Aufwand |
+|---|---|---|---|---|
+| FR-39 | **Trainingsdaten gezielt erzeugen:** Selbstspiel mit fester Knotenzahl und Zufallseröffnungen in großer Menge, je Stellung Suchbewertung und Partieergebnis; lässt sich anhalten und fortsetzen. Ergänzt `tune/positions.py`, das nur fertige Partien liest | OpenBench, c-chess-cli, SiCE `datagen` | genug Stellungen für das Texel-Tuning ohne eigenes `datagen` in der Engine | mittel |
 
 Elo-Schätzung aus Teststellungen (Zugbench), Puzzletests (EngineBattle) und Turniere nach Schweizer
 oder K.-o.-System (EngineBattle) sind bewusst nicht aufgenommen: Sie helfen beim Verbessern einer
