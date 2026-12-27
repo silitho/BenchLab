@@ -470,10 +470,11 @@ function machine(){
     el('h4',T('Rechenzeit (100 % = ein Kern)','CPU time (100 % = one core)')),m.cpu?bars(m.cpu.map(c=>[c.what,c.percent])):el('p',T('Wird in einigen Sekunden gemessen.','Measured in a few seconds.'),'tiny'));
   if(m.cpu)box.append(el('p',T(`Mittel der letzten ${m.cpu_seconds} Sekunden.`,`Mean of the last ${m.cpu_seconds} seconds.`),'tiny'));
 }
+const startsAuto=q=>q?.auto?.active&&!q.auto.paused;
 // The short overview above the views
 function summary(){
   const live=state.runs.filter(r=>r.running),first=live[0],m=state.machine,q=state.queue;
-  const next=q?.items?.find(i=>i.state==='geplant');
+  const next=(startsAuto(q)&&q.items.find(i=>i.next))||q?.items?.find(i=>i.state==='geplant');
   const pairs=[[T('Läuft gerade','Running now'),live.length?live.map(r=>explain(r).title).join(', '):T('kein Test','no test')]];
   if(first){
     const s=first.stats,llr=first.sprt?.llr,end=first.pace?.end;
@@ -555,10 +556,18 @@ function entry(item,i){
   const card=el('article',null,entryKey(item)===marked?'marked':''),head=el('h3'),done=isDone(item),late=item.at_latest;
   card.id='entry'+i;
   const up=el('button',T('↑ zur Übersicht','↑ to the overview'),'up');up.type='button';up.onclick=()=>$('queuesum').scrollIntoView();
-  head.append(chip(item,i),el('span',item.title),el('span',T(item.state,{'läuft':'running','geplant':'planned','angehalten':'stopped','erledigt':'done','vermutlich erledigt':'probably done'}[item.state]??item.state),'badge'+(item.state==='läuft'?'':' off')),up);
+  head.append(chip(item,i),el('span',item.title),...(item.next&&startsAuto(state.queue)?[el('span',T('startet als Nächstes','starts next'),'badge')]:[]),el('span',T(item.state,{'läuft':'running','geplant':'planned','angehalten':'stopped','erledigt':'done','vermutlich erledigt':'probably done'}[item.state]??item.state),'badge'+(item.state==='läuft'?'':' off')),up);
   card.append(head,el('p',item.text));
   const games=item.total_games?(item.games!=null?T(`${item.games} von ${late?'höchstens ':''}${item.total_games} Partien`,`${item.games} of ${late?'at most ':''}${item.total_games} games`):T(`${late?'höchstens ':''}${item.total_games} Partien`,`${late?'at most ':''}${item.total_games} games`)):null;
   if(games)card.append(el('p',games,'tiny'));
+  if(state.queue.editable&&item.movable){
+    const waiting=state.queue.items.filter(x=>x.movable),at=waiting.indexOf(item),tools=el('div',null,'grouptools');
+    for(const [word,action,end] of [[T('▲ früher','▲ earlier'),'up',0],[T('▼ später','▼ later'),'down',waiting.length-1]]){
+      const b=el('button',word);b.type='button';b.disabled=at===end;b.dataset.move=action;
+      b.onclick=()=>change(action,item.key);tools.append(b);
+    }
+    card.append(tools);
+  }
   card.append(facts(done?[[T('Tatsächliche Dauer','Actual duration'),span(item.total_minutes)],[T('Fertig seit','Finished'),when(item.end)]]:
     [[late?T('Gesamtdauer höchstens','Total duration at most'):T('Gesamtdauer','Total duration'),span(item.total_minutes)],
      [late?T('Restzeit höchstens','Time left at most'):T('Restzeit','Time left'),span(item.remaining_minutes)],
@@ -591,8 +600,33 @@ function groups(q){
   }
   return[tools,...list];
 }
+// Reordering and the automatic start need the token of the server, the same as on the dashboard
+try{$('token').value=sessionStorage.getItem('token')??''}catch(e){}
+async function change(action,key){
+  const box=$('queuemessage'),token=$('token').value.trim(),say=text=>{box.textContent=text;box.hidden=!text};
+  if(!token){say(T('Bitte zuerst das Token eintragen; es steht in der Ausgabe von server.py.','Please enter the token first; it is in the output of server.py.'));$('token').focus();return}
+  try{
+    const r=await fetch('api/control',{method:'POST',headers:{'X-BenchLab-Token':token,'Content-Type':'application/json'},body:JSON.stringify({action,run:key??''})});
+    if(!r.ok){say(r.status===401?T('Das Token stimmt nicht.','The token is wrong.'):T('Fehlgeschlagen.','Failed.'));return}
+    const out=await r.json();say(out.done?'':out.message);
+    try{sessionStorage.setItem('token',token)}catch(e){}
+    state=await (await fetch(api('state'),{cache:'no-store'})).json();queue();summary();
+  }catch(e){say(T('Keine Antwort.','No answer.'))}
+}
+$('tokenform').onsubmit=e=>e.preventDefault();
+$('pause').onclick=()=>change(state.queue.auto.paused?'continue':'pause');
+function automaticStart(q){
+  const a=q?.auto;$('queuecontrol').hidden=!a||!(q.editable||a.active||a.paused);
+  if(!a)return;
+  $('autostate').textContent=a.paused?T('Automatischer Start: angehalten.','Automatic start: paused.')+(a.error?' '+a.error:''):
+    a.active?T('Automatischer Start: an. Vorbereitete Tests starten in dieser Reihenfolge, sobald der Rechner frei ist.','Automatic start: on. Prepared tests start in this order as soon as the computer is free.'):
+    T('Automatischer Start: aus (watch/queuerun.py läuft nicht). Die Reihenfolge wirkt nur auf die Anzeige.','Automatic start: off (watch/queuerun.py is not running). The order only changes what is shown.');
+  $('tokenform').hidden=!q.editable;
+  $('pause').textContent=a.paused?T('Automatischen Start fortsetzen','Continue the automatic start'):T('Automatischen Start anhalten','Pause the automatic start');
+}
 function queue(){
   const q=state.queue,box=$('queue'),sum=$('queuesum');box.replaceChildren();sum.replaceChildren();
+  automaticStart(q);
   if(!q){box.append(el('p',T('Keine Warteschlange hinterlegt.','No queue stored.')));return}
   const all=q.total,pre=(flag,word,v)=>v==null?null:(flag?word+' ':'')+v;
   sum.append(el('p',T(`Noch offen: ${all.items} ${all.items===1?'Test':'Tests'}${all.unknown?`, davon ${all.unknown} ohne belegbare Dauer (nicht in der Summe)`:''}.`,`Still open: ${all.items} ${all.items===1?'test':'tests'}${all.unknown?`, ${all.unknown} of them without a known duration (not in the sum)`:''}.`),'strong'),

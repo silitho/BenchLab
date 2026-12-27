@@ -104,7 +104,14 @@ def ticket(*texts, pattern=None):
 def automatic(entries, runs, waiting):
     """Puts matches on the list that nobody entered by hand, and finds the folder of a
     hand entry without one by its ticket number."""
-    entries = [dict(e) for e in entries]
+    entries = [dict(e, source=i) for i, e in enumerate(entries)]
+    known = {r["id"]: r for r in waiting}
+    known.update(runs)
+    for e in entries:  # an entry that names only a folder, as the reordering writes it
+        if e.get("folder") and not e.get("title"):
+            run = known.get(e["folder"]) or {}
+            e["title"] = run.get("title") or e["folder"].rstrip("/").split("/")[-1]
+            e["text"] = e.get("text") or run.get("text") or Msg("Automatisch aus dem Testordner erkannt.")
     free = [r for r in list(runs.values()) + waiting
             if "fehlstart" not in r["id"] and not any(belongs(r["id"], e.get("folder")) for e in entries)]
     ids = set()
@@ -128,6 +135,20 @@ def automatic(entries, runs, waiting):
             + [entry(r) for r in free if "created" in r])
 
 
+def reorder(items, entries, key, step):
+    """The entries of the queue file after moving the waiting test `key` one place up (-1) or down (1),
+    or None if it cannot move. `items` are those of plan(), `entries` those of the file."""
+    waiting = [i for i in items if i.get("movable")]
+    at = next((n for n, i in enumerate(waiting) if i["key"] == key), None)
+    if at is None or not 0 <= at + step < len(waiting):
+        return None
+    waiting[at], waiting[at + step] = waiting[at + step], waiting[at]
+    moved = {i["source"] for i in waiting if i["source"] is not None}
+    # Running and finished entries keep their order in front; the waiting ones follow as shown.
+    return [e for n, e in enumerate(entries) if n not in moved] + \
+        [entries[i["source"]] if i["source"] is not None else {"folder": i["folder"]} for i in waiting]
+
+
 def plan(queue, root, live, history, measuring, waiting=(), tunings=()):
     """queue: the hand-written file or None; live: summaries of the shown runs; history: those of
     all runs; waiting: runs set up but not started; tunings: SPSA runs."""
@@ -144,7 +165,7 @@ def plan(queue, root, live, history, measuring, waiting=(), tunings=()):
         own.sort(key=lambda r: (bool(r.get("running")), r["changed"]))
         matched.append(own[-1] if own else None)
     for i, (entry, run) in enumerate(zip(entries, matched)):
-        item = {k: entry.get(k) for k in ("title", "text", "folder", "code", "note")}
+        item = {k: entry.get(k) for k in ("title", "text", "folder", "code", "note", "source")}
         later = any(m and (m.get("running") or m["stats"]["games"]) for m in matched[i + 1:])
         spec = dict(entry.get("plan") or {})
         if entry.get("folder"):
@@ -189,6 +210,8 @@ def plan(queue, root, live, history, measuring, waiting=(), tunings=()):
                 minutes, guess, basis = estimate(spec, references)
             item.update(total_minutes=minutes, remaining_minutes=minutes, estimate=guess,
                         basis=Msg("%s; %s", basis, entry["assumption"]) if entry.get("assumption") else basis)
+        item["key"] = entry.get("folder") or entry.get("title")
+        item["movable"] = item["state"] in ("geplant", "angehalten")
         items.append(item)
     for t in tunings:
         if t["running"]:

@@ -46,7 +46,10 @@
 </div>
 <div class="view" id="v-queue" hidden>
 
-<section class="band soft"><h2><span lang="de">Warteschlange</span><span lang="en">Queue</span></h2><div id="queuesum"></div><div id="queue" class="queue"></div><p class="tiny" id="queuenote"></p></section>
+<section class="band soft"><h2><span lang="de">Warteschlange</span><span lang="en">Queue</span></h2><div id="queuesum"></div>
+<div id="queuecontrol" hidden><p id="autostate" role="status"></p>
+<form id="tokenform" class="grouptools" hidden><label>Token <input id="token" type="password" autocomplete="off"></label><button id="pause" type="button"></button></form>
+<p id="queuemessage" class="notice" role="alert" hidden></p></div><div id="queue" class="queue"></div><p class="tiny" id="queuenote"></p></section>
 
 </div>
 <div class="view" id="v-results" hidden>
