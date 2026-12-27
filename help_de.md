@@ -155,6 +155,7 @@ Ohne Laufordner ist der neueste Lauf gemeint. `--config` steht vor dem Befehl.
 | `--option NAME=WERT` | | UCI-Option für beide, mehrfach möglich |
 | `--new-option`, `--base-option` | | UCI-Option für eine Seite, mehrfach möglich |
 | `--openings` | `sprt/openings.epd` | EPD- oder PGN-Datei mit Startstellungen |
+| `--chess960` | aus | Chess960 aus den 960 Startstellungen in `sprt/chess960.epd` spielen (siehe unten) |
 | `--plies N` | alle | so viele Halbzüge einer PGN-Eröffnung |
 | `--tb ORDNER` | | Syzygy-Tabellen: Partien nach Tabelle werten; weglassen, wenn Endspiele getestet werden |
 | `--tb-pieces N` | alle gefundenen | nur bis zu so vielen Steinen |
@@ -223,6 +224,14 @@ fremde Engines von `--new`), mit so vielen Suchen gleichzeitig, wie das Match Ke
 Engine, mit der er gemessen wurde: Nach einer Änderung, die die Engine viel schneller oder langsamer
 macht, neu messen. Ein fortgesetzter Lauf behält seine Zeiten. Fremde Engines bekommen denselben
 Faktor.
+
+**Chess960.** `--chess960` spielt Fischer Random: fastchess schickt den Engines `UCI_Chess960 true`
+(alle brauchen diese Option, sonst bricht `start` ab), und die Rochade steht als „König schlägt
+eigenen Turm“. Ohne `--openings` beginnen die Partien aus `sprt/chess960.epd`, allen 960
+Startstellungen; `[paths] openings` wird nicht benutzt, weil dort Stellungen des normalen Schachs
+stehen. Nachspielen, Live-Bretter und der Prüflauf (`check.py --chess960`) verstehen diese Rochaden.
+Die Bedenkzeit wird wie im normalen Schach gemessen und angepasst. `datagen.py` und der Lichess-Bot
+bleiben beim normalen Schach.
 
 **Ergebnis von `status`** (auch Rückgabewert, ebenso bei `--wait`):
 
@@ -296,6 +305,7 @@ Zeitverhalten, Partien gegen sich selbst). Danach prüft Chess BenchLab selbst z
 | `--timeout` | 3600 | Sekunden je Werkzeug; fastchess bekommt höchstens 600 |
 | `--perft-depth` | 4 | Tiefe des Perft-Vergleichs, 0 lässt ihn weg; tiefer dauert viel länger |
 | `--no-stress` | aus | den Stresstest weglassen |
+| `--chess960` | aus | zusätzlich Perft in sechs Chess960-Stellungen mit Rochaden vergleichen |
 | `--config` | `benchlab.ini` | Einstellungsdatei |
 
 `[engine] args` wird an die Engine weitergegeben. Die Ausgabe beider Werkzeuge und `summary.txt`

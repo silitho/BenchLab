@@ -9,7 +9,7 @@ Schätzung (klein, mittel, groß).
 FR-1, FR-2 und FR-5 sind seit 0.3.0 umgesetzt, FR-3, FR-4, FR-6, FR-7, FR-10, FR-11 und FR-12 seit
 0.4.0, FR-8, FR-9, FR-17 und FR-18 seit 0.5.0, FR-13 bis FR-16 seit 0.6.0 (FR-14 als Bayes-Optimierung,
 nicht CLOP). FR-19 ist seit 0.8.0 umgesetzt.
-Offen ist nur FR-37 (Chess960), zurückgestellt.
+FR-37 (Chess960) ist seit 0.12.0 gebaut.
 
 | Nr. | Feature | Vorbild | Nutzen | Aufwand |
 |---|---|---|---|---|
@@ -54,7 +54,7 @@ Von Michael am 27.12.2026 freigegeben und in 0.8.0 gebaut (`mcp/benchlab_mcp.py`
 ## Ideen aus EngineBattle, Maui, Colosseum CLI und Zugbench
 
 Von Michael am 27.12.2026 ins Backlog genommen und am selben Tag freigegeben; in 0.9.0 gebaut, außer
-FR-37 (Chess960, von Michael zurückgestellt). Grundlage der Ideen ist nur die Dokumentation der vier
+FR-37 (Chess960, zunächst zurückgestellt, dann freigegeben und in 0.12.0 gebaut). Grundlage der Ideen ist nur die Dokumentation der vier
 Projekte, ausprobiert wurde keines.
 
 ### Dashboards und Darstellung

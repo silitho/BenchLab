@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.0 (2026-12-27)
+
+- Chess960: `sprt.py start --chess960` (with the 960 start positions in `sprt/chess960.epd`),
+  `check.py --chess960` (perft in six positions), castling in replay and live boards.
+
 ## 0.11.0 (2026-12-27)
 
 - Spectator page restructured: a short overview on top and four views (Now, Queue, Results, Games);

@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.11.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.12.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -42,6 +42,10 @@ distributing games over several computers.
 - SPRT-11 With `--ltc` a passed SPRT is repeated at that time control in a new run folder.
 - SPRT-12 `preview` gives chance to pass, expected games and hours per assumed difference.
 - SPRT-13 Latency and the smallest time left per program are reported.
+- SPRT-15 With `--chess960` the match is a Fischer Random match: variant and `UCI_Chess960` for every
+  engine, openings from `sprt/chess960.epd` (960 different start positions) unless `--openings` is
+  given. An engine without the option `UCI_Chess960` is refused. The board of BenchLab knows Chess960
+  castling, written as king takes own rook; `check.py --chess960` compares perft in Chess960 positions.
 - SPRT-14 With a reference speed (`[engine] reference_nps` or `--reference-nps`) `start` measures the
   nodes per second of the base program and multiplies base time and increment by reference / measured,
   also for `--ltc`; `status` names the factor. `nps` prints the speed. Without a reference, with

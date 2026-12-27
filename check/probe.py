@@ -21,6 +21,15 @@ PERFT = [
     ("position 5", "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8", {1: 44, 2: 1486, 3: 62379, 4: 2103487}),
     ("position 6", "r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10", {1: 46, 2: 2079, 3: 89890, 4: 3894594}),
 ]
+# Chess960 positions with castling on the board; counts from python-chess
+PERFT960 = [
+    ("Chess960 1", "1r1b1kbr/1nppnp1p/1p4p1/4P1q1/p2P4/1NP3P1/PPB1P2B/QR2NK1R w HBhb - 0 12", {1: 27, 2: 918, 3: 23951, 4: 831927}),
+    ("Chess960 2", "1nrknqrb/p1p3p1/2b1p3/1p1P1Q1p/4Pp2/P4PP1/1P1P3P/BNRKN1RB b GCgc - 1 12", {1: 29, 2: 1128, 3: 31895, 4: 1201454}),
+    ("Chess960 3", "rk2nr1b/ppp1p2b/3p1p1p/5N1P/q2nPQ2/1PPP1N2/P4PP1/RK3RBB b FAfa - 2 13", {1: 36, 2: 1382, 3: 48819, 4: 1763657}),
+    ("Chess960 4", "r2nbkrn/3p1ppp/p1p5/1p2pP1P/1P4P1/4P3/P1Pb4/RBQN1KRN w GAga - 1 11", {1: 22, 2: 479, 3: 11438, 4: 259690}),
+    ("Chess960 5", "bbrk1nr1/pp2q2p/2PppB2/5pp1/5n1P/P7/2PPPPPN/1BRK1QRN w GCgc - 4 10", {1: 30, 2: 882, 3: 26252, 4: 818900}),
+    ("Chess960 6", "bbrkrq2/1p2pn2/2pp1B1n/p4ppp/4P3/1PPP3N/P4PPP/1BRKRQ1N b ECec - 0 9", {1: 23, 2: 702, 3: 17407, 4: 540704}),
+]
 TOTAL = re.compile(r"^(?:nodes(?: searched)?|total nodes|total)\s*[:=]?\s*(\d+)\b", re.I)
 
 
@@ -61,9 +70,10 @@ def divide(engine, command, fen, depth, timeout):
     return {m.group(1).lower(): int(m.group(2)) for m in map(DIVIDE.match, lines) if m}
 
 
-def narrow(engine, command, fen, depth, timeout=120):
+def narrow(engine, command, fen, depth, timeout=120, chess960=False):
     """One sentence that names the position and the move where the engine's counts go wrong."""
     board, path = chessmini.Board(fen), []
+    board.chess960 = board.chess960 or chess960
     while depth > 0:
         theirs = divide(engine, command, board.fen(), depth, timeout)
         if not theirs:
@@ -91,11 +101,16 @@ def first_wrong_depth(engine, command, fen, counts, depth, timeout):
     return depth
 
 
-def perft(path, args, depth=4, timeout=120):
+def perft(path, args, depth=4, timeout=120, chess960=False):
     """("passed" | "failed" | "skipped", [notes]). depth is capped by the known counts per position."""
     engine = None
     try:
         engine = Engine(path, args)
+        positions = PERFT960 if chess960 else PERFT
+        if chess960:
+            if "UCI_Chess960" not in engine.options:
+                return "failed", ["the engine has no option UCI_Chess960"]
+            engine.send("setoption name UCI_Chess960 value true")
         command = None
         for candidate in ("go perft", "perft"):
             if perft_count(engine, candidate, PERFT[0][1], 2, 30) is not None:
@@ -104,17 +119,17 @@ def perft(path, args, depth=4, timeout=120):
         if not command:
             return "skipped", ["the engine has neither 'go perft' nor 'perft'"]
         wrong = []
-        for name, fen, counts in PERFT:
+        for name, fen, counts in positions:
             d = min(depth, max(counts))
             got = perft_count(engine, command, fen, d, timeout)
             if got != counts[d]:
                 wrong.append("%s, depth %d: %s nodes, expected %d" % (name, d, got, counts[d]))
                 if len(wrong) == 1 and got is not None:  # one example is enough to find the fault
                     small = first_wrong_depth(engine, command, fen, counts, d, timeout)
-                    wrong.append(narrow(engine, command, fen, small, timeout))
+                    wrong.append(narrow(engine, command, fen, small, timeout, chess960))
         if wrong:
             return "failed", wrong
-        return "passed", ["%d positions up to depth %d with '%s'" % (len(PERFT), depth, command)]
+        return "passed", ["%d positions up to depth %d with '%s'" % (len(positions), depth, command)]
     except Gone as e:
         return "failed", [str(e)]
     except OSError as e:
