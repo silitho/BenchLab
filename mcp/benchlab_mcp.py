@@ -23,7 +23,7 @@ import sources  # noqa: E402
 SPRT = os.path.join(TOP, "sprt", "sprt.py")
 CURRENT = "2026-07-28"
 LEGACY = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
-INFO = {"name": "chess-benchlab", "version": "0.12.2"}
+INFO = {"name": "benchlab", "version": "0.12.3"}
 INSTRUCTIONS = ("Tests of UCI chess engines. An SPRT decides whether a change gains strength; only its verdict "
                 "counts, not the Elo of a few games. Matches run for hours: start one, then ask later.")
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*\Z")
@@ -251,7 +251,7 @@ def answer(lab, message):
 
 
 def main():
-    p = argparse.ArgumentParser(description="MCP server of Chess BenchLab.")
+    p = argparse.ArgumentParser(description="MCP server of BenchLab.")
     p.add_argument("--root", default=".", help="test folder (default: the current one)")
     p.add_argument("--config", help="default: benchlab.ini in the test folder")
     p.add_argument("--allow-control", action="store_true", help="also offer to start, stop and resume matches")

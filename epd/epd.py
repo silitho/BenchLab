@@ -5,7 +5,7 @@
     python3 epd/epd.py history
 
 Every line of a suite has a position and the best moves (bm) or moves to avoid (am), as in the
-suites Win at Chess, Bratko-Kopec or the Strategic Test Suite. No suite comes with Chess BenchLab;
+suites Win at Chess, Bratko-Kopec or the Strategic Test Suite. No suite comes with BenchLab;
 check the licence of the file you use. Results are added to epd_history.json in the current folder,
 which the spectator page shows. They compare tactics and endgames between versions and do not
 replace an SPRT.

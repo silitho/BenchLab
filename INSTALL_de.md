@@ -14,7 +14,7 @@ Die Befehle legen alles nebeneinander in deinen Benutzerordner. Andere Orte gehe
 Prüfen mit `python3 --version`. Für die Seite braucht es einen Browser ab Baujahr 2024.
 Windows wird nicht unterstützt.
 
-## 2. Chess BenchLab
+## 2. BenchLab
 
     cd ~
     git clone https://github.com/silitho/BenchLab.git benchlab

@@ -1,4 +1,4 @@
-# Feature Requests für Chess BenchLab
+# Feature Requests für BenchLab
 
 Stand: 27.12.2026. Abgeleitet aus [COMPETITORS.md](COMPETITORS.md). Das sind Vorschläge: Umgesetzt wird
 erst, was Michael freigibt; dann bekommt jeder Punkt ein Linear-Issue. Aufwand ist eine grobe
