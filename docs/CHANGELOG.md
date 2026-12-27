@@ -2,6 +2,10 @@
 
 ## No new version (2026-12-27)
 
+- help: a list of abbreviations; the website links UCI, GPL, MIT, PGN and the others to it (ME-588).
+
+## No new version (2026-12-27)
+
 - Website: abbreviations in headings link to the docs too (ME-587).
 
 ## No new version (2026-12-27)
