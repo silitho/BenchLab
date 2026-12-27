@@ -147,6 +147,26 @@ def fragments(lang):
     }
 
 
+# Abbreviations in the text link to where the docs explain them: the heading of help.md / help_de.md
+TERMS = {'SPRT': ('sprt-erklärt', 'sprt-explained'), 'LLR': ('sprt-erklärt', 'sprt-explained'), 'Elo': ('sprt-erklärt', 'sprt-explained'),
+         'SPSA': ('spsa-erklärt', 'spsa-explained'), 'Gauntlet': ('sprt-matches', 'sprt-matches'), 'UCI_Elo': ('aufbau-und-engines-prüfen', 'checking-the-setup-and-the-engines'),
+         'Perft': ('engine-prüflauf', 'engine-check'), 'perft': ('engine-prüflauf', 'engine-check'), 'EPD': ('teststellungen', 'test-positions'),
+         'MCP': ('ki-assistenten-mcp', 'ai-assistants-mcp')}
+NO_TERMS = {'a', 'button', 'code', 'pre', 'svg', 'nav', 'h1', 'h2', 'h3', 'h4'}  # no links inside these
+
+
+def link_terms(body, i):
+    parts, depth = re.split(r'(<[^>]+>)', body), 0
+    for n, part in enumerate(parts):
+        if n % 2:
+            tag = re.match(r'</?(\w+)', part)
+            if tag and tag[1] in NO_TERMS and not part.endswith('/>'):
+                depth += -1 if part.startswith('</') else 1
+        elif not depth:
+            parts[n] = re.sub(r'\b(' + '|'.join(TERMS) + r')\b', lambda m: f'<a class="ex" href="docs.html#{TERMS[m[1]][i]}">{m[1]}</a>', part)
+    return ''.join(parts)
+
+
 def nav(page, lang, switch):
     logo = (SRC / 'logo.svg').read_text().replace(' xmlns="http://www.w3.org/2000/svg"', ' aria-hidden="true"').strip()
     items = [('install', 'Installieren', 'Install'), ('news', 'Neuigkeiten', 'News'), ('features', 'Funktionen', 'Features'),
@@ -174,6 +194,8 @@ def build():
             body = body.replace('{{nav}}', nav(page, lang, switch))
             body = re.sub(r'\{\{([\w:]+)\}\}', lambda m: frag.get(m[1], m[0]), body)
             body = re.sub(r'\{\{u:(\w+)\}\}', lambda m: fname(m[1]), body).replace('{{img}}', up + 'img/')
+            if page != 'docs':
+                body = link_terms(body, i)
             url = SITE + ('de/' if lang == 'de' else '') + ('' if page == 'home' else target)
             share = ''.join(f'<meta property="og:{k}" content="{html.escape(v)}">' for k, v in {
                 'type': 'website', 'site_name': 'BenchLab', 'title': titles[i], 'description': DESC[i], 'url': url,
