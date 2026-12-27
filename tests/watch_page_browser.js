@@ -36,6 +36,7 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
     check('WATCH-11 replay', await page.locator('#rboard use').count() === 32, await page.locator('#rboard use').count());
     await page.click('#first');
     check('WATCH-11 back to the start', /Anfangsstellung/.test(await page.textContent('#rinfo')));
+    check('WATCH-19 chart of the time per move', await page.locator('#rtimes line').count() === 1);
     await page.click('#views a[href="#now"]');
     await page.click('#bigopen');
     check('WATCH-11 big screen opens', await page.isVisible('#big'));
@@ -99,6 +100,23 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
       check(`DASH-01 no button with the raised border of the browser on /${path}`, (await raised(flat)).length === 0, await raised(flat));
     }
     await flat.close();
+    const more = await (await browser.newContext({ viewport: { width: 1200, height: 900 }, locale: 'de-DE' })).newPage();
+    more.on('pageerror', e => errors.push(e.message));
+    const row = { name: 'Position', fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', games: 4, white: 0, draws: 4, black: 0 };
+    await more.route('**/api/state*', async route => {
+      const answer = await route.fetch(), state = await answer.json();
+      state.balance = { games: 48, positions: 12, often: 12, enough: 4, drawish: Array(8).fill(row), onesided: Array(4).fill(row), families: [] };
+      state.events = [{ time: 0, text: 'Test beendet' }];
+      await route.fulfill({ response: answer, json: state });
+    });
+    await more.goto(base + '#results');
+    await more.locator('#balance svg.board').nth(11).waitFor({ timeout: 20000 });
+    const widths = await more.locator('#balance svg.board').evaluateAll(list => list.map(b => Math.round(b.getBoundingClientRect().width)));
+    check('WATCH-17 small boards in the opening balance', widths.every(w => w >= 140 && w <= 220), widths);
+    check('WATCH-16 messages on the page', /Test beendet/.test(await more.textContent('#events')));
+    if (process.env.SHOT) await more.locator('#balancesec').screenshot({ path: process.env.SHOT });
+    check('WATCH-17 no script errors', errors.length === 0, errors);
+    await more.close();
     server.stdin.end();
     await page.locator('#offline').waitFor({ state: 'visible', timeout: 20000 });
     check('WATCH-11 server gone is reported', OFFLINE.test(await page.textContent('#offline')));

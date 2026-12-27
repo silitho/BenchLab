@@ -372,6 +372,7 @@ nicht laufen.
 | `--queue` | | JSON-Datei mit geplanten Tests, siehe [Warteschlangendatei](#warteschlangendatei) |
 | `--cache` | | Datei mit den Zahlen alter Matches, das Archiv lädt dann schneller |
 | `--ordo` | ini, `PATH`, `<root>/tools/Ordo/ordo` | Ordo für die Rangliste |
+| `--events` | `events.json` neben `--cache` | Datei, die die Meldungen behält |
 | `--allow-control` | aus | das Dashboard darf vorhandene Läufe starten, anhalten und fortsetzen, mit Token |
 | `--bot-log` | `<root>/lichess/lichess-bot/lichess_bot_auto_logs/lichess-bot.log` | Protokoll von lichess-bot |
 | `--bot-pgn` | `<root>/lichess/games.pgn` | beendete Partien des Bots |
@@ -387,6 +388,21 @@ Listen und Zahlen; Läufe mit `spsa` im Namen gelten als Abstimmung, nicht als T
 
 Für Live-Bretter eines eigenen Skripts fastchess mit
 `-log file=<Ordner>/live.log level=trace engine=true realtime=true` aufrufen.
+
+### Meldungen, Eröffnungsbilanz, Zugzeiten
+
+**Meldungen:** Endet ein Test oder eine Parameter-Abstimmung, oder meldet ein laufender Test
+Zeitüberschreitungen, Abstürze, Hänger oder illegale Züge, erscheint das oben auf der Seite und unter
+macOS als Mitteilung. Dafür sieht der Server einmal je Minute nach, auch wenn niemand die Seite offen
+hat.
+
+**Eröffnungsbilanz** (Ergebnisse): welche Startstellungen über alle gespeicherten Partien fast nur
+remis oder einseitig ausgehen, mit kleinen Brettern. Eine Stellung zählt ab 4 Partien; neu gerechnet
+wird höchstens alle 10 Minuten. Die Namen sind ungefähr: die nächstliegende Stellung aus
+`[paths] opening_names`, ohne die Datei nur der Bauernaufbau.
+
+**Zugzeiten:** Beim Nachspielen zeigt ein Diagramm die Zeit je Zug, Weiß nach oben, Schwarz nach
+unten.
 
 ### Sprache
 
@@ -674,6 +690,7 @@ Regeln:
 | :-- | :-- | :-- | :-- |
 | `[project] name` | `Engine` | Seite | Name deiner Engine |
 | `[project] language` | leer | Seite | `de` oder `en` für alle, die den Knopf nicht benutzt haben; leer: Sprache des Browsers |
+| `[project] notifications` | `yes` | Seite | Meldungen auch als macOS-Mitteilung; `no`: nur auf der Seite |
 | `[project] repository_url` | leer | Seite | für Vergleichslinks, `<url>/compare/a...b` wie bei GitHub |
 | `[project] ticket_pattern` | `(?<![a-z])[a-z]{2,5}-\d{2,5}` | Seite | Ticketnummern in Titeln, Groß/klein egal |
 | `[engine] args` | leer | `sprt.py`, `check.py` | Argumente, mit denen beide Engines starten |
@@ -683,6 +700,7 @@ Regeln:
 | `[paths] fastchess` | leer | `sprt.py`, `check.py` | fastchess-Programm |
 | `[paths] qapla` | leer | `check.py` | Programm qapla-engine-tester |
 | `[paths] ordo` | leer | Seite | Ordo-Programm |
+| `[paths] opening_names` | leer | Seite | benannte Stellungen für die Eröffnungsbilanz: eine TSV-Datei von `lichess-org/chess-openings` oder Zeilen `{"ECO", "Name", "Züge"},` |
 | `[paths] openings` | leer | `sprt.py` | EPD-Datei statt `sprt/openings.epd` |
 | `[paths] runs` | leer | `sprt.py` | Ordner für Läufe statt `runs/` unter dem aktuellen Ordner |
 | `[bot] account` | leer | Seite | Benutzername des Lichess-Bots |

@@ -33,6 +33,9 @@ import queueplan
 import ratings
 import tuning
 import analysis
+import balance
+import events
+import openings
 import sources
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -57,6 +60,12 @@ class Watch:
             config.get("bot", "account"))
         self.lichess = sources.PgnFile(a.bot_pgn or config.get("bot", "pgn") or os.path.join(a.root, "lichess", "games.pgn"))
         self.queue = a.queue
+        openings.use(config.get("paths", "opening_names") or None)
+        self.balance = balance.Balance()
+        beside = os.path.dirname(os.path.abspath(a.cache)) if a.cache else None
+        self.events = events.Events(sources.Matches(a.root), tuning.Tunings(self.matches.root),
+                                    getattr(a, "events", None) or (beside and os.path.join(beside, "events.json")),
+                                    "BenchLab – " + self.name, config.get("project", "notifications") == "yes")
         self.lock = threading.Lock()
         self.at, self.data, self.bodies = 0, None, {}
         self.language = config.get("project", "language")
@@ -96,9 +105,10 @@ class Watch:
                 history = self.matches.archive(host["measuring"])  # also finds the prepared runs
                 tunings = self.tunings.state()
                 progress = self.progress(history)
-                rated = self.ratings.state([os.path.join(self.matches.root, r["id"]) for r in history
-                                            if "spsa" not in r["id"].lower() and "fehlstart" not in r["id"].lower()],
-                                           host["measuring"])
+                folders = [os.path.join(self.matches.root, r["id"]) for r in history
+                           if "spsa" not in r["id"].lower() and "fehlstart" not in r["id"].lower()]
+                rated = self.ratings.state(folders, host["measuring"])
+                balanced = self.balance.state(folders, host["measuring"])
                 queue = queueplan.plan(self.read_queue(), self.matches.root, runs, history, host["measuring"],
                                        self.matches.waiting, tunings)
                 tests = sources.epd_history(self.matches.root)
@@ -111,6 +121,7 @@ class Watch:
                                                     for r in history if not r.get("pending")],
                                         "queue": queue, "tuning": tunings,
                                         "progress": progress, "ratings": rated, "epd": tests,
+                                        "balance": balanced, "events": self.events.messages(),
                                         "versions": versions, "health": self.engine_history(history),
                                         "opponents": self.opponent_history(history),
                                         "bayes": self.bayes.state(time.time()), "control": bool(self.control)}
@@ -357,6 +368,7 @@ def main():
     p.add_argument("--bot-log", help="default: the lichess-bot debug log below --root")
     p.add_argument("--bot-pgn", help="default: the bot's collected games below --root")
     p.add_argument("--ordo", help="Ordo program for the rating list; default: PATH, then tools/Ordo below --root")
+    p.add_argument("--events", help="file that keeps the messages; default: beside --cache")
     p.add_argument("--allow-control", action="store_true",
                    help="let the dashboard stop and continue runs; needs the token printed at the start")
     a = p.parse_args()
@@ -365,6 +377,7 @@ def main():
         server.watch = Watch(a, benchlab_config.load(a.config, a.root))
     except ValueError as e:
         sys.exit("ERROR: %s" % e)
+    server.watch.events.start()
     print("http://localhost:%d/" % a.port, flush=True)
     if server.watch.control:
         print("Token for stopping and continuing runs (keep it private): " + server.watch.control.token, flush=True)
