@@ -1,5 +1,9 @@
 # Changelog
 
+## No new version (2026-12-27)
+
+- Website brought up to 0.13.2: new screenshots, the opening balance, messages and move times.
+
 ## 0.13.2 (2026-12-27)
 
 - The note that a game is being played on Lichess now goes to that game.

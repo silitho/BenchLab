@@ -37,7 +37,9 @@ CARDS = [(('Nur Python', 'Just Python'), ('Die Standardbibliothek reicht. Nur di
 FEATURES = [(('SPRT-Matches', 'SPRT matches'), ('Alte gegen neue Version mit fastchess, bis ein sequenzieller Test entscheidet. Auch feste Partienzahl, Gauntlet, feste Knoten oder Tiefe, Wiederholung bei langer Bedenkzeit und eine Schätzung der Dauer.', 'Old against new version with fastchess until a sequential test decides. Also a fixed number of games, gauntlets, fixed nodes or depth, a repeat at long time control and an estimate of the duration.')),
             (('Engine-Prüflauf', 'Engine check'), ('Protokoll, Optionen, Zeitverhalten, Perft gegen bekannte Zahlen und ein Belastungstest mit fehlerhaften Eingaben.', 'Protocol, options, time handling, perft against known counts and a stress test with broken input.')),
             (('Teststellungen', 'Test positions'), ('Führt eine EPD-Sammlung aus und merkt sich die gelösten Stellungen je Version.', 'Runs an EPD suite and keeps the solved positions per version.')),
-            (('Zuschauerseite', 'Spectator page'), ('Laufende Partien mit Brettern und Uhren, Warteschlange, Ergebnisse mit Elo und LLR, Rangliste, Archiv und Nachspielen. Auf Deutsch oder Englisch.', 'Running games with boards and clocks, queue, results with Elo and LLR, rating list, archive and replay. In English or German.')),
+            (('Zuschauerseite', 'Spectator page'), ('Laufende Partien mit Brettern und Uhren, Warteschlange, Ergebnisse mit Elo und LLR, Rangliste, Archiv und Nachspielen mit einem Diagramm der Zugzeiten. Auf Deutsch oder Englisch.', 'Running games with boards and clocks, queue, results with Elo and LLR, rating list, archive and replay with a chart of the time per move. In English or German.')),
+            (('Meldungen', 'Messages'), ('Wenn ein Test endet oder etwas schiefgeht, steht es auf der Seite, auf dem Mac auch als Mitteilung.', 'When a test ends or goes wrong, the page says so, on macOS also as a notification.')),
+            (('Eröffnungsbilanz', 'Opening balance'), ('Zeigt über alle gespeicherten Partien, welche Startstellungen fast nur Remis bringen und welche einseitig sind.', 'Shows over all stored games which start positions are almost only drawn and which are one-sided.')),
             (('Dashboards', 'Dashboards'), ('Diagramme zu SPRT, SPSA, Zustand der Engine, Gegnern, Partien und Rangliste.', 'Charts for SPRT, SPSA, engine health, opponents, games and ratings.')),
             (('Parameter abstimmen', 'Parameter tuning'), ('SPSA über die Konstanten deiner Engine und Bayes-Optimierung für ein bis drei UCI-Optionen.', 'SPSA over the constants of your engine and Bayesian optimization for one to three UCI options.')),
             (('Versionen', 'Versions'), ('Elo von Version zu Version, der erste schlechte Commit und der erste abweichende Zug.', 'Elo from version to version, the first bad commit and the first differing move.')),
@@ -47,7 +49,8 @@ FEATURES = [(('SPRT-Matches', 'SPRT matches'), ('Alte gegen neue Version mit fas
             (('Trainingsstellungen', 'Training positions'), ('Ruhige Stellungen mit Ergebnis, aus gespielten Partien oder aus Selbstspiel.', 'Quiet positions with results, from played games or from self-play.'))]
 SHOTS = [('results', ('Ergebnisse', 'Results'), ('Beendete Tests mit Urteil und Elo, darunter der Fortschritt.', 'Finished tests with verdict and Elo, with the progress below.')),
          ('queue', ('Warteschlange', 'Queue'), ('Was als Nächstes kommt und wann alles fertig ist.', 'What comes next and when everything is done.')),
-         ('games', ('Partien', 'Games'), ('Jede Partie nachspielen, mit Bewertung und Tiefe.', 'Replay any game, with score and depth.')),
+         ('games', ('Partien', 'Games'), ('Jede Partie nachspielen, mit Bewertung, Tiefe und Zugzeiten.', 'Replay any game, with score, depth and time per move.')),
+         ('openings', ('Eröffnungen', 'Openings'), ('Welche Startstellungen fast nur Remis bringen und welche einseitig sind.', 'Which start positions are almost only drawn and which are one-sided.')),
          ('dashboard', ('Dashboard', 'Dashboard'), ('Der Überblick als Diagramme.', 'The overview as charts.'))]
 # Links between the Markdown files become links between the pages
 FILES = {'help.md': 'docs', 'help_de.md': 'docs', 'INSTALL.md': 'install', 'INSTALL_de.md': 'install'}
@@ -102,7 +105,11 @@ def day(iso, lang):
 def news(lang):
     posts = []
     # newest first; the posts of one day are all from 27 December: Chess960 is the latest
-    order = lambda f: (f.stem[:10], f.stem.endswith('chess960'), len(f.stem) == 10)
+    # newest first; "rang" orders the posts of one day, the higher the newer
+    def order(f):
+        rank = re.search(r'^rang: (\d+)$', f.read_text(), re.M)
+        return f.stem[:10], int(rank[1]) if rank else 0
+
     for f in sorted((SRC / 'news').glob('*.md'), key=order, reverse=True):
         head, body = f.read_text().split('\n\n', 1)
         meta = dict(line.split(': ', 1) for line in head.splitlines())
