@@ -3,7 +3,7 @@
 Test tools for UCI chess engines: find out whether a change makes your engine stronger, watch the
 tests live in your home network, tune search constants and measure speed on a quiet machine.
 Python 3.9 or newer, standard library only (tuning also needs `python-chess`). macOS and Linux.
-Version 0.9.1.
+Version 0.10.0.
 
 [Deutsch](README_de.md) · [Installation](INSTALL.md) · [Help](help.md) · [Requirements](docs/SPEC.md) · [Changelog](docs/CHANGELOG.md)
 
@@ -37,6 +37,9 @@ test takes. Before a match it runs `bench` on both programs, so that a wrong or 
 counts and a stress test with broken input and very short time.
 
 **Test positions** (`epd/epd.py`): runs an EPD suite and keeps the solved positions per version.
+
+**Time control after the computer**: on request the time control is scaled to the speed of the computer
+(`sprt.py nps`, `reference_nps`).
 
 **Games at once** (`bench/parallel.py`): how many games the computer plays without slowing down.
 

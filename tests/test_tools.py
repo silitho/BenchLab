@@ -88,6 +88,27 @@ class Calibration(Stubs):
         self.assertEqual(self.start("--new", "new", "--base", "base", "--levels", "1500").returncode, 2)
 
 
+class TimeScale(Stubs):
+    def test_tool11_time_control_follows_the_speed(self):
+        out = self.run_tool(SPRT, "nps", "--engine", FAKE, "--concurrency", "2", "--nodes", "1", "--json")
+        self.assertGreater(json.loads(out.stdout)["nps"], 0, out.stderr)
+        put(self.dir, "benchlab.ini", "[engine]\nreference_nps = 1000000000\n")
+        out = self.start("--new", FAKE, "--base", FAKE, "--tc", "10+0.1", "--ltc", "60+0.6", "--speed-nodes", "1",
+                         "--no-load-check", "--concurrency", "2")
+        self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+        info = self.read("run.json")
+        self.assertAlmostEqual(info["scale"], 1000000000 / info["measured_nps"])
+        limit = self.read("state.json")["engines"][0]["limit"]["tc"]
+        self.assertEqual((limit["time"], limit["increment"]),
+                         (round(10000 * info["scale"]), round(100 * info["scale"])))
+        self.assertIn("Time control scaled by", self.run_tool(SPRT, "status").stdout)
+
+    def test_tool11_off_without_a_reference(self):
+        self.assertEqual(self.start("--new", FAKE, "--base", FAKE).returncode, 0)
+        self.assertIsNone(self.read("run.json")["scale"])
+        self.assertEqual(self.read("state.json")["engines"][0]["limit"]["tc"]["time"], 6000)
+
+
 class Load(unittest.TestCase):
     def test_tool3_only_foreign_processes_count(self):
         before = {1: (0, 0.0, "init"), 10: (1, 0.0, "fastchess"), 11: (10, 0.0, "engine"), 20: (1, 0.0, "video")}
