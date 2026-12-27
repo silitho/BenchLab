@@ -5,7 +5,7 @@ Tests live im Heimnetz verfolgen, Suchkonstanten abstimmen und das Tempo auf ein
 messen. Python 3.9 oder neuer, nur Standardbibliothek (die Abstimmung braucht zusätzlich
 `python-chess`). macOS und Linux. Version 0.12.0.
 
-[English](README.md) · [Installation](INSTALL_de.md) · [Hilfe](help_de.md) · [Anforderungen](docs/SPEC.md) · [Änderungen](docs/CHANGELOG.md)
+[Webseite](https://silitho.github.io/Chess-BenchLab/de/) · [English](README.md) · [Installation](INSTALL_de.md) · [Hilfe](help_de.md) · [Anforderungen](docs/SPEC.md) · [Änderungen](docs/CHANGELOG.md)
 
 ## Wofür es ist
 
