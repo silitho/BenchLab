@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.12.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.12.1. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -135,6 +135,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-12 | **Two languages:** the page is German or English. It takes `?lang=de` or `?lang=en`, else the choice made with the button on the page (remembered), else `[project] language`, else the language of the browser (German for `de`, otherwise English). The API answers in English without `?lang=`. So that the browser can translate the page into other languages, the page holds only one language, is marked with it, and names, moves and program output carry `translate="no"`. Titles, names and notes written by people are not translated by the page. | An English browser shows the page in English without German texts, the button switches to German and the choice stays; `api/state?lang=en` gives the conditions and reasons in English; a French browser gets English. |
 | WATCH-13 | **Layout:** a short overview (running test, state, expected end, next test, load, warnings) stays above four views Now, Queue, Results and Games; one view shows at a time and the address names it. Opening a game shows the Games view. | In the browser: overview and four views, the results view is hidden at first, "Show the last finished game" leads to the Games view. |
 | WATCH-14 | **Finished tests** are one line with name, verdict, Elo and a mark for problems; the card opens on a click and stays open across renewals. | The line of a finished test has no card until it is clicked. |
+| WATCH-15 | **Test computer:** the Now view and the overview of the dashboard show load, cores, memory and the CPU time per program group as bars. | In the browser the Now view has a bar once the CPU time is measured. |
 
 ## Dashboards (DASH)
 

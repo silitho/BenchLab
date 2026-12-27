@@ -74,14 +74,17 @@ function llrBar(run){
   return bar;
 }
 
+function cpuBars(rows){
+  const max=Math.max(1,...rows.map(c=>c.percent));
+  return el('div','bars',...rows.flatMap(c=>{const fill=el('i','');fill.style.width=c.percent/max*100+'%';return[el('span','',c.what),el('span','track',fill),el('span','',num(c.percent,0)+' %')]}));
+}
 function machineCard(m){
   if(!m)return null;
   const gb=v=>num(v/2**30),cores=m.cores.fast?T(`${m.cores.fast} schnelle + ${m.cores.slow} sparsame`,`${m.cores.fast} fast + ${m.cores.slow} efficient`):m.cores.all;
   return card(T('Der Testrechner','The test computer'),m.measuring?T('Gerade läuft eine Tempomessung.','A speed measurement is running.'):null,
-    table([T('Auslastung (1 / 5 / 15 min)','Load (1 / 5 / 15 min)'),T('Kerne','Cores'),T('Arbeitsspeicher','Memory')],
+    table([T('Last 1/5/15 min','Load 1/5/15 min'),T('Kerne','Cores'),'RAM'],
       [[m.load.map(x=>num(x)).join(' / '),cores,m.memory.used?`${gb(m.memory.used)} ${T('von','of')} ${gb(m.memory.total)} GB`:T('nicht verfügbar','not available')]]),
-    m.cpu?table([T('Rechenzeit (100 % = ein Kern)','CPU time (100 % = one core)'),'%'],m.cpu.map(c=>[c.what,num(c.percent,0)]))
-      :el('p','dim',T('Wird in einigen Sekunden gemessen.','Measured in a few seconds.')));
+    el('h3','',T('Rechenzeit (100 % = ein Kern)','CPU time (100 % = one core)')),m.cpu?cpuBars(m.cpu):el('p','dim',T('Wird in einigen Sekunden gemessen.','Measured in a few seconds.')));
 }
 function overview(s){
   const running=s.runs.filter(r=>r.running),run=sprts(s).find(r=>r.running),week=s.time-7*86400;
