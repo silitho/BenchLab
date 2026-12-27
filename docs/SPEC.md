@@ -28,7 +28,7 @@ distributing games over several computers.
 
 - SPRT-5 A run continues after the terminal is closed; `stop` keeps its results, `resume` continues
   it, and `resume` starts a run prepared with `--dry-run`. *(no test)*
-- SPRT-6 Each opening is played with both colours; adjudication can be switched off. *(no test)*
+- SPRT-6 Each opening is played with both colours; adjudication can be switched off.
 - SPRT-7 `start` runs `bench` for both programs and records the node counts; a program without them
   is accepted. It stops before creating a run folder if a number given with `--new-bench` or
   `--base-bench` does not match, and notes when both numbers are equal.
@@ -40,7 +40,7 @@ distributing games over several computers.
   takes EPD or PGN, `--tb` ends games by Syzygy tables.
 - SPRT-11 With `--ltc` a passed SPRT is repeated at that time control in a new run folder.
 - SPRT-12 `preview` gives chance to pass, expected games and hours per assumed difference.
-- SPRT-13 Latency and the smallest time left per program are reported. *(no test)*
+- SPRT-13 Latency and the smallest time left per program are reported.
 
 ## Spectator page (PAGE)
 - PAGE-1 The page shows the runs found below the test folder, with games and results.
@@ -55,7 +55,7 @@ distributing games over several computers.
 - QUIET-3 If `quiet_command` fails, nothing is measured.
 - QUIET-4 `quiet_command` without `restore_command` is refused.
 - QUIET-5 The exit code is that of the measurement.
-- QUIET-6 A failing `restore_command` is reported and gives exit code 2. *(no test)*
+- QUIET-6 A failing `restore_command` is reported and gives exit code 2.
 
 ## Tuning (SPSA)
 - SPSA-1 The constants come from the engine's `tune` output or from `--params-file`.
@@ -134,6 +134,6 @@ installed. The page is in German or English (WATCH-12).
 | DASH-05 | **Opponents:** per match against other engines and per opponent games, wins, draws, losses, score and Elo with 95 % range; no Elo if all points went one way. | A run with `opponents` in run.json and 1 win, 1 draw against one opponent gives score 75 % and Elo +190.8; a run without gives no rows. |
 
 ## Documentation (DOC)
-- DOC-1 README, installation guide and help exist in English and German. *(no test)*
-- DOC-2 The help names every command line option and every key of `benchlab.ini`. *(checked by hand)*
+- DOC-1 README, installation guide and help exist in English and German.
+- DOC-2 The help names every command line option and every key of `benchlab.ini`.
 - DOC-3 The help explains the purpose of each kind of test, SPRT and SPSA in plain words. *(checked by hand)*
