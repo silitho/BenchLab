@@ -462,7 +462,9 @@ def prepare_confirmation(out):
     os.makedirs(next_out)
     for side in ("new", "base"):
         shutil.copy2(os.path.join(out, "engine-" + side), os.path.join(next_out, "engine-" + side))
-    cfg = json.loads(json.dumps(cfg).replace(json.dumps(out)[1:-1], json.dumps(next_out)[1:-1]))
+    # The folder as the config names it: out may reach it through a link, or the folder was moved.
+    old = cfg["engines"][0]["dir"]
+    cfg = json.loads(json.dumps(cfg).replace(json.dumps(old)[1:-1], json.dumps(next_out)[1:-1]))
     base, inc = scaled_tc(info["ltc"], info.get("scale"))
     for engine in cfg["engines"]:
         engine["limit"]["tc"].update(time=base, increment=inc)

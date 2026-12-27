@@ -35,7 +35,7 @@ def put(folder, name, text):
 
 class Folder(unittest.TestCase):
     def setUp(self):
-        self.dir = tempfile.mkdtemp()
+        self.dir = os.path.realpath(tempfile.mkdtemp())  # macOS: the temporary folder is a link
         self.addCleanup(shutil.rmtree, self.dir)
 
     def run_tool(self, *args, env=None):
@@ -175,7 +175,9 @@ class Sprt(Folder):
         short = self.folder()
         put(short, "output.txt", "LLR: 2.95 (100.3%) (-2.94, 2.94) [0.00, 10.00]\n"
             "SPRT ([0.00, 10.00]) completed - H1 was accepted\n")
-        done = self.run_tool(SPRT, "confirm", short)
+        link = os.path.join(self.dir, "link")  # the runs reached through a link
+        os.symlink(os.path.dirname(short), link)
+        done = self.run_tool(SPRT, "confirm", os.path.join(link, os.path.basename(short)))
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         (long,) = [d for d in os.listdir(os.path.join(self.dir, "runs")) if "-ltc_" in d]
         with open(os.path.join(self.dir, "runs", long, "state.json"), encoding="utf-8") as f:
@@ -602,7 +604,7 @@ class Events(Folder):
             {"event": "move", "game": 1, "ply": 1, "side": "white", "engine": "new", "move": "e2e4", "wtime": 1900,
              "btime": 2000, "score": {"cp": 30}, "depth": 12, "nodes": 1000, "nps": 5000, "pv": ["e2e4"]},
             {"event": "thinking", "game": 1, "ply": 2, "side": "black", "engine": "base", "score": {"cp": -20},
-             "depth": 3, "nodes": 10, "nps": 100, "pv": ["e7e5"]}]
+             "depth": 3, "nodes": 10, "nps": 100, "pv": ["e7e5"]}]  # scores from White's view
         path = put(self.dir, "events.ndjson", "".join(json.dumps(e) + "\n" for e in events))
         log = livelog.EventLog(path)
         log.update()
@@ -610,6 +612,12 @@ class Events(Folder):
         self.assertEqual((state["san"], state["plies"], state["clock"]["turn"], state["clock"]["w"]), ("e4", 1, "b", 1.9))
         self.assertEqual(state["search"]["b"]["pv"], "1... e5")
         self.assertEqual(state["curve"], [{"ply": 1, "score": 0.3}])
+        self.assertEqual(state["search"]["b"]["score"], 0.2)  # as the program with Black sees it
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"event": "move", "game": 1, "ply": 2, "side": "black", "engine": "base",
+                                "move": "e7e5", "score": {"cp": -50}}) + "\n")
+        log.update()
+        self.assertEqual(log.state(1)["curve"][-1], {"ply": 2, "score": -0.5})  # White's view
         with open(path, "a", encoding="utf-8") as f:
             f.write(json.dumps({"event": "game_finished", "game": 1}) + "\n")
         log.update()
