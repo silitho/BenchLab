@@ -15,4 +15,5 @@ The result is in `website/site/`, English at the root and German in `de/`.
 - **Documentation and install page:** from `help*.md` and `INSTALL*.md`.
 - **News:** add `src/news/YYYY-MM-DD.md` (a second post on a day: `YYYY-MM-DD-topic.md`).
 - **Version:** the newest heading of `docs/CHANGELOG.md`.
+- **Abbreviations:** `TERMS` in `build.py` links SPRT, SPSA, Elo and others to the heading of `help.md` / `help_de.md` that explains them; `check_links.py` notices a renamed heading.
 - **Screenshots:** `src/img/`, our own captures with made-up example data. `openings-detail-*.webp` is a crop of `openings-*.webp` for the Features page: pixels (0,85)-(1000,712), scaled to 1650x1035.
