@@ -9,12 +9,17 @@ const LANG=pick(new URLSearchParams(location.search).get('lang'))??pick(stored)?
 const T=(de,en)=>LANG==='de'?de:en,LOCALE=T('de-DE','en-GB');
 const api=(path,query)=>`api/${path}?lang=${LANG}${query?'&'+query:''}`;
 document.documentElement.lang=LANG;
+// Only one language stays in the page, so that the browser can translate it
+for(const e of document.querySelectorAll('body [lang]'))if(e.lang!==LANG)e.remove();
+// Names, moves and program output stay as they are when the browser translates the page
+const asis=e=>(e.setAttribute('translate','no'),e);
 $('lang').textContent=T('English','Deutsch');
 $('lang').onclick=()=>{const other=T('en','de');try{localStorage.setItem('lang',other)}catch(e){}const u=new URL(location.href);u.searchParams.set('lang',other);location.replace(u)};
 for(const [id,de,en] of [['lboard','Schachbrett','Chessboard'],['rboard','Schachbrett','Chessboard'],['big','Großbild','Big screen'],['first','Zum Anfang','To the start'],['prev','Vorheriger Zug','Previous move'],['next','Nächster Zug','Next move'],['last','Zum Ende','To the end']])$(id).setAttribute('aria-label',T(de,en));
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
 let state=null,got=0,game=null,at=0,listed='';
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+const kp=text=>asis(el('span',text??'–'));
 const num=(v,d=1)=>v.toLocaleString(LOCALE,{minimumFractionDigits:d,maximumFractionDigits:d});
 const signed=(v,d=1)=>(v>0?'+':'')+num(v||0,d);
 const score=p=>p.mate!=null?(p.mate<0?'−':'+')+T('Matt in ','mate in ')+Math.abs(p.mate):p.score!=null?signed(p.score,2):null;
@@ -51,7 +56,7 @@ function warnings(run){
   if(!p.list.length)return el('p',T('✓ Keine Zeitüberschreitung, kein Absturz, kein illegaler Zug im Protokoll.','✓ No time forfeit, no crash, no illegal move in the log.'),'ok');
   const box=el('div',null,'warn');box.setAttribute('role','alert');
   box.append(el('b',T('⚠ Achtung: Partien sind nicht sauber zu Ende gegangen','⚠ Warning: games did not end properly')));
-  for(const x of p.list)box.append(el('p',`${kinds[x.kind]??x.kind}: ${x.count}× ${T(`bei „${x.engine}“`,`for "${x.engine}"`)}`));
+  for(const x of p.list){const q=el('p',`${kinds[x.kind]??x.kind}: ${x.count}× ${T('bei „','for "')}`);q.append(kp(x.engine),T('“','"'));box.append(q)}
   return box;
 }
 
@@ -109,13 +114,14 @@ function more(run){
       [T('LOS (Wahrsch. besser)','LOS (likely better)'),s.los==null?'–':num(s.los)+' %'],[T('Remisquote','Draw ratio'),s.draw_ratio==null?'–':num(s.draw_ratio)+' %']]){const c=el('div');c.append(el('dt',k),el('dd',v));dl.append(c)}
     d.append(dl);
     if(pace.basis)d.append(el('p',T('Tempo berechnet aus: ','Speed calculated from: ')+pace.basis+'.','tiny'));
-    d.append(el('h4',T(`Partiepaare aus Sicht von „${run.engines[0]??'?'}“ (${s.pairs})`,`Game pairs seen from "${run.engines[0]??'?'}" (${s.pairs})`)),
+    const pairs=el('h4',T('Partiepaare aus Sicht von „','Game pairs seen from "'));pairs.append(kp(run.engines[0]??'?'),T(`“ (${s.pairs})`,`" (${s.pairs})`));
+    d.append(pairs,
       bars(T(['0 Punkte (zweimal verloren)','½ Punkt','1 Punkt','1½ Punkte','2 Punkte (zweimal gewonnen)'],['0 points (lost twice)','½ point','1 point','1½ points','2 points (won twice)']).map((l,i)=>[l,s.penta[i]])));
     d.append(chart(T('Elo-Verlauf (mit 95-%-Bereich)','Elo over time (with 95 % range)'),run.history.elo,[[0,T('Null','Zero')]]));
     if(run.sprt)d.append(chart(T('LLR-Verlauf','LLR over time'),run.history.llr,[[run.sprt.upper,T('angenommen','accepted')],[run.sprt.lower,T('abgelehnt','rejected')]]));
-    if(run.opponents?.length)d.append(el('h4',T('Je Gegner','Per opponent')),table(T(['Gegner','Partien','Siege','Remis','Niederlagen','Punkte'],['Opponent','Games','Wins','Draws','Losses','Score']),run.opponents.map(o=>[...o.slice(0,5),num(o[5])+' %'])));
+    if(run.opponents?.length)d.append(el('h4',T('Je Gegner','Per opponent')),table(T(['Gegner','Partien','Siege','Remis','Niederlagen','Punkte'],['Opponent','Games','Wins','Draws','Losses','Score']),run.opponents.map(o=>[kp(o[0]),...o.slice(1,5),num(o[5])+' %'])));
     if(run.search?.length){
-      d.append(el('h4',T('Suche je Version','Search per version')),table(T(['Programm','Tiefe je Zug','Zeit je Zug','Knoten je Sekunde','Züge','Latenz (Mittel / höchste)','Kleinste Restzeit'],['Program','Depth per move','Time per move','Nodes per second','Moves','Latency (mean / most)','Smallest time left']),run.search.map(e=>[e.engine,num(e.depth),num(e.time,2)+' s',e.nps==null?'–':rate(e.nps).replace(T(' Knoten/s',' nodes/s'),''),e.moves.toLocaleString(LOCALE),e.latency_ms==null?'–':e.latency_ms+' / '+e.max_latency_ms+' ms',e.time_left==null?'–':num(e.time_left,2)+' s'])),
+      d.append(el('h4',T('Suche je Version','Search per version')),table(T(['Programm','Tiefe je Zug','Zeit je Zug','Knoten je Sekunde','Züge','Latenz (Mittel / höchste)','Kleinste Restzeit'],['Program','Depth per move','Time per move','Nodes per second','Moves','Latency (mean / most)','Smallest time left']),run.search.map(e=>[kp(e.engine),num(e.depth),num(e.time,2)+' s',e.nps==null?'–':rate(e.nps).replace(T(' Knoten/s',' nodes/s'),''),e.moves.toLocaleString(LOCALE),e.latency_ms==null?'–':e.latency_ms+' / '+e.max_latency_ms+' ms',e.time_left==null?'–':num(e.time_left,2)+' s'])),
         el('p',T('Mittel über alle beendeten Partien dieses Tests, ohne Buchzüge.','Mean over all finished games of this test, without book moves.'),'tiny'));
     }
     d.append(el('h4',T('Testbedingungen','Test conditions')),run.conditions.length?table(['',''],run.conditions):el('p',T('Nicht gespeichert.','Not stored.')),codeLink(run));
@@ -147,9 +153,9 @@ async function loadArchive(){
   try{
     const {runs}=await(await fetch(api('archive'))).json();
     const rows=runs.map(r=>{
-      const open=el('button',r.title??r.id,'link');open.type='button';open.onclick=()=>openRun(r.id);
+      const open=el('button',r.title??r.id,'link');if(!r.title)asis(open);open.type='button';open.onclick=()=>openRun(r.id);
       const date=new Date(r.changed*1000).toLocaleDateString(LOCALE);
-      if(r.pending)return[date,r.id,T('wird nach der Tempomessung berechnet','calculated after the speed measurement'),'','',''];
+      if(r.pending)return[date,kp(r.id),T('wird nach der Tempomessung berechnet','calculated after the speed measurement'),'','',''];
       const s=r.stats,llr=r.sprt?.llr;
       return[date,open,String(s.games),`${s.wins} / ${s.draws} / ${s.losses}`,s.elo==null?'–':`${signed(s.elo)} ± ${num(s.error)}`,
         /spsa/i.test(r.id)?T('Abstimmung (SPSA)','Tuning (SPSA)'):!r.sprt?T('kein SPRT','no SPRT'):llr==null?T('SPRT ohne LLR','SPRT without LLR'):llr>=r.sprt.upper?T('angenommen','accepted'):llr<=r.sprt.lower?T('abgelehnt','rejected'):T('ohne Entscheidung','no decision')];
@@ -187,7 +193,7 @@ function curve(svg,points,plies,mark,first,pick){
 
 const clock=s=>s==null?'':`${s>=3600?Math.floor(s/3600)+':':''}${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 function player(node,colour,name,extra,time,turn){
-  node.dataset.colour=colour;
+  node.dataset.colour=colour;asis(node.children[0]);
   node.children[0].textContent=name??'';node.children[1].textContent=[colour==='white'?T('Weiß','White'):T('Schwarz','Black'),extra].filter(Boolean).join(' · ');node.children[2].textContent=clock(time);
   node.classList.toggle('turn',!!turn);
 }
@@ -225,11 +231,11 @@ function bot(){
   const result=g.winner?(g.winner==='white'?'1-0':'0-1'):g.status==='aborted'?'':'½-½';
   s.textContent=g.over?`${T('Letzte Partie','Last game')}: ${result} (${reasons[g.status]??g.status??T('beendet','finished')})`:T(`${NAME} spielt gerade`,`${NAME} is playing`);
   const kind={bullet:'Bullet',blitz:'Blitz',rapid:T('Schnellschach','Rapid')}[g.speed]??g.speed??'';
-  $('botinfo').textContent=`${kind} ${g.tc[0]/60}+${g.tc[1]} · ${g.rated?T('gewertet','rated'):T('ungewertet','casual')} · ${T('letzter Zug','last move')}: ${last.san??T('noch keiner','none yet')}`;
+  $('botinfo').replaceChildren(`${kind} ${g.tc[0]/60}+${g.tc[1]} · ${g.rated?T('gewertet','rated'):T('ungewertet','casual')} · ${T('letzter Zug','last move')}: `,last.san?kp(last.san):T('noch keiner','none yet'));
   const i=g.search??{},ev=i.evaluation;
   const fields=[[T(`Bewertung (aus Sicht von ${NAME})`,`Score (seen from ${NAME})`),ev==null?null:ev.startsWith('#')?T('Matt ','Mate ')+ev.slice(1):signed(+ev,2)],[T('Suchtiefe','Depth'),i.depth],[T('Knoten','Nodes'),i.nodes],[T('Knoten je Sekunde','Nodes per second'),i.speed?.replace('nps','')]];
   $('search').replaceChildren(...fields.map(([k,v])=>{const d=el('div');d.append(el('dt',k),el('dd',v??'–'));return d}));
-  $('pv').textContent=i.pv?T('Erwartete Zugfolge: ','Expected line: ')+i.pv:'';
+  $('pv').replaceChildren(...(i.pv?[T('Erwartete Zugfolge: ','Expected line: '),kp(i.pv)]:[]));
   curve($('botcurve'),g.curve,g.plies.length-1);
   moveList($('botmoves'),g.plies);
 }
@@ -266,11 +272,12 @@ function liveGame(g){
     if(turn&&g.clock.age!=null&&t!=null)t=Math.max(0,t-g.clock.age-(Date.now()-got)/1000);
     player(node,colour,name,null,t,turn);return node;
   };
-  card.append(el('p',`${T('Partie','Game')} ${g.number}${g.san?' · '+Math.ceil(g.plies/2)+(g.plies%2?'. ':'… ')+g.san:''}`,'strong'),bar('black',g.black),svg,bar('white',g.white),el('p',material(g.fen),'tiny'));
+  const head=el('p',`${T('Partie','Game')} ${g.number}`,'strong');if(g.san)head.append(' · ',kp(Math.ceil(g.plies/2)+(g.plies%2?'. ':'… ')+g.san));
+  card.append(head,bar('black',g.black),svg,bar('white',g.white),el('p',material(g.fen),'tiny'));
   for(const [c,label] of [['w',T('Weiß','White')],['b',T('Schwarz','Black')]]){
     const s=g.search[c];if(!s)continue;
     card.append(el('p',`${label}: ${value(s)} · ${T('Tiefe','depth')} ${s.depth??'–'}${s.nps?' · '+rate(s.nps):''}`,'line'));
-    if(s.pv)card.append(el('p',s.pv,'pv'));
+    if(s.pv)card.append(asis(el('p',s.pv,'pv')));
   }
   const chart=document.createElementNS('http://www.w3.org/2000/svg','svg');
   chart.setAttribute('class','curve');chart.setAttribute('viewBox','0 0 600 160');chart.setAttribute('preserveAspectRatio','none');
@@ -293,7 +300,7 @@ function strikes(run){
   d.append(el('summary',`${T('Auffällige Partien','Striking games')} (${run.striking.length})`));
   const ul=el('ul',null,'strikes');
   for(const s of run.striking){
-    const li=el('li'),b=el('button',`${T('Partie','Game')} ${s.n+1}: ${s.white} – ${s.black} ${s.result}`,'link');b.type='button';
+    const li=el('li'),b=el('button',`${T('Partie','Game')} ${s.n+1}: `,'link');b.type='button';b.append(kp(`${s.white} – ${s.black} ${s.result}`));
     b.onclick=()=>show_game(run.id,s.n,s.ply);
     li.append(b,el('span',' '+s.why+` (${T('Zug','move')} ${Math.ceil(s.ply/2)})`));ul.append(li);
   }
@@ -310,7 +317,7 @@ function runCard(run){
     h.append(el('span',run.running?T('läuft','running'):T('beendet/angehalten','ended/stopped'),'badge'+(run.running?'':' off')));
     d.append(h,el('p',e.text),el('p',verdict(run),'strong'));
     const dl=el('dl',null,'nums'),a=run.engines[0]??'?';
-    for(const [k,v] of [[T('Partien','Games'),s.games+(run.total?' / '+run.total:'')],[T(`Siege „${a}“`,`Wins "${a}"`),s.wins],[T('Remis','Draws'),s.draws],[T('Niederlagen','Losses'),s.losses],['Elo (95 %)',s.elo==null?'–':`${signed(s.elo)} ± ${num(s.error)}`],['nElo (95 %)',s.nelo==null?'–':`${signed(s.nelo)} ± ${num(s.nelo_error)}`]]){const c=el('div');c.append(el('dt',k),el('dd',v));dl.append(c)}
+    for(const [k,v] of [[T('Partien','Games'),s.games+(run.total?' / '+run.total:'')],[[T('Siege „','Wins "'),kp(a),T('“','"')],s.wins],[T('Remis','Draws'),s.draws],[T('Niederlagen','Losses'),s.losses],['Elo (95 %)',s.elo==null?'–':`${signed(s.elo)} ± ${num(s.error)}`],['nElo (95 %)',s.nelo==null?'–':`${signed(s.nelo)} ± ${num(s.nelo_error)}`]]){const c=el('div'),dt=el('dt');dt.append(...[k].flat());c.append(dt,el('dd',v));dl.append(c)}
     d.append(dl);
     const warn=warnings(run);if(warn)d.append(warn);
     const p=run.sprt;
@@ -327,7 +334,7 @@ function runCard(run){
       if(shown.length){const grid=el('div',null,'games');for(const g of shown)grid.append(liveGame(g));
         d.append(grid,el('p',T('Bewertung aus Sicht der jeweiligen Seite, Kurve: oben gut für Weiß. Die Bretter werden etwa alle 3 Sekunden erneuert.','Score seen from the side to which it belongs; curve: up is good for White. The boards renew about every 3 seconds.'),'tiny'))}
       if(hidden.length){const ul=el('ul',null,'boards');
-        for(const g of hidden)ul.append(el('li',`${T('Partie','Game')} ${g.number}: ${g.white} – ${g.black}`));
+        for(const g of hidden){const li=el('li',`${T('Partie','Game')} ${g.number}: `);li.append(kp(`${g.white} – ${g.black}`));ul.append(li)}
         d.append(ul,el('p',T('Brett, Uhren und Bewertung dieser Partien sind nicht verfügbar: Der Lauf wurde ohne Live-Protokoll gestartet.','Board, clocks and score of these games are not available: the run was started without a live log.'),'tiny'))}
     }
     const notable=strikes(run);if(notable)d.append(notable);
@@ -341,13 +348,13 @@ function tunings(){
   const list=state.tuning??[];$('tuningsec').hidden=!list.length;
   const key=JSON.stringify(list);if(key===tuned)return;tuned=key;
   $('tuning').replaceChildren(...list.map(t=>{
-    const card=el('article',null,'run'),h=el('h3',t.id.split('/').pop());
+    const card=el('article',null,'run'),h=el('h3');h.append(kp(t.id.split('/').pop()));
     h.append(el('span',t.running?'läuft':'beendet/angehalten','badge'+(t.running?'':' off')));
     card.append(h,el('p',T(`Iteration ${t.iteration} von ${t.total}${t.remaining_minutes!=null?' · noch etwa '+duration(t.remaining_minutes):''}. Jeder Wert ist eine Einstellung der Suche; die gestrichelte Linie zeigt den Anfangswert.`,`Iteration ${t.iteration} of ${t.total}${t.remaining_minutes!=null?' · about '+duration(t.remaining_minutes)+' left':''}. Each value is a setting of the search; the dashed line shows the start value.`)));
     const d=el('details');d.open=openTunings.has(t.id);d.ontoggle=()=>d.open?openTunings.add(t.id):openTunings.delete(t.id);
     d.append(el('summary',T(`Verlauf der ${t.params.length} Parameter`,`Course of the ${t.params.length} parameters`)));
     const grid=el('div',null,'params');
-    for(const p of t.params)grid.append(chart(`${p.name}: ${num(p.start)} → ${num(p.now)}`,p.points,[[p.start,'Start']],'Iteration'));
+    for(const p of t.params){const c=chart(`${p.name}: ${num(p.start)} → ${num(p.now)}`,p.points,[[p.start,'Start']],'Iteration');asis(c.firstChild);grid.append(c)}
     d.append(grid);card.append(d);return card;
   }));
 }
@@ -355,7 +362,7 @@ let progressed='';
 function rating(){
   const r=state.ratings;if(!r)return[];
   return[el('h3',T('Rangliste (Ordo)','Rating list (Ordo)')),
-    table(T(['Platz','Programm','Elo','± (95 %)','Partien','Punkte'],['Rank','Program','Elo','± (95 %)','Games','Score']),r.players.map((p,i)=>[i+1,p.name,signed(p.rating,0),p.error==null?T('Bezugspunkt','anchor'):num(p.error,0),p.games.toLocaleString(LOCALE),num(p.percent)+' %'])),
+    table(T(['Platz','Programm','Elo','± (95 %)','Partien','Punkte'],['Rank','Program','Elo','± (95 %)','Games','Score']),r.players.map((p,i)=>[i+1,kp(p.name),signed(p.rating,0),p.error==null?T('Bezugspunkt','anchor'):num(p.error,0),p.games.toLocaleString(LOCALE),num(p.percent)+' %'])),
     el('p',T(`Berechnet aus allen gespeicherten Partien, „${r.anchor}“ ist auf 0 gesetzt. Stand ${when(r.time)}.${r.left_out?` Nicht dabei: ${r.left_out} Programme ohne vergleichbare Ergebnisse.`:''} Die Tests liefen mit verschiedenen Bedenkzeiten, die Abstände sind deshalb nur ein grober Vergleich. In Klammern steht der Code-Stand oder die Kennung des Programms.`,`Calculated from all stored games, "${r.anchor}" is set to 0. As of ${when(r.time)}.${r.left_out?` Not included: ${r.left_out} programs without comparable results.`:''} The tests ran with different time controls, so the gaps are only a rough comparison. In brackets is the code state or the fingerprint of the program.`),'tiny')];
 }
 function progress(){
@@ -376,7 +383,7 @@ function versions(){
   const key=JSON.stringify(list);if(key===versioned)return;versioned=key;
   const parts=[];
   if(list.length>1)parts.push(chart(T('Summe seit der ersten Version (Elo)','Sum since the first version (Elo)'),list.map((v,i)=>[i+1,v.total]),[[0,T('Null','Zero')]],T('Version','Version')));
-  parts.push(table(T(['Version','Elo zur vorigen','± (95 %)','Summe','Partien'],['Version','Elo to the one before','± (95 %)','Sum','Games']),[...list].reverse().map(v=>[v.label,v.games&&v.elo!=null?signed(v.elo,0):'–',v.games&&v.error!=null?num(v.error,0):'–',signed(v.total,0),v.games])));
+  parts.push(table(T(['Version','Elo zur vorigen','± (95 %)','Summe','Partien'],['Version','Elo to the one before','± (95 %)','Sum','Games']),[...list].reverse().map(v=>[kp(v.label),v.games&&v.elo!=null?signed(v.elo,0):'–',v.games&&v.error!=null?num(v.error,0):'–',signed(v.total,0),v.games])));
   $('versions').replaceChildren(...parts);
 }
 let tested='';
@@ -387,9 +394,9 @@ function testsuites(){
   for(const e of list){const k=`${e.suite} · ${e.limit}`;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(e)}
   const parts=[];
   for(const [name,runs] of groups){
-    parts.push(el('h3',name));
+    parts.push(asis(el('h3',name)));
     if(runs.length>1)parts.push(chart(T('Gelöste Stellungen','Solved positions'),runs.map((e,i)=>[i+1,e.solved]),[],T('Lauf','Run')));
-    parts.push(table(T(['Stand','Version','Gelöst'],['Date','Version','Solved']),[...runs].reverse().map(e=>[when(e.time),e.label,`${e.solved} / ${e.positions}`])));
+    parts.push(table(T(['Stand','Version','Gelöst'],['Date','Version','Solved']),[...runs].reverse().map(e=>[when(e.time),kp(e.label),`${e.solved} / ${e.positions}`])));
   }
   parts.push(el('p',T('Teststellungen zeigen Taktik und Endspiele im Vergleich der Versionen. Sie ersetzen keinen SPRT.','Test positions show tactics and endgames from version to version. They do not replace an SPRT.'),'tiny'));
   $('epd').replaceChildren(...parts);
@@ -412,7 +419,8 @@ function big(){
   const bar=colour=>{const c=colour[0],node=el('div',null,'pl');node.append(el('b'),el('span'),el('time'));
     const turn=last.fen.split(' ')[1]===c;let t=b.clock[c];if(turn&&b.plies.length>2)t=Math.max(0,t-b.clock.age-(Date.now()-got)/1000);
     player(node,colour,b.players[colour].name??'?',b.players[colour].rating,t,turn);return node};
-  card.append(el('p',last.san?T('Letzter Zug: ','Last move: ')+last.san:T('Partie beginnt','Game starting'),'strong'),bar(flip?'white':'black'),svg,bar(flip?'black':'white'),el('p',material(last.fen),'tiny'));
+  const move=el('p',last.san?T('Letzter Zug: ','Last move: '):T('Partie beginnt','Game starting'),'strong');if(last.san)move.append(kp(last.san));
+  card.append(move,bar(flip?'white':'black'),svg,bar(flip?'black':'white'),el('p',material(last.fen),'tiny'));
   $('bigtitle').textContent=T('Lichess-Bot','Lichess bot');box.replaceChildren(card);
 }
 const keyOf=x=>x.run?x.run.id+' '+x.g.number:'bot';
@@ -498,7 +506,7 @@ function games(keep){
   if(keep===true&&document.activeElement===sel)return;
   need($('source').value);
   const old=sel.value;
-  sel.replaceChildren(new Option(T('– wählen –','– choose –'),''),...list().map(g=>new Option(`${g.n+1}: ${g.white} – ${g.black} ${g.result??''}${g.opening?' · '+g.opening:''}`,g.n)));
+  sel.replaceChildren(new Option(T('– wählen –','– choose –'),''),...list().map(g=>asis(new Option(`${g.n+1}: ${g.white} – ${g.black} ${g.result??''}${g.opening?' · '+g.opening:''}`,g.n))));
   if(keep===true){if(old!==''&&!list().some(g=>String(g.n)===old))sel.add(new Option(`${T('Partie','Game')} ${+old+1}`,old));sel.value=old}else if(list().length){sel.value=list()[0].n;load()}
 }
 async function load(){
@@ -514,7 +522,7 @@ function show(){
   $('rpgn').replaceChildren(pgnLink($('source').value,$('pick').value,T('Diese Partie als PGN','This game as PGN')),' · ',pgnLink($('source').value,null,T('alle Partien','all games')));
   const clockOf=c=>{for(let i=at;i>0;i--)if(game.plies[i].clock!=null&&(i%2===1)===(c==='w'))return game.plies[i].clock;return null};
   player($('rbottom'),'white',t.White,null,clockOf('w'));player($('rtop'),'black',t.Black,null,clockOf('b'));
-  $('rtitle').textContent=`${t.White} – ${t.Black}: ${t.Result}`;
+  $('rtitle').replaceChildren(kp(`${t.White} – ${t.Black}: ${t.Result}`));
   $('ropening').textContent=[t.ECO,t.Opening].filter(Boolean).join(' ')||T('Kein Eröffnungsname in der Partie.','No opening name in the game.');
   const info=[at?`${T('Zug','Move')} ${Math.ceil(at/2)}${at%2?'.':'…'} ${p.san}`:T('Anfangsstellung','Start position')];
   if(score(p))info.push(T('Bewertung ','Score ')+score(p)+T(' (Sicht Weiß)',' (from White)'));

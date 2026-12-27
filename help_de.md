@@ -367,7 +367,12 @@ der Adresse, die Wahl mit dem Knopf oben rechts (der Browser merkt sie sich), `[
 in `benchlab.ini`, sonst die Sprache des Browsers (Deutsch bei deutschem Browser, sonst Englisch).
 Titel, Texte und Namen, die du selbst geschrieben hast, werden nicht übersetzt. Zeiten erscheinen in
 der Zeitzone des Geräts, mit dem du zuschaust. `api/state`, `api/run`, `api/game` und `api/archive`
-kennen `?lang=en` ebenfalls.
+kennen `?lang=de` und `?lang=en`, ohne Angabe Englisch.
+
+Für jede andere Sprache nimmst du die Übersetzung deines Browsers (Safari, Chrome, Edge und Firefox
+bieten eine an). Öffne die Seite auf Englisch und lass sie vom Browser übersetzen. Namen, Züge und
+Programmausgaben sind so markiert, dass sie bleiben; ein Name mitten in einem Satz kann trotzdem
+mitübersetzt werden. Onlinedienste zur Übersetzung im Browser bekommen dabei den Text der Seite.
 
 ### Abschnitte der Seite
 

@@ -142,7 +142,7 @@ def get(base, path):
 
 
 def state(base):
-    return json.loads(get(base, "api/state")[2])
+    return json.loads(get(base, "api/state?lang=de")[2])
 
 
 def tests(project, work):
@@ -187,7 +187,7 @@ def tests(project, work):
         check("WATCH-12 conditions in English", english.get("Time control") == "6 s + 0.06 s"
               and english.get("Games at the same time") == "2" and "Bedenkzeit" not in english, english)
         other = {r["id"]: r for r in json.loads(get(base, "api/state?lang=fr")[2])["runs"]}["sprt/good_1"]
-        check("WATCH-12 unknown language gives German", "Bedenkzeit" in dict(other["conditions"]))
+        check("WATCH-12 unknown language gives English", "Time control" in dict(other["conditions"]))
         how = [label for label, _ in {r["id"]: r for r in en["runs"]}["sprt/bad_1"]["breakdown"]["how"]]
         check("WATCH-12 how games ended in English", how and "Time forfeit" in how, how)
         check("WATCH-02 by colour and opening", sum(down.get("color", {}).get("white", [])) == 2
@@ -207,7 +207,7 @@ def tests(project, work):
         check("WATCH-03 program names with spaces", other == [{"kind": "time", "engine": OTHER[0], "count": 1}], other)
         check("WATCH-03 no warning without one", (good.get("problems") or {}).get("list") == [])
 
-        game = json.loads(get(base, "api/game?run=sprt/good_1&n=0")[2])
+        game = json.loads(get(base, "api/game?lang=de&run=sprt/good_1&n=0")[2])
         plies = game.get("plies", [])
         check("WATCH-04 replay", [p.get("san") for p in plies[1:]] == ["e4", "e5", "Nf3", "Nc6"], plies)
         check("WATCH-04 score from White's view, depth",
