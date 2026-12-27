@@ -3,7 +3,7 @@
 Test tools for UCI chess engines: find out whether a change makes your engine stronger, watch the
 tests live in your home network, tune search constants and measure speed on a quiet machine.
 Python 3.9 or newer, standard library only (tuning also needs `python-chess`). macOS and Linux.
-Version 0.12.3.
+Version 0.12.4.
 
 [Website](https://silitho.github.io/BenchLab/) · [Deutsch](README_de.md) · [Installation](INSTALL.md) · [Help](help.md) · [Requirements](docs/SPEC.md) · [Changelog](docs/CHANGELOG.md)
 

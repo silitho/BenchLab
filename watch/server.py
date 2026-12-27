@@ -252,6 +252,8 @@ class Handler(BaseHTTPRequestHandler):
              "/dashboard.css": (HERE, "static/dashboard.css", "text/css"),
              "/watch.css": (HERE, "static/watch.css", "text/css"),
              "/style.css": (HERE, "static/style.css", "text/css"),
+             "/header.css": (HERE, "static/header.css", "text/css"),
+             "/logo.svg": (HERE, "static/logo.svg", "image/svg+xml"),
              "/favicon.svg": (HERE, "static/favicon.svg", "image/svg+xml")}
 
     def do_GET(self):
