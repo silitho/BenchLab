@@ -11,6 +11,7 @@
 - [Zuschauerseite](#zuschauerseite)
 - [Warteschlangendatei](#warteschlangendatei)
 - [Parameter-Abstimmung](#parameter-abstimmung)
+- [Versionen](#versionen)
 - [Tempomessung](#tempomessung)
 - [Einstellungsdatei benchlab.ini](#einstellungsdatei-benchlabini)
 - [Fehlersuche](#fehlersuche)
@@ -212,7 +213,7 @@ Zeitüberschreitungen werden genannt, machen den Lauf aber nicht unverwertbar.
 
 **Dateien eines Laufs** (`runs/<name>_<Datum>_<Zeit>/`): `engine-new`, `engine-base` (Kopien, du
 kannst also währenddessen neu bauen), `run.json`, `state.json` (Einstellungen und Stand von
-fastchess), `games.pgn`, `output.txt` (Ausgabe von fastchess), `fastchess.log` (etwa 1 MB je
+fastchess), `games.pgn`, `output.txt` (Ausgabe von fastchess), `events.ndjson` (Züge und Bewertungen für die Live-Bretter, bei einem fastchess mit `-events`), `fastchess.log` (ohne `events.ndjson` etwa 1 MB je
 Partie, nach dem Lauf löschbar), `pid`, `summary.txt`.
 
 ## Engine-Prüflauf
@@ -410,6 +411,54 @@ remis. Eine durch Zeit, Absturz oder illegalen Zug verlorene Partie zählt als N
 nach dem Schritt und am Ende in der Summe genannt; viele solche Partien heißen, dass dem Ergebnis
 nicht zu trauen ist. Am Ende stehen die Werte als `setoption`-Zeilen da. Die Seite zeigt die Kurven, wenn die Ausgabe in eine `.log`-, `.txt`- oder
 `.out`-Datei unter dem Testordner geht.
+
+### Bayes-Optimierung für wenige Werte
+
+    bayes.py --engine PROGRAMM --param name,min,max[,start] [--param ...] [Optionen]
+
+Für eine bis drei UCI-Optionen. Jede Iteration spielt `--pairs` Partiepaare (16) der Engine mit
+bestimmten Werten gegen dieselbe Engine mit den Startwerten. Ein Gauß-Prozess schätzt die
+Punktausbeute über den ganzen Bereich und wählt als Nächstes die Werte, bei denen sie am höchsten
+sein könnte. Ohne Startwert gilt die Vorgabe der Option. Weitere Optionen: `--iterations` (40),
+`--tc` (`5+0.05`), `--concurrency` (Kerne minus eins), `--hash` (16), `--openings` (EPD-Datei),
+`--state` (`bayes_state.json`, setzt einen Lauf fort), `--seed` (1). Braucht `python-chess`. Die
+Prozentzahl ist die geschätzte Ausbeute gegen die Startwerte mit ihrer Unsicherheit; bei wenigen
+Partien ist diese groß. Das Ergebnis mit einem SPRT bestätigen.
+
+### Stellungen zum Tunen der Bewertung
+
+    positions.py PARTIEN.pgn [...] --out train.epd
+
+Nimmt ruhige Stellungen aus gespielten Partien: nicht im Schach, der nächste Zug schlägt nicht und
+wandelt nicht um, keine Buchzüge, keine Mattbewertungen. Jede steht einmal als
+`<Stellung> c9 "1-0";` in der Datei, mit `--format bracket` als `<Stellung> [1.0]`. `--per-game` (10)
+begrenzt die Stellungen je Partie, `--skip` (8) lässt die ersten Halbzüge weg, `--max-score` (10)
+klar entschiedene Stellungen, `--seed` (1) legt die Auswahl fest. Partien mit Zeitverlust, Absturz
+oder illegalem Zug werden nicht benutzt. Rückgabewert: 0 geschrieben, 2 nichts zu schreiben.
+
+## Versionen
+
+    history.py series --repo ORDNER --build BEFEHL --binary PFAD REV REV [REV ...]
+    history.py bisect --repo ORDNER --build BEFEHL --binary PFAD --good REV --bad REV
+
+`--repo` ist ein Git-Checkout der Engine. Jede Revision wird mit dem Shell-Befehl `--build` in einem
+Git-Worktree unter `builds/` im aktuellen Ordner gebaut; `--binary` ist das gebaute Programm, relativ
+dazu. Dein Checkout bleibt unverändert. Gebaute Programme werden aufgehoben und wiederverwendet.
+
+**series** lässt jede Revision gegen die davor spielen, `--games` Partien (400), und zeigt die
+Elo-Differenzen und ihre Summe. Sie stehen in `--file` (`versions.json`); im Testordner ausgeführt,
+zeigt die Zuschauerseite sie an. Die Summe mehrerer Messungen hat einen größeren Fehler als jede
+einzelne.
+
+**bisect** halbiert die Commits zwischen `--good` und `--bad`, bis der erste schlechte gefunden ist.
+Ein Commit ist gut, wenn er gegen `--good` einen SPRT ohne Rückschritt besteht (höchstens
+`--max-games`, 20000). Mit `--check BEFEHL` entscheidet stattdessen dein Shell-Befehl: `{engine}`
+wird durch das Programm ersetzt, Rückgabewert 0 heißt gut. Entschiedene Commits merkt sich
+`--state` (`bisect.json`).
+
+Beide kennen `--tc` (`10+0.1`), `--concurrency` (halbe Kernzahl), `--openings` und `--fastchess`. Die
+Einstellungen kommen aus `benchlab.ini` im aktuellen Ordner. Rückgabewert: 0 fertig, 2 konnte nicht
+laufen oder ein Match blieb ohne Entscheidung.
 
 ## Tempomessung
 

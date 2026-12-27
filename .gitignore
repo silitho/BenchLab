@@ -7,3 +7,7 @@ spsa_state.json
 watch-data/
 checks/
 epd_history.json
+builds/
+versions.json
+bisect.json
+bayes_state.json

@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.5.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.6.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -83,6 +83,23 @@ distributing games over several computers.
 ## Games at the same time (PAR)
 - PAR-1 `parallel.py` measures `bench` with 1 to n processes and recommends the largest n whose mean
   speed loss is within `--loss`; without a speed in the output it ends with code 2.
+
+## Versions (HIST)
+- HIST-1 `history.py bisect` names the first bad commit between `--good` and `--bad` and remembers
+  decided commits.
+- HIST-2 `history.py series` stores for every revision the Elo to the one before and the sum; the
+  spectator page shows them. *(page checked by hand)*
+
+## Bayesian optimization (BAYES)
+- BAYES-1 `bayes.py` takes one to three UCI options and moves towards the values with the best score.
+
+## Tuning positions (POS)
+- POS-1 `positions.py` writes quiet positions with the result of their game, each once, and leaves out
+  games lost on time, by a crash or by an illegal move.
+
+## Events (EVENTS)
+- EVENTS-1 Live boards are read from the events of fastchess if it has `-events`, else from its log.
+- EVENTS-2 `sprt.py` asks for events and leaves the engine communication out of the log only then.
 
 ## Spectator page in detail (WATCH)
 

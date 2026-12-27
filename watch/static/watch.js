@@ -358,6 +358,15 @@ function progress(){
     table(T(['Letzte Partie','Test','Partien','Elo (95 %)','Ergebnis'],['Latest game','Test','Games','Elo (95 %)','Result']),[...rows].reverse().map(r=>[new Date(r.date*1000).toLocaleDateString(LOCALE),r.title??r.id,String(r.games),`${signed(r.elo)} ± ${num(r.error)}`,word(r)])),
     el('p',T('Die Summe ist eine Obergrenze: Ein bestandener SPRT überschätzt den Gewinn meist, und gegen die eigene Vorversion fallen die Werte höher aus als gegen fremde Programme. Gezählt sind nur Tests, deren Ordner noch da sind.','The sum is an upper limit: a passed SPRT usually overstates the gain, and against the previous version the figures are higher than against other programs. Only tests whose folders are still there are counted.'),'tiny'),...rating());
 }
+let versioned='';
+function versions(){
+  const list=state.versions??[];$('versionsec').hidden=!list.length;
+  const key=JSON.stringify(list);if(key===versioned)return;versioned=key;
+  const parts=[];
+  if(list.length>1)parts.push(chart(T('Summe seit der ersten Version (Elo)','Sum since the first version (Elo)'),list.map((v,i)=>[i+1,v.total]),[[0,T('Null','Zero')]],T('Version','Version')));
+  parts.push(table(T(['Version','Elo zur vorigen','± (95 %)','Summe','Partien'],['Version','Elo to the one before','± (95 %)','Sum','Games']),[...list].reverse().map(v=>[v.label,v.games?signed(v.elo,0):'–',v.games?num(v.error,0):'–',signed(v.total,0),v.games])));
+  $('versions').replaceChildren(...parts);
+}
 let tested='';
 function testsuites(){
   const list=state.epd??[];$('epdsec').hidden=!list.length;
@@ -510,7 +519,7 @@ async function refresh(){
   if(!document.hidden)try{
     const r=await fetch(api('state'),{cache:'no-store'});if(!r.ok)throw 0;
     state=await r.json();got=Date.now();$('offline').hidden=true;
-    bot();runs();tunings();progress();testsuites();machine();queue();sources();big();
+    bot();runs();tunings();progress();testsuites();versions();machine();queue();sources();big();
   }catch(e){$('offline').hidden=false}
   setTimeout(refresh,3000);
 }

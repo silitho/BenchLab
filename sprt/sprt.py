@@ -74,6 +74,15 @@ def fast_cores():
         return max(1, (os.cpu_count() or 2) // 2)
 
 
+def writes_events(fastchess):
+    """True if this fastchess knows -events (from version 1.8 on)."""
+    try:
+        with open(fastchess, "rb") as f:
+            return b"tournament_started" in f.read()
+    except OSError:
+        return False
+
+
 def uci_name(path, args=None):
     try:
         out = subprocess.run([path, *(CONFIG.engine_args() if args is None else args)], input="uci\nquit\n", capture_output=True, text=True, timeout=20).stdout
@@ -222,7 +231,7 @@ def write_config(a, out):
         # Live boards of the spectator page (tools/watch) need the engine communication: fastchess's
         # level 1 is "trace", 2 is "info". About 1 MB per game.
         "log": {"file": os.path.join(out, "fastchess.log"), "level": 2 if a.no_live else 1, "append_file": True,
-                "compress": False, "realtime": True, "engine_coms": not a.no_live},
+                "compress": False, "realtime": True, "engine_coms": not (a.no_live or a.events)},
         "engines": engines, "stats": {}}
     for name in ("state.json", "initial.json"):  # initial.json: start of a confirmation run
         with open(os.path.join(out, name), "w", encoding="utf-8") as f:
@@ -268,6 +277,8 @@ def launch(out, wait):
     info = load(out, "run.json")
     cmd = [info["fastchess"], "-config", "file=" + os.path.join(out, "state.json"),
            "outname=" + os.path.join(out, "state.json")]
+    if info.get("events"):  # moves and evaluations for the spectator page
+        cmd += ["-events", "file=" + os.path.join(out, "events.ndjson"), "info=true", "interval=500"]
     with open(os.path.join(out, "output.txt"), "ab") as log:
         p = subprocess.Popen(cmd, cwd=out, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
                              start_new_session=True)
@@ -508,6 +519,7 @@ def start(a):
     if not re.fullmatch(r"[\w.-]+", a.name):
         fail("--name may contain letters, digits, '.', '_' and '-' only")
     fastchess = find_fastchess(a.fastchess)
+    a.events = not a.no_live and writes_events(fastchess)
     for path in [a.new, a.openings] + ([a.base] if a.base else []) + a.opponent:
         if not os.path.isfile(path):
             fail("file not found: " + path)
@@ -527,7 +539,7 @@ def start(a):
         os.chmod(target, 0o755)
     write_config(a, out)
     with open(os.path.join(out, "run.json"), "w", encoding="utf-8") as f:
-        json.dump({"fastchess": fastchess, "tc": limit_text(a), "ltc": a.ltc, "opponents": others or None,
+        json.dump({"fastchess": fastchess, "events": a.events, "tc": limit_text(a), "ltc": a.ltc, "opponents": others or None,
                    "new": " ".join([names[0]] + a.new_option),
                    "base": " ".join([names[1]] + a.base_option) if a.base else ", ".join(others.values()),
                    "new_sha256": digest(a.new), "base_sha256": digest(a.base) if a.base else None,

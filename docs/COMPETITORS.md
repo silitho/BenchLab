@@ -56,8 +56,8 @@ bei den Partieverwaltern.
 | Match mit fester Partienzahl und Elo | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Gauntlet oder Rundenturnier mit fremden Engines | – | – | ✓ | ✓ (Gauntlet) | ✓ | ✓ | ✓ | ✓ | ✓ |
 | SPSA | ✓ | ✓ | ✓ | – | – | – | – | – | ✓ |
-| CLOP | – | – | ✓ | – | – | – | – | – | – |
-| Trainingsdaten erzeugen | ? | ✓ | – | ✓ | – | – | – | ✓ | – |
+| CLOP | – | – | ✓ | – | – | – | – | – | ✓ (Bayes) |
+| Trainingsdaten erzeugen | ? | ✓ | – | ✓ | – | – | – | ✓ | ✓ |
 | Verteilt auf mehrere Rechner | ✓ | ✓ | – | – | – | – | – | – | – |
 | Baut selbst aus Git | ✓ | ✓ | – | ✓ | – | – | – | – | – |
 | Bench-Zahl als Fingerabdruck prüfen | ✓ | ✓ | – | ? | – | – | – | – | ✓ |
@@ -84,7 +84,7 @@ bei den Partieverwaltern.
 |---|---|---|---|
 | SPSA | viele Suchkonstanten zugleich | Fishtest, OpenBench, qapla, weather-factory | vorhanden (beide) |
 | Texel-Tuning (auch mit Gradient) | Bewertungsparameter aus Stellungen | eigene Tuner der Engines | SiCE `tuner`; BenchLab nichts |
-| CLOP | 1 bis 3 Werte mit erkennbarem Optimum | qapla | fehlt |
+| CLOP | 1 bis 3 Werte mit erkennbarem Optimum | qapla | ✓ (Bayes) |
 | Bayes-Optimierung | wenige, teure Werte; zeigt die Landschaft | chess-tuning-tools | fehlt |
 | SPRT nach dem Tuning (kurz und lang) | gefundene Werte bestätigen | Praxis bei Fishtest (STC, dann LTC) | von Hand möglich, kein fester Ablauf |
 | SMP-Test | Werte und Änderungen mit mehreren Threads | Fishtest | von Hand möglich (`--threads`) |
