@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.4 (2026-12-27)
+
+- The spectator page and the dashboards have the same bar at the top, with the same height and the
+  buttons in the same place, so nothing jumps when changing between them.
+- The bar shows the BenchLab logo (the flask); the browser tab keeps "BL".
+
 ## 0.12.3 (2026-12-27)
 
 - The program is now called just "BenchLab", in the documentation, the dashboard, the MCP server and
