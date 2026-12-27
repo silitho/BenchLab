@@ -105,14 +105,16 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
     const row = { name: 'Position', fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', games: 4, white: 0, draws: 4, black: 0 };
     await more.route('**/api/state*', async route => {
       const answer = await route.fetch(), state = await answer.json();
-      state.balance = { games: 48, positions: 12, often: 12, enough: 4, drawish: Array(8).fill(row), onesided: Array(4).fill(row), families: [] };
+      state.balance = { games: 48, positions: 12, often: 12, enough: 4, drawish: Array(6).fill(row), onesided: Array(4).fill(row), families: [] };
       state.events = [{ time: 0, text: 'Test beendet' }];
       await route.fulfill({ response: answer, json: state });
     });
     await more.goto(base + '#results');
-    await more.locator('#balance svg.board').nth(11).waitFor({ timeout: 20000 });
+    await more.locator('#balance svg.board').nth(9).waitFor({ timeout: 20000 });
     const widths = await more.locator('#balance svg.board').evaluateAll(list => list.map(b => Math.round(b.getBoundingClientRect().width)));
-    check('WATCH-17 small boards in the opening balance', widths.every(w => w >= 140 && w <= 220), widths);
+    check('WATCH-17 small boards in the opening balance', widths.every(w => w >= 130 && w <= 300), widths);
+    const fit = await more.locator('#balance .games.small').evaluateAll(list => list.map(g => { const r = [...g.children].map(c => c.getBoundingClientRect()), box = g.getBoundingClientRect(), row = r.filter(c => c.top === r[0].top); return [Math.round(box.right - row.at(-1).right), Math.round(row[1].left - row[0].right)]; }));
+    check('WATCH-17 a full row of boards fills the width, with room between them', fit[0][0] <= 1 && fit.every(f => f[1] >= 28), JSON.stringify(fit));
     check('WATCH-16 messages on the page', /Test beendet/.test(await more.textContent('#events')));
     if (process.env.SHOT) await more.locator('#balancesec').screenshot({ path: process.env.SHOT });
     check('WATCH-17 no script errors', errors.length === 0, errors);
