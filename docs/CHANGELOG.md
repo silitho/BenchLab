@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.1 (2026-12-27)
+
+- Fixed: the filters "seen from", "result" and "ending" of the game list in the dashboards had no effect.
+- Fixed: the rating list named the opponents of a gauntlet `opp1`, `opp2` instead of by their engines.
+- Fixed: SPSA distances close to zero were drawn as long bars.
+
 ## 0.10.0 (2026-12-27)
 
 - The time control can follow the speed of the computer: `sprt.py nps` prints the reference,
