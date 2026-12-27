@@ -1,6 +1,6 @@
 # Testframeworks für Schachengines im Vergleich
 
-Stand: 27.12.2026 (BenchLab 0.12.0). Grundlage sind README, Dokumentation und teils Quelltext der Projekte;
+Stand: 27.12.2026 (BenchLab 0.14.0). Grundlage sind README, Dokumentation und teils Quelltext der Projekte;
 „?“ heißt nicht geprüft.
 Selbst ausprobiert (Linux, SiCE von `main`) wurden nur `fastchess --compliance`,
 `qapla-engine-tester --test` und ein kurzer SPRT mit Banksia. Daraus abgeleitete Wünsche stehen in [FEATURE_Request.md](FEATURE_Request.md).
