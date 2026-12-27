@@ -2,6 +2,10 @@
 
 ## No new version (2026-12-27)
 
+- Website: a flatter footer with the links in one row (ME-585).
+
+## No new version (2026-12-27)
+
 - Website: the Features page shows four features with screenshots, the others as tiles (ME-584).
 
 ## No new version (2026-12-27)
