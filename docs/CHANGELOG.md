@@ -2,7 +2,11 @@
 
 ## No new version (2026-12-27)
 
-- Website brought up to 0.13.2: new screenshots, the opening balance, messages and move times.
+- Website brought up to 0.13.3: new screenshots, the opening balance, messages and move times.
+
+## 0.13.3 (2026-12-27)
+
+- The bar and the legend of the queue use shades of the page's green.
 
 ## 0.13.2 (2026-12-27)
 
