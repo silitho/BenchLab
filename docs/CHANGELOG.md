@@ -2,6 +2,10 @@
 
 ## No new version (2026-12-27)
 
+- Website: the Features page shows live boards, the queue and tuning with pictures, five more features and a short comparison; the Contribute page is new (ME-593).
+
+## No new version (2026-12-27)
+
 - Website: no links in the introduction of the home page (ME-591).
 - Website: no link in the footer text; browsers no longer keep an old style sheet, which had made "As ZIP" unreadable for a few minutes (ME-592).
 
