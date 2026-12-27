@@ -115,6 +115,10 @@ steht in [docs/SPEC.md](docs/SPEC.md).
 Ein Ordner enthält die Einstellungen (`benchlab.ini`), die Läufe (`runs/`) und alles, was deine
 Tests sonst schreiben. Rufe `sprt.py` von dort auf und gib ihn der Seite mit `--root`.
 
+Jeder Befehl außer `quiet.py` nimmt auch `--json`: auf der Standardausgabe steht ein JSON-Objekt mit
+`exit`, den ausgegebenen Zeilen in `output` und den Zahlen des Befehls; der Text geht auf die
+Fehlerausgabe.
+
 ## SPRT-Matches
 
 Ein sequenzieller Test (SPRT) spielt, bis das Ergebnis klar ist, statt eine feste Partienzahl zu
@@ -218,6 +222,33 @@ kannst also währenddessen neu bauen), `run.json`, `state.json` (Einstellungen u
 fastchess), `games.pgn`, `output.txt` (Ausgabe von fastchess), `events.ndjson` (Züge und Bewertungen für die Live-Bretter, bei einem fastchess mit `-events`), `fastchess.log` (ohne `events.ndjson` etwa 1 MB je
 Partie, nach dem Lauf löschbar), `pid`, `summary.txt`.
 
+### Aufbau und Engines prüfen
+
+**Eichlauf.** `sprt.py start --new ENGINE --calibrate` lässt ein Programm gegen sich selbst spielen
+(1000 Partien, oder `--games`). Das Ergebnis muss ungefähr null sein. Exit-Code von `status`: 0 im
+Rauschen, 1 verdächtig. Durch Zufall passiert das in 1 von 20 Fällen, also erst wiederholen und dann
+nach einem Fehler suchen.
+
+**Einordnung gegen Stufen.** `sprt.py start --new ENGINE --opponent stockfish --levels 1500,1800,2100
+--games 300` spielt gegen den Gegner, auf diese `UCI_Elo`-Werte begrenzt, und schätzt die Stärke der
+eigenen Engine mit 95-%-Bereich. Das ist nur eine grobe Einordnung: Die Stufen einer Engine sind keine
+Rangliste.
+
+**Fremdlast.** Während eines Matches prüft BenchLab jede halbe Minute, was sonst den Prozessor belegt.
+`status` warnt, wenn andere Programme mehr als einen halben Kern genutzt haben, und nennt sie.
+`--no-load-check` schaltet das ab. Die Messwerte stehen in `load.json` des Laufs.
+
+**Eröffnungsdatei.** `openings.py DATEI.epd` meldet unlesbare und unmögliche Stellungen, doppelte,
+beendete Partien und Stellungen, in denen eine Seite nach allen Schlagzügen mindestens
+`--max-material` (3) Bauern mehr hat. Mit `--engine PROGRAMM` auch Stellungen, die die Engine bei
+`--nodes` (100000) mit mehr als `--max-score` (1,5) Bauern bewertet. `--out` schreibt die Datei ohne
+sie, `--limit` (20) bestimmt, wie viele Funde ausgegeben werden. Exit-Code: 0 sauber, 1 Funde.
+
+**Erste Abweichung.** `diverge.py games.pgn` zeigt für jedes Partiepaar eines SPRT die erste Stellung,
+in der neue und alte Fassung verschieden gezogen haben; `diverge.py alt.pgn neu.pgn` vergleicht zwei
+gleichartige Matches gegen fremde Engines (`--engine` und `--base` benennen die Spieler, `--limit` die
+Zahl der gezeigten Stellungen). Mit `--nodes` wiederholen sich Partien genau, sonst spielt Zufall mit.
+
 ## Engine-Prüflauf
 
 Findet Fehler im Verhalten einer Engine, ohne ein Match. Sinnvoll vor einer Veröffentlichung.
@@ -253,6 +284,24 @@ Zeitverhalten, Partien gegen sich selbst). Danach prüft Chess BenchLab selbst z
 liegen in `checks/<name>_<Datum>_<Zeit>/`. Rückgabewert: 0 bestanden, 1 die Engine ist in einer
 Prüfung durchgefallen, 2 eine Prüfung konnte nicht laufen. Ein nicht installiertes Werkzeug wird
 als übersprungen genannt. Mit 10 Partien dauert ein Lauf wenige Minuten.
+
+**Perft-Abweichung eingrenzen.** Von der ersten falschen Stellung aus wird mit den Zahlen je Zug
+(`go perft N` mit Zeilen wie `e2e4: 20`) abgestiegen; `summary.txt` nennt die Stellung und den
+fehlenden oder verbotenen Zug.
+
+### In GitHub Actions
+
+Das Repository ist auch eine Action. Nach dem Schritt, der die Engine baut:
+
+    - uses: silitho/Chess-BenchLab@main
+      with:
+        engine: build/engine
+        base: base/engine      # optional: kurzer SPRT
+
+Sie baut fastchess, führt den Engine-Prüflauf mit Perft aus und mit `base` einen SPRT, der nur
+fehlschlägt, wenn die Änderung abgelehnt wird oder der Lauf unbrauchbar ist. Eingaben: `perft-depth`
+(4), `tc` (`4+0.04`), `max-games` (400), `test` (`noloss`), `fastchess-version`. Die Runner sind geteilte
+Rechner: Ergebnisse mit Vorsicht nehmen und die Spielstärke auf einem ruhigen Rechner bestätigen.
 
 ## Teststellungen
 
@@ -295,6 +344,7 @@ nicht laufen.
 | `--queue` | | JSON-Datei mit geplanten Tests, siehe [Warteschlangendatei](#warteschlangendatei) |
 | `--cache` | | Datei mit den Zahlen alter Matches, das Archiv lädt dann schneller |
 | `--ordo` | ini, `PATH`, `<root>/tools/Ordo/ordo` | Ordo für die Rangliste |
+| `--allow-control` | aus | das Dashboard darf vorhandene Läufe starten, anhalten und fortsetzen, mit Token |
 | `--bot-log` | `<root>/lichess/lichess-bot/lichess_bot_auto_logs/lichess-bot.log` | Protokoll von lichess-bot |
 | `--bot-pgn` | `<root>/lichess/games.pgn` | beendete Partien des Bots |
 
@@ -358,16 +408,30 @@ Benutzernamen des Bots setzen, damit die Seite seine Farbe kennt.
 ## Dashboards
 
 `http://<Rechner>:8765/dashboard` (Knopf „Dashboard“ auf der Zuschauerseite) zeigt dieselben Daten als
-Diagramme, in fünf Ansichten:
+Diagramme:
 
 - **Übersicht:** der laufende Test, die Stärke über die Versionen (aus `history.py series`, sonst die
   Summe der angenommenen SPRT-Tests, das ist eine Obergrenze), die Tests der letzten 7 Tage, das Tempo,
   Gewinne und Rückschritte und was als Nächstes kommt.
 - **SPRT:** LLR-Kurve mit beiden Grenzen, Partien, Elo und eine grobe Schätzung, wann eine Grenze
-  erreicht wird.
-- **SPSA:** eine Kurve je Parameter und ob er sich einpendelt.
+  erreicht wird; Partiepaare (pentanomial), LOS, nElo; Zeit, Tiefe und Knoten je Zugnummer.
+- **SPSA:** wie weit sich jeder Parameter bewegt hat, in Schrittweiten (`c_end` aus der Zustandsdatei
+  im selben Ordner), Knöpfe zum Kopieren der Werte oder eines SPRT-Befehls, eine Kurve je Parameter.
 - **Engine:** Knoten je Sekunde, Tiefe, Zeitverluste, Abstürze, Hänger und illegale Züge je Test.
 - **Gegner:** Ergebnisse und Elo gegen fremde Engines (`sprt.py start --opponent`) über die Versionen.
+- **Partien:** alle Partien eines Tests, gefiltert nach Seite, Ergebnis und Ende; die Nummer öffnet die
+  Nachspielansicht. Bei mehreren Engines auch Kreuztabelle und Punkteverlauf.
+- **Rangliste:** die Ordo-Liste mit Fehlerbalken, Punkten von Weiß, Remisquote und CFS
+  (Wahrscheinlichkeit, dass ein Platz wirklich vor dem nächsten liegt).
+- **Bayes:** für Zustandsdateien von `bayes.py`, deren Name `bayes` enthält: geschätzte Stärke entlang
+  jedes Parameters, seine Wichtigkeit und der Verlauf der Suche.
+- **Steuern:** nur mit `server.py --allow-control`. Startet vorbereitete Läufe und hält andere an oder
+  setzt sie fort. Braucht das Token, das beim Start ausgegeben wird (oder per Umgebungsvariable
+  `BENCHLAB_TOKEN` gesetzt ist). Die Seite ist unverschlüsselt: nur in einem Netz benutzen, dem du
+  vertraust.
+
+Die Nachspielansicht der Zuschauerseite zeigt die Bewertungen beider Programme als zwei Linien,
+markiert, wo sie um mehr als 1,5 Bauern auseinanderliegen, und ein Klick auf die Kurve springt zum Zug.
 
 ## Warteschlangendatei
 
@@ -452,6 +516,17 @@ begrenzt die Stellungen je Partie, `--skip` (8) lässt die ersten Halbzüge weg,
 klar entschiedene Stellungen, `--seed` (1) legt die Auswahl fest. Partien mit Zeitverlust, Absturz
 oder illegalem Zug werden nicht benutzt. Rückgabewert: 0 geschrieben, 2 nichts zu schreiben.
 
+### Trainingsdaten aus Selbstspiel
+
+    datagen.py --engine PROGRAMM --out train.epd --games 10000 [--nodes 5000]
+
+Die Engine spielt mit fester Knotenzahl je Zug gegen sich selbst. Jede Partie beginnt mit
+`--random-plies` (8) zufälligen Halbzügen. Ruhige Stellungen werden als
+`<Stellung> c9 "1-0"; ce 35;` geschrieben (Ergebnis der Partie, Bewertung in Hundertstelbauern für die
+Seite am Zug); `--max-score` (20 Bauern) lässt entschiedene Stellungen weg. `--concurrency`, `--hash`
+(16) und `--seed` (1) wie üblich. Jederzeit abbrechbar: Derselbe Befehl macht weiter, der Stand steht in
+`train.epd.state`.
+
 ## Versionen
 
     history.py series --repo ORDNER --build BEFEHL --binary PFAD REV REV [REV ...]
@@ -530,6 +605,14 @@ zeigt die Knoten je Sekunde jedes Prozesses und den Verlust gegenüber einem ein
 (1) wiederholt jede Stufe, `--command` (`bench`) ist das Argument, das die Messung startet,
 `--config` nennt eine Einstellungsdatei. Den Rechner dabei ruhig halten. Rückgabewert: 0 gemessen,
 2 die Engine nennt kein Tempo.
+
+### Tempo zweier Builds vergleichen
+
+    speed.py --new PROGRAMM --base PROGRAMM [--nodes 1000000] [--runs 8] [--threads 1] [--hash 64]
+
+Beide Programme durchsuchen dieselben vier Stellungen mit fester Knotenzahl, abwechselnd und nie
+gleichzeitig. Die Antwort ist der Unterschied in Knoten je Sekunde mit 95-%-Bereich. Es warnt, wenn
+andere Programme den Prozessor belegen.
 
 ## Einstellungsdatei benchlab.ini
 

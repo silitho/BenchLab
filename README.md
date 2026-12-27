@@ -3,7 +3,7 @@
 Test tools for UCI chess engines: find out whether a change makes your engine stronger, watch the
 tests live in your home network, tune search constants and measure speed on a quiet machine.
 Python 3.9 or newer, standard library only (tuning also needs `python-chess`). macOS and Linux.
-Version 0.8.0.
+Version 0.9.0.
 
 [Deutsch](README_de.md) · [Installation](INSTALL.md) · [Help](help.md) · [Requirements](docs/SPEC.md) · [Changelog](docs/CHANGELOG.md)
 
@@ -61,16 +61,25 @@ regression.
 **Speed measurement** (`bench/quiet.py`): pauses other computing, measures, restores it.
 
 **Dashboards** (`/dashboard` of the spectator page): overview, running SPRT, SPSA parameters, engine
-health and results against other engines.
+health, results against other engines, game list with filters and crosstable, rating list with error
+bars, Bayesian optimization and, with `--allow-control`, starting and stopping runs.
 
 **AI access** (`mcp/benchlab_mcp.py`): an MCP server through which an assistant reads the results
 and, if you allow it, starts and stops matches.
+
+**Checking the setup**: calibration run, rating against `UCI_Elo` levels, warning about foreign load,
+opening file check (`sprt/openings.py`), speed comparison of two builds (`bench/speed.py`), the first
+different move of two versions (`history/diverge.py`), perft differences narrowed to the move.
+
+**Training positions** (`tune/datagen.py`): from self-play at a fixed number of nodes.
+
+**For scripts and CI**: `--json` on the commands, and a GitHub Action (`action.yml`).
 
 **Settings** (`benchlab.ini`): engine name, engine arguments, paths and bot commands per test folder.
 
 ## Limits
 
 The page has no login and answers
-private networks only. Tested on Linux and macOS.
+private networks only; only stopping and starting runs (`--allow-control`) asks for a token. Tested on Linux and macOS.
 
 Licence: GPL 3, see [LICENSE](LICENSE). Programs used but not included: [THIRD_PARTY.md](THIRD_PARTY.md).

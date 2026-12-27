@@ -19,6 +19,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import benchlab_config  # noqa: E402
+import jsonout  # noqa: E402
 
 NPS = re.compile(r"^\s*(?:(?:NPS|Nodes/second)\s*:?\s*(\d+)|\d+ nodes (\d+) nps)", re.M | re.I)
 NODES = re.compile(r"^\s*Nodes(?: searched)?\s*:\s*(\d+)", re.M | re.I)
@@ -59,7 +60,7 @@ def main():
     args = benchlab_config.load(a.config, os.getcwd()).engine_args()
     path = os.path.abspath(a.engine)
     print("%9s %12s %12s %12s %8s" % ("processes", "mean nps", "lowest", "total", "loss"))
-    single, best = None, 1
+    single, best, rows = None, 1, []
     for n in range(1, max(1, a.max) + 1):
         values = measure(path, args, a.command, n, max(1, a.rounds))
         if values is None:
@@ -68,15 +69,17 @@ def main():
         single = single or mean
         loss = 100 * (1 - mean / single)
         print("%9d %12.0f %12.0f %12.0f %7.1f%%" % (n, mean, min(values), mean * n, loss), flush=True)
+        rows.append({"processes": n, "mean_nps": round(mean), "loss": round(loss, 1)})
         if loss <= a.loss:
             best = n
+    jsonout.add(concurrency=best, rows=rows)
     print("Use at most --concurrency %d (loss up to %g %%)." % (best, a.loss))
     return 0
 
 
 if __name__ == "__main__":
     try:
-        sys.exit(main())
+        sys.exit(jsonout.run(main))
     except (OSError, ValueError, subprocess.TimeoutExpired) as e:
         print("ERROR: %s" % e, file=sys.stderr)
         sys.exit(2)

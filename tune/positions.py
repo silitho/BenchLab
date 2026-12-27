@@ -19,7 +19,9 @@ import random
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "watch"))
+sys.path.insert(1, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import chessmini  # noqa: E402
+import jsonout  # noqa: E402
 import sources  # noqa: E402
 
 RESULTS = {"1-0": "1.0", "0-1": "0.0", "1/2-1/2": "0.5"}
@@ -79,12 +81,13 @@ def main():
         for fen, result in positions.items():
             f.write('%s c9 "%s";\n' % (fen, result) if a.format == "c9" else "%s [%s]\n" % (fen, RESULTS[result]))
     print("%d positions from %d games written to %s (%d games left out)" % (len(positions), used, a.out, left))
+    jsonout.add(positions=len(positions), games=used, left_out=left, file=a.out)
     return 0
 
 
 if __name__ == "__main__":
     try:
-        sys.exit(main())
+        sys.exit(jsonout.run(main))
     except (OSError, ValueError) as e:
         print("ERROR: %s" % e, file=sys.stderr)
         sys.exit(2)

@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.8.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.9.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -46,7 +46,8 @@ distributing games over several computers.
 ## Spectator page (PAGE)
 - PAGE-1 The page shows the runs found below the test folder, with games and results.
 - PAGE-2 The project name of the configuration appears on the page; it is escaped.
-- PAGE-3 The server only reads; it answers requests from private networks only.
+- PAGE-3 The server only reads (except DASH-13 and DASH-14, off by default); it answers requests from
+  private networks only.
 - PAGE-4 Without a bot log and bot games the bot section is hidden.
 - PAGE-5 A queue entry finds its run by folder name or by ticket number.
 
@@ -128,11 +129,35 @@ installed. The page is in German or English (WATCH-12).
 
 | Id | Requirement | Acceptance |
 |---|---|---|
-| DASH-01 | **Page:** `/dashboard` has five views (overview, SPRT, SPSA, engine, opponents), German or English, also on a phone, linked with the spectator page. It loads nothing from other computers. | Page, script and style are served with status 200; every view renders without script errors and without sideways scrolling at 390 px width. |
+| DASH-01 | **Page:** `/dashboard` has the views overview, SPRT, SPSA, engine, opponents, games, ratings, Bayes and, with `--allow-control`, control, German or English, also on a phone, linked with the spectator page. It loads nothing from other computers. | Page, script and style are served with status 200; every view renders without script errors and without sideways scrolling at 390 px width. |
 | DASH-02 | **Overview and SPRT:** overview with the running test, strength over the versions, tests of the last 7 days, speed, gains and setbacks and what comes next. Per SPRT the LLR curve with both bounds, games, Elo and a rough forecast while it runs. | A stored run with LLR above the upper bound is shown as accepted. |
 | DASH-03 | **SPSA:** per parameter start and current value, its course and whether it is settling (in the last fifth of the run it moved by at most 15 % of its whole range). | Three lines `iteration k/n:` give a curve per parameter. |
 | DASH-04 | **Engine health:** per stored test nodes per second, depth, time forfeits, crashes, hangs and illegal moves of the version under test. Without a console output the failures are unknown, not zero. | A match with "White loses on time" for the new program counts one time forfeit; without a log the count is empty. |
+| DASH-06 | **SPRT details:** game pairs (pentanomial), balanced pairs, LOS, nElo and draw ratio; time, depth and nodes by move number and program. | Means per move number are computed from the move comments. |
+| DASH-07 | **Both scores:** replay and live board show the score of each program as its own line and mark differences above 1.5 pawns; a click on the replay curve chooses the move. | Both lines in the browser without script errors. |
+| DASH-08 | **Games:** all games of a test with filters by side, result and ending; the number opens the replay. | `api/games` gives one row per finished game. |
+| DASH-09 | **Crosstable:** with several opponents the results of every pair and the score over time. | Three engines give a 3 x 3 table with mirrored results. |
+| DASH-10 | **SPSA overview:** distance from the start per parameter, in step sizes if the state file of spsa.py is in the same folder, otherwise in percent; values and an SPRT command to copy. | `c_end` is read from the state file only if it has all parameters. |
+| DASH-11 | **Bayes:** best values, one cut of the estimated score per parameter with its 95 % range, importance and course, from state files whose name contains `bayes`. | A better score at high values puts the best value high; other JSON files are ignored. |
+| DASH-12 | **Ratings:** error bars, CFS over the next rank, White's score and draw ratio. | A clear gap gives CFS 100 %. |
+| DASH-13 | **Control is off:** without `--allow-control` the server accepts no change. | POST is refused with 403. |
+| DASH-14 | **Control:** with it, existing runs below the test folder can be started, stopped and continued with `sprt.py`, only with the token. | Without or with a wrong token 401; paths outside the folder and other actions are refused. |
 | DASH-05 | **Opponents:** per match against other engines and per opponent games, wins, draws, losses, score and Elo with 95 % range; no Elo if all points went one way. | A run with `opponents` in run.json and 1 win, 1 draw against one opponent gives score 75 % and Elo +190.8; a run without gives no rows. |
+
+## Tools (TOOL)
+
+| Id | Requirement | Acceptance |
+|---|---|---|
+| TOOL-01 | **Calibration:** `sprt.py start --calibrate` plays a program against itself; `status` says whether the result is within the noise (exit 0) or not (1). | Two wins and two draws pass (within the noise); the report names a suspicious result otherwise. |
+| TOOL-02 | **Levels:** `--levels` plays one opponent limited to each `UCI_Elo` and estimates the rating with its range. It refuses `--base`. | One win against 1500 and one loss against 2000 give 1750. |
+| TOOL-03 | **Foreign load:** during a run the CPU use of programs that do not belong to it is sampled and reported. | Processes below fastchess do not count, others do. |
+| TOOL-04 | **Speed A/B:** `speed.py` runs both builds in turns at fixed nodes and gives the difference with its 95 % range. | Two runs give a result in JSON. |
+| TOOL-05 | **Perft narrowing:** a wrong count is followed down to the position and the missing or illegal move. | An engine without queen side castling: "misses e1c1". |
+| TOOL-06 | **Opening check:** unreadable, duplicate, finished and one-sided positions; material is counted after the captures. | A position where a pawn can be taken back is no finding. |
+| TOOL-07 | **First difference:** per game pair the first position where new and base chose differently. | The third half move with its result difference. |
+| TOOL-08 | **Training positions:** self-play with fixed nodes; positions with result and score; continues after a stop. | A cut off line is removed, earlier positions stay. |
+| TOOL-09 | **JSON:** with `--json` the commands print one object with `exit`, `output` and their figures. | `status --json` of a run parses. |
+| TOOL-10 | **GitHub Action:** `action.yml` builds fastchess, checks the engine and optionally runs a short SPRT that fails only on rejection or an unusable run. *(checked by hand)* | |
 
 ## AI access (MCP)
 - MCP-1 `mcp/benchlab_mcp.py` is a Model Context Protocol server on standard input and output: protocol
