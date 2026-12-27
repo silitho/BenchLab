@@ -37,6 +37,60 @@ def perft_count(engine, command, fen, depth, timeout):
     return found[-1] if found else None
 
 
+DIVIDE = re.compile(r"^([a-h][1-8][a-h][1-8][qrbn]?)\s*:?\s+(\d+)$", re.I)
+
+
+def uci(move):
+    return chessmini.name(move[0]) + chessmini.name(move[1]) + (move[2].lower() if len(move) > 2 else "")
+
+
+def count(board, depth):
+    """Perft of chessmini, the reference. Slow, so only for small trees."""
+    if depth == 0:
+        return 1
+    moves = [m for m in board.pseudo() if board.legal(m)]
+    return len(moves) if depth == 1 else sum(count(board.after(m), depth - 1) for m in moves)
+
+
+def divide(engine, command, fen, depth, timeout):
+    """{move: nodes} as the engine lists them after a perft, {} if it lists none."""
+    engine.send("position fen " + fen)
+    engine.send("%s %d" % (command, depth))
+    engine.send("isready")
+    lines = engine.until(lambda x: x == "readyok", timeout)
+    return {m.group(1).lower(): int(m.group(2)) for m in map(DIVIDE.match, lines) if m}
+
+
+def narrow(engine, command, fen, depth, timeout=120):
+    """One sentence that names the position and the move where the engine's counts go wrong."""
+    board, path = chessmini.Board(fen), []
+    while depth > 0:
+        theirs = divide(engine, command, board.fen(), depth, timeout)
+        if not theirs:
+            return "not narrowed down: '%s' lists no counts per move" % command
+        ours = {uci(m): m for m in board.pseudo() if board.legal(m)}
+        where = "in %s%s" % (board.fen(), " (after %s)" % " ".join(path) if path else "")
+        missing, extra = sorted(set(ours) - set(theirs)), sorted(set(theirs) - set(ours))
+        if missing or extra:
+            return "%s: %s" % (where, "; ".join(
+                text % " ".join(moves) for text, moves in (("the engine misses %s", missing),
+                                                           ("the engine plays the illegal %s", extra)) if moves))
+        for name, move in sorted(ours.items()):
+            if theirs[name] != count(board.after(move), depth - 1):
+                board, path, depth = board.after(move), path + [name], depth - 1
+                break
+        else:
+            return "%s: the counts per move agree, only the total is wrong" % where
+    return "not narrowed down"
+
+
+def first_wrong_depth(engine, command, fen, counts, depth, timeout):
+    for d in range(1, depth):
+        if d in counts and perft_count(engine, command, fen, d, timeout) != counts[d]:
+            return d
+    return depth
+
+
 def perft(path, args, depth=4, timeout=120):
     """("passed" | "failed" | "skipped", [notes]). depth is capped by the known counts per position."""
     engine = None
@@ -55,6 +109,9 @@ def perft(path, args, depth=4, timeout=120):
             got = perft_count(engine, command, fen, d, timeout)
             if got != counts[d]:
                 wrong.append("%s, depth %d: %s nodes, expected %d" % (name, d, got, counts[d]))
+                if len(wrong) == 1 and got is not None:  # one example is enough to find the fault
+                    small = first_wrong_depth(engine, command, fen, counts, d, timeout)
+                    wrong.append(narrow(engine, command, fen, small, timeout))
         if wrong:
             return "failed", wrong
         return "passed", ["%d positions up to depth %d with '%s'" % (len(PERFT), depth, command)]

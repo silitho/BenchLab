@@ -1,0 +1,60 @@
+# Checks a UCI engine on every push: protocol, perft, stress test and, with a base engine, a short SPRT.
+# Use it after a step that has built your engine:
+#   - uses: silitho/Chess-BenchLab@main
+#     with: {engine: build/engine}
+name: Chess BenchLab
+description: Check a UCI chess engine and optionally run a short SPRT against a base build
+inputs:
+  engine:
+    description: Path of the engine that was built
+    required: true
+  base:
+    description: Path of the engine to compare with; without it no SPRT runs
+    required: false
+  perft-depth:
+    description: Depth of the perft comparison, 0 to leave it out
+    default: "4"
+  tc:
+    description: Time control of the SPRT
+    default: "4+0.04"
+  max-games:
+    description: Game limit of the SPRT
+    default: "400"
+  test:
+    description: gain, small or noloss
+    default: noloss
+  fastchess-version:
+    description: Tag of fastchess to build
+    default: v1.8.3-alpha
+runs:
+  using: composite
+  steps:
+    - name: Build fastchess
+      shell: bash
+      env:
+        VERSION: ${{ inputs.fastchess-version }}
+      run: |
+        git clone --quiet --depth 1 --branch "$VERSION" https://github.com/Disservin/fastchess.git "$RUNNER_TEMP/fastchess"
+        make -C "$RUNNER_TEMP/fastchess" -j4 >/dev/null
+        echo "$RUNNER_TEMP/fastchess" >> "$GITHUB_PATH"
+    - name: Check the engine
+      shell: bash
+      env:
+        ENGINE: ${{ inputs.engine }}
+        DEPTH: ${{ inputs.perft-depth }}
+      run: python3 "$GITHUB_ACTION_PATH/check/check.py" --engine "$ENGINE" --perft-depth "$DEPTH"
+    - name: Short SPRT
+      if: inputs.base != ''
+      shell: bash
+      env:
+        ENGINE: ${{ inputs.engine }}
+        BASE: ${{ inputs.base }}
+        TC: ${{ inputs.tc }}
+        GAMES: ${{ inputs.max-games }}
+        TEST: ${{ inputs.test }}
+      # Fails only if the SPRT rejects the change or the run is unusable; "no decision" passes.
+      run: |
+        code=0
+        python3 "$GITHUB_ACTION_PATH/sprt/sprt.py" start --new "$ENGINE" --base "$BASE" --name ci --tc "$TC" \
+          --test "$TEST" --max-games "$GAMES" --concurrency 2 --no-live --wait || code=$?
+        test "$code" = 0 || test "$code" = 3

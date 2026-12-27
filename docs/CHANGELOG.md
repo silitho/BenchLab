@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.9.0 (2026-12-27)
+
+- New in the dashboards: game pairs, LOS and nElo per SPRT; time, depth and nodes by move number; game
+  list with filters; crosstable and score over time; SPSA distance from the start in step sizes with
+  buttons to copy the values; views for Bayesian optimization and the rating list (error bars, CFS,
+  White's score, draw ratio).
+- Replay and live boards show the scores of both programs and mark where they disagree.
+- `server.py --allow-control`: start, stop and continue existing runs from the dashboard, with a token.
+- `sprt.py`: `--calibrate` (engine against itself), `--levels` (rating against `UCI_Elo` levels),
+  warning about foreign load on the computer (`--no-load-check`).
+- New: `bench/speed.py` (two builds at fixed nodes), `sprt/openings.py` (check an opening file),
+  `history/diverge.py` (first different move), `tune/datagen.py` (training positions from self-play).
+- The engine check narrows a wrong perft count down to the missing or illegal move.
+- `--json` on the commands (not `quiet.py`), and a GitHub Action (`action.yml`).
+
 ## 0.8.0 (2026-12-27)
 
 - New: `mcp/benchlab_mcp.py`, an MCP server: an AI assistant can list matches, read their state and the

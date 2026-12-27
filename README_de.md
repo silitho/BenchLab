@@ -3,7 +3,7 @@
 Testwerkzeuge für UCI-Schachengines: herausfinden, ob eine Änderung die Engine stärker macht, die
 Tests live im Heimnetz verfolgen, Suchkonstanten abstimmen und das Tempo auf einem ruhigen Rechner
 messen. Python 3.9 oder neuer, nur Standardbibliothek (die Abstimmung braucht zusätzlich
-`python-chess`). macOS und Linux. Version 0.8.0.
+`python-chess`). macOS und Linux. Version 0.9.0.
 
 [English](README.md) · [Installation](INSTALL_de.md) · [Hilfe](help_de.md) · [Anforderungen](docs/SPEC.md) · [Änderungen](docs/CHANGELOG.md)
 
@@ -64,16 +64,26 @@ Rückschritts.
 **Tempomessung** (`bench/quiet.py`): hält andere Rechenlast an, misst und stellt wieder her.
 
 **Dashboards** (`/dashboard` der Zuschauerseite): Übersicht, laufender SPRT, SPSA-Parameter,
-Engine-Zustand und Ergebnisse gegen fremde Engines.
+Engine-Zustand, Ergebnisse gegen fremde Engines, Partienliste mit Filtern und Kreuztabelle, Rangliste
+mit Fehlerbalken, Bayes-Optimierung und, mit `--allow-control`, Läufe starten und anhalten.
 
 **KI-Anbindung** (`mcp/benchlab_mcp.py`): ein MCP-Server, über den eine KI die Ergebnisse liest und,
 wenn du es erlaubst, Matches startet und anhält.
+
+**Aufbau prüfen**: Eichlauf, Einordnung gegen `UCI_Elo`-Stufen, Warnung bei Fremdlast, Prüfung der
+Eröffnungsdatei (`sprt/openings.py`), Tempovergleich zweier Builds (`bench/speed.py`), erste Abweichung
+zweier Fassungen (`history/diverge.py`), Perft-Fehler bis zum Zug eingegrenzt.
+
+**Trainingsstellungen** (`tune/datagen.py`): aus Selbstspiel mit fester Knotenzahl.
+
+**Für Skripte und CI**: `--json` bei den Befehlen und eine GitHub Action (`action.yml`).
 
 **Einstellungen** (`benchlab.ini`): Name und Argumente der Engine, Pfade und Bot-Befehle je Testordner.
 
 ## Grenzen
 
 Die Seite hat keine Anmeldung
-und antwortet nur privaten Netzen. Unter Linux und macOS getestet.
+und antwortet nur privaten Netzen; nur das Starten und Anhalten von Läufen (`--allow-control`) verlangt
+ein Token. Unter Linux und macOS getestet.
 
 Lizenz: GPL 3, siehe [LICENSE](LICENSE). Genutzte, nicht enthaltene Programme: [THIRD_PARTY.md](THIRD_PARTY.md).

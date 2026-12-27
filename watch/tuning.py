@@ -1,5 +1,6 @@
 """The course of the parameters in an SPSA tuning, from the console output of spsa/spsa.py."""
 
+import json
 import os
 import re
 import time
@@ -37,6 +38,23 @@ class Log:
 def thin(points):
     step = max(1, len(points) // POINTS)
     return points[::step] + ([points[-1]] if (len(points) - 1) % step else [])
+
+
+def steps(folder, names):
+    """{name: c_end} from a state file of spsa.py in the same folder, or {}."""
+    try:
+        files = [e.path for e in os.scandir(folder) if e.name.endswith(".json") and e.stat().st_size < 1 << 20]
+    except OSError:
+        return {}
+    for path in files:
+        try:
+            with open(path, encoding="utf-8") as f:
+                params = json.load(f)["params"]
+            if names <= set(params):
+                return {n: float(params[n]["c_end"]) for n in names}
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+    return {}
 
 
 class Tunings:
@@ -92,8 +110,9 @@ class Tunings:
             if running and born and log.iteration > 20 and changed - born > 60:
                 left = round((log.total - log.iteration) * (changed - born) / log.iteration / 60)
             name = os.path.relpath(path, self.root)
+            step = steps(os.path.dirname(path), set(log.history))
             out.append({"id": name, "running": running, "iteration": log.iteration, "total": log.total,
                         "changed": changed, "remaining_minutes": left,
-                        "params": [{"name": n, "start": p[0][1], "now": p[-1][1], "points": thin(p)}
+                        "params": [{"name": n, "start": p[0][1], "now": p[-1][1], "step": step.get(n), "points": thin(p)}
                                    for n, p in sorted(log.history.items())]})
         return out

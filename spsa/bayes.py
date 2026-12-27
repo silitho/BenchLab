@@ -23,6 +23,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(1, os.path.dirname(HERE))
+import jsonout  # noqa: E402
 
 
 def kernel(a, b, scale=0.25, variance=0.01):
@@ -169,6 +171,7 @@ def main():
             100 * (0.5 + mean), 196 * deviation, "; %d games lost by faults" % faults if faults else ""), flush=True)
 
     best, _ = best_point(params, [(unit(params, v), s, n) for v, s, n in observations], random.Random(args.seed))
+    jsonout.add(values={p["name"]: v for p, v in zip(params, best)})
     print("\nResult (confirm it with an SPRT):")
     for p, v in zip(params, best):
         print("setoption name %s value %d" % (p["name"], v))
@@ -176,7 +179,7 @@ def main():
 
 if __name__ == "__main__":
     try:
-        sys.exit(main())
+        sys.exit(jsonout.run(main))
     except (OSError, ValueError, KeyError) as e:
         print("ERROR: %s" % e, file=sys.stderr)
         sys.exit(2)

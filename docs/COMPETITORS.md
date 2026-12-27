@@ -1,6 +1,6 @@
 # Testframeworks für Schachengines im Vergleich
 
-Stand: 27.12.2026 (BenchLab 0.8.0). Grundlage sind README, Dokumentation und teils Quelltext der Projekte;
+Stand: 27.12.2026 (BenchLab 0.9.0). Grundlage sind README, Dokumentation und teils Quelltext der Projekte;
 „?“ heißt nicht geprüft.
 Selbst ausprobiert (Linux, SiCE von `main`) wurden nur `fastchess --compliance`,
 `qapla-engine-tester --test` und ein kurzer SPRT mit Banksia. Daraus abgeleitete Wünsche stehen in [FEATURE_Request.md](FEATURE_Request.md).
@@ -76,7 +76,7 @@ bei den Partieverwaltern.
 | Gauntlet oder Rundenturnier mit fremden Engines | – | – | ✓ | ✓ (Gauntlet) | ✓ | ✓ | ✓ | ✓ | ✓ |
 | SPSA | ✓ | ✓ | ✓ | – | – | – | – | – | ✓ |
 | CLOP oder Bayes-Optimierung | – | – | ✓ | – | – | – | – | – | ✓ (Bayes) |
-| Trainingsdaten erzeugen | – | ✓ | – | ✓ | – | – | – | ✓ | ◐ (aus Partien) |
+| Trainingsdaten erzeugen | – | ✓ | – | ✓ | – | – | – | ✓ | ✓ (Selbstspiel) |
 | Verteilt auf mehrere Rechner | ✓ | ✓ | – | – | – | – | – | – | – |
 | Baut selbst aus Git | ✓ | ✓ | – | ✓ | – | – | – | – | ◐ |
 | Elo-Verlauf je Version | – | – | – | ✓ | – | – | – | – | ✓ |
@@ -144,7 +144,7 @@ Nach README und Dokumentation, nicht ausprobiert. „–“ heißt auch hier: in
 | SPRT nach dem Tuning (kurz und lang) | gefundene Werte bestätigen | Praxis bei Fishtest (STC, dann LTC) | BenchLab: `--ltc` wiederholt einen bestandenen Test bei langer Bedenkzeit |
 | SMP-Test | Werte und Änderungen mit mehreren Threads | Fishtest | von Hand möglich (`--threads`) |
 | Match mit fester Knotenzahl | schnelle Vorprüfung von Bewertungswerten | fastchess, c-chess-cli | BenchLab `--nodes`, `--depth` |
-| Trainingsdaten (Datagen) | Stellungen für Bewertungstuning | OpenBench, c-chess-cli, Crucible | SiCE `datagen`; BenchLab nur aus gespielten Partien |
+| Trainingsdaten (Datagen) | Stellungen für Bewertungstuning | OpenBench, c-chess-cli, Crucible | SiCE `datagen`; BenchLab `tune/datagen.py` |
 
 ## Abgleich der Testarten
 
@@ -192,7 +192,7 @@ Perft, Stabilität bei parallelen Partien, Tempomessung.
 
 | Werkzeug | Features (von 27) | Testarten (von 12) |
 |---|---|---|
-| Chess BenchLab | 22 | 12 |
+| Chess BenchLab | 23 | 12 |
 | OpenBench | 14 | 3 |
 | Fishtest | 13 | 3 |
 | qapla-engine-tester | 13 | 9 |
@@ -208,12 +208,12 @@ Perft, Stabilität bei parallelen Partien, Tempomessung.
 
 - **Größte Featureabdeckung und meiste Testarten:** Chess BenchLab. Es fehlen Verteilen auf mehrere
   Rechner, Anpassen der Bedenkzeit ans Rechnertempo und Chess960. Aus Git baut es nur beim
-  Versionsvergleich, Trainingsdaten gewinnt es nur aus gespielten Partien.
+  Versionsvergleich.
 - **Unter den anderen:** OpenBench hat die meisten Features, qapla-engine-tester die meisten Testarten.
 - **Am nächsten an BenchLab von den neu gefundenen:** EngineBattle und Maui (Oberfläche im Browser mit
   Live-Partien). Was sie haben und BenchLab fehlt: Chess960 (EngineBattle), Spielen auf mehreren
-  Rechnern (Maui), eine Oberfläche, mit der man Tests startet (beide), und Turniere nach Schweizer oder
-  K.-o.-System (EngineBattle).
+  Rechnern (Maui), ein neues Match in der Oberfläche zusammenstellen (BenchLab startet dort nur
+  vorbereitete Läufe) und Turniere nach Schweizer oder K.-o.-System (EngineBattle).
 - **Einschränkung:** Die Tabellen stammen aus diesem Projekt und enthalten Zeilen, die nach den Features
   von BenchLab gewählt sind (etwa Tempomessung oder Bot-Partie). Die Zahlen gewichten nichts und sagen
   nichts über Reife: BenchLab ist neu, viele Teile liefen bisher nur unter Linux und mit wenigen

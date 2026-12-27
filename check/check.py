@@ -23,6 +23,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import benchlab_config  # noqa: E402
+import jsonout  # noqa: E402
 import probe  # noqa: E402
 
 COLOR = re.compile(r"\x1b\[[0-9;]*m")
@@ -143,12 +144,13 @@ def main():
     with open(os.path.join(out, "summary.txt"), "w", encoding="utf-8") as f:
         f.write(text)
     print(text + "Folder: " + os.path.relpath(out))
+    jsonout.add(folder=out, checks=[{"name": n, "state": s, "notes": notes} for n, (s, notes) in results])
     return code
 
 
 if __name__ == "__main__":
     try:
-        sys.exit(main())
+        sys.exit(jsonout.run(main))
     except (OSError, ValueError) as e:
         print("ERROR: %s" % e, file=sys.stderr)
         sys.exit(2)

@@ -34,4 +34,19 @@ ol.events{list-style:none;margin:8px 0 0;padding:0}.events li{display:flex;gap:1
 .queue{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}.queue div{flex:1 1 220px;border:1px dashed var(--dim);border-radius:10px;padding:10px 14px}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--dim);font-weight:600}
+.chart polyline.second{stroke:var(--amber)}.chart polygon{fill:var(--amber);opacity:.25}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--dim)}.legend span::before{content:"";display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle;background:var(--ink)}.legend .two::before{background:var(--amber)}
+.bars,.moves{display:grid;grid-template-columns:minmax(0,auto) minmax(60px,1fr) auto;gap:6px 10px;align-items:center;font-size:14px;margin:8px 0;font-variant-numeric:tabular-nums}
+.bars>span:nth-child(3n+1),.moves>span:nth-child(3n+1){overflow-wrap:anywhere}.strong{font-weight:700}
+.track{position:relative;display:block;height:14px;background:var(--soft);border-radius:4px}
+.bars .track i{position:absolute;left:0;top:0;bottom:0;background:var(--dim);border-radius:4px}
+.track i.up{background:var(--up)!important}.track i.down{background:var(--down)!important}
+.moves .track i{position:absolute;top:2px;bottom:2px;border-radius:3px;opacity:.65}.moves .track i.strong{opacity:1}
+.moves .track b{position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--ink)}.moves .track i.range{background:var(--dim);top:5px;bottom:5px}
+.track em{position:absolute;top:2px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--ink)}
+.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:8px 0}.filters label{display:flex;flex-direction:column;gap:2px;max-width:100%}
+select,input,.btn{font:inherit;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);max-width:100%}
+.btn{cursor:pointer;font-weight:600}.buttons{display:flex;flex-wrap:wrap;gap:10px}
+pre{margin:8px 0;padding:10px;background:var(--soft);border-radius:8px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+nav a[hidden]{display:none}
 @media (max-width:600px){h1{font-size:23px}.card{padding:14px}}

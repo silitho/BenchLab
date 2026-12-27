@@ -25,6 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(1, os.path.join(os.path.dirname(HERE), "watch"))
 import benchlab_config  # noqa: E402
+import jsonout  # noqa: E402
 import chessmini  # noqa: E402
 from uciproc import Engine, Gone  # noqa: E402
 
@@ -148,11 +149,13 @@ def run(a, config):
         for title, ids in (("Newly solved", new), ("No longer solved", gone)):
             if ids:
                 print("%s: %s" % (title, ", ".join(ids)))
+    jsonout.add(result=entry)
     return 0
 
 
 def history(a, config):
     entries = load_history(a.history)
+    jsonout.add(runs=entries)
     if not entries:
         print("No runs in " + a.history)
     for e in sorted(entries, key=lambda e: (e.get("suite"), e.get("limit"), e.get("time", 0))):
@@ -186,7 +189,7 @@ def main():
 
 if __name__ == "__main__":
     try:
-        sys.exit(main())
+        sys.exit(jsonout.run(main))
     except (OSError, ValueError, KeyError, Gone) as e:
         print("ERROR: %s" % e, file=sys.stderr)
         sys.exit(2)

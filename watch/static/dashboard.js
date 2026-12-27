@@ -27,23 +27,27 @@ const SVG='http://www.w3.org/2000/svg';
 const node=(name,attrs)=>{const e=document.createElementNS(SVG,name);for(const k in attrs)e.setAttribute(k,attrs[k]);return e};
 
 // A line chart. points: [{x, y, error?, cls?}], rules: [[y, label]] horizontal lines. dots: mark every point.
-function chart(points,{rules=[],dots=false,digits=1,height=220,from,to,label}={}){
+function chart(points,{rules=[],dots=false,digits=1,height=220,from,to,label,second=[],names,band=false}={}){
   if(!points.length)return el('p','dim',T('Noch keine Werte.','No values yet.'));
-  const ys=points.flatMap(p=>[p.y-(p.error??0),p.y+(p.error??0)]).concat(rules.map(r=>r[0]));
+  const ys=points.flatMap(p=>[p.y-(p.error??0),p.y+(p.error??0)]).concat(second.map(p=>p.y),rules.map(r=>r[0]));
   let lo=Math.min(...ys),hi=Math.max(...ys);const pad=(hi-lo||1)*.12;lo-=pad;hi+=pad;
-  const x0=points[0].x,x1=points[points.length-1].x,x=v=>x1===x0?50:(v-x0)/(x1-x0)*100,y=v=>100-(v-lo)/(hi-lo)*100;
+  const x0=Math.min(points[0].x,second[0]?.x??Infinity),x1=Math.max(points[points.length-1].x,second[second.length-1]?.x??-Infinity),x=v=>x1===x0?50:(v-x0)/(x1-x0)*100,y=v=>100-(v-lo)/(hi-lo)*100;
   const box=el('div','chart'),svg=node('svg',{viewBox:'0 0 100 100',preserveAspectRatio:'none','aria-hidden':'true'});
   box.style.setProperty('--h',height+'px');box.setAttribute('role','img');
   const last=points[points.length-1];
   box.setAttribute('aria-label',`${label??''} ${T('letzter Wert','latest value')} ${num(last.y,digits)}`);
   svg.append(node('line',{x1:0,x2:100,y1:100,y2:100}));
   for(const [v] of rules)svg.append(node('line',{x1:0,x2:100,y1:y(v),y2:y(v),class:v===0?'zero':'rule'}));
-  for(const p of points)if(p.error!=null)svg.append(node('line',{x1:x(p.x),x2:x(p.x),y1:y(p.y-p.error),y2:y(p.y+p.error),class:'err'}));
-  if(points.length>1)svg.append(node('polyline',{points:points.map(p=>`${x(p.x).toFixed(2)},${y(p.y).toFixed(2)}`).join(' ')}));
+  const path=list=>list.map(p=>`${x(p.x).toFixed(2)},${y(p.y).toFixed(2)}`).join(' ');
+  if(band)svg.append(node('polygon',{points:path(points.map(p=>({x:p.x,y:p.y+p.error})).concat([...points].reverse().map(p=>({x:p.x,y:p.y-p.error}))))}));
+  else for(const p of points)if(p.error!=null)svg.append(node('line',{x1:x(p.x),x2:x(p.x),y1:y(p.y-p.error),y2:y(p.y+p.error),class:'err'}));
+  if(points.length>1)svg.append(node('polyline',{points:path(points)}));
+  if(second.length>1)svg.append(node('polyline',{points:path(second),class:'second'}));
   box.append(svg);
   for(const [v,text] of rules)if(text){const s=el('span','',text);s.style.top=y(v)+'%';box.append(s)}
   for(const p of dots?points:[last]){const d=el('i',p.cls??'');d.style.left=x(p.x)+'%';d.style.top=y(p.y)+'%';box.append(d)}
   const wrap=el('div','',box);
+  if(names)wrap.append(el('div','legend',el('span','one',names[0]),el('span','two',names[1])));
   if(from!=null||to!=null)wrap.append(el('div','ends',el('span','',from??''),el('span','',to??'')));
   return wrap;
 }
@@ -110,16 +114,113 @@ function sprtBoard(s){
         tile(T('Partien','Games'),num(st.games,0),`${st.wins} / ${st.draws} / ${st.losses} ${T('(S / R / N)','(W / D / L)')}`),
         tile('Elo',signed(st.elo),`± ${num(st.error)} (95 %)`,tone(st.elo)),
         tile(T('Restzeit (Partiegrenze)','Time left (game limit)'),duration(run.pace?.remaining_minutes)??'–',forecast(run)??(run.pace?.per_minute?num(run.pace.per_minute)+T(' Partien je Minute',' games per minute'):''))),
+      pentanomial(st),
       el('h3','',T('LLR-Verlauf bis zur Grenze','LLR on its way to a bound')),
       chart(curve,{rules:[[p.upper,T('angenommen','accepted')],[0,''],[p.lower,T('abgelehnt','rejected')]],digits:2,height:260,
-        from:curve.length>1?T('Partie ','Game ')+curve[0].x:'',to:curve.length?T('Partie ','Game ')+curve[curve.length-1].x:'',label:'LLR'}));
+        from:curve.length>1?T('Partie ','Game ')+curve[0].x:'',to:curve.length?T('Partie ','Game ')+curve[curve.length-1].x:'',label:'LLR'}),
+      ...perMove(run));
   });
+}
+
+// FR-20: what the LLR is made of
+function pentanomial(st){
+  if(!st.pairs)return null;
+  const max=Math.max(1,...st.penta),names=T(['0 Punkte','½ Punkt','1 Punkt','1½ Punkte','2 Punkte'],['0 points','½ point','1 point','1½ points','2 points']);
+  return el('div','',el('h3','',T(`Partiepaare (${num(st.pairs,0)})`,`Game pairs (${num(st.pairs,0)})`)),
+    el('div','bars',...st.penta.flatMap((v,i)=>{const fill=el('i',i<2?'down':i>2?'up':'');fill.style.width=v/max*100+'%';return[el('span','',names[i]),el('span','track',fill),el('span','',num(v,0))]})),
+    el('p','dim',`${T('Ausgeglichene Paare','Balanced pairs')} ${num(100*st.penta[2]/st.pairs)} % · LOS ${st.los==null?'–':num(st.los)+' %'} · nElo ${st.nelo==null?'–':signed(st.nelo)+' ± '+num(st.nelo_error)} · ${T('Remisquote','draw ratio')} ${num(st.draw_ratio)} %`));
+}
+// FR-22: time, depth and nodes by move number, one line per program
+function perMove(run){
+  const rows=Object.entries(run.per_move??{}).filter(([,v])=>v.length>1).sort(([a],[b])=>(b===run.engines[0])-(a===run.engines[0])).slice(0,2);
+  if(!rows.length)return[];
+  const one=(title,index,digits,scale=1)=>{
+    const [a,b]=rows.map(([,v])=>v.filter(r=>r[index]!=null).map(r=>({x:r[0],y:r[index]/scale})));
+    if(!a.length)return null;
+    return el('section','card',el('h3','',title),chart(a,{second:b,names:b&&rows.map(r=>r[0]),digits,height:150,from:T('Zug ','Move ')+a[0].x,to:T('Zug ','Move ')+a[a.length-1].x,label:title}));
+  };
+  return[el('h3','',T('Je Zugnummer','By move number')),el('div','tiles',one(T('Zeit je Zug (s)','Time per move (s)'),1,2),one(T('Suchtiefe','Search depth'),2,1),one(T('Knoten je Zug (Tausend)','Nodes per move (thousands)'),3,0,1000))];
+}
+
+// FR-23 and FR-24: every game of one test, with filters; crosstable for several engines
+const picked={run:'',engine:'',result:'',how:''},fetched={};
+function gamesBoard(s){
+  const tests=[...s.runs.map(r=>[r.id,testName(r),r.stats.games]),...s.sources.filter(t=>!s.runs.some(r=>r.id===t.id)).map(t=>[t.id,t.title])];
+  if(!tests.length)return[card(T('Partien','Games'),T('Noch kein Test mit Partien.','No test with games yet.'))];
+  if(!tests.some(t=>t[0]===picked.run))Object.assign(picked,{run:tests[0][0],engine:'',how:''});
+  const run=s.runs.find(r=>r.id===picked.run)??fetched[picked.run]?.summary,list=el('div',''),cross=el('div','');
+  const select=(label,key,options,change)=>{const e=el('select','',...options.map(([v,t])=>{const o=el('option','',t);o.value=v;return o}));e.value=picked[key];e.setAttribute('aria-label',label);
+    e.onchange=()=>{picked[key]=e.target.value;change()};return el('label','',el('span','label',label),e)};
+  const filters=el('div','filters');
+  const draw=()=>{
+    const games=fetched[picked.run]?.games;
+    if(!games){list.replaceChildren(el('p','dim',T('Lade …','Loading …')));return}
+    const real=fetched[picked.run].summary.names??{},nm=n=>real[n]??n;
+    const names=[...new Set(games.flatMap(g=>[g.white,g.black]))].sort();
+    if(!names.includes(picked.engine))picked.engine=names.includes('new')?'new':names[0]??'';
+    const outcome=g=>g.result==='1/2-1/2'?'draw':(g.result==='1-0')===(g.white===picked.engine)?'win':'loss';
+    const rows=games.filter(g=>(g.white===picked.engine||g.black===picked.engine)&&(!picked.result||outcome(g)===picked.result)&&(!picked.how||g.how===picked.how));
+    filters.replaceChildren(testSelect,
+      select(T('Sicht von','Seen from'),'engine',names.map(n=>[n,nm(n)]),draw),
+      select(T('Ergebnis','Result'),'result',[['',T('alle','all')],['win',T('gewonnen','won')],['draw',T('remis','drawn')],['loss',T('verloren','lost')]],draw),
+      select(T('Ende','Ending'),'how',[['',T('alle','all')],...[...new Set(games.map(g=>g.how))].sort().map(h=>[h,h])],draw));
+    const shown=rows.slice(-200).reverse();
+    list.replaceChildren(el('p','dim',T(`${num(rows.length,0)} Partien`,`${num(rows.length,0)} games`)+(rows.length>200?T(', die letzten 200',', the latest 200'):'')),
+      table(T(['Nr.','Weiß','Schwarz','Ergebnis','Ende','Züge','Eröffnung'],['No.','White','Black','Result','Ending','Moves','Opening']),shown.map(g=>{
+        const a=el('a','',String(g.n+1));a.href=`./?lang=${LANG}&game=${encodeURIComponent(picked.run+':'+g.n)}`;
+        return[a,nm(g.white),nm(g.black),g.result,g.how,g.moves,g.opening]})));
+  };
+  const load=async()=>{
+    const id=picked.run,known=s.runs.find(r=>r.id===id);
+    try{
+      const [games,summary]=await Promise.all([fetch(`api/games?lang=${LANG}&id=${encodeURIComponent(id)}`).then(r=>r.json()),
+        known??fetch(`api/run?lang=${LANG}&id=${encodeURIComponent(id)}`).then(r=>r.json())]);
+      const first=!fetched[id];fetched[id]={games:games.games,summary};
+      if(id===picked.run){draw();if(first&&!known)crossTable(cross,summary)}
+    }catch(e){list.replaceChildren(el('p','dim',T('Die Partien konnten nicht geladen werden.','The games could not be loaded.')))}
+  };
+  const testSelect=select('Test','run',tests.map(t=>[t[0],t[1]]),()=>{picked.engine=picked.how='';shown='';show()});
+  filters.append(testSelect);
+  crossTable(cross,run);draw();load();
+  return[el('section','card',el('h2','',T('Partienliste','Games')),filters,list),cross];
+}
+function crossTable(box,run){
+  const c=run?.cross;
+  if(!c){box.replaceChildren();return}
+  const cell=v=>{if(!v)return'–';const n=v[0]+v[1]+v[2];return`${num(v[0]+v[1]/2)} / ${num(n,0)} (${v[0]}-${v[1]}-${v[2]})`};
+  const nm=n=>run.names?.[n]??n;
+  const courses=Object.entries(c.course).map(([name,points])=>el('section','card',el('h3','',T('gegen ','against ')+nm(name)),
+    chart(points.map(([x,y])=>({x,y})),{rules:[[50,'50 %']],digits:1,height:130,from:T('Partie 1','Game 1'),to:T('Partie ','Game ')+points[points.length-1][0],label:name})));
+  box.replaceChildren(el('section','card',el('h2','',T('Kreuztabelle','Crosstable')),el('p','dim',T('Punkte der Zeile gegen die Spalte, in Klammern Siege, Remis, Niederlagen.','Points of the row against the column, in brackets wins, draws, losses.')),
+    table(['',...c.engines.map(nm)],c.engines.map((name,i)=>[nm(name),...c.cells[i].map(cell)])),
+    el('h3','',T(`Punkteverlauf von „${run.engines[0]}“ in %`,`Score of "${run.engines[0]}" over time in %`)),el('div','tiles',...courses)));
+}
+
+// FR-25: how far every parameter has moved, in units of its step size
+function spsaOverview(t){
+  const rows=t.params.map(p=>({p,move:p.step?(p.now-p.start)/p.step:p.start?100*(p.now-p.start)/Math.abs(p.start):p.now}))
+    .sort((a,b)=>Math.abs(b.move)-Math.abs(a.move)),max=Math.max(1e-9,...rows.map(r=>Math.abs(r.move))),stepped=rows.every(r=>r.p.step);
+  const values=t.params.map(p=>`setoption name ${p.name} value ${Math.round(p.now)}`).join('\n');
+  const command='python3 sprt/sprt.py start --new ENGINE --base ENGINE '+t.params.filter(p=>Math.round(p.now)!==Math.round(p.start)).map(p=>`--new-option ${p.name}=${Math.round(p.now)}`).join(' ')+' --name spsa-check';
+  const copy=(label,text)=>{const b=el('button','btn',label);b.type='button';b.onclick=async()=>{
+    // The clipboard is only there on localhost or https; otherwise the text is selected.
+    const pre=b.parentNode.parentNode.querySelector(`pre[data-for="${label}"]`);pre.hidden=false;
+    try{await navigator.clipboard.writeText(text);b.textContent=T('Kopiert','Copied')}catch(e){getSelection().selectAllChildren(pre)}};return b};
+  const boxes=[[T('Werte kopieren','Copy the values'),values],[T('SPRT-Befehl kopieren','Copy the SPRT command'),command]];
+  const pres=boxes.map(([label,text])=>{const pre=el('pre','',text);pre.hidden=true;pre.dataset.for=label;return pre});
+  return el('div','',el('h3','',stepped?T('Abweichung vom Start in Schrittweiten (c_end)','Distance from the start in step sizes (c_end)'):T('Abweichung vom Start in Prozent','Distance from the start in percent')),
+    el('div','moves',...rows.flatMap((r,i)=>{const fill=el('i',(r.move<0?'down':'up')+(i<3?' strong':'')),half=Math.abs(r.move)/max*50;
+      fill.style.left=(r.move<0?50-half:50)+'%';fill.style.width=half+'%';
+      return[el('span',i<3?'strong':'',r.p.name),el('span','track',fill,el('b')),el('span','',signed(r.move,1))]})),
+    el('p','dim',T('Ein Wert unter etwa einer Schrittweite kann auch nur Zufall sein. Der SPRT-Befehl prüft die neuen Werte; ENGINE durch den Pfad ersetzen.','A value below about one step size may be chance. The SPRT command tests the new values; replace ENGINE with the path.')),
+    el('p','buttons',...boxes.map(([label,text])=>copy(label,text))),...pres);
 }
 
 function spsaBoard(s){
   if(!s.tuning.length)return[card('SPSA',T('Keine Abstimmung gefunden. Die Kurven erscheinen, wenn die Ausgabe von spsa.py in einer .log-, .txt- oder .out-Datei im Testordner landet.','No tuning found. The curves appear when the output of spsa.py goes into a .log, .txt or .out file in the test folder.'))];
   return s.tuning.map(t=>el('section','card',el('h2','',t.id.split('/').pop()),
     el('p','dim',`${t.running?T('läuft','running'):T('beendet oder angehalten','ended or stopped')} · ${T('Runde','iteration')} ${num(t.iteration,0)} / ${num(t.total,0)}${t.remaining_minutes!=null?T(' · noch etwa ',' · about ')+duration(t.remaining_minutes)+T('',' left'):''}`),
+    spsaOverview(t),
     el('div','tiles',...t.params.map(p=>{
       // Settled: how far the value still moved in the last fifth of the run, compared with its whole way.
       const all=p.points.map(q=>q[1]),tail=all.slice(-Math.max(2,Math.ceil(all.length/5))),move=Math.max(...tail)-Math.min(...tail),range=Math.max(...all)-Math.min(...all);
@@ -162,15 +263,73 @@ function opponentBoard(s){
         [...s.opponents].reverse().map(o=>[day(o.date),o.opponent,o.version,num(o.games,0),`${o.wins} / ${o.draws} / ${o.losses}`,num(o.score)+' %',signed(o.elo,0),num(o.error,0)])))];
 }
 
-const TABS=[['overview',T('Übersicht','Overview'),overview],['sprt','SPRT',sprtBoard],['spsa','SPSA',spsaBoard],['engine','Engine',engineBoard],['opponents',T('Gegner','Opponents'),opponentBoard]];
+// FR-26
+function bayesBoard(s){
+  if(!s.bayes.length)return[card(T('Bayes-Optimierung','Bayesian optimization'),T('Keine Zustandsdatei gefunden. spsa/bayes.py im Testordner mit --state bayes_….json starten.','No state file found. Run spsa/bayes.py in the test folder with --state bayes_….json.'))];
+  return s.bayes.map(b=>el('section','card',el('h2','',b.id),el('p','dim',T(`${b.iterations} Runden`,`${b.iterations} iterations`)),
+    el('div','tiles',...b.params.map(p=>el('section','card',el('span','label',p.name),el('span','big',num(p.best,0)),
+      el('p','dim',`${T('Start','Start')} ${num(p.start,0)} · ${T('Wichtigkeit','importance')} ${p.share==null?'–':p.share+' %'}`),
+      chart(p.line.map(([x,y,error])=>({x,y,error})),{band:true,rules:[[50,'50 %']],digits:1,height:160,from:num(p.line[0][0],0),to:num(p.line[p.line.length-1][0],0),label:p.name})))),
+    el('p','dim',T('Geschätzte Punkte in % gegen die Startwerte, mit 95-%-Bereich. Jede Kurve ist ein Schnitt durch die besten Werte der anderen Parameter.','Estimated score in % against the start values, with the 95 % range. Each curve is a cut through the best values of the other parameters.')),
+    el('h3','',T('Verlauf der Suche','Course of the search')),
+    chart(b.course.map(([x,y])=>({x,y})),{second:b.course.map(([x,,y])=>({x,y})),names:[T('Runde','Iteration'),T('bisher beste','best so far')],digits:1,height:160,rules:[[50,'']],label:T('Punkte','Score')})));
+}
+
+// FR-27
+function ratingBoard(s){
+  const r=s.ratings;
+  if(!r)return[card(T('Rangliste','Rating list'),T('Die Rangliste braucht Ordo (--ordo) und Partien zwischen mindestens zwei Programmen. Sie wird höchstens alle 10 Minuten neu berechnet.','The rating list needs Ordo (--ordo) and games between at least two programs. It is computed at most every 10 minutes.'))];
+  const values=r.players.flatMap(p=>[p.rating-(p.error??0),p.rating+(p.error??0)]),lo=Math.min(...values),span=Math.max(...values)-lo||1,at=v=>(v-lo)/span*100;
+  return[card(T('Rangliste mit Fehlerbalken','Rating list with error bars'),T(`„${r.anchor}“ ist auf 0 gesetzt. Weiß holt ${num(r.white_score)} % der Punkte, Remisquote ${num(r.draw_ratio)} %.`,`"${r.anchor}" is set to 0. White scores ${num(r.white_score)} %, draw ratio ${num(r.draw_ratio)} %.`),
+    el('div','moves',...r.players.flatMap(p=>{const bar=el('i','range'),dot=el('em');bar.style.left=at(p.rating-(p.error??0))+'%';bar.style.width=(2*(p.error??0))/span*100+'%';dot.style.left=at(p.rating)+'%';
+      return[el('span','',p.name),el('span','track',bar,dot),el('span','',signed(p.rating,0))]})),
+    table(T(['Platz','Programm','Elo','± (95 %)','Partien','Punkte','CFS zum nächsten'],['Rank','Program','Elo','± (95 %)','Games','Score','CFS over the next']),
+      r.players.map((p,i)=>[i+1,p.name,signed(p.rating,0),p.error==null?'–':num(p.error,0),num(p.games,0),num(p.percent)+' %',p.cfs==null?'–':p.cfs+' %'])),
+    el('p','dim',T('CFS: Wahrscheinlichkeit, dass der Platz wirklich vor dem nächsten liegt (Näherung aus den Fehlerbalken). Unter 95 % ist die Reihenfolge nicht gesichert.','CFS: chance that this rank really is ahead of the next one (approximated from the error bars). Below 95 % the order is not certain.')))];
+}
+
+// FR-38
+let token='';try{token=sessionStorage.getItem('token')??''}catch(e){}
+function controlBoard(){
+  const list=el('div',''),message=el('pre','');message.hidden=true;
+  const input=el('input','');input.type='password';input.value=token;input.setAttribute('aria-label','Token');input.autocomplete='off';
+  const ask=async(action,run)=>{
+    const r=await fetch('api/control',{method:'POST',headers:{'X-BenchLab-Token':token,'Content-Type':'application/json'},body:JSON.stringify({action,run})});
+    if(!r.ok)throw r.status;return r.json();
+  };
+  const fill=async()=>{
+    if(!token)return;
+    try{
+      const {runs}=await ask('list');
+      const word={running:T('läuft','running'),prepared:T('vorbereitet','prepared'),stopped:T('beendet oder angehalten','ended or stopped')};
+      list.replaceChildren(table(T(['Lauf','Stand',''],['Run','State','']),runs.map(run=>{
+        const action=run.state==='running'?'stop':'resume',b=el('button','btn',action==='stop'?T('Anhalten','Stop'):run.state==='prepared'?T('Starten','Start'):T('Fortsetzen','Continue'));
+        b.type='button';b.onclick=async()=>{
+          if(!confirm(`${b.textContent}: ${run.id}?`))return;
+          b.disabled=true;
+          try{const out=await ask(action,run.id);message.hidden=false;message.textContent=out.message}catch(e){message.hidden=false;message.textContent=T('Fehlgeschlagen','Failed')}
+          fill();
+        };
+        return[run.id,word[run.state],b]})));
+    }catch(e){list.replaceChildren(el('p','dim',e===401?T('Das Token stimmt nicht.','The token is wrong.'):T('Keine Antwort.','No answer.')))}
+  };
+  const form=el('form','filters',el('label','',el('span','label','Token'),input),el('button','btn',T('Läufe zeigen','Show runs')));
+  form.onsubmit=e=>{e.preventDefault();token=input.value.trim();try{sessionStorage.setItem('token',token)}catch(x){}fill()};
+  fill();
+  return[card(T('Tests starten und anhalten','Start and stop tests'),T('Nur vorhandene Läufe: vorbereitete (sprt.py start --dry-run) und angehaltene. Das Token steht in der Ausgabe von server.py.','Existing runs only: prepared ones (sprt.py start --dry-run) and stopped ones. The token is in the output of server.py.'),form,list,message)];
+}
+
+const TABS=[['overview',T('Übersicht','Overview'),overview],['sprt','SPRT',sprtBoard],['spsa','SPSA',spsaBoard],['engine','Engine',engineBoard],['opponents',T('Gegner','Opponents'),opponentBoard],['games',T('Partien','Games'),gamesBoard],['rating',T('Rangliste','Ratings'),ratingBoard],['bayes','Bayes',bayesBoard],['control',T('Steuern','Control'),controlBoard]];
 let state=null,shown='';
 function show(){
   const tab=TABS.find(t=>'#'+t[0]===location.hash)??TABS[0];
+  // The control tab only exists if the server was started with --allow-control.
+  $('tabs').querySelector('[href="#control"]').hidden=!state?.control;
   for(const a of $('tabs').children)a.setAttribute('aria-current',a.hash==='#'+tab[0]?'page':'false');
   const on=$('tabs').querySelector('[aria-current=page]'),nav=$('tabs');
   nav.scrollLeft=Math.max(0,on.offsetLeft+on.offsetWidth-nav.clientWidth+16);
   if(!state)return;
-  const {time,machine,bot,lichess,...rest}=state,key=tab[0]+JSON.stringify(rest);
+  const {time,machine,bot,lichess,...rest}=state,key=tab[0]+(tab[0]==='control'?'':tab[0]==='games'?JSON.stringify(rest.runs.map(r=>[r.id,r.stats.games])):JSON.stringify(rest));
   if(key===shown)return;shown=key;
   $('main').replaceChildren(...tab[2](state));
 }

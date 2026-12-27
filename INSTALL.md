@@ -93,7 +93,8 @@ another device in your home network. macOS may ask whether Python may find devic
 network, or accept incoming connections (with the firewall on). Allow it if other devices are to reach
 the page.
 
-The server has no login. Do not forward its port and do not tunnel it.
+The server has no login (`--allow-control` adds a token for starting and stopping runs, over
+unencrypted HTTP). Do not forward its port and do not tunnel it.
 
 To keep it running after you close the terminal:
 
