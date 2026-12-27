@@ -9,7 +9,7 @@ Schätzung (klein, mittel, groß).
 FR-1, FR-2 und FR-5 sind seit 0.3.0 umgesetzt, FR-3, FR-4, FR-6, FR-7, FR-10, FR-11 und FR-12 seit
 0.4.0, FR-8, FR-9, FR-17 und FR-18 seit 0.5.0, FR-13 bis FR-16 seit 0.6.0 (FR-14 als Bayes-Optimierung,
 nicht CLOP). FR-19 ist seit 0.8.0 umgesetzt.
-Damit ist kein Punkt mehr offen.
+Offen sind nur die Ideen FR-20 bis FR-38 weiter unten.
 
 | Nr. | Feature | Vorbild | Nutzen | Aufwand |
 |---|---|---|---|---|
@@ -51,9 +51,47 @@ Von Michael am 27.12.2026 freigegeben und in 0.8.0 gebaut (`mcp/benchlab_mcp.py`
 |---|---|---|---|---|
 | FR-19 | **MCP-Server für BenchLab:** eine KI (etwa Claude oder Vibe) legt Tests an, fragt den Stand ab und wertet Ergebnisse aus; Starten und Abbrechen sind abgesichert. Einfachere Vorstufe: JSON-Ausgabe der Befehle für jede KI mit Terminal | Fishtest, qapla (`--mcp`) | Tests ohne Handarbeit steuern und auswerten | mittel |
 
+## Ideen aus EngineBattle, Maui, Colosseum CLI und Zugbench (noch nicht gebaut)
+
+Von Michael am 27.12.2026 ins Backlog genommen. Grundlage ist nur die Dokumentation der vier Projekte,
+ausprobiert wurde keines. Gebaut wird erst nach eigener Freigabe.
+
+### Dashboards und Darstellung
+
+| Nr. | Feature | Vorbild | Nutzen | Aufwand |
+|---|---|---|---|---|
+| FR-20 | **SPRT-Ansicht mit Pentanomial-Balken, LOS und normalisiertem Elo** (Paare mit 0 bis 2 Punkten, ausgeglichene Paare) | Maui, Zugbench | zeigt, woraus der LLR entsteht | klein |
+| FR-21 | **Bewertungsverlauf beider Engines** in der Nachspiel- und Live-Ansicht, mit Klick auf den Zug; Stellen, an denen sie uneins sind, sind sichtbar | Maui, EngineBattle | Fehleinschätzungen der neuen Fassung finden | mittel |
+| FR-22 | **Zeit, Knoten und Tiefe je Zugnummer** als Diagramm, je Engine | EngineBattle, Zugbench | Zeiteinteilung beurteilen, Ursachen von Zeitverlusten | mittel |
+| FR-23 | **Partienliste mit Filtern** nach Engine, Ergebnis und Ende (alle Niederlagen, alle Zeitverluste), von dort nachspielen | Maui | die interessanten Partien sofort finden | klein |
+| FR-24 | **Kreuztabelle und Punkteverlauf** bei Gauntlet und Rundenturnier | Maui, EngineBattle | Gegnervergleich auf einen Blick | klein |
+| FR-25 | **SPSA-Übersicht in einem Diagramm:** Abweichung vom Start je Parameter, auf die Schrittweite bezogen, die stärksten hervorgehoben; Werte zum Kopieren und fertiger SPRT-Befehl zum Bestätigen | Maui, Colosseum CLI | erkennen, was sich lernt und was nur wandert | mittel |
+| FR-26 | **Bayes-Ansicht:** vermutete Landschaft, Verlauf der besten Werte, Wichtigkeit der Parameter | EngineBattle | Ergebnis der Optimierung beurteilen | mittel |
+| FR-27 | **Rangliste mit Fehlerbalken und Sicherheit der Reihenfolge (CFS)**, dazu Weiß-Vorteil und Remisquote | EngineBattle | sagt, ob ein Platz vor dem nächsten belastbar ist | mittel |
+
+### Tests und Werkzeuge
+
+| Nr. | Feature | Vorbild | Nutzen | Aufwand |
+|---|---|---|---|---|
+| FR-28 | **Fremdlast erkennen:** vor und während eines Laufs melden, wenn anderes die Rechenkerne belegt, und beim Lauf festhalten | Colosseum CLI, Maui | verfälschte Ergebnisse erkennen | mittel |
+| FR-29 | **Eichlauf:** dieselbe Engine gegen sich selbst, Ergebnis muss um null liegen | Colosseum CLI | Fehler im Testaufbau finden | klein |
+| FR-30 | **Tempovergleich A/B** bei fester Knotenzahl, auch mit mehreren Threads | Colosseum CLI | zwei Builds im Tempo sauber vergleichen | mittel |
+| FR-31 | **Perft-Eingrenzung:** weicht die Zahl ab, bis zur fehlerhaften Stellung und zum fehlenden oder falschen Zug absteigen | Zugbench | Fehler im Zuggenerator in Sekunden finden | mittel |
+| FR-32 | **Elo-Schätzung in Partien** gegen Stockfish mit festen `UCI_Elo`-Stufen | Zugbench | grobe Einordnung eines Releases | mittel |
+| FR-33 | **Erste Abweichung finden:** wo spielen zwei Fassungen in gleichen Partien erstmals anders | EngineBattle | zeigt, was eine Änderung am Spiel bewirkt | mittel |
+| FR-34 | **Eröffnungsdatei prüfen:** doppelte und zu einseitige Stellungen melden | EngineBattle, Colosseum CLI | bessere Eröffnungen, weniger Rauschen | klein |
+| FR-35 | **Ausgabe als JSON** für alle Befehle | Zugbench, Colosseum CLI, EngineBattle | Skripte und KI ohne Textauswertung | klein |
+| FR-36 | **GitHub Action** für Engine-Prüflauf, Perft und kurzen SPRT | Zugbench | Fehler schon beim Push finden | mittel |
+| FR-37 | **Chess960** in Match, Prüflauf und Brettanzeige | EngineBattle, Zugbench | Engines mit Chess960 testen | groß |
+| FR-38 | **Tests aus der Weboberfläche starten und anhalten.** Braucht vorher eine Anmeldung, die Seite liest heute nur | Maui, EngineBattle | Bedienung ohne Terminal | groß |
+
+Elo-Schätzung aus Teststellungen (Zugbench), Puzzletests (EngineBattle) und Turniere nach Schweizer
+oder K.-o.-System (EngineBattle) sind bewusst nicht aufgenommen: Sie helfen beim Verbessern einer
+Engine wenig, oder `epd.py` deckt sie ab.
+
 ## Nicht vorgeschlagen
 
-- **Verteiltes Testen** mit Konten und Freigaben (Fishtest, OpenBench): laut [SPEC.md](SPEC.md) nicht Ziel,
+- **Verteiltes Testen** (Fishtest, OpenBench, auch Maui): laut [SPEC.md](SPEC.md) nicht Ziel,
   solange nur ein Rechner testet. Kommt ein zweiter Rechner dauerhaft dazu, ist OpenBench die
   naheliegende Wahl statt eines Nachbaus.
 - **Tempo-Skalierung der Bedenkzeit:** nur bei verschieden schnellen Rechnern nötig.
