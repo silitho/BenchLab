@@ -102,6 +102,8 @@ class Watch:
                                         "has_bot": os.path.isfile(self.bot.tail.path) or bool(games),
                                         "runs": runs,
                                         "lichess": finished,
+                                        "sources": [{"id": r["id"], "title": r.get("title") or r["id"]}
+                                                    for r in history if not r.get("pending")],
                                         "queue": queue, "tuning": tunings,
                                         "progress": progress, "ratings": rated, "epd": tests,
                                         "versions": versions, "health": self.engine_history(history),

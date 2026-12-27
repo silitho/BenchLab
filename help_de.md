@@ -124,7 +124,7 @@ an, die untere lehnt sie ab.
     sprt.py status [Laufordner]
     sprt.py stop   [Laufordner]
     sprt.py resume [Laufordner] [--max-games N] [--concurrency N] [--wait]
-    sprt.py preview [--test gain] [--tc 10+0.1] [--concurrency N] [--nelo X ...]
+    sprt.py preview [--test gain] [--tc 10+0.1] [--concurrency N] [--nelo X [X ...]]
 
 Ohne Laufordner ist der neueste Lauf gemeint. `--config` steht vor dem Befehl.
 

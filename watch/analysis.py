@@ -206,6 +206,10 @@ class Tally:
         mean, variance = self.spread()
         if not 0 < mean < 1:
             return None, None
+        if variance == 0:  # every pair ended alike: take the spread of the single games instead
+            w, d, lost = self.wdl
+            n = w + d + lost
+            variance = (w * (1 - mean) ** 2 + d * (0.5 - mean) ** 2 + lost * mean ** 2) / n / n
         error = 1.959964 * math.sqrt(variance)
         return round(elo(mean), 1), round((elo(mean + error) - elo(mean - error)) / 2, 1)
 

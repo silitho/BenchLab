@@ -118,7 +118,7 @@ upper one accepts the change, reaching the lower one rejects it.
     sprt.py status [run folder]
     sprt.py stop   [run folder]
     sprt.py resume [run folder] [--max-games N] [--concurrency N] [--wait]
-    sprt.py preview [--test gain] [--tc 10+0.1] [--concurrency N] [--nelo X ...]
+    sprt.py preview [--test gain] [--tc 10+0.1] [--concurrency N] [--nelo X [X ...]]
 
 Without a run folder the latest run is meant. `--config` stands before the command.
 
