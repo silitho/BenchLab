@@ -142,7 +142,7 @@ def fragments(lang):
 
 
 def nav(page, lang, switch):
-    logo = (SRC / 'favicon.svg').read_text().replace(' xmlns="http://www.w3.org/2000/svg"', ' aria-hidden="true"').strip()
+    logo = (SRC / 'logo.svg').read_text().replace(' xmlns="http://www.w3.org/2000/svg"', ' aria-hidden="true"').strip()
     items = [('install', 'Installieren', 'Install'), ('features', 'Funktionen', 'Features'), ('news', 'Neuigkeiten', 'News'),
              ('docs', 'Doku', 'Docs'), ('contribute', 'Mitmachen', 'Contribute'), ('about', 'Über', 'About')]
     links = ''.join(f'<a href="{{{{u:{k}}}}}"{" aria-current=page" if k == page else ""}>{(a, b)[LANGS.index(lang)]}</a>' for k, a, b in items)
