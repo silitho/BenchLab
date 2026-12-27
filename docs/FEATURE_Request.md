@@ -113,7 +113,7 @@ Von Michael am 27.12.2026 als Feature-Request aufgenommen (ME-600), noch nicht z
 
 | Nr. | Feature | Vorbild | Nutzen | Aufwand |
 |---|---|---|---|---|
-| FR-41 | **Warteschlange per Klick umsortieren:** geplante Tests auf der Zuschauerseite nach oben oder unten schieben, mit `--allow-control` und Token. Heute bestimmt die Warteschlangendatei die Reihenfolge, und sie wirkt nur auf die Anzeige samt geschätzter Zeiten; ob BenchLab danach auch Tests selbst starten soll, ist offen | Wunsch Michael | Reihenfolge ändern, ohne die Datei von Hand zu bearbeiten | mittel |
+| FR-41 | **Warteschlange per Klick umsortieren:** geplante Tests auf der Zuschauerseite nach oben oder unten schieben, mit `--allow-control` und Token. Heute bestimmt die Warteschlangendatei die Reihenfolge, und sie wirkt nur auf die Anzeige samt geschätzter Zeiten; ob BenchLab danach auch Tests selbst starten soll, ist offen | Wunsch Michael | Reihenfolge ändern, ohne die Datei von Hand zu bearbeiten | mittel (nur Anzeige), groß (mit automatischem Start) |
 
 ## Nicht vorgeschlagen
 
