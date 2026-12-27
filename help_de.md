@@ -412,6 +412,7 @@ gewählten (`#now`, `#queue`, `#results`, `#games`).
 | :-- | :-- | :-- |
 | Jetzt | Laufende Tests | die laufenden Matches, je als Karte; Knopf „Großbild“ |
 | Jetzt | Laufende Partie auf Lichess | laufende oder letzte Partie deines Bots: Brett, Uhren, Bewertung, Tiefe, Knoten, erwartete Zugfolge, Bewertungskurve. Ohne Bot-Dateien ausgeblendet |
+| Jetzt | Der Testrechner | Last, Kerne, Arbeitsspeicher und Balken für die Rechenzeit von Testpartien, Bot, Seite und allem anderen |
 | Warteschlange | Warteschlange | geplante, laufende und beendete Tests mit Zeiten |
 | Ergebnisse | Beendete Tests | in den letzten 3 Tagen beendete Tests, je eine Zeile mit Urteil und Elo; Klick öffnet die Karte |
 | Ergebnisse | Fortschritt von … | alle gespeicherten SPRT-Tests mit Elo und Ergebnis, Summe der angenommenen Änderungen, Rangliste |
@@ -419,8 +420,8 @@ gewählten (`#now`, `#queue`, `#results`, `#games`).
 | Ergebnisse | Archiv | alle Matches im Ordner; „Archiv laden“ drücken, dann auf einen Namen zum Öffnen |
 | Partien | Partie nachspielen | beendete Partie nachspielen; Pfeiltasten oder die vier Knöpfe; PGN-Download |
 
-Der Testrechner (Kerne, Arbeitsspeicher, Rechenzeit) steht im Dashboard auf der Übersicht, die Kurven
-einer Parameter-Abstimmung auf dem SPSA-Reiter.
+Das Dashboard zeigt den Testrechner auch auf der Übersicht, die Kurven einer Parameter-Abstimmung
+auf dem SPSA-Reiter.
 
 **Eine Testkarte** zeigt Partien, Siege, Remis und Niederlagen der neuen Fassung, Elo und nElo mit
 95-%-Bereich, den LLR-Balken zwischen „abgelehnt“ und „angenommen“, eine Hochrechnung und eine rote
