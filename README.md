@@ -3,7 +3,7 @@
 Test tools for UCI chess engines: find out whether a change makes your engine stronger, watch the
 tests live in your home network, tune search constants and measure speed on a quiet machine.
 Python 3.9 or newer, standard library only (tuning also needs `python-chess`). macOS and Linux.
-Version 0.2.1.
+Version 0.3.0.
 
 [Deutsch](README_de.md) · [Installation](INSTALL.md) · [Help](help.md) · [Requirements](docs/SPEC.md) · [Changelog](docs/CHANGELOG.md)
 
@@ -28,6 +28,11 @@ program computes. [Explained in the help](help.md#what-the-tests-are-for).
 fastchess until a sequential probability ratio test accepts or rejects the change. Runs in the
 background, can be stopped and resumed, and keeps copies of both programs.
 
+Before a match it runs `bench` on both programs, so that a wrong or unchanged build is noticed.
+
+**Engine check** (`check/check.py`): protocol, options and time handling, with
+`fastchess --compliance` and, if installed, qapla-engine-tester.
+
 **Spectator page** (`watch/server.py`, in English or German):
 
 - running games with live boards, clocks, score, depth and principal variation
@@ -36,7 +41,8 @@ background, can be stopped and resumed, and keeps copies of both programs.
 - queue with estimated durations, tuning curves, load of the computer, big screen mode
 - optionally the current game of your Lichess bot
 
-**Parameter tuning** (`spsa/spsa.py`): SPSA over the search constants your engine offers.
+**Parameter tuning** (`spsa/spsa.py`): SPSA over the search constants your engine offers,
+from the openings of an EPD file; time losses, crashes and illegal moves are counted.
 
 **Speed measurement** (`bench/quiet.py`): pauses other computing, measures, restores it.
 

@@ -21,7 +21,7 @@ Windows wird nicht unterstützt.
 
 Zu bauen gibt es nichts.
 
-## 3. fastchess (nötig für SPRT-Matches)
+## 3. fastchess (nötig für SPRT-Matches und den Engine-Prüflauf)
 
     cd ~
     git clone https://github.com/Disservin/fastchess
@@ -32,6 +32,12 @@ legen, `--fastchess ~/fastchess/fastchess` angeben oder in `benchlab.ini` eintra
 
     [paths]
     fastchess = ~/fastchess/fastchess
+
+Optional für den Engine-Prüflauf (`check.py`):
+[qapla-engine-tester](https://github.com/Mangar2/qapla-engine-tester) (GPL 3). Nimm ein Programm aus
+den [Releases](https://github.com/Mangar2/qapla-engine-tester/releases) oder baue es mit CMake, dann
+`[paths] qapla`, `--qapla` oder der `PATH`. Unter macOS musst du selbst bauen, und das Projekt
+sichert nicht zu, dass es dort läuft.
 
 ## 4. Ordo (freiwillig, für die Rangliste)
 

@@ -6,6 +6,7 @@
 - [Self-tests](#self-tests-of-chess-benchlab)
 - [The test folder](#the-test-folder)
 - [SPRT matches](#sprt-matches)
+- [Engine check](#engine-check)
 - [Spectator page](#spectator-page)
 - [Queue file](#queue-file)
 - [Parameter tuning](#parameter-tuning)
@@ -20,10 +21,11 @@ cloned; `sprt.py` stands for `python3 ~/chess-benchlab/sprt/sprt.py`, and so on.
 
 A change to a chess engine can look clever and still make it weaker. Reading the code or watching a
 few games does not tell: the same program wins and loses against itself by chance. Only many games,
-or a measurement under equal conditions, give an answer. Chess BenchLab covers three questions:
+or a measurement under equal conditions, give an answer. Chess BenchLab covers four questions:
 
 | Question | Test | Tool |
 | :-- | :-- | :-- |
+| Does the engine behave (protocol, options, time)? | engine check | `check.py` |
 | Is the new version stronger (or at least not weaker)? | SPRT match | `sprt.py` |
 | Which values should the search constants have? | SPSA tuning | `spsa.py` |
 | How fast does the program compute? | speed measurement | `quiet.py` |
@@ -91,7 +93,7 @@ changing something:
 
 | File | What it checks |
 | :-- | :-- |
-| `test_benchlab.py` | settings file, preparing SPRT runs and their exit codes, page basics, speed measurement, tuning |
+| `test_benchlab.py` | settings file, preparing SPRT runs, bench check and exit codes, page basics, speed measurement, tuning, engine check |
 | `test_watch_page.py` | the spectator page on a made-up test folder: figures, warnings, replay, live boards, queue, rating list, bot; in the browser too |
 | `fake_engine.py` | a tiny engine with random moves, used by the tests |
 
@@ -137,9 +139,17 @@ Without a run folder the latest run is meant. `--config` stands before the comma
 | `--title`, `--text` | | name and description shown on the page |
 | `--new-rev`, `--base-rev` | git checkout of the program | commit of each version, for the "compare code" link |
 | `--no-live` | off | do not log the engines; the page then shows no live boards |
+| `--new-bench N`, `--base-bench N` | | stop unless `bench` of that program prints this node count |
+| `--no-bench` | off | do not run `bench` before the match |
 | `--fastchess` | ini, then `PATH` | the fastchess program |
 | `--wait` | off | stay in the foreground until the end; Ctrl+C stops the match |
 | `--dry-run` | off | only prepare the run folder; start it later with `resume` |
+
+**Bench check.** `start` runs `<program> bench` for both programs, records the node counts and
+shows them on the page. The number is a fingerprint of the search: if both programs have the same
+one, the change does not affect the search and a note says so (engine options are not applied to
+`bench`). Give `--new-bench` with the number you expect to be sure the right build is tested.
+Programs without a `bench` command are tested as before.
 
 Each opening is played twice with colours swapped. Unless switched off, a game is adjudicated as
 lost when both engines agree on 6 pawns or more for 3 moves, and as drawn after move 40 when the
@@ -164,6 +174,32 @@ Games lost on time are listed but do not make a run unusable.
 rebuild meanwhile), `run.json`, `state.json` (fastchess settings and state), `games.pgn`,
 `output.txt` (console of fastchess), `fastchess.log` (about 1 MB per game, safe to delete after the
 run), `pid`, `summary.txt`.
+
+## Engine check
+
+Finds errors in how an engine behaves, without a match. Use it before a release.
+
+    check.py [--config FILE] --engine PROGRAM [options]
+
+It runs `fastchess --compliance` (start, UCI commands, positions) and, if it is installed,
+[qapla-engine-tester](https://github.com/Mangar2/qapla-engine-tester) `--test` (options, time
+handling, games against itself).
+
+| Option | Default | Meaning |
+| :-- | :-- | :-- |
+| `--engine` | required | the engine |
+| `--name` | `check` | name of the result folder |
+| `--fastchess` | ini, then `PATH` | the fastchess program |
+| `--qapla` | ini, then `PATH` | qapla-engine-tester |
+| `--games` | 10 | games of the engine against itself (qapla) |
+| `--tc` | `10+0.1` | time control of these games |
+| `--concurrency` | 2 | games at the same time |
+| `--timeout` | 3600 | seconds for each tool; fastchess gets at most 600 |
+| `--config` | `benchlab.ini` | settings file |
+
+`[engine] args` is passed to the engine. The output of both tools and `summary.txt` are kept in
+`checks/<name>_<date>_<time>/`. Exit code: 0 passed, 1 the engine failed a check, 2 a check could
+not run. A tool that is not installed is listed as skipped. With 10 games a run takes a few minutes.
 
 ## Spectator page
 
@@ -284,11 +320,16 @@ argument `tune`, or you write them into a file, one per line:
 | `--params` | all | comma separated subset |
 | `--params-file` | | constants from a file |
 | `--state` | `spsa_state.json` | progress; start again with the same file to continue |
+| `--openings` | `sprt/openings.epd` | EPD file with start positions; each step picks them at random |
+| `--no-adjudication` | off | play every game to its end |
+| `--time-margin` | 50 | milliseconds a clock may run over before the game counts as lost on time |
 | `--alpha`, `--gamma`, `--A-ratio` | 0.602, 0.101, 0.1 | SPSA constants; leave them unless you know why |
 
-With an existing state file, `--params` and `--params-file` are ignored. Openings are 12 fixed
-short lines; a game is a draw after move 250. At the end the values are printed as `setoption`
-lines. The page shows the curves if the output goes into a `.log`, `.txt` or `.out` file below the
+With an existing state file, `--params` and `--params-file` are ignored. Games are
+adjudicated by the same resign and draw rules as in an SPRT match and end as a draw after 500
+plies. A game lost on time, by a crash or by an illegal move counts as a loss and is reported after
+the step and in the total at the end; many such games mean the result is not to be trusted. At the
+end the values are printed as `setoption` lines. The page shows the curves if the output goes into a `.log`, `.txt` or `.out` file below the
 test folder.
 
 ## Speed measurement
@@ -326,10 +367,11 @@ Rules:
 | `[project] language` | empty | page | `de` or `en` for everyone who has not used the button; empty: language of the browser |
 | `[project] repository_url` | empty | page | for "compare code" links, `<url>/compare/a...b` as on GitHub |
 | `[project] ticket_pattern` | `(?<![a-z])[a-z]{2,5}-\d{2,5}` | page | ticket numbers in titles, case is ignored |
-| `[engine] args` | empty | `sprt.py` | arguments both engines are started with |
+| `[engine] args` | empty | `sprt.py`, `check.py` | arguments both engines are started with |
 | `[engine] process_pattern` | `(fastchess\|engine-(new\|base))$` | page | program names counted as test games in the CPU display |
 | `[engine] measure_pattern` | `^\S+ (\S+ )*bench\b` | page | a command line that means a speed measurement is running |
-| `[paths] fastchess` | empty | `sprt.py` | fastchess program |
+| `[paths] fastchess` | empty | `sprt.py`, `check.py` | fastchess program |
+| `[paths] qapla` | empty | `check.py` | qapla-engine-tester program |
 | `[paths] ordo` | empty | page | Ordo program |
 | `[paths] openings` | empty | `sprt.py` | EPD file instead of `sprt/openings.epd` |
 | `[paths] runs` | empty | `sprt.py` | folder for runs instead of `runs/` below the current folder |

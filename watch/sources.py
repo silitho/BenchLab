@@ -275,6 +275,9 @@ class Run:
         if info:
             rows += [[Msg("Neu"), Msg("%s (Programm %s)", info.get("new"), str(info.get("new_sha256"))[:12])],
                      [Msg("Vergleich"), Msg("%s (Programm %s)", info.get("base"), str(info.get("base_sha256"))[:12])]]
+        if info and (info.get("new_bench") or info.get("base_bench")):
+            rows.append([Msg("Bench-Knoten"), Msg("neu %s, Vergleich %s", info.get("new_bench") or "–",
+                                                  info.get("base_bench") or "–")])
         if engines:
             tc = engines[0].get("limit", {}).get("tc", {})
             if tc.get("time"):
