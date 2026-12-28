@@ -101,6 +101,7 @@ measurement. macOS and Linux. [Deutsch](Startseite)
 readme_de = sections(read("README_de.md"))
 start = read("README_de.md").split("\n## ")[0].split("\n", 1)[1]
 start = "\n".join(l for l in start.split("\n") if not l.startswith("[")).strip()
+start = links("Startseite", "README_de.md", start)
 start += "\n\n[English](Home)\n\n" + links("Startseite", "README_de.md", "\n".join(readme_de.values()))
 
 side = """**[Home](Home)**
