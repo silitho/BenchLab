@@ -4,6 +4,10 @@
 
 - Website: new picture of the queue, news on reordering it and starting tests automatically (ME-655).
 
+## 0.15.4 (2026-12-28)
+
+- Spectator page: space between an open "Striking games" or "More figures" button and what follows (ME-654).
+
 ## 0.15.3 (2026-12-28)
 
 - Spectator page: "Striking games" and "More figures" are now buttons with a green frame and an arrow, so they are seen (ME-653).
