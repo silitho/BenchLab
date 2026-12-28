@@ -1,5 +1,9 @@
 # Changelog
 
+## No new version (2026-12-28)
+
+- Website: new picture of the queue, news on reordering it and starting tests automatically (ME-655).
+
 ## 0.15.3 (2026-12-28)
 
 - Spectator page: "Striking games" and "More figures" are now buttons with a green frame and an arrow, so they are seen (ME-653).
