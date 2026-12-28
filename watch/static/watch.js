@@ -101,7 +101,7 @@ function codeLink(run){
 }
 
 function more(run){
-  const d=el('details'),key=run.id;d.open=open.has(key);
+  const d=el('details',null,'toggle'),key=run.id;d.open=open.has(key);
   d.append(el('summary',T('Mehr Zahlen: Tempo, Partiepaare, Verlauf, Bedingungen, Aufschlüsselung','More figures: speed, game pairs, course, conditions, breakdown')));
   const fill=()=>{
     if(d.children.length>1)return;
@@ -287,7 +287,7 @@ function forecast(run){
 }
 function strikes(run){
   if(!run.striking?.length)return null;
-  const d=el('details'),key=run.id+' striking';d.open=open.has(key);d.ontoggle=()=>d.open?open.add(key):open.delete(key);
+  const d=el('details',null,'toggle'),key=run.id+' striking';d.open=open.has(key);d.ontoggle=()=>d.open?open.add(key):open.delete(key);
   d.append(el('summary',`${T('Auffällige Partien','Striking games')} (${run.striking.length})`));
   const ul=el('ul',null,'strikes');
   for(const s of run.striking){
