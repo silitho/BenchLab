@@ -1,0 +1,54 @@
+name: Release
+
+# A tag v* runs the tests and publishes the GitHub release, as in SiCE. The tag must be "v" and the
+# VERSION in benchlab_config.py. Nothing is announced anywhere.
+#
+#   git tag -a v1.2.3 -m "BenchLab 1.2.3" origin/main && git push origin v1.2.3
+#
+# A pull request that changes this file runs the tests only.
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths: [.github/workflows/release.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tag and program version must agree
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(python3 -c 'import benchlab_config; print(benchlab_config.VERSION)')
+          echo "tag $TAG, version $version"
+          [ "$TAG" = "v$version" ]
+      - name: Tests
+        run: python3 -m unittest discover -s tests
+        timeout-minutes: 20
+
+  release:
+    name: Release
+    if: github.ref_type == 'tag'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      # A release that is there already (made by hand) is left as it is.
+      - name: Publish
+        run: |
+          gh release view "$TAG" > /dev/null 2>&1 ||
+            gh release create "$TAG" --verify-tag --title "BenchLab ${TAG#v}" --generate-notes
