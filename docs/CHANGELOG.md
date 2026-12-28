@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.3 (2026-12-28)
+
+- Spectator page: "Striking games" and "More figures" are now buttons with a green frame and an arrow, so they are seen (ME-653).
+
 ## 0.15.2 (2026-12-27)
 
 - `server.py --allow-control` prints links that enter the token; `--link` shows them again, `--keep-token` keeps the token over restarts; the browser remembers it (ME-602).
