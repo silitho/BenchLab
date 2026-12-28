@@ -58,7 +58,7 @@ FEATURES = [(('MCP-Server', 'MCP server'), ('KI-Assistenten wie Claude oder Mist
 PICTURES = {'Spectator page': 'games', 'SPRT matches': 'results', 'Dashboards': 'dashboard', 'Opening balance': 'openings-detail',
             'Live boards': 'live', 'Queue': 'queue', 'Tuning in pictures': 'spsa'}
 SHOTS = [('results', ('Ergebnisse', 'Results'), ('Beendete Tests mit Urteil und Elo, darunter der Fortschritt.', 'Finished tests with verdict and Elo, with the progress below.')),
-         ('queue', ('Warteschlange', 'Queue'), ('Was als Nächstes kommt. Wartende Tests lassen sich verschieben.', 'What comes next. Waiting tests can be moved.')),
+         ('queue', ('Warteschlange', 'Queue'), ('Jeder Test als farbiges Stück im Balken, mit Dauer und Ende.', 'Every test as a coloured part of the bar, with duration and end.')),
          ('games', ('Partien', 'Games'), ('Jede Partie nachspielen, mit Bewertung, Tiefe und Zugzeiten.', 'Replay any game, with score, depth and time per move.')),
          ('openings', ('Eröffnungen', 'Openings'), ('Welche Startstellungen fast nur Remis bringen und welche einseitig sind.', 'Which start positions are almost only drawn and which are one-sided.')),
          ('dashboard', ('Dashboard', 'Dashboard'), ('Der Überblick als Diagramme.', 'The overview as charts.'))]
