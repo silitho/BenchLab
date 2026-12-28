@@ -2,6 +2,7 @@
 
 ## No new version (2026-12-28)
 
+- Docs: guide for Windows with WSL2 in INSTALL.md and INSTALL_de.md, marked as untested (ME-605).
 - Website: new picture of the queue, news on reordering it and starting tests automatically (ME-655).
 
 ## 0.15.5 (2026-12-28)
