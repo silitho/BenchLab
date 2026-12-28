@@ -87,5 +87,5 @@ button.link{border:0;background:none;padding:6px 0;text-align:left;text-decorati
 @media(max-width:560px){.games.small{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 18px}}
 /* "Striking games" and "More figures" (ME-605): look like something to click */
 .toggle>summary{width:fit-content;max-width:100%;gap:10px;padding:6px 16px;border:2px solid var(--accent);border-radius:8px}
-.toggle>summary::before{content:"▸";flex:none}.toggle[open]>summary::before{content:"▾"}.toggle>summary::-webkit-details-marker{display:none}
+.toggle>summary::before{content:"▸";flex:none}.toggle[open]>summary::before{content:"▾"}.toggle[open]>summary{margin-bottom:14px}.toggle>summary::-webkit-details-marker{display:none}
 .toggle>summary:hover,.toggle[open]>summary{background:var(--accent);color:#20282d}
