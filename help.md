@@ -781,6 +781,7 @@ The three scripts are your own.
 | no live boards | the run was started with `--no-live`, or your script lacks the `-log` option |
 | no rating list | Ordo not found, fewer than two programs, or the first 10 minutes are not over after a change |
 | page not reachable from another device | same network? firewall? try the IP address |
+| using Windows | only through WSL2, untested: [Windows with WSL2](INSTALL.md#windows-with-wsl2-untested) |
 | `spsa.py needs python-chess` | use the Python of the `venv` |
 
 ## Abbreviations

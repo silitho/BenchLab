@@ -12,7 +12,8 @@ Die Befehle legen alles nebeneinander in deinen Benutzerordner. Andere Orte gehe
 | Python 3.9 oder neuer | bei den Command Line Tools dabei, oder python.org / Homebrew | `sudo apt install python3 python3-venv` |
 
 Prüfen mit `python3 --version`. Für die Seite braucht es einen Browser ab Baujahr 2024.
-Windows wird nicht unterstützt.
+Windows wird nicht direkt unterstützt; zu WSL2 siehe
+[Windows mit WSL2](INSTALL_de.md#windows-mit-wsl2-ungetestet) (ungetestet).
 
 ## 2. BenchLab
 
@@ -109,6 +110,75 @@ Damit er nach dem Schließen des Terminals weiterläuft:
 Die Seite hat auch Diagramme unter `http://localhost:8765/dashboard`; dafür ist nichts zu installieren.
 Damit eine KI deine Ergebnisse über das Model Context Protocol lesen kann, siehe
 [KI-Assistenten (MCP)](help_de.md#ki-assistenten-mcp).
+
+## Windows mit WSL2 (ungetestet)
+
+> **Ungetestet.** BenchLab wurde unter Windows noch nicht ausprobiert. Die Schritte ergeben sich daraus,
+> wie BenchLab unter Linux läuft, und aus Microsofts Dokumentation zu WSL (Windows-Subsystem für
+> Linux). Rückmeldungen, was geht und was nicht, sind willkommen.
+
+Nötig ist Windows 11 oder Windows 10 ab Version 2004 (Build 19041).
+
+### WSL installieren
+
+In PowerShell, geöffnet mit „Als Administrator ausführen“:
+
+    wsl --install
+
+Den Rechner neu starten, dann „Ubuntu“ im Startmenü öffnen und Benutzernamen und Passwort wählen.
+`wsl -l -v` in PowerShell sollte Ubuntu mit Version 2 zeigen. Siehe
+[Microsofts Anleitung](https://learn.microsoft.com/de-de/windows/wsl/install).
+
+### BenchLab installieren
+
+Im Ubuntu-Fenster den Schritten 1 bis 8 oben folgen, mit der Spalte „Debian, Ubuntu“. Vorher
+`sudo apt update` ausführen. BenchLab, die Engines und den Testordner im Linux-Benutzerordner halten,
+nicht unter `/mnt/c`, dort ist der Dateizugriff viel langsamer. Die Engines müssen Linux-Programme sein:
+in Ubuntu bauen, eine Windows-`.exe` behandelt diese Anleitung nicht.
+
+### Die Seite
+
+In einem Browser unter Windows `http://localhost:8765/` öffnen.
+
+### Einen Lauf am Laufen halten
+
+WSL kann Ubuntu beenden, wenn das letzte Fenster geschlossen wird, auch trotz `nohup`. Lass ein
+Ubuntu-Fenster offen, solange ein Lauf oder der Server arbeitet. Oder trage das in die Datei
+`.wslconfig` in deinem Windows-Benutzerordner ein (`C:\Users\<Name>\.wslconfig`) und führe einmal
+`wsl --shutdown` aus, während nichts läuft:
+
+    [general]
+    instanceIdleTimeout=-1
+
+    [wsl2]
+    vmIdleTimeout=-1
+
+`vmIdleTimeout` gibt es nur unter Windows 11. Stelle Windows außerdem so ein, dass es während eines
+Laufs nicht in den Energiesparmodus geht.
+
+WSL bekommt in der Voreinstellung alle Prozessoren und die Hälfte des Speichers
+([Einstellungen](https://learn.microsoft.com/de-de/windows/wsl/wsl-config)). Es ist eine virtuelle
+Maschine: Tempomessungen können stärker schwanken als unter Linux selbst, und andere Windows-Programme
+nehmen den Engines Zeit weg.
+
+### Andere Geräte im Heimnetz
+
+Dafür braucht es Windows 11 22H2 oder neuer. In `.wslconfig` eintragen (unter die vorhandene Zeile
+`[wsl2]`, falls es sie gibt) und `wsl --shutdown` ausführen:
+
+    [wsl2]
+    networkingMode=mirrored
+
+Dann in PowerShell als Administrator den Port freigeben. `192.168.1.0/24` durch den Adressbereich
+deines Heimnetzes ersetzen und dieses Netz in Windows auf „Privat“ stellen:
+
+    New-NetFirewallHyperVRule -Name BenchLab -DisplayName BenchLab -Direction Inbound -VMCreatorId '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -Protocol TCP -LocalPorts 8765 -Profiles Private -RemoteAddresses 192.168.1.0/24
+
+Auf dem anderen Gerät `http://<IP-Adresse des Windows-Rechners>:8765/` öffnen (`ipconfig` zeigt die
+Adresse). `Remove-NetFirewallHyperVRule -Name BenchLab` nimmt die Freigabe wieder weg.
+
+Nimm dafür nicht `netsh interface portproxy`: Der Server sähe dann Windows als Absender jeder Anfrage,
+und seine Prüfung, dass nur private Netze eine Antwort bekommen, griffe nicht mehr.
 
 ## Aktualisieren und entfernen
 

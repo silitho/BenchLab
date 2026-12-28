@@ -806,6 +806,7 @@ Die drei Skripte schreibst du selbst.
 | keine Live-Bretter | Lauf mit `--no-live` gestartet, oder deinem Skript fehlt die Option `-log` |
 | keine Rangliste | Ordo nicht gefunden, weniger als zwei Programme, oder nach einer Änderung sind noch keine 10 Minuten um |
 | Seite von anderem Gerät nicht erreichbar | gleiches Netz? Firewall? mit der IP-Adresse versuchen |
+| Windows | nur über WSL2, ungetestet: [Windows mit WSL2](INSTALL_de.md#windows-mit-wsl2-ungetestet) |
 | `spsa.py needs python-chess` | das Python aus dem `venv` nehmen |
 
 ## Abkürzungen

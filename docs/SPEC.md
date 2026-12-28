@@ -6,7 +6,7 @@ marked *(no test)* describe behaviour that no test checks yet.
 ## Purpose and scope
 Test tools for UCI chess engines on one computer: SPRT and fixed matches, a spectator page with
 dashboards for the home network, SPSA and Bayesian tuning, speed measurements, a behaviour check of
-the engine, test positions, version history, tuning positions and access for AI assistants. Not in scope: Windows, access from the internet,
+the engine, test positions, version history, tuning positions and access for AI assistants. Not in scope: native Windows, access from the internet,
 distributing games over several computers.
 
 ## General (GEN)
