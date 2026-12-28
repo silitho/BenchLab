@@ -1,5 +1,9 @@
 # Changelog
 
+## No new version (2026-12-28)
+
+- Website: new picture of the queue, news on reordering it and starting tests automatically (ME-655).
+
 ## 0.15.5 (2026-12-28)
 
 - Spectator page: smaller live boards, up to four side by side (ME-657).
