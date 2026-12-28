@@ -5,6 +5,7 @@
 - Releases: a tag `v*` runs the tests and publishes the GitHub release (`.github/workflows/release.yml`, ME-683).
 - Docs: guide for Windows with WSL2 in INSTALL.md and INSTALL_de.md, marked as untested (ME-605).
 - Website: new picture of the queue, news on reordering it and starting tests automatically (ME-655).
+- Website: the picture of the queue shows the coloured bar of all open tests (ME-684).
 
 ## 0.15.5 (2026-12-28)
 
