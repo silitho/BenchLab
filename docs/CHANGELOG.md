@@ -2,6 +2,7 @@
 
 ## No new version (2026-12-28)
 
+- Website: new picture of the live boards, news on release 0.15.5 and the WSL2 guide, links to the releases (ME-685).
 - Releases: a tag `v*` runs the tests and publishes the GitHub release (`.github/workflows/release.yml`, ME-683).
 - Docs: guide for Windows with WSL2 in INSTALL.md and INSTALL_de.md, marked as untested (ME-605).
 - Website: new picture of the queue, news on reordering it and starting tests automatically (ME-655).
