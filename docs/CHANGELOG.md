@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.4 (2026-12-29)
+
+- Dashboard: the view "Games" is back in Go folders and lists the finished Go games, below those of chess in a mixed folder; a number opens the replay (ME-771).
+
 ## 0.24.3 (2026-12-29)
 
 - Queued tests start by themselves with `server.py --queue queue.json --autostart`: the server runs `queuerun.py` with it and ends it with itself (ME-770).
