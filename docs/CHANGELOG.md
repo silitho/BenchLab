@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.21.0 (2026-12-29)
+
+- MCP server: `current_tests` names everything that is running, also Bayesian optimizations, SPSA tunings and Go matches (ME-760).
+- MCP server: `list_runs` and `run_status` also cover matches outside the runs folder, up to four levels below the test folder (ME-761).
+- MCP server: `tuning_status` gives the progress and the best values of an optimization (ME-762).
+- MCP server: with `--queue <file>`, `queue` lists the queued tests with state and estimated times (ME-763).
+
 ## 0.20.1 (2026-12-29)
 
 - View "Games": finished Go games are replayed on a Go board, move by move (ME-759).

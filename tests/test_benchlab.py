@@ -736,8 +736,9 @@ class Mcp(Folder):
             [reply] = self.talk(self.request("tools/list"), options=options)
             return [t["name"] for t in reply["result"]["tools"]]
 
-        self.assertEqual(names(()), ["list_runs", "run_status", "results", "preview_sprt"])
-        self.assertEqual(names(("--allow-control",))[4:], ["start_test", "stop_test", "resume_test"])
+        reading = ["current_tests", "list_runs", "run_status", "tuning_status", "queue", "results", "preview_sprt"]
+        self.assertEqual(names(()), reading)
+        self.assertEqual(names(("--allow-control",)), reading + ["start_test", "stop_test", "resume_test"])
         [reply] = self.talk(self.request("tools/call", {"name": "start_test", "arguments": {"new": "new"}}))
         self.assertEqual(reply["error"]["code"], -32602)
 
@@ -753,6 +754,91 @@ class Mcp(Folder):
         self.assertEqual(self.call("results", {"part": "progress"}), (False, "[]"))
         failed, out = self.call("preview_sprt", {"test": "gain"})
         self.assertIn("nElo", out)
+
+    def match(self, folder, **info):
+        """A stored match of one game, as fastchess leaves it."""
+        put(self.dir, folder + "/games.pgn", '[White "new"]\n[Black "base"]\n[Result "1-0"]\n\n1. e4 e5 1-0\n\n')
+        if info:
+            put(self.dir, folder + "/run.json", json.dumps(info))
+
+    def bayes(self, folder, running=False):
+        state = {"params": [{"name": "Margin", "min": 0, "max": 100, "start": 50}],
+                 "observations": [[[60], 0.6, 32], [[40], 0.4, 32]]}
+        path = put(self.dir, folder + "/bayes_state.json", json.dumps(state))
+        if running:  # a process that looks like bayes.py on the command line
+            script = put(self.dir, "fake/bayes.py", "import time\ntime.sleep(60)\n")
+            process = subprocess.Popen([PYTHON, script, "--state", path, "--iterations", "40", "--pairs", "16"])
+            self.addCleanup(process.wait)
+            self.addCleanup(process.kill)
+
+    def test_mcp5_current_tests(self):
+        def current():
+            failed, out = self.call("current_tests", {}, options=())
+            self.assertFalse(failed, out)
+            return json.loads(out)
+
+        self.match("a/old", title="finished")
+        self.assertEqual(current(), {"running": [], "speed_measurement": False})
+        self.bayes("me-bayes", running=True)
+        [test] = current()["running"]
+        self.assertEqual((test["kind"], test["name"]), ("bayes", "me-bayes/bayes_state.json"))
+        self.assertEqual((test["iteration"], test["of_iterations"], test["games"], test["of_games"]),
+                         (2, 40, 64, 1280))
+
+        self.match("me-455/sprt", title="playing")
+        pgn = os.path.join(self.dir, "me-455/sprt/games.pgn")
+        process = subprocess.Popen(["fastchess", "-c", "sleep 60; true", "-pgnout", "file=" + pgn],
+                                   executable="/bin/sh")  # looks like fastchess to ps
+        self.addCleanup(process.wait)
+        self.addCleanup(process.kill)
+        tests = {x["kind"]: x for x in current()["running"]}
+        self.assertEqual((tests["match"]["name"], tests["match"]["games"]), ("me-455/sprt", 1))
+        self.assertIn("bayes", tests)
+
+    def test_mcp6_matches_outside_the_runs_folder(self):
+        self.match("runs/inside", new="n", base="b", title="in runs")
+        self.match("me-455/sprt", new="n", base="b", title="elsewhere")
+        self.match("a/b/plain")  # fastchess alone, without run.json
+        names = [r["run"] for r in json.loads(self.call("list_runs", {})[1])]
+        self.assertEqual(sorted(names), ["a/b/plain", "inside", "me-455/sprt"])
+        failed, out = self.call("run_status", {"run": "a/b/plain"})
+        self.assertFalse(failed, out)
+        self.assertEqual(json.loads(out)["games"], 1)
+        for name in ("..", "a/../..", "/etc", "a//b"):
+            with self.subTest(name=name):
+                self.assertTrue(self.call("run_status", {"run": name})[0])
+        for name in ("stop_test", "resume_test"):
+            with self.subTest(tool=name):
+                self.assertIn("runs folder", self.call(name, {"run": "me-455/sprt"})[1])
+
+    def test_mcp7_tuning_status(self):
+        self.assertEqual(json.loads(self.call("tuning_status", {})[1]), [])
+        self.bayes("me-bayes")
+        [entry] = json.loads(self.call("tuning_status", {})[1])
+        self.assertEqual((entry["name"], entry["kind"], entry["running"]),
+                         ("me-bayes/bayes_state.json", "bayes", False))
+        failed, out = self.call("tuning_status", {"name": entry["name"]})
+        self.assertFalse(failed, out)
+        out = json.loads(out)
+        [param] = out["params"]
+        self.assertEqual((param["name"], param["start"], out["iterations"], out["games"]), ("Margin", 50, 2, 64))
+        self.assertGreater(param["best"], 50)  # 60 scored better than 40
+        self.assertIn("SPRT", out["note"])
+        self.assertTrue(self.call("tuning_status", {"name": "../x"})[0])
+
+    def test_mcp8_queue(self):
+        self.assertTrue(self.call("queue", {})[0])  # no --queue
+        path = put(self.dir, "queue.json", json.dumps({"items": [
+            {"title": "first", "plan": {"minutes": 30}}, {"title": "second", "plan": {"minutes": 60}}]}))
+        with open(path, encoding="utf-8") as f:
+            before = f.read()
+        failed, out = self.call("queue", {}, options=("--queue", "queue.json"))
+        self.assertFalse(failed, out)
+        items = json.loads(out)["items"]
+        self.assertEqual([(i["title"], i["state"], i["remaining_minutes"]) for i in items],
+                         [("first", "planned", 30), ("second", "planned", 60)])
+        with open(path, encoding="utf-8") as f:
+            self.assertEqual(f.read(), before)
 
     def test_mcp4_safeguards(self):
         for name, arguments in (("start_test", {"new": "/bin/sh", "base": "base"}),

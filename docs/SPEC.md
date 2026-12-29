@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.20.1. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.21.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -264,7 +264,17 @@ installed. The page is in German or English (WATCH-12).
   SPRT.
 - MCP-3 Starting, stopping and resuming matches is offered only with `--allow-control`.
 - MCP-4 Only programs inside the test folder or a folder named with `--engines` can be started, run and
-  folder names cannot leave the runs folder, and no argument chooses fastchess or the settings.
+  folder names cannot leave the test folder or the runs folder, and no argument chooses fastchess, the
+  settings or the queue file. Only matches in the runs folder can be stopped and resumed.
+- MCP-5 `current_tests` names everything that is running: matches anywhere up to four levels below the
+  test folder, Bayesian optimizations, SPSA tunings and Go matches, each with its progress, and whether a
+  speed measurement is running. If nothing runs, it says so with an empty list.
+- MCP-6 `list_runs` and `run_status` cover every match up to four levels below the test folder, not only
+  those in the runs folder; a match outside it is named by its path from the test folder.
+- MCP-7 `tuning_status` lists the optimizations and, for one, gives its progress and the best values so
+  far (Bayes: as the spectator page estimates them), with the note that only an SPRT confirms them.
+- MCP-8 With `--queue <file>`, `queue` gives the tests of that queue file in order, with state and
+  estimated times, as the spectator page does. It changes nothing in the file.
 
 ## Documentation (DOC)
 - DOC-1 README, installation guide and help exist in English and German.

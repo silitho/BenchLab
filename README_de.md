@@ -4,7 +4,7 @@ Testwerkzeuge für UCI-Schachengines: herausfinden, ob eine Änderung die Engine
 Tests live im Heimnetz verfolgen, Suchkonstanten abstimmen und das Tempo auf einem ruhigen Rechner
 messen. Python 3.9 oder neuer, nur Standardbibliothek (die Abstimmung braucht zusätzlich
 `python-chess`). macOS und Linux. Unter Windows
-nur über [WSL2](INSTALL_de.md#windows-mit-wsl2-ungetestet), das ist ungetestet. Version 0.20.1.
+nur über [WSL2](INSTALL_de.md#windows-mit-wsl2-ungetestet), das ist ungetestet. Version 0.21.0.
 
 [Webseite](https://silitho.github.io/BenchLab/de/) · [English](README.md) · [Installation](INSTALL_de.md) · [Hilfe](help_de.md) · [Anforderungen](docs/SPEC.md) · [Änderungen](docs/CHANGELOG.md)
 
@@ -91,8 +91,8 @@ laufende Partien auf dem Brett auf der Zuschauerseite, Turniere auf der Turniers
 Engine-Zustand, Ergebnisse gegen fremde Engines, Partienliste mit Filtern und Kreuztabelle, Rangliste
 mit Fehlerbalken, Bayes-Optimierung und, mit `--allow-control`, Läufe starten und anhalten.
 
-**KI-Anbindung** (`mcp/benchlab_mcp.py`): ein MCP-Server, über den eine KI die Ergebnisse liest und,
-wenn du es erlaubst, Matches startet und anhält.
+**KI-Anbindung** (`mcp/benchlab_mcp.py`): ein MCP-Server, über den eine KI sieht, was läuft, die
+Ergebnisse und die Warteschlange liest und, wenn du es erlaubst, Matches startet und anhält.
 
 **Chess960**: Matches, Prüflauf, Nachspielen und Live-Bretter (`--chess960`).
 
