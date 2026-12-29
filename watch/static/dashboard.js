@@ -274,11 +274,14 @@ function crossTable(box,run){
 }
 
 // FR-25: how far every parameter has moved, in units of its step size
+// Settings of Go are fractions, those of chess whole numbers
+const fine=v=>v==null?'–':v.toLocaleString(LOCALE,{maximumFractionDigits:6});
 function spsaOverview(t){
   const rows=t.params.map(p=>({p,move:p.step?(p.now-p.start)/p.step:p.start?100*(p.now-p.start)/Math.abs(p.start):p.now}))
     .sort((a,b)=>Math.abs(b.move)-Math.abs(a.move)),max=Math.max(1,...rows.map(r=>Math.abs(r.move))),stepped=rows.every(r=>r.p.step);
-  const values=t.params.map(p=>`setoption name ${p.name} value ${Math.round(p.now)}`).join('\n');
-  const command='python3 sprt/sprt.py start --new ENGINE --base ENGINE '+t.params.filter(p=>Math.round(p.now)!==Math.round(p.start)).map(p=>`--new-option ${p.name}=${Math.round(p.now)}`).join(' ')+' --name spsa-check';
+  const set=t.params.map(p=>`--set ${p.name}=${+p.now.toFixed(6)}`).join(' ');
+  const values=t.go?set:t.params.map(p=>`setoption name ${p.name} value ${Math.round(p.now)}`).join('\n');
+  const command=t.go?`sigo-match --new "sigo ${set}" --base "sigo"`:'python3 sprt/sprt.py start --new ENGINE --base ENGINE '+t.params.filter(p=>Math.round(p.now)!==Math.round(p.start)).map(p=>`--new-option ${p.name}=${Math.round(p.now)}`).join(' ')+' --name spsa-check';
   const copy=(label,text)=>{const b=el('button','btn',label);b.type='button';b.onclick=async()=>{
     // The clipboard is only there on localhost or https; otherwise the text is selected.
     const pre=b.parentNode.parentNode.querySelector(`pre[data-for="${label}"]`);pre.hidden=false;
@@ -289,21 +292,27 @@ function spsaOverview(t){
     el('div','moves',...rows.flatMap((r,i)=>{const fill=el('i',(r.move<0?'down':'up')+(i<3?' strong':'')),half=Math.abs(r.move)/max*50;
       fill.style.left=(r.move<0?50-half:50)+'%';fill.style.width=half+'%';
       return[asis(el('span',i<3?'strong':'',r.p.name)),el('span','track',fill,el('b')),el('span','',signed(Math.round(r.move*10)/10||0,1))]})),
-    el('p','dim',T('Ein Wert unter etwa einer Schrittweite kann auch nur Zufall sein. Der SPRT-Befehl prüft die neuen Werte; ENGINE durch den Pfad ersetzen.','A value below about one step size may be chance. The SPRT command tests the new values; replace ENGINE with the path.')),
+    el('p','dim',T('Ein Wert unter etwa einer Schrittweite kann auch nur Zufall sein. Der SPRT-Befehl prüft die neuen Werte; ','A value below about one step size may be chance. The SPRT command tests the new values; ')+(t.go?T('„sigo“ durch den Pfad ersetzen.','replace "sigo" with the path.'):T('ENGINE durch den Pfad ersetzen.','replace ENGINE with the path.'))),
     el('p','buttons',...boxes.map(([label,text])=>copy(label,text))),...pres);
 }
 
+const goSpsa=s=>tuningCards(s.tuning.filter(t=>t.go));
 function spsaBoard(s){
-  if(!s.tuning.length)return[card('SPSA',T('Keine Abstimmung gefunden. Die Kurven erscheinen, wenn die Ausgabe von spsa.py in einer .log-, .txt- oder .out-Datei im Testordner landet.','No tuning found. The curves appear when the output of spsa.py goes into a .log, .txt or .out file in the test folder.'))];
-  return s.tuning.map(t=>el('section','card',el('h2','',kp(t.id.split('/').pop())),
+  if(s.go_only)return[];
+  const list=s.tuning.filter(t=>!t.go);
+  if(!list.length)return[card('SPSA',T('Keine Abstimmung gefunden. Die Kurven erscheinen, wenn die Ausgabe von spsa.py in einer .log-, .txt- oder .out-Datei im Testordner landet.','No tuning found. The curves appear when the output of spsa.py goes into a .log, .txt or .out file in the test folder.'))];
+  return tuningCards(list);
+}
+function tuningCards(list){
+  return list.map(t=>el('section','card',el('h2','',kp(t.id.split('/').pop())),
     el('p','dim',`${t.running?T('läuft','running'):T('beendet oder angehalten','ended or stopped')} · ${T('Runde','iteration')} ${num(t.iteration,0)} / ${num(t.total,0)}${t.remaining_minutes!=null?T(' · noch etwa ',' · about ')+duration(t.remaining_minutes)+T('',' left'):''}`),
     spsaOverview(t),
     el('div','tiles',...t.params.map(p=>{
       // Settled: how far the value still moved in the last fifth of the run, compared with its whole way.
       const all=p.points.map(q=>q[1]),tail=all.slice(-Math.max(2,Math.ceil(all.length/5))),move=Math.max(...tail)-Math.min(...tail),range=Math.max(...all)-Math.min(...all);
-      return el('section','card',asis(el('span','label',p.name)),el('span','big',num(p.now,0)),
-        el('p','dim',`${T('Start','Start')} ${num(p.start,0)} · ${all.length<5?T('zu wenige Werte','too few values'):range&&move<=range*.15?T('pendelt sich ein','settling'):T('bewegt sich noch','still moving')}`),
-        chart(p.points.map(([x,y])=>({x,y})),{rules:[[p.start,'']],digits:0,height:110,label:p.name}));
+      return el('section','card',asis(el('span','label',p.name)),el('span','big',t.go?fine(+p.now.toFixed(3)):num(p.now,0)),
+        el('p','dim',`${T('Start','Start')} ${t.go?fine(p.start):num(p.start,0)} · ${all.length<5?T('zu wenige Werte','too few values'):range&&move<=range*.15?T('pendelt sich ein','settling'):T('bewegt sich noch','still moving')}`),
+        chart(p.points.map(([x,y])=>({x,y})),{rules:[[p.start,'']],digits:t.go?3:0,height:110,label:p.name}));
     }))));
 }
 
@@ -343,12 +352,18 @@ function opponentBoard(s){
 }
 
 // FR-26
+const goBayes=s=>bayesCards(s.bayes.filter(b=>b.go));
 function bayesBoard(s){
-  if(!s.bayes.length)return[card(T('Bayes-Optimierung','Bayesian optimization'),T('Keine Zustandsdatei gefunden. spsa/bayes.py im Testordner mit --state bayes_….json starten.','No state file found. Run spsa/bayes.py in the test folder with --state bayes_….json.'))];
-  return s.bayes.map(b=>el('section','card',el('h2','',kp(b.id)),el('p','dim',T(`${b.iterations} Runden`,`${b.iterations} iterations`)),
-    el('div','tiles',...b.params.map(p=>el('section','card',asis(el('span','label',p.name)),el('span','big',num(p.best,0)),
-      el('p','dim',`${T('Start','Start')} ${num(p.start,0)} · ${T('Wichtigkeit','importance')} ${p.share==null?'–':p.share+' %'}`),
-      chart(p.line.map(([x,y,error])=>({x,y,error})),{band:true,rules:[[50,'50 %']],digits:1,height:160,from:num(p.line[0][0],0),to:num(p.line[p.line.length-1][0],0),label:p.name})))),
+  if(s.go_only)return[];
+  const list=s.bayes.filter(b=>!b.go);
+  if(!list.length)return[card(T('Bayes-Optimierung','Bayesian optimization'),T('Keine Zustandsdatei gefunden. spsa/bayes.py im Testordner mit --state bayes_….json starten.','No state file found. Run spsa/bayes.py in the test folder with --state bayes_….json.'))];
+  return bayesCards(list);
+}
+function bayesCards(list){
+  return list.map(b=>el('section','card',el('h2','',kp(b.id)),el('p','dim',T(`${b.iterations} Runden`,`${b.iterations} iterations`)),
+    el('div','tiles',...b.params.map(p=>el('section','card',asis(el('span','label',p.name)),el('span','big',b.go?fine(p.best):num(p.best,0)),
+      el('p','dim',`${T('Start','Start')} ${b.go?fine(p.start):num(p.start,0)} · ${T('Wichtigkeit','importance')} ${p.share==null?'–':p.share+' %'}`),
+      chart(p.line.map(([x,y,error])=>({x,y,error})),{band:true,rules:[[50,'50 %']],digits:1,height:160,from:fine(p.line[0][0]),to:fine(p.line[p.line.length-1][0]),label:p.name})))),
     el('p','dim',T('Geschätzte Punkte in % gegen die Startwerte, mit 95-%-Bereich. Jede Kurve ist ein Schnitt durch die besten Werte der anderen Parameter.','Estimated score in % against the start values, with the 95 % range. Each curve is a cut through the best values of the other parameters.')),
     el('h3','',T('Verlauf der Suche','Course of the search')),
     chart(b.course.map(([x,y])=>({x,y})),{second:b.course.map(([x,,y])=>({x,y})),names:[T('Runde','Iteration'),T('bisher beste','best so far')],digits:1,height:160,rules:[[50,'']],label:T('Punkte','Score')})));
@@ -406,7 +421,7 @@ function controlBoard(){
 
 // Each view: what there is of chess and, below it and apart, what there is of Go.
 const chessOverview=s=>s.go_only?[]:overview(s);
-const TABS=[['overview',T('Übersicht','Overview'),chessOverview,goOverview],['sprt','SPRT',sprtBoard,goSprt],['spsa','SPSA',spsaBoard],['engine','Engine',engineBoard,goEngine],['opponents',T('Gegner','Opponents'),opponentBoard,goOpponents],['games',T('Partien','Games'),gamesBoard],['rating',T('Rangliste','Ratings'),ratingBoard,goRating],['bayes','Bayes',bayesBoard],['control',T('Steuern','Control'),controlBoard]];
+const TABS=[['overview',T('Übersicht','Overview'),chessOverview,goOverview],['sprt','SPRT',sprtBoard,goSprt],['spsa','SPSA',spsaBoard,goSpsa],['engine','Engine',engineBoard,goEngine],['opponents',T('Gegner','Opponents'),opponentBoard,goOpponents],['games',T('Partien','Games'),gamesBoard],['rating',T('Rangliste','Ratings'),ratingBoard,goRating],['bayes','Bayes',bayesBoard,goBayes],['control',T('Steuern','Control'),controlBoard]];
 function view([,,chess,go],s){
   const own=chess(s),other=go?.(s)??[];
   if(!other.length)return own.length?own:[card('Go',T('Noch keine Werte aus Go-Läufen.','No figures from Go matches yet.'))];

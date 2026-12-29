@@ -11,6 +11,7 @@ LINE = re.compile(r"^iteration (\d+)/(\d+): score \S+\s+(.*)$")
 VALUE = re.compile(r"(\w+)=(-?[\d.]+)")
 RUNNING = 15 * 60  # seconds without a new line until a tuning counts as stopped
 POINTS = 100
+GO = "sigo tuning"  # written by spsa/gotune.py
 
 
 class Log:
@@ -20,13 +21,15 @@ class Log:
 
     def reset(self):
         self.iteration = self.total = 0
-        self.history = {}
+        self.history, self.go = {}, False
 
     def update(self):
         lines, restarted = self.tail.read()
         if restarted:
             self.reset()
         for line in lines:
+            if line.strip() == GO:
+                self.go = True
             m = LINE.match(line)
             if not m:
                 continue
@@ -111,7 +114,7 @@ class Tunings:
                 left = round((log.total - log.iteration) * (changed - born) / log.iteration / 60)
             name = os.path.relpath(path, self.root)
             step = steps(os.path.dirname(path), set(log.history))
-            out.append({"id": name, "running": running, "iteration": log.iteration, "total": log.total,
+            out.append({"id": name, "go": log.go, "running": running, "iteration": log.iteration, "total": log.total,
                         "changed": changed, "remaining_minutes": left,
                         "params": [{"name": n, "start": p[0][1], "now": p[-1][1], "step": step.get(n), "points": thin(p)}
                                    for n, p in sorted(log.history.items())]})

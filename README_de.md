@@ -4,7 +4,7 @@ Testwerkzeuge für UCI-Schachengines: herausfinden, ob eine Änderung die Engine
 Tests live im Heimnetz verfolgen, Suchkonstanten abstimmen und das Tempo auf einem ruhigen Rechner
 messen. Python 3.9 oder neuer, nur Standardbibliothek (die Abstimmung braucht zusätzlich
 `python-chess`). macOS und Linux. Unter Windows
-nur über [WSL2](INSTALL_de.md#windows-mit-wsl2-ungetestet), das ist ungetestet. Version 0.23.0.
+nur über [WSL2](INSTALL_de.md#windows-mit-wsl2-ungetestet), das ist ungetestet. Version 0.24.0.
 
 [Webseite](https://silitho.github.io/BenchLab/de/) · [English](README.md) · [Installation](INSTALL_de.md) · [Hilfe](help_de.md) · [Anforderungen](docs/SPEC.md) · [Änderungen](docs/CHANGELOG.md)
 
@@ -70,6 +70,8 @@ zu werden.
 Eröffnungen einer EPD-Datei; Zeitverluste, Abstürze und illegale Züge werden gezählt.
 
 **Bayes-Optimierung** (`spsa/bayes.py`): für eine bis drei UCI-Optionen über ihren ganzen Bereich.
+
+**Abstimmen für Go** (`spsa/gotune.py`): SPSA oder Bayes-Optimierung der Einstellungen von SiGo.
 
 **Versionen** (`history/history.py`): Elo von Version zu Version und der erste schlechte Commit eines
 Rückschritts.

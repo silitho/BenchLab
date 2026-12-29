@@ -571,7 +571,7 @@ nie mit ihnen zusammengezählt:
 - **Rangliste:** die Ordo-Liste über die beendeten Partien von Engines mit eigenem Namen; „neu“ und
   „alt“ zählen nicht, weil sie nicht sagen, welches Programm gespielt hat.
 
-SPSA und Bayes zeigen nur Schach.
+- **SPSA** und **Bayes:** die Abstimmungen von [`gotune.py`](#die-go-engine-von-sigo-abstimmen).
 
 ## Dashboards
 
@@ -793,6 +793,39 @@ Die Engine spielt mit fester Knotenzahl je Zug gegen sich selbst. Jede Partie be
 Seite am Zug); `--max-score` (20 Bauern) lässt entschiedene Stellungen weg. `--concurrency`, `--hash`
 (16) und `--seed` (1) wie üblich. Jederzeit abbrechbar: Derselbe Befehl macht weiter, der Stand steht in
 `train.epd.state`.
+
+### Die Go-Engine von SiGo abstimmen
+
+    gotune.py spsa|bayes --engine "/pfad/zu/sigo ..." --param ... [Optionen] [-- Optionen von sigo-match]
+
+`spsa/gotune.py` setzt die Werte mit `sigo --set NAME=WERT` und lässt `sigo-match` die Partien spielen;
+außer diesen beiden Programmen braucht es nichts (kein `python-chess`, keine Änderung an SiGo). Ihre Pfade
+dürfen keine Leerzeichen enthalten.
+
+    python3 spsa/gotune.py spsa --match /pfad/zu/sigo-match --engine "/pfad/zu/sigo --playouts 500" \
+        --param c_puct,0.3,0.05,1.5,0.05 --param widen_initial,5,1,20,1 --iterations 500 > go-spsa.log
+    python3 spsa/gotune.py bayes --match /pfad/zu/sigo-match --engine "/pfad/zu/sigo --playouts 500" \
+        --param c_puct,0.05,1.5,0.3 --iterations 40
+
+Bei `spsa` ist ein `--param` `name,wert,min,max,c_end[,r_end]` (`r_end` 0.002), bei `bayes` (eine bis drei
+Einstellungen) `name,min,max,start`. `expand_visits`, `max_nodes`, `widen_initial`, `threads`, `batch` und
+`cache` bleiben ganze Zahlen, alle anderen sind Kommazahlen; Ein/Aus-Einstellungen lassen sich nicht abstimmen.
+
+| Option | Vorgabe | Bedeutung |
+| :-- | :-- | :-- |
+| `--match` | `sigo-match` | das Programm, das spielt |
+| `--engine` | nötig | Aufruf von `sigo` ohne die abgestimmten Einstellungen |
+| `--iterations` | 500 (spsa), 40 (bayes) | Zahl der Schritte |
+| `--pairs` | 4 (spsa), 16 (bayes) | Partiepaare je Schritt |
+| `--concurrency` | halbe Kernzahl | Partien gleichzeitig |
+| `--size`, `--komi` | 9, wie `sigo-match` | Brett und Komi |
+| `--time` | | Bedenkzeit von `sigo-match`: `Grundzeit,Periode,Steine` |
+| `--state` | `gotune_spsa.json`, `bayes_go.json` | Stand; derselbe Aufruf macht weiter |
+
+Leite die Ausgabe von `spsa` in eine `.log`-Datei und lege die Zustandsdatei von `bayes` (mit `bayes` im
+Namen) in den Testordner: das Dashboard zeigt beide unter „Go“. Solange ein Lauf rechnet, startet
+`queuerun.py` nichts anderes; als Eintrag der Warteschlange erscheint er nicht. Prüfe die Werte mit einem
+SPRT von `sigo-match`.
 
 ## Versionen
 

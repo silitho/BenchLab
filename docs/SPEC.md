@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.23.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.24.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -128,6 +128,10 @@ distributing games over several computers.
   and longest time per move. Opponents: the pairings of engines from the `stats` events, without
   "neu" against "alt", which are SPRT tests; no Elo if every point went one way. Ratings: with Ordo
   over the finished games of engines with their own names (not "neu" and "alt").
+- GO-12 `spsa/gotune.py` tunes settings of `sigo` with `--set` by SPSA (`name,value,min,max,c_end[,r_end]`)
+  or Bayesian optimization (one to three, `name,min,max,start`); `sigo-match` plays every step, settings may
+  be fractions. The state file is written after each step and continues the run. A match that fails or
+  whose games are all lost by faults ends it with an error. The dashboard shows these tunings under "Go".
 
 ## Queue order (QUEUE)
 - QUEUE-1 With `--allow-control` a waiting test can be moved one place earlier or later; the order is
