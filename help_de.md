@@ -441,7 +441,7 @@ gewählten (`#now`, `#queue`, `#results`, `#games`).
 | Jetzt | Laufende Tests | die laufenden Matches, je als Karte; Knopf „Großbild“ |
 | Jetzt | Laufende Partie auf Lichess | laufende oder letzte Partie deines Bots: Brett, Uhren, Bewertung, Tiefe, Knoten, erwartete Zugfolge, Bewertungskurve. Ohne Bot-Dateien ausgeblendet |
 | Jetzt | Der Testrechner | Last, Kerne, Arbeitsspeicher und Balken für die Rechenzeit von Testpartien, Bot, Seite und allem anderen |
-| Warteschlange | Warteschlange | geplante, laufende und beendete Tests mit Zeiten; ein Klick auf einen Eintrag oben führt zu seinen Details, gruppiert nach Läuft, Geplant und Erledigt, jede Gruppe einklappbar |
+| Warteschlange | Warteschlange | geplante, laufende und beendete Tests mit Zeiten; ein Klick auf einen Eintrag oben führt zu seinen Details, gruppiert nach Läuft, Geplant und Erledigt, jede Gruppe einklappbar. Ein laufender Test mit bekannter Partienzahl hat einen eigenen Fortschrittsbalken mit Prozentangabe, auch eine Bayes-Optimierung |
 | Ergebnisse | Beendete Tests | in den letzten 3 Tagen beendete Tests, je eine Zeile mit Urteil und Elo; Klick öffnet die Karte |
 | Ergebnisse | Fortschritt von … | alle gespeicherten SPRT-Tests mit Elo und Ergebnis, Summe der angenommenen Änderungen, Rangliste |
 | Ergebnisse | Versionen, Teststellungen | gemessene Versionen und Testsätze, falls vorhanden |
