@@ -1,5 +1,9 @@
 # Changelog
 
+## No new version (2026-12-29)
+
+- Docs: fixed the command list of the SPRT matches in the help, listed all self-test files and brought the feature list up to 0.16.1.
+
 ## 0.16.1 (2026-12-29)
 
 - `sprt.py tournament ENGINE ENGINE ENGINE`: a tournament with the engines only, everyone against everyone with 100 games per pairing; `--games`, `--tc` and `--gauntlet` change it (ME-735).
