@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.18.1. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.19.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -92,7 +92,7 @@ distributing games over several computers.
 - GO-2 It runs while a `sigo-match` process writes to that file and no `finished` event has come.
 - GO-3 The spectator page shows running and recent Go matches: board size, komi, rules, games played,
   for two engines wins, losses, jigo, Elo with its 95 % range, LOS, LLR, its course and the SPRT
-  verdict, and the games being played with their move number. No board.
+  verdict, and the games being played with their move number.
 - GO-4 A game reported again (after resuming) counts once; a new match in the same file starts from
   zero.
 - GO-5 A Go match of three or more engines is on the tournament page: points, games, wins, losses,
@@ -103,6 +103,12 @@ distributing games over several computers.
 - GO-6 From the `start` event of `sigo-match` 0.6.1: games planned (progress), time per engine, the
   SPRT with its LLR bounds (none shown if it is off), round robin or gauntlet with the seeds on top.
   A file without these fields is shown without them.
+- GO-7 A game being played is shown on its board and follows it move by move: the opening (played in
+  turns, Black first) and the moves, in GTP coordinates (no column "I", row 1 at the bottom), a pass
+  leaving the board as it is. Stones without liberties are taken off, the other side's before the
+  mover's own, and counted for the capturing side. The last move is marked; the big screen shows the
+  board too. A file that does not name the size shows the move numbers only. *(the drawing checked by
+  hand)*
 
 ## Queue order (QUEUE)
 - QUEUE-1 With `--allow-control` a waiting test can be moved one place earlier or later; the order is

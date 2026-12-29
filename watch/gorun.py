@@ -13,9 +13,58 @@ import sources
 import tournament
 
 FILE = "events.ndjson"
-# Moves are most of the file; they are only counted, so they are not parsed as JSON.
-MOVE = re.compile(r'^\{"type":"move","game":(\d+),"ply":(\d+),')
+# Moves are most of the file; they are picked out by a pattern, not parsed as JSON.
+MOVE = re.compile(r'^\{"type":"move","game":(\d+),"ply":(\d+),(?:"color":"([bw])","move":"(\w+)")?')
+COLUMNS = "ABCDEFGHJKLMNOPQRSTUVWXYZ"  # as in GTP: no "I"
 MARGIN = re.compile(r"^([BW])\+(\d+(?:\.\d+)?)$")
+
+
+def position(size, moves):
+    """The board after moves [(colour "b" or "w", vertex such as "C3" or "pass")]: its rows from the top
+    ("." empty, "b", "w") and how many stones each colour has captured. A group without liberties is
+    taken off, first the other side's, then the mover's own (suicide, where the rules allow it)."""
+    stones, captured = {}, {"b": 0, "w": 0}
+
+    def around(x, y):
+        return [(a, b) for a, b in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1))
+                if 0 <= a < size and 0 <= b < size]
+
+    def dead(point):
+        """The group of a point if it has no liberty, else nothing."""
+        group, open_ = {point}, [point]
+        while open_:
+            for n in around(*open_.pop()):
+                if n not in stones:
+                    return ()
+                if stones[n] == stones[point] and n not in group:
+                    group.add(n)
+                    open_.append(n)
+        return group
+
+    for colour, vertex in moves:
+        at = point(size, vertex)
+        if not at:
+            continue  # a pass
+        stones[at] = colour
+        for n in around(*at):
+            if stones.get(n) not in (None, colour):
+                taken = dead(n)
+                captured[colour] += len(taken)
+                for p in taken:
+                    del stones[p]
+        taken = dead(at)
+        captured["w" if colour == "b" else "b"] += len(taken)
+        for p in taken:
+            del stones[p]
+    return ["".join(stones.get((x, y), ".") for x in range(size)) for y in range(size)], captured
+
+
+def point(size, vertex):
+    """(column from the left, row from the top) of a vertex; None for "pass" and what is not on the board."""
+    x, row = COLUMNS.find(vertex[:1].upper()), vertex[1:]
+    if not (0 <= x < size and row.isdigit() and 1 <= int(row) <= size):
+        return None
+    return x, size - int(row)
 
 
 def first_event(path):
@@ -78,8 +127,11 @@ class GoRun:
         for line in lines:
             m = MOVE.match(line)
             if m:
-                if int(m.group(1)) in self.open:
-                    self.open[int(m.group(1))]["moves"] = int(m.group(2))
+                game = self.open.get(int(m.group(1)))
+                if game:
+                    game["moves"] = int(m.group(2))
+                    if m.group(3):
+                        game["played"].append((m.group(3), m.group(4)))
                 continue
             try:
                 self.event(json.loads(line))
@@ -93,8 +145,10 @@ class GoRun:
                 self.reset(event)  # a new match in the same file
             self.start, self.open, self.verdict = event, {}, None  # games cut off are played again
         elif kind == "game_start":
+            opening = event.get("opening") or []  # played in turns, Black first
             self.open[event["game"]] = {"number": event["game"], "black": event["black"], "white": event["white"],
-                                        "moves": len(event.get("opening") or [])}
+                                        "moves": len(opening),
+                                        "played": [("bw"[i % 2], str(v)) for i, v in enumerate(opening)]}
         elif kind == "game_end":
             self.open.pop(event["game"], None)
             self.games[event["game"]] = {"number": event["game"], "black": event["black"], "white": event["white"],
@@ -105,6 +159,18 @@ class GoRun:
                 self.curve.append([event["games"], event["llr"]])
         elif kind == "finished":
             self.open, self.verdict = {}, event.get("verdict", "none")
+
+    def live(self, number):
+        """A game being played, with its board if the size of the board is known."""
+        game = self.open[number]
+        out = {k: game[k] for k in ("number", "black", "white", "moves")}
+        size = self.start.get("size")
+        if isinstance(size, int) and 2 <= size <= len(COLUMNS):
+            out["board"], out["captured"] = position(size, game["played"])
+            if game["played"]:
+                colour, vertex = game["played"][-1]
+                out["last"] = {"color": colour, "move": vertex, "point": point(size, vertex)}
+        return out
 
     def title(self):
         try:
@@ -177,7 +243,7 @@ class GoRun:
                 "size": self.start.get("size"), "komi": self.start.get("komi"), "rules": self.start.get("rules"),
                 "played": max(len(self.games), stored), "verdict": self.verdict, "duel": duel, **self.planned(),
                 "curve": analysis.thin(self.curve),
-                "live": [self.open[n] for n in sorted(self.open)] if running else [],
+                "live": [self.live(n) for n in sorted(self.open)] if running else [],
                 "recent": [self.games[n] for n in sorted(self.games, reverse=True)[:10]],
                 "players": self.standings()["players"],
                 "problems": [{"kind": k, "engine": e, "count": n} for (k, e), n in sorted(problems.items())]}

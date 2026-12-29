@@ -409,7 +409,7 @@ function times(svg,plies,mark){
 }
 // Big screen: one game large, the next one every 20 seconds
 let bigAt=0,bigSince=0,bigKey='';
-const bigGames=()=>[...state.runs.filter(r=>r.running).flatMap(r=>r.live.filter(g=>g.fen).map(g=>({run:r,g}))),...(state.bot&&!state.bot.over?[{bot:state.bot}]:[])];
+const bigGames=()=>[...state.runs.filter(r=>r.running).flatMap(r=>r.live.filter(g=>g.fen).map(g=>({run:r,g}))),...state.go.filter(r=>r.running).flatMap(r=>r.live.filter(g=>g.board).map(g=>({go:r,g}))),...(state.bot&&!state.bot.over?[{bot:state.bot}]:[])];
 function big(){
   if($('big').hidden||!state)return;
   const list=bigGames(),box=$('bigbox');
@@ -420,6 +420,7 @@ function big(){
   if(hold)item=list.find(x=>keyOf(x)===bigKey)??item;
   bigKey=keyOf(item);
   if(item.run){$('bigtitle').textContent=explain(item.run).title;box.replaceChildren(liveGame(item.g));return}
+  if(item.go){$('bigtitle').textContent=item.go.title;box.replaceChildren(goGame(item.g));return}
   const b=item.bot,last=b.plies[b.plies.length-1],flip=b.own==='black',card=el('div',null,'game'),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('class','board');svg.setAttribute('viewBox','0 0 800 800');board(svg,last.fen,last.lm,flip);
   const bar=colour=>{const c=colour[0],node=el('div',null,'pl');node.append(el('b'),el('span'),el('time'));
@@ -429,7 +430,7 @@ function big(){
   card.append(move,bar(flip?'white':'black'),svg,bar(flip?'black':'white'),el('p',material(last.fen),'tiny'));
   $('bigtitle').textContent=T('Lichess-Bot','Lichess bot');box.replaceChildren(card);
 }
-const keyOf=x=>x.run?x.run.id+' '+x.g.number:'bot';
+const keyOf=x=>x.bot?'bot':(x.run??x.go).id+' '+x.g.number;
 function bigShow(on){
   $('big').hidden=!on;document.body.style.overflow=on?'hidden':'';
   if(on){bigSince=Date.now();$('big').requestFullscreen?.().catch(()=>{});big()}else if(document.fullscreenElement)document.exitFullscreen();
@@ -454,7 +455,34 @@ function doneRow(run){
   d.ontoggle=()=>{if(d.open){open.add(key);fill()}else open.delete(key)};
   return d;
 }
-// Go matches of sigo-match: figures only, no board yet. Black moves first.
+// Go matches of sigo-match. Black moves first.
+const COLUMNS='ABCDEFGHJKLMNOPQRSTUVWXYZ';
+// Rows from the top as the server gives them; a ring marks the last move
+function goBoard(svg,rows,last){
+  const n=rows.length,step=760/n,at=i=>40+step*(i+.5),line=step*(n-1),size=Math.min(26,step*.5);
+  let s='<rect width="800" height="800" fill="#dcb35c"/>';
+  for(let i=0;i<n;i++)s+=`<path d="M${at(0)} ${at(i)}h${line}M${at(i)} ${at(0)}v${line}" stroke="#4a3a1a" stroke-width="1.5" fill="none"/>`
+    +`<g fill="#4a3a1a" font-size="${size}" text-anchor="middle" dominant-baseline="central"><text x="${at(i)}" y="22">${COLUMNS[i]}</text><text x="22" y="${at(i)}">${n-i}</text></g>`;
+  const e=n>11?3:2,stars=n<7?[]:[e,n-1-e,...n%2&&n>11?[(n-1)/2]:[]];
+  const dots=stars.flatMap(x=>stars.map(y=>[x,y]));if(n%2&&n>=7&&n<=11)dots.push([(n-1)/2,(n-1)/2]);
+  for(const [x,y] of dots)s+=`<circle cx="${at(x)}" cy="${at(y)}" r="${step*.1}" fill="#4a3a1a"/>`;
+  rows.forEach((row,y)=>[...row].forEach((c,x)=>{if(c!=='.')s+=`<circle class="stone ${c}" cx="${at(x)}" cy="${at(y)}" r="${step*.47}" fill="${c==='b'?'#20282d':'#fff'}" stroke="#20282d" stroke-width="1.5"/>`}));
+  if(last?.point&&rows[last.point[1]][last.point[0]]!=='.')s+=`<circle class="lastmove" cx="${at(last.point[0])}" cy="${at(last.point[1])}" r="${step*.22}" fill="none" stroke="#3ecf78" stroke-width="${step*.1}"/>`;
+  svg.innerHTML=s;
+}
+function goGame(g){
+  const card=el('div',null,'game'),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('class','board');svg.setAttribute('viewBox','0 0 800 800');svg.setAttribute('role','img');svg.setAttribute('aria-label',T('Brett der Partie ','Board of game ')+g.number);
+  goBoard(svg,g.board,g.last);
+  const bar=(colour,name)=>{
+    const node=el('div',null,'pl');node.append(el('b'),el('span'),el('time'));
+    const turn=(g.last?g.last.color!==colour[0]:colour==='black');
+    player(node,colour,name,turn?T('am Zug','to move'):null,null,turn);return node;
+  };
+  const head=el('p',`${T('Partie','Game')} ${g.number} · ${T('Zug','move')} ${g.moves}`,'strong');
+  if(g.last)head.append(' · ',kp(`${g.last.color==='b'?T('Schwarz','Black'):T('Weiß','White')} ${g.last.move==='pass'?T('passt','passes'):g.last.move}`));
+  card.append(head,bar('black',g.black),svg,bar('white',g.white),el('p',T(`Gefangene Steine: Schwarz ${g.captured.b}, Weiß ${g.captured.w}`,`Stones captured: Black ${g.captured.b}, White ${g.captured.w}`),'tiny'));return card;
+}
 const goName=r=>`Go ${r.size??'?'}×${r.size??'?'}`;
 const goDuel=r=>r.engines.length===2;
 // Time per engine as sigo-match gives it: main time, then period seconds for so many stones
@@ -503,9 +531,11 @@ function goCard(r){
   if(s&&!r.no_sprt&&r.curve.length>1)d.append(chart(T('Verlauf des LLR','Course of the LLR'),r.curve,p?[[p.lower,T('abgelehnt','rejected')],[p.upper,T('angenommen','accepted')]]:[[0,T('Null','zero')]]));
   if(r.running){
     d.append(el('p',`${T('Laufende Partien','Games in progress')} (${r.live.length}):`));
-    const ul=el('ul',null,'boards');
-    for(const g of r.live){const li=el('li',`${T('Partie','Game')} ${g.number}, ${T('Zug','move')} ${g.moves}: `);li.append(kp(`${g.black} (${T('Schwarz','Black')}) – ${g.white} (${T('Weiß','White')})`));ul.append(li)}
-    d.append(ul);
+    const ul=el('ul',null,'boards'),grid=el('div',null,'games');
+    for(const g of r.live){
+      if(g.board){grid.append(goGame(g));continue}  // no board: the size of the board is not known
+      const li=el('li',`${T('Partie','Game')} ${g.number}, ${T('Zug','move')} ${g.moves}: `);li.append(kp(`${g.black} (${T('Schwarz','Black')}) – ${g.white} (${T('Weiß','White')})`));ul.append(li)}
+    d.append(grid,ul);
   }
   if(r.recent.length){
     const det=el('details',null,'toggle'),key=r.id+' recent';det.open=open.has(key);det.ontoggle=()=>det.open?open.add(key):open.delete(key);

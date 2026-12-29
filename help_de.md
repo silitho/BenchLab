@@ -544,12 +544,13 @@ Der Ordnername ist der Titel; eine Datei `run.json` mit `{"title": "..."}` daneb
 
 - **Zuschauerseite:** Brettgröße, Komi, Regeln, Partien, bei zwei Engines Siege, Niederlagen, Elo,
   LOS, LLR mit Verlauf und das Urteil des SPRT, Punkte je Farbe, der mittlere Punktabstand und die
-  laufenden Partien mit Zugnummer.
+  laufenden Partien auf dem Brett: Zugnummer, letzter Zug (Ring), wer am Zug ist und die gefangenen
+  Steine. Das Großbild zeigt diese Bretter ebenfalls.
 - **Turnierseite:** Läufe mit drei oder mehr Engines, mit Tabelle und Kreuztabelle.
 
 Der Punktabstand zählt nur ausgezählte Partien, keine Aufgaben, Zeitüberschreitungen oder Ausfälle.
 Ab `sigo-match` 0.6.1 zeigen die Seiten auch die geplante Partienzahl, die Bedenkzeit, die
-SPRT-Grenzen und ein Gauntlet. Ein Go-Brett gibt es noch nicht. Go-Läufe stehen nicht in der
+SPRT-Grenzen und ein Gauntlet. Beendete Partien lassen sich nicht Zug für Zug nachspielen. Go-Läufe stehen nicht in der
 Warteschlange, im Archiv oder in den Meldungen.
 
 ## Dashboards

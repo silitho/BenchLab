@@ -77,7 +77,9 @@ class GoMatch(Folder):
         self.assertEqual((data["size"], data["komi"], data["rules"], data["played"]), (9, 7.5, "chinese", 2))
         self.assertEqual([data["duel"][k] for k in ("wins", "losses", "draws", "elo", "margin", "llr")],
                          [2, 0, 0, 1199.83, 400.0, 0.47])
-        self.assertEqual(data["live"], [{"number": 3, "black": "new", "white": "old", "moves": 12}])
+        live, = data["live"]
+        self.assertEqual({k: live[k] for k in ("number", "black", "white", "moves")},
+                         {"number": 3, "black": "new", "white": "old", "moves": 12})
         self.assertEqual(data["curve"], [[2, 0.47]])
         self.assertIsNone(data["verdict"])
         self.events('{"type":"finished","verdict":"H0"}', mode="a")
@@ -130,6 +132,33 @@ class GoMatch(Folder):
         self.events(start(["new", "old"]), folder="old")
         run = gorun.GoMatches(self.dir).get("runs/old").summary(False)
         self.assertEqual((run["total"], run["sprt"], run["no_sprt"], run["time"]), (None, None, False, None))
+
+    def test_go7_board_of_a_game_being_played(self):
+        moves = "".join('\n{"type":"move","game":1,"ply":%d,"color":"%s","move":"%s","seconds":0.1}' % m
+                        for m in ((3, "w", "B1"), (4, "b", "pass"), (5, "w", "J9")))
+        self.events(start(["new", "old"]),
+                    '{"type":"game_start","game":1,"black":"new","white":"old","opening":["E5","A1"]}' + moves)
+        go = gorun.GoMatches(self.dir)
+        run = go.get("runs/change")
+        live, = run.summary(True)["live"]
+        self.assertEqual(live["board"][8], "ww.......")  # row 1 is at the bottom
+        self.assertEqual((live["board"][4], live["board"][0]), ("....b....", "........w"))  # J is the ninth column
+        self.assertEqual(live["last"], {"color": "w", "move": "J9", "point": (8, 0)})
+        self.events('{"type":"move","game":1,"ply":6,"color":"b","move":"pass","seconds":0.1}', mode="a")
+        run.update()
+        live, = run.summary(True)["live"]
+        self.assertEqual((live["moves"], live["last"]["move"], live["last"]["point"]), (6, "pass", None))
+
+    def test_go7_captured_stones_are_taken_off(self):
+        # A group of two in the corner loses its last liberty.
+        rows, captured = gorun.position(5, [("w", "A1"), ("b", "A2"), ("w", "B1"), ("b", "B2"), ("b", "C1")])
+        self.assertEqual((rows[4], rows[3], captured), ("..b..", "bb...", {"b": 2, "w": 0}))
+        # A stone that takes is not without liberties itself (ko shape).
+        rows, captured = gorun.position(5, [("b", "B1"), ("w", "C1"), ("b", "A2"), ("w", "B2"), ("w", "A1")])
+        self.assertEqual((rows[4], rows[3], captured), ("w.w..", "bw...", {"b": 0, "w": 1}))
+        # Suicide, where the rules allow it: the own stones come off and count for the other side.
+        rows, captured = gorun.position(5, [("w", "A2"), ("w", "B1"), ("b", "A1")])
+        self.assertEqual((rows[4], captured), (".w...", {"b": 0, "w": 1}))
 
     def test_go5_two_engines_are_no_tournament(self):
         self.events(start(["new", "old"]), game(1, "new", "old", "B+1.5"))
