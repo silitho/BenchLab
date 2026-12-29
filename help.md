@@ -328,7 +328,8 @@ The repository is also an action. After the step that builds your engine:
 
 It builds fastchess, runs the engine check with perft and, with `base`, an SPRT that only fails if the
 change is rejected or the run is unusable. Inputs: `perft-depth` (4), `tc` (`4+0.04`), `max-games`
-(400), `test` (`noloss`), `fastchess-version`. Runners are shared computers, so treat results with
+(400), `test` (`noloss`), `fastchess-version`. With a small C++ engine the check takes about a minute;
+the SPRT of 400 games at `4+0.04` adds about 40 minutes. Runners are shared computers, so treat results with
 care and confirm strength on a quiet machine.
 
 ## Test positions

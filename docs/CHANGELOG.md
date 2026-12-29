@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.20.1 (2026-12-29)
+
+- View "Games": finished Go games are replayed on a Go board, move by move (ME-759).
+- A test folder with Go matches only shows no chess-only parts: queue, archive, Elo, speed and chart cards (ME-759).
+- Go boards in a row stay level while the games go on; 13×13 has its five star points (ME-757).
+
+## 0.20.0 (2026-12-29)
+
+- GitHub Action: tried on GitHub for the first time, with SiCE (engine check alone and with SPRT) and with a broken engine that fails; the help names the running times. The workflow `action.yml` repeats this when the action or the tests it runs change (ME-543).
+
 ## 0.19.0 (2026-12-29)
 
 - Go board: the games of a running Go match are followed move by move on the spectator page and the big screen, with the last move, who is to move and the captured stones (ME-757).

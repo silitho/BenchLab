@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.19.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.20.1. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -254,7 +254,7 @@ installed. The page is in German or English (WATCH-12).
 | TOOL-07 | **First difference:** per game pair the first position where new and base chose differently. | The third half move with its result difference. |
 | TOOL-08 | **Training positions:** self-play with fixed nodes; positions with result and score; continues after a stop. | A cut off line is removed, earlier positions stay. |
 | TOOL-09 | **JSON:** with `--json` the commands print one object with `exit`, `output` and their figures. | `status --json` of a run parses. |
-| TOOL-10 | **GitHub Action:** `action.yml` builds fastchess, checks the engine and optionally runs a short SPRT that fails only on rejection or an unusable run. *(checked by hand)* | |
+| TOOL-10 | **GitHub Action:** `action.yml` builds fastchess, checks the engine and optionally runs a short SPRT that fails only on rejection or an unusable run. | The workflow `action.yml`: SiCE passes with and without SPRT, an engine that moves illegally fails. | |
 
 ## AI access (MCP)
 - MCP-1 `mcp/benchlab_mcp.py` is a Model Context Protocol server on standard input and output: protocol
