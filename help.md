@@ -466,6 +466,8 @@ user name so that the page knows its side.
 
 ## Tournament page
 
+With tournaments of chess and of Go, a switch "Chess | Go" at the top shows one game at a time.
+
 A tournament is a match with three or more engines: a **round robin** (everyone plays everyone) or a
 **gauntlet** (your engine plays each of the others, they do not meet).
 

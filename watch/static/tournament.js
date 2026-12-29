@@ -12,6 +12,7 @@ $('lang').textContent=T('English','Deutsch');
 $('lang').onclick=()=>{const other=T('en','de');try{localStorage.setItem('lang',other)}catch(e){}const u=new URL(location.href);u.searchParams.set('lang',other);location.replace(u)};
 $('heading').textContent=T('Turniere','Tournaments');$('picklabel').textContent=T('Turnier','Tournament');
 $('live').textContent=T('Zuschauerseite','Spectator page');$('live').href='./?lang='+LANG;$('dash').href='dashboard?lang='+LANG;
+$('games').setAttribute('aria-label',T('Spiel','Game'));
 $('offline').textContent=T('Keine Verbindung zum Testrechner. Die Anzeige steht.','No connection to the test computer. The page has stopped updating.');
 
 const el=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids.filter(k=>k!=null&&k!==false).map(k=>k instanceof Node?k:String(k)));return e};
@@ -68,12 +69,19 @@ function status(t){
 }
 
 let shown='';
+// The same choice as on the dashboard
+let game='';try{game=localStorage.getItem('game')??''}catch(e){}
 const chosen=()=>decodeURIComponent(location.hash.slice(1));
 function show(data){
   const key=JSON.stringify(data);if(key===shown)return;shown=key;
   const t=data.tournament;
-  $('pick').hidden=data.list.length<2;
-  $('choice').replaceChildren(...data.list.map(r=>{const o=el('option','',(r.title||r.id)+(r.running?T(' (läuft)',' (running)'):''));o.value=r.id;return asis(o)}));
+  // One game at a time; the switch is there only if both have a tournament.
+  const now=t?.game,list=data.list.filter(r=>r.game===now),both=data.list.length>list.length;
+  $('games').hidden=!both;
+  $('games').replaceChildren(...both?[['chess',T('Schach','Chess')],['go','Go']].map(([id,name])=>{const b=el('button','',name);b.type='button';b.setAttribute('aria-pressed',String(now===id));
+    b.onclick=()=>{game=id;try{localStorage.setItem('game',id)}catch(e){}history.replaceState(null,'',location.pathname+location.search);refresh()};return b}):[]);
+  $('pick').hidden=list.length<2;
+  $('choice').replaceChildren(...list.map(r=>{const o=el('option','',(r.title||r.id)+(r.running?T(' (läuft)',' (running)'):''));o.value=r.id;return asis(o)}));
   if(t)$('choice').value=t.id;
   $('main').replaceChildren(...t?[status(t),standings(t),crosstable(t)]:[el('section','card',el('h2','',T('Noch kein Turnier','No tournament yet')),
     el('p','dim',T('Ein Turnier ist ein Match mit drei oder mehr Engines, zum Beispiel: sprt.py tournament engine-a engine-b engine-c','A tournament is a match with three or more engines, for example: sprt.py tournament engine-a engine-b engine-c')))]);
@@ -82,7 +90,7 @@ let timer=0,asked=0;
 async function refresh(){
   clearTimeout(timer);const mine=++asked;
   if(!document.hidden)try{
-    const r=await fetch(`api/tournament?lang=${LANG}&id=${encodeURIComponent(chosen())}`,{cache:'no-store'});if(!r.ok)throw 0;
+    const r=await fetch(`api/tournament?lang=${LANG}&id=${encodeURIComponent(chosen())}&game=${game}`,{cache:'no-store'});if(!r.ok)throw 0;
     const data=await r.json();if(mine!==asked)return;
     $('offline').hidden=true;show(data);
   }catch(e){if(mine!==asked)return;$('offline').hidden=false}

@@ -5,3 +5,4 @@
 .cross th.name,.cross td.name{text-align:left;position:sticky;left:0;background:var(--card)}
 .cross td.self{background:var(--soft)}
 .cross td b{display:block}.cross td small{display:block;color:var(--dim);letter-spacing:2px}
+#pick[hidden]{display:none}
