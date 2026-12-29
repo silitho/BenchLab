@@ -526,7 +526,7 @@ die von `--new` gegen die anderen.
 
 ## Dashboards
 
-`http://<Rechner>:8765/dashboard` (Knopf „Dashboard“ auf der Zuschauerseite) zeigt dieselben Daten als
+Jede Seite nennt unten die Version von BenchLab. `http://<Rechner>:8765/dashboard` (Knopf „Dashboard“ auf der Zuschauerseite) zeigt dieselben Daten als
 Diagramme:
 
 - **Übersicht:** die aktuelle Elo deiner Engine (siehe unten), der laufende Test, die Stärke über die Versionen (aus `history.py series`, sonst die
