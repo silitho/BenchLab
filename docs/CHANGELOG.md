@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.1 (2026-12-29)
+
+- `sprt.py tournament ENGINE ENGINE ENGINE`: a tournament with the engines only, everyone against everyone with 100 games per pairing; `--games`, `--tc` and `--gauntlet` change it (ME-735).
+
 ## No new version (2026-12-29)
 
 - Docs: how to set up a tournament, step by step, in both READMEs, both help files and the wiki (ME-734).

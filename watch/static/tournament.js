@@ -59,7 +59,7 @@ function show(data){
   $('choice').replaceChildren(...data.list.map(r=>{const o=el('option','',(r.title||r.id)+(r.running?T(' (läuft)',' (running)'):''));o.value=r.id;return asis(o)}));
   if(t)$('choice').value=t.id;
   $('main').replaceChildren(...t?[status(t),standings(t),crosstable(t)]:[el('section','card',el('h2','',T('Noch kein Turnier','No tournament yet')),
-    el('p','dim',T('Ein Turnier ist ein Match mit drei oder mehr Engines, zum Beispiel: sprt.py start --new … --opponent … --opponent … --round-robin --games 600','A tournament is a match with three or more engines, for example: sprt.py start --new … --opponent … --opponent … --round-robin --games 600')))]);
+    el('p','dim',T('Ein Turnier ist ein Match mit drei oder mehr Engines, zum Beispiel: sprt.py tournament engine-a engine-b engine-c','A tournament is a match with three or more engines, for example: sprt.py tournament engine-a engine-b engine-c')))]);
 }
 let timer=0,asked=0;
 async function refresh(){

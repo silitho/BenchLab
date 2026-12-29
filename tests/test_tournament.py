@@ -94,6 +94,40 @@ class RoundRobin(Folder):
         self.assertIn("match of 6 games", done.stdout)
         self.assertIn("1. Mine: 3 points from 4 games, +2 =2 -0, 75.0 %", done.stdout)
 
+    def state(self):
+        with open(os.path.join(self.folder(), "state.json"), encoding="utf-8") as f:
+            return json.load(f)
+
+    def tournament(self, *args):
+        return self.run_tool(SPRT, "tournament", *args, "--fastchess", "./fastchess", "--dry-run")
+
+    def test_sprt17_tournament_with_the_engines_only(self):
+        self.assertEqual(self.tournament("new", "a").returncode, 2)  # a match of two is no tournament
+        done = self.tournament("new", "a", "b")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        cfg = self.state()
+        self.assertEqual((cfg["type"], cfg["rounds"], cfg["games"], cfg["sprt"]["enabled"]), (0, 50, 2, False))
+        self.assertEqual([e["name"] for e in cfg["engines"]], ["new", "opp1", "opp2"])
+        self.assertTrue(os.path.basename(self.folder()).startswith("tournament_"))
+
+    def test_sprt17_gauntlet_games_and_options(self):
+        done = self.tournament("new", "a", "b", "--gauntlet", "--games", "8", "--tc", "10+0.1", "--name", "cup")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        cfg = self.state()
+        self.assertEqual((cfg["type"], cfg["rounds"]), (1, 2))
+        self.assertEqual(cfg["engines"][0]["limit"]["tc"]["time"], 10000)
+        self.assertTrue(os.path.basename(self.folder()).startswith("cup_"))
+
+    def test_sprt17_gauntlet_default_and_programs_on_the_path(self):
+        os.mkdir(os.path.join(self.dir, "bin"))
+        for name in ("x", "y", "z"):
+            shutil.copy2(os.path.join(self.dir, "a"), os.path.join(self.dir, "bin", "engine-" + name))
+        env = dict(os.environ, PATH=os.path.join(self.dir, "bin") + os.pathsep + os.environ["PATH"])
+        done = self.run_tool(SPRT, "tournament", "engine-x", "engine-y", "engine-z", "--gauntlet", "--dry-run",
+                             "--fastchess", "./fastchess", env=env)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.state()["rounds"], 50)  # 100 games against each of the two
+
     def watch(self):
         class Arguments:
             root = self.dir

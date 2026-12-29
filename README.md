@@ -4,7 +4,7 @@ Test tools for UCI chess engines: find out whether a change makes your engine st
 tests live in your home network, tune search constants and measure speed on a quiet machine.
 Python 3.9 or newer, standard library only (tuning also needs `python-chess`). macOS and Linux. On Windows only through
 [WSL2](INSTALL.md#windows-with-wsl2-untested), which is untested.
-Version 0.16.0.
+Version 0.16.1.
 
 [Website](https://silitho.github.io/BenchLab/) · [Deutsch](README_de.md) · [Installation](INSTALL.md) · [Help](help.md) · [Requirements](docs/SPEC.md) · [Changelog](docs/CHANGELOG.md)
 
@@ -25,12 +25,11 @@ program computes. [Explained in the help](help.md#what-the-tests-are-for).
 
 ## Setting up a tournament
 
-Three or more engines, everyone against everyone (without `--round-robin`: yours against each of the
-others):
+Name three or more engines, the first one is yours. They play everyone against everyone, 100 games
+per pairing (`--gauntlet`: yours against each of the others; `--games`, `--tc` change the rest):
 
     cd ~/enginetests
-    python3 ~/benchlab/sprt/sprt.py start --new engine-a --opponent engine-b --opponent engine-c \
-        --round-robin --games 600 --tc 10+0.1 --name tournament1
+    python3 ~/benchlab/sprt/sprt.py tournament engine-a engine-b engine-c
     python3 ~/benchlab/watch/server.py --root .   # http://<computer>:8765/tournament
 
 Replace `engine-a` to `engine-c` with the paths of your programs. Step by step:
@@ -81,7 +80,7 @@ regression.
 
 **Speed measurement** (`bench/quiet.py`): pauses other computing, measures, restores it.
 
-**Tournaments** (`/tournament`): round robin (`sprt.py start --round-robin`) and gauntlet with
+**Tournaments** (`/tournament`): round robin (`sprt.py tournament`) and gauntlet with
 standings and a live crosstable.
 
 **Dashboards** (`/dashboard` of the spectator page): overview, running SPRT, SPSA parameters, engine
