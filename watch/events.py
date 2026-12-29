@@ -11,7 +11,7 @@ import time
 
 import analysis
 import sources
-from i18n import Both, Msg
+from i18n import Both, Dec, Msg
 
 # AppleScript gets the texts as arguments, so nothing in them is run as a script.
 NOTIFY = ('on run argv', 'display notification (item 1 of argv) with title (item 2 of argv)', 'end run')
@@ -35,6 +35,7 @@ class Events:
         self.matches, self.tunings = matches, tunings
         self.heading, self.notify = title, notify
         self.state_file = state_file
+        self.names = dict  # {folder below the test folder: title of its queue entry}
         self.lock = threading.Lock()
         self.data = {"running": {}, "missing": [], "told": [], "messages": []}
         if state_file:
@@ -50,6 +51,9 @@ class Events:
                     for m in self.data["messages"]]
 
     def title(self, key, folder):
+        for name, title in self.names().items():
+            if name and title and (key == name or key.startswith(name + os.sep)):
+                return title
         try:
             with open(os.path.join(folder, "run.json"), encoding="utf-8") as f:
                 return json.load(f).get("title") or key
@@ -65,7 +69,7 @@ class Events:
         data = run.summary(None)
         s, p = data["stats"], data["sprt"] or {}
         figures = Msg(" %d %s%s.", s["games"], Msg("Partie") if s["games"] == 1 else Msg("Partien"),
-                      "" if s.get("elo") is None else Msg(", %+.1f ± %.1f Elo", s["elo"], s["error"]))
+                      "" if s.get("elo") is None else Msg(", %s ± %s Elo", Dec("%+.1f", s["elo"]), Dec("%.1f", s["error"])))
         if p.get("llr") is not None and p["llr"] >= p["upper"]:
             return Msg("%s%s", Msg("ist beendet: angenommen."), figures)
         if p.get("llr") is not None and p["llr"] <= p["lower"]:

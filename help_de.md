@@ -111,6 +111,7 @@ nach Änderungen ausführen:
 | `test_benchlab.py` | Einstellungsdatei, Vorbereiten von SPRT-Läufen, Bench-Prüfung und Rückgabewerte, Grundlagen der Seite, Dashboards, Tempomessung, Abstimmung, Engine-Prüflauf, Teststellungen, gleichzeitige Partien, Versionen, Bayes-Optimierung, Tuning-Stellungen, Ereignisse, KI-Anbindung, Doku |
 | `test_tournament.py` | Rundenturnier, Tabelle, Kreuztabelle, Turnierseite |
 | `test_go.py` | Go-Läufe von sigo-match, ihre Seiten |
+| `test_names.py` | Titel und Engine-Namen auf den Seiten |
 | `test_tools.py` | Eichlauf, Elo-Stufen, Bedenkzeit nach Rechnertempo, Chess960 und die weiteren Werkzeuge, Ansichten des Dashboards |
 | `test_icons.py` | die Symbole der Seiten für Tab und Home-Bildschirm |
 | `test_strength.py` | die aktuelle Elo aus einem Match gegen Engines mit bekannter Wertung |
