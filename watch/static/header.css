@@ -1,4 +1,4 @@
-/* The bar at the top and the version at the bottom, the same on the spectator page and the dashboard, so that nothing jumps between them.
+/* The bar at the top, the same on the spectator page and the dashboard, so that nothing jumps between them.
    Every size is set here: the two pages have different base styles. */
 html{scrollbar-gutter:stable}
 header.top{background:#23453a;color:#fff;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:18px max(16px,calc((100% - 1180px)/2));display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
@@ -9,4 +9,3 @@ header.top p{margin:0;display:flex;flex-wrap:wrap;gap:10px;font-size:16px;line-h
 header.top a,header.top button{display:inline-flex;align-items:center;min-height:44px;margin:0;padding:0 14px;border:1px solid #ffffff80;border-radius:8px;background:none;color:#fff;font:inherit;font-weight:400;text-decoration:none;cursor:pointer}
 header.top a{justify-content:center;width:160px;padding:0}header.top button{justify-content:center;width:92px;padding:0}
 @media (max-width:600px){header.top{flex-direction:column;align-items:flex-start}header.top h1{font-size:23px}header.top p{gap:8px}header.top p a{width:128px}header.top p button{width:86px}}
-.version{margin:0;padding:16px;text-align:center;font-size:12px;opacity:.6}
