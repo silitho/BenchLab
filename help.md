@@ -569,7 +569,9 @@ as charts:
   pairs (pentanomial), LOS, nElo; time, depth and nodes by move number.
 - **SPSA:** how far every parameter moved, in step sizes (`c_end` of the state file in the same folder),
   buttons that copy the values or an SPRT command, one curve per parameter.
-- **Engine:** nodes per second, depth, time forfeits, crashes, hangs and illegal moves per test.
+- **Engine:** nodes per second, depth, time forfeits, crashes, hangs and illegal moves per test. Also time per
+  move, game length, White's wins, draws and the games adjudicated early; for Go the same with Black's wins
+  and resigned games.
 - **Opponents:** results and Elo against other engines (`sprt.py start --opponent`) over the versions.
 - **Games:** all games of a test, filtered by side, result and ending; the number opens the replay.
   With several engines also a crosstable and the score over time.

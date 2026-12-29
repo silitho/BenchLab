@@ -330,6 +330,15 @@ class Run:
         # Without a console output nobody knows whether a game ended badly.
         for kind in ("time", "crash", "stall", "illegal"):
             out[kind] = self.problems.get((kind, name), 0) if self.lines else None
+        # What Go has too: time per move, length, the first mover's share and games cut short.
+        colour, total = self.tally.color, sum(self.tally.wdl)
+        length = data["breakdown"]["length"]
+        how = dict(data["breakdown"]["how"])
+        known = sum(how.values()) - how.get("unbekannt", 0)
+        out.update(seconds=search.get("time"), length=length and length["mean"],
+                   white=round(100 * (colour["white"][0] + colour["black"][2]) / total, 1) if total else None,
+                   draws=round(100 * (colour["white"][1] + colour["black"][1]) / total, 1) if total else None,
+                   adjudicated=round(100 * how.get("vorzeitig gewertet", 0) / total, 1) if total and known else None)
         return out
 
     def versus(self):
@@ -578,7 +587,8 @@ class Matches:
         for folder, stamp in sorted(self.find().items(), key=lambda kv: -kv[1]):
             key = os.path.relpath(folder, self.root)
             entry = self.cache.get(key)
-            if not entry or entry.get("changed") != stamp or "timing" not in entry or "players" not in entry:
+            if not entry or entry.get("changed") != stamp or "timing" not in entry or "players" not in entry \
+                    or "adjudicated" not in entry.get("health", {}):
                 if now_measuring:
                     out.append({"id": key, "changed": stamp, "pending": True})
                     continue

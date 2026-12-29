@@ -313,6 +313,23 @@ class GoRun:
                             "longest": round(longest, 3) if moves else None})
         return out
 
+    def figures(self):
+        """What chess has too, over the finished games of the match; None before the first. black and
+        draws, resigned: shares in %. seconds: per move, both engines."""
+        games = list(self.games.values())
+        if not games:
+            return None
+        lengths = [g["moves"] for g in games if g.get("moves")]
+        timed = sum(c[0] for c in self.clock.values())
+
+        def share(wanted):
+            return round(100 * sum(map(wanted, games)) / len(games), 1)
+
+        return {"games": len(games), "seconds": round(sum(c[1] for c in self.clock.values()) / timed, 3) if timed else None,
+                "length": round(sum(lengths) / len(lengths), 1) if lengths else None,
+                "black": share(lambda g: g["winner"] == "b"), "draws": share(lambda g: g["winner"] not in ("b", "w")),
+                "resigned": share(lambda g: g["result"].endswith("+R"))}
+
     def versus(self):
         """Per pairing of engines the result so far, without the tests of "neu" against "alt" (--new and
         --base), which are SPRT matches and not opponents."""
@@ -465,15 +482,18 @@ class GoMatches:
     def board(self, measuring):
         """For the dashboard: the engines and the opponents of every match, oldest first, and the games
         for the rating list as (event file, time, counted results)."""
-        engines, opponents, rated = [], [], []
+        engines, opponents, rated, matches = [], [], [], []
         for key, run, changed in self.every(measuring):
             head = {"id": key, "title": run.title(), "date": changed}
             engines += [{**head, **row} for row in run.health()]
             opponents += [{**head, **row} for row in run.versus()]
+            figures = run.figures()
+            if figures:
+                matches.append({**head, **figures})
             games = run.rated()
             if games:
                 rated.append((run.path, changed, games))
-        return {"engines": engines, "opponents": opponents}, rated
+        return {"engines": engines, "opponents": opponents, "matches": matches}, rated
 
     def week(self, current, measuring, days=7):
         """The verdict of every match that is not running and changed in the last days, one entry each."""

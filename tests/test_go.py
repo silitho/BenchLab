@@ -401,6 +401,21 @@ time.sleep(%d)
             server_process.wait(30)
         self.assertFalse(queuerun.running(queue))  # ended with the server
 
+    def test_go16_figures_that_both_games_have(self):
+        self.events(start(["a", "b"]), game(1, "a", "b", "B+R"), game(2, "b", "a", "W+2.5"),
+                    game(3, "a", "b", "0"), game(4, "b", "a", "B+R"))
+        put(os.path.join(self.dir, "chess"), "games.pgn",
+            '[White "new"]\n[Black "base"]\n[Result "1-0"]\n\n'
+            '1. e4 {+0.20/10 1.000s} e5 {-0.20/10 3.000s} 2. d4 {+0.30/10 2.000s, White wins by adjudication} 1-0\n\n'
+            '[White "base"]\n[Black "new"]\n[Result "1/2-1/2"]\n\n1. e4 e5 {Draw by repetition} 1/2-1/2\n\n')
+        data = self.state()
+        (go,) = data["go_board"]["matches"]
+        self.assertEqual((go["games"], go["length"], go["seconds"]), (4, 80, 0.1))
+        self.assertEqual((go["black"], go["draws"], go["resigned"]), (50, 25, 50))
+        (chess,) = data["health"]
+        self.assertEqual((chess["length"], chess["white"], chess["draws"], chess["adjudicated"]), (1.5, 50, 50, 50))
+        self.assertEqual(chess["seconds"], 1.5)  # the moves of the version under test: 1 s and 2 s
+
     def test_go5_two_engines_are_no_tournament(self):
         self.events(start(["new", "old"]), game(1, "new", "old", "B+1.5"))
         self.assertEqual(json.loads(self.watch().tournaments())["list"], [])
