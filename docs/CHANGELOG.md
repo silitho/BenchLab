@@ -6,7 +6,7 @@
 
 ## No new version (2026-12-29)
 
-- Docs: the help describes the progress bar of a running test in the queue.
+- Docs: the help describes the progress bar of a running test in the queue, and how to add the MCP server to Mistral Vibe.
 - Releases: the release notes come from `docs/releases/<tag>.md` if there is one (ME-741).
 
 ## 0.16.4 (2026-12-29)
