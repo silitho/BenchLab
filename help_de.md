@@ -675,7 +675,15 @@ bleibt unverändert.
 
 Die Reihenfolge bestimmt auch, welcher Test als Nächstes startet, wenn neben dem Server dies läuft:
 
+    python3 watch/server.py --root <Testordner> --queue queue.json --autostart
+
+Der Server führt dann `watch/queuerun.py` selbst aus und beendet es mit sich. `--autostart-interval` (30)
+ist der Abstand zweier Blicke in Sekunden. Ohne Server oder getrennt davon startest du dasselbe Programm
+von Hand:
+
     nohup python3 watch/queuerun.py --root <Testordner> --queue queue.json > queuerun.log &
+
+Schalte es nicht ein, wo ein eigenes Skript Tests aus derselben Liste startet: ein Test könnte doppelt starten.
 
 | Option | Vorgabe | Bedeutung |
 | :-- | :-- | :-- |

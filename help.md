@@ -653,7 +653,15 @@ missing queue file is created, a broken one is left as it is.
 
 The order also decides which test starts next once this runs beside the server:
 
+    python3 watch/server.py --root <test folder> --queue queue.json --autostart
+
+The server then runs `watch/queuerun.py` itself and ends it with itself. `--autostart-interval` (30) is
+the number of seconds between two looks. Without the server, or apart from it, the same program can be
+started by hand:
+
     nohup python3 watch/queuerun.py --root <test folder> --queue queue.json > queuerun.log &
+
+Do not turn it on where a script of your own starts tests from the same list: a test could start twice.
 
 | Option | Default | Meaning |
 | :-- | :-- | :-- |

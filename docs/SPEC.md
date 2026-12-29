@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.24.2. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.24.3. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -147,6 +147,9 @@ distributing games over several computers.
 - QUEUE-6 The automatic start can be paused; a run that cannot be started pauses it.
 - QUEUE-8 A running entry with a known number of games shows a progress bar and the percentage. *(checked by hand)*
 - QUEUE-7 Only one `queuerun.py` works on a queue file; the page shows whether it runs.
+- QUEUE-9 `server.py --autostart` (with `--queue`, else refused) runs `queuerun.py` for that queue as long
+  as the server runs; without the option the server starts nothing by itself. Runs that were started go on
+  when the server ends.
 
 ## Token (TOKEN)
 - TOKEN-1 With `--allow-control` the server prints links that carry the token behind `#`; the page

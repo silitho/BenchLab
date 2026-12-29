@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.3 (2026-12-29)
+
+- Queued tests start by themselves with `server.py --queue queue.json --autostart`: the server runs `queuerun.py` with it and ends it with itself (ME-770).
+
 ## 0.24.2 (2026-12-29)
 
 - Dashboard overview: a running Bayesian optimization or SPSA tuning is named instead of "Nothing" (ME-769).
