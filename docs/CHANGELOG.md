@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.7 (2026-12-29)
+
+- Spectator page: the addresses of the icons carry the version, so that Safari fetches them again instead of keeping an older one (ME-742).
+
 ## 0.16.6 (2026-12-29)
 
 - Spectator page: tab and home screen icons as ICO and PNG, so that Safari on iPad and iPhone shows the BenchLab icon; it does not use the SVG icon and kept an older one (ME-742).
