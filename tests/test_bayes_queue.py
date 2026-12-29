@@ -39,6 +39,11 @@ class Optimization(Folder):
         [item] = self.item(processes)
         self.assertEqual((item["state"], item["games"], item["remaining_minutes"]), ("läuft", 832, 1800))
 
+    def test_page6_entry_before_other_entries(self):
+        queue = {"items": QUEUE["items"] + [{"folder": "later", "title": "later", "text": "", "plan": PLAN}]}
+        items = self.item("05:00 " + self.command(), queue)
+        self.assertEqual([i["state"] for i in items], ["läuft", "geplant"])
+
     def test_page6_without_a_queue_entry(self):
         [item] = self.item("1-02:00:00 " + self.command(), queue=None)
         self.assertEqual((item["state"], item["total_games"], item["movable"]), ("läuft", 8320, False))
