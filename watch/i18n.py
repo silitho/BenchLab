@@ -58,7 +58,7 @@ EN = {
     ' %d %s%s.': ' %d %s%s.',
     'Partie': 'game',
     'Partien': 'games',
-    ', %+.1f ± %.1f Elo': ', %+.1f ± %.1f Elo',
+    ', %s ± %s Elo': ', %s ± %s Elo',
     '%s%s': '%s%s',
     'ist beendet: angenommen.': 'has ended: accepted.',
     'ist beendet: abgelehnt.': 'has ended: rejected.',

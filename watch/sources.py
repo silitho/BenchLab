@@ -339,6 +339,14 @@ class Run:
             return []
         return [[names.get(other, other), *wdl] for other, wdl in sorted(self.tally.versus.items())]
 
+    def naming(self):
+        """{name in the PGN: name to show}. Against other engines the PGN says new, opp1, opp2."""
+        info = self.load_json("run.json") or {}
+        names = dict(info.get("opponents") or {})
+        if names and info.get("new"):
+            names["new"] = info["new"]
+        return names
+
     def players(self):
         """Names in the match: those in the finished games and, set up by sprt.py, the other engines."""
         opponents = (self.load_json("run.json") or {}).get("opponents") or {}
@@ -400,6 +408,10 @@ class Run:
             finished.append({"n": i, "white": t.get("White"), "black": t.get("Black"),
                              "result": t.get("Result"), "eco": t.get("ECO"), "opening": t.get("Opening")})
         out["finished"] = finished
+        naming = self.naming()
+        for row in out["live"] + finished + out["striking"]:
+            for colour in ("white", "black"):
+                row[colour] = naming.get(row[colour], row[colour])
         return out
 
 

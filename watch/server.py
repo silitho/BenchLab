@@ -76,6 +76,7 @@ class Watch:
         self.events = events.Events(sources.Matches(a.root), tuning.Tunings(self.matches.root),
                                     getattr(a, "events", None) or (beside and os.path.join(beside, "events.json")),
                                     "BenchLab – " + self.name, config.get("project", "notifications") == "yes")
+        self.events.names = self.queue_titles
         self.lock, self.writing = threading.Lock(), threading.Lock()
         self.at, self.data, self.bodies = 0, None, {}
         self.language = config.get("project", "language")
@@ -116,7 +117,8 @@ class Watch:
                 history = self.matches.archive(host["measuring"])  # also finds the prepared runs
                 self.history = history
                 tunings = self.tunings.state()
-                bayes = self.bayes.state(time.time())
+                self.titles(runs)
+                bayes = self.titles(self.bayes.state(time.time()))
                 optimizing = self.bayes.runs(processes)
                 progress = self.progress(history)
                 folders = [os.path.join(self.matches.root, r["id"]) for r in history
@@ -155,7 +157,8 @@ class Watch:
                                                                    for k in sorted(self.go.find())]),
                                         "lichess": finished,
                                         "sources": [{"id": r["id"], "title": r.get("title") or r["id"]}
-                                                    for r in history if not r.get("pending") and r["id"] not in prepared],
+                                                    for r in self.titles([dict(r) for r in history
+                                                                          if not r.get("pending") and r["id"] not in prepared])],
                                         "queue": queue, "tuning": tunings,
                                         "progress": progress, "ratings": rated, "epd": tests,
                                         "balance": balanced, "events": self.events.messages(),
@@ -207,8 +210,11 @@ class Watch:
             self.at = 0
         return True, ""
 
+    def queue_titles(self):
+        return {q.get("folder"): q.get("title") for q in (self.read_queue() or {}).get("items", [])}
+
     def titles(self, rows):
-        names = {q.get("folder"): q.get("title") for q in (self.read_queue() or {}).get("items", [])}
+        names = self.queue_titles()
         for row in rows:
             for folder, title in names.items():
                 if folder and title and (row["id"] == folder or row["id"].startswith(folder + "/")):
@@ -414,7 +420,13 @@ class Watch:
             if key not in self.games:
                 if len(self.games) > 50:
                     self.games.clear()
-                self.games[key] = encode(sources.replay(games[n]), lang)
+                data = sources.replay(games[n])
+                naming = {} if run == "lichess" else match.naming()
+                for colour in ("White", "Black"):
+                    name = data["tags"].get(colour)
+                    if name in naming:
+                        data["tags"][colour] = naming[name]
+                self.games[key] = encode(data, lang)
             return self.games[key]
 
 

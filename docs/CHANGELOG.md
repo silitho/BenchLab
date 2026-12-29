@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.24.2 (2026-12-29)
+
+- Dashboard overview: a running Bayesian optimization or SPSA tuning is named instead of "Nothing" (ME-769).
+- Titles from the queue instead of folder names, also in messages and Bayesian optimizations; matches against other engines name the engines instead of `opp1`; German messages have a decimal comma; on a phone words no longer break in the middle in the tiles (ME-769).
+
 ## 0.24.1 (2026-12-29)
 
 - Go matches in the queue now have a duration and their part of the timeline: estimated from the number of games and the measured time per move, without one from the time control; a running match from its pace after 10 games, before that the same way (ME-768).
