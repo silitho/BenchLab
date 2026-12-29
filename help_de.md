@@ -554,7 +554,8 @@ Der Ordnername ist der Titel; eine Datei `run.json` mit `{"title": "..."}` daneb
 Der Punktabstand zählt nur ausgezählte Partien, keine Aufgaben, Zeitüberschreitungen oder Ausfälle.
 Ab `sigo-match` 0.6.1 zeigen die Seiten auch die geplante Partienzahl, die Bedenkzeit, die
 SPRT-Grenzen und ein Gauntlet. Liegen im Testordner nur Go-Läufe, lassen die Seiten weg, was für Schach ist: das Archiv
-und auf dem Dashboard die Kacheln zu Elo, Tempo und Diagrammen sowie die Partienliste. Die Ansicht
+und auf dem Dashboard die Kacheln zu Elo, Tempo und Diagrammen. Die Dashboard-Ansicht „Partien“ listet die
+beendeten Go-Partien jedes Laufs; eine Nummer öffnet das Nachspielen. Die Ansicht
 „Warteschlange“, „Als Nächstes“ und die Warteschlangen-Kachel erscheinen, wenn ein Go-Lauf wartet. In der Ansicht
 „Partien“ lassen sich die beendeten Partien eines Go-Laufs auf dem Go-Brett Zug für Zug nachspielen,
 mit gefangenen Steinen und Zugzeit (SGF gibt es dort nicht; das schreibt `sigo-match --sgf`). Go-Läufe stehen [in der Warteschlange](#go-läufe-in-der-warteschlange), aber nicht im Archiv oder in den Meldungen.

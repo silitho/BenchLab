@@ -537,7 +537,8 @@ The folder name is the title; a file `run.json` with `{"title": "..."}` next to 
 The lead in points counts only games scored to the end, not resignations, time forfeits or failures.
 With `sigo-match` 0.6.1 or newer the pages also show the games planned, the time control, the SPRT
 bounds and a gauntlet. If the test folder holds Go matches only, the pages leave out what is for chess:
-the archive, and on the dashboard the Elo, speed and chart cards and the list of games. The queue view,
+the archive, and on the dashboard the Elo, speed and chart cards. The dashboard view "Games" lists the finished
+Go games of every match; a number opens the replay. The queue view,
 "Next" and the queue card are shown when a Go match is waiting. In the view "Games" the finished games of a Go match are replayed on a Go board, move by move, with
 captured stones and the time per move (no SGF download there; `sigo-match --sgf` writes those). Go matches are [in the queue](#go-matches-in-the-queue), but not in the
 archive or the messages.

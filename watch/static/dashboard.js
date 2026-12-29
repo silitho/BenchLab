@@ -231,6 +231,7 @@ function perMove(run){
 // FR-23 and FR-24: every game of one test, with filters; crosstable for several engines
 const picked={run:'',engine:'',result:'',how:''},fetched={};
 function gamesBoard(s){
+  if(s.go_only)return[];
   const tests=[...s.runs.map(r=>[r.id,testName(r),r.stats.games]),...s.sources.filter(t=>!s.runs.some(r=>r.id===t.id)).map(t=>[t.id,t.title])];
   if(!tests.length)return[card(T('Partien','Games'),T('Noch kein Test mit Partien.','No test with games yet.'))];
   if(!tests.some(t=>t[0]===picked.run))Object.assign(picked,{run:tests[0][0],engine:'',how:''});
@@ -280,6 +281,30 @@ function crossTable(box,run){
   box.replaceChildren(el('section','card',el('h2','',T('Kreuztabelle','Crosstable')),el('p','dim',T('Punkte der Zeile gegen die Spalte, in Klammern Siege, Remis, Niederlagen.','Points of the row against the column, in brackets wins, draws, losses.')),
     table(['',...c.engines.map(n=>kp(nm(n)))],c.engines.map((name,i)=>[kp(nm(name)),...c.cells[i].map(cell)])),
     el('h3','',T(`Punkteverlauf von „${run.engines[0]}“ in %`,`Score of "${run.engines[0]}" over time in %`)),el('div','tiles',...courses)));
+}
+
+// The finished games of a Go match, newest match first; a number opens the replay on a Go board
+let goPicked='';
+function goGames(s){
+  const matches=s.go_sources??[];
+  if(!matches.length)return[];
+  if(!matches.some(m=>m.id===goPicked))goPicked=(s.go.find(r=>r.running)??s.go[0]??matches[matches.length-1]).id;
+  const list=el('div',''),pick=el('select','',...matches.map(m=>{const o=el('option','',m.title);o.value=m.id;return asis(o)}));
+  pick.value=goPicked;pick.setAttribute('aria-label',T('Go-Lauf','Go match'));pick.onchange=()=>{goPicked=pick.value;load()};
+  const load=async()=>{
+    const id=goPicked;
+    try{
+      const {games}=await fetch(`api/games?lang=${LANG}&id=${encodeURIComponent(id)}`).then(r=>r.json());
+      if(id!==goPicked)return;
+      const shown=games.slice(-200).reverse();
+      list.replaceChildren(el('p','dim',T(`${num(games.length,0)} Partien`,`${num(games.length,0)} games`)+(games.length>200?T(', die letzten 200',', the latest 200'):'')),
+        table(T(['Nr.','Schwarz','Weiß','Ergebnis'],['No.','Black','White','Result']),shown.map(g=>{
+          const a=el('a','',String(g.n));a.href=`./?lang=${LANG}&game=${encodeURIComponent(id+':'+g.n)}`;
+          return[a,kp(g.black),kp(g.white),g.result]})));
+    }catch(e){list.replaceChildren(el('p','dim',T('Die Partien konnten nicht geladen werden.','The games could not be loaded.')))}
+  };
+  load();
+  return[el('section','card',el('h2','',T('Partienliste','Games')),el('div','filters',el('label','',el('span','label',T('Lauf','Match')),pick)),list)];
 }
 
 // FR-25: how far every parameter has moved, in units of its step size
@@ -430,7 +455,7 @@ function controlBoard(){
 
 // Each view: what there is of chess and, below it and apart, what there is of Go.
 const chessOverview=s=>s.go_only?[]:overview(s);
-const TABS=[['overview',T('Übersicht','Overview'),chessOverview,goOverview],['sprt','SPRT',sprtBoard,goSprt],['spsa','SPSA',spsaBoard,goSpsa],['engine','Engine',engineBoard,goEngine],['opponents',T('Gegner','Opponents'),opponentBoard,goOpponents],['games',T('Partien','Games'),gamesBoard],['rating',T('Rangliste','Ratings'),ratingBoard,goRating],['bayes','Bayes',bayesBoard,goBayes],['control',T('Steuern','Control'),controlBoard]];
+const TABS=[['overview',T('Übersicht','Overview'),chessOverview,goOverview],['sprt','SPRT',sprtBoard,goSprt],['spsa','SPSA',spsaBoard,goSpsa],['engine','Engine',engineBoard,goEngine],['opponents',T('Gegner','Opponents'),opponentBoard,goOpponents],['games',T('Partien','Games'),gamesBoard,goGames],['rating',T('Rangliste','Ratings'),ratingBoard,goRating],['bayes','Bayes',bayesBoard,goBayes],['control',T('Steuern','Control'),controlBoard]];
 function view([,,chess,go],s){
   const own=chess(s),other=go?.(s)??[];
   if(!other.length)return own.length?own:[card('Go',T('Noch keine Werte aus Go-Läufen.','No figures from Go matches yet.'))];
@@ -438,15 +463,14 @@ function view([,,chess,go],s){
 }
 let state=null,shown='';
 function show(){
-  const tab=TABS.find(t=>'#'+t[0]===location.hash&&!(t[0]==='games'&&state?.go_only))??TABS[0];
+  const tab=TABS.find(t=>'#'+t[0]===location.hash)??TABS[0];
   // The control tab only exists if the server was started with --allow-control.
   $('tabs').querySelector('[href="#control"]').hidden=!state?.control;
-  $('tabs').querySelector('[href="#games"]').hidden=!!state?.go_only;  // the list of chess games
   for(const a of $('tabs').children)a.setAttribute('aria-current',a.hash==='#'+tab[0]?'page':'false');
   const on=$('tabs').querySelector('[aria-current=page]'),nav=$('tabs');
   nav.scrollLeft=Math.max(0,on.offsetLeft+on.offsetWidth-nav.clientWidth+16);
   if(!state)return;
-  const {time,machine,bot,lichess,...rest}=state,key=tab[0]+(tab[0]==='overview'?JSON.stringify(machine):'')+(tab[0]==='control'?'':tab[0]==='games'?JSON.stringify(rest.runs.map(r=>[r.id,r.stats.games])):JSON.stringify(rest));
+  const {time,machine,bot,lichess,...rest}=state,key=tab[0]+(tab[0]==='overview'?JSON.stringify(machine):'')+(tab[0]==='control'?'':tab[0]==='games'?JSON.stringify([rest.runs.map(r=>[r.id,r.stats.games]),rest.go_sources,rest.go.map(r=>[r.id,r.played])]):JSON.stringify(rest));
   if(key===shown)return;shown=key;
   $('main').replaceChildren(...view(tab,state).filter(Boolean));
 }
