@@ -365,7 +365,10 @@ class Handler(BaseHTTPRequestHandler):
              "/style.css": (HERE, "static/style.css", "text/css"),
              "/header.css": (HERE, "static/header.css", "text/css"),
              "/logo.svg": (HERE, "static/logo.svg", "image/svg+xml"),
-             "/favicon.svg": (HERE, "static/favicon.svg", "image/svg+xml")}
+             "/favicon.svg": (HERE, "static/favicon.svg", "image/svg+xml"),
+             "/favicon.ico": (HERE, "static/favicon.ico", "image/x-icon"),
+             "/apple-touch-icon.png": (HERE, "static/apple-touch-icon.png", "image/png"),
+             "/apple-touch-icon-precomposed.png": (HERE, "static/apple-touch-icon.png", "image/png")}
 
     def do_GET(self):
         if not local(self.client_address[0]):

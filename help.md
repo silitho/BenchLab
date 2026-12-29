@@ -104,6 +104,7 @@ changing something:
 | `test_benchlab.py` | settings file, preparing SPRT runs, bench check and exit codes, page basics, dashboards, speed measurement, tuning, engine check, test positions, games at once, versions, Bayesian optimization, tuning positions, events, AI access, documentation |
 | `test_tournament.py` | round robin, standings, crosstable, tournament page |
 | `test_tools.py` | calibration, rating levels, time control by speed, Chess960 and the other tools, dashboard views |
+| `test_icons.py` | the tab and home screen icons of the pages |
 | `test_queue.py` | order of the queue, starting the next test, version on the page |
 | `test_token.py` | the token of the page and the links that enter it |
 | `test_watch_page.py` | the spectator page on a made-up test folder: figures, warnings, replay, live boards, queue, rating list, bot; in the browser too |

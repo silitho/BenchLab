@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.16.5. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.16.6. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -65,6 +65,7 @@ distributing games over several computers.
   requests from private networks only.
 - PAGE-4 Without a bot log and bot games the bot section is hidden.
 - PAGE-5 A queue entry finds its run by folder name or by ticket number.
+- PAGE-7 The pages name a tab icon as SVG and ICO and a home screen icon as PNG; the server delivers them.
 - PAGE-6 A running Bayesian optimization (`spsa/bayes.py`) is shown as running, with its games so far, and
   never as planned; stopped before its last game it is "stopped", after it "done".
 
