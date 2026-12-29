@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.6 (2026-12-29)
+
+- Spectator page: tab and home screen icons as ICO and PNG, so that Safari on iPad and iPhone shows the BenchLab icon; it does not use the SVG icon and kept an older one (ME-742).
+
 ## 0.16.5 (2026-12-29)
 
 - Spectator page: under "Now" a running tuning or Bayesian optimization showed only the word "card" instead of its name and progress; with a Bayesian optimization that is not in the queue file, the English page did not load (ME-736).
