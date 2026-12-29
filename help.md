@@ -513,7 +513,7 @@ the others.
 `http://<computer>:8765/dashboard` (button "Dashboard" on the spectator page) shows the same data
 as charts:
 
-- **Overview:** the running test, strength over the versions (from `history.py series`, otherwise the
+- **Overview:** the current Elo of your engine (see below), the running test, strength over the versions (from `history.py series`, otherwise the
   sum of the accepted SPRT tests, which is an upper limit), tests of the last 7 days, speed, gains and
   setbacks, and what comes next.
 - **SPRT:** LLR curve with both bounds, games, Elo and a rough guess when a bound will be reached; game
@@ -531,6 +531,25 @@ as charts:
 - **Control:** only with `server.py --allow-control`. Starts prepared runs and stops or continues
   others. It needs the token printed at the start (or set with the environment variable
   `BENCHLAB_TOKEN`). The page runs without encryption: use it in a network you trust only.
+
+### Current Elo
+
+The overview of the dashboard and of the spectator page name the strength of your engine: the version,
+the Elo with its 95 % range and the date of the match; the dashboard also the opponents, games and time
+control. It comes from the newest finished match with at least 40 games against engines whose rating
+BenchLab knows:
+
+- `sprt.py start --levels 2800,3000 …` knows the ratings from the levels, or
+- you name them in benchlab.ini, with the name the engine reports:
+
+      [reference]
+      Stockfish 19 = 3000
+
+  Do this only if that engine really plays at that rating in your matches, for example when you have
+  limited it with `UCI_Elo`. Opponents without a rating do not count.
+
+`UCI_Elo` and published ratings were measured under other conditions (time control, computer), so
+read the value as a rough guide, not as a place on a rating list.
 
 The replay on the spectator page shows the scores of both programs as two lines, marks where they
 differ by more than 1.5 pawns, and a click on the curve jumps to the move.
@@ -805,6 +824,7 @@ Rules:
 | `[paths] opening_names` | empty | page | named positions for the opening balance: a TSV file of `lichess-org/chess-openings`, or lines `{"ECO", "name", "moves"},` |
 | `[paths] openings` | empty | `sprt.py` | EPD file instead of `sprt/openings.epd` |
 | `[paths] runs` | empty | `sprt.py` | folder for runs instead of `runs/` below the current folder |
+| `[reference] <engine name>` | none | page | rating of an opponent, for the current Elo |
 | `[bot] account` | empty | page | user name of the Lichess bot |
 | `[bot] log` | empty | page | log of lichess-bot |
 | `[bot] pgn` | empty | page | finished games of the bot |

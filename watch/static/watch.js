@@ -488,6 +488,8 @@ function summary(){
       [first.sprt?T('Ende spätestens','End at the latest'):T('Voraussichtliches Ende','Expected end'),end?when(end):'–']);
   }
   pairs.push([T('Als Nächstes','Next'),next?next.title+(next.start?' · '+when(next.start):''):'–']);
+  const e=state.strength;
+  if(e)pairs.push([T('Aktuelle Elo','Current Elo'),`${num(e.elo,0)} ± ${num(e.error,0)} · ${e.version??''} · ${new Date(e.date*1000).toLocaleDateString(LOCALE,{day:'2-digit',month:'2-digit'})}`]);
   if(m)pairs.push([T('Testrechner','Test computer'),T(`Last ${num(m.load[0])} bei ${m.cores.all??m.cores.fast+m.cores.slow} Kernen`,`load ${num(m.load[0])} on ${m.cores.all??m.cores.fast+m.cores.slow} cores`)]);
   const box=$('summary');box.replaceChildren(facts(pairs));
   // A link to a view of this page scrolls there, also when that view is already the current one.

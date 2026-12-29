@@ -529,7 +529,7 @@ die von `--new` gegen die anderen.
 `http://<Rechner>:8765/dashboard` (Knopf „Dashboard“ auf der Zuschauerseite) zeigt dieselben Daten als
 Diagramme:
 
-- **Übersicht:** der laufende Test, die Stärke über die Versionen (aus `history.py series`, sonst die
+- **Übersicht:** die aktuelle Elo deiner Engine (siehe unten), der laufende Test, die Stärke über die Versionen (aus `history.py series`, sonst die
   Summe der angenommenen SPRT-Tests, das ist eine Obergrenze), die Tests der letzten 7 Tage, das Tempo,
   Gewinne und Rückschritte und was als Nächstes kommt.
 - **SPRT:** LLR-Kurve mit beiden Grenzen, Partien, Elo und eine grobe Schätzung, wann eine Grenze
@@ -548,6 +548,25 @@ Diagramme:
   setzt sie fort. Braucht das Token, das beim Start ausgegeben wird (oder per Umgebungsvariable
   `BENCHLAB_TOKEN` gesetzt ist). Die Seite ist unverschlüsselt: nur in einem Netz benutzen, dem du
   vertraust.
+
+### Aktuelle Elo
+
+Die Übersicht des Dashboards und der Zuschauerseite nennen die Stärke deiner Engine: die Version, die
+Elo mit ihrem 95-%-Bereich und das Datum des Matches, das Dashboard auch Gegner, Partien und Bedenkzeit.
+Der Wert stammt aus dem neuesten beendeten Match mit mindestens 40 Partien gegen Engines, deren Wertung
+BenchLab kennt:
+
+- `sprt.py start --levels 2800,3000 …` kennt die Wertungen aus den Stufen, oder
+- du nennst sie in der benchlab.ini, mit dem Namen, den die Engine meldet:
+
+      [reference]
+      Stockfish 19 = 3000
+
+  Nur eintragen, wenn die Engine in deinen Matches wirklich mit dieser Wertung spielt, etwa weil du sie
+  mit `UCI_Elo` begrenzt hast. Gegner ohne Wertung zählen nicht.
+
+`UCI_Elo` und veröffentlichte Wertungen wurden unter anderen Bedingungen gemessen (Bedenkzeit,
+Rechner). Den Wert also als groben Maßstab lesen, nicht als Platz in einer Rangliste.
 
 Die Nachspielansicht der Zuschauerseite zeigt die Bewertungen beider Programme als zwei Linien,
 markiert, wo sie um mehr als 1,5 Bauern auseinanderliegen, und ein Klick auf die Kurve springt zum Zug.
@@ -830,6 +849,7 @@ Regeln:
 | `[paths] opening_names` | leer | Seite | benannte Stellungen für die Eröffnungsbilanz: eine TSV-Datei von `lichess-org/chess-openings` oder Zeilen `{"ECO", "Name", "Züge"},` |
 | `[paths] openings` | leer | `sprt.py` | EPD-Datei statt `sprt/openings.epd` |
 | `[paths] runs` | leer | `sprt.py` | Ordner für Läufe statt `runs/` unter dem aktuellen Ordner |
+| `[reference] <Name der Engine>` | keine | Seite | Wertung eines Gegners, für die aktuelle Elo |
 | `[bot] account` | leer | Seite | Benutzername des Lichess-Bots |
 | `[bot] log` | leer | Seite | Protokoll von lichess-bot |
 | `[bot] pgn` | leer | Seite | beendete Partien des Bots |

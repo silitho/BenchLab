@@ -96,7 +96,11 @@ function overview(s){
     :s.progress.filter(r=>r.verdict==='angenommen').map((r,i)=>({x:i+1,y:sum+=r.elo,cls:'up',name:testName(r)}));
   if(!measured&&curve.length)curve.unshift({x:0,y:0,name:T('Start','Start')});
   const health=[...s.health].reverse().filter(h=>h.nps);
+  const now=s.strength;
   const tiles=el('div','tiles',
+    tile(now?T('Aktuelle Elo · ','Current Elo · ')+(now.version??''):T('Aktuelle Elo','Current Elo'),now?`${num(now.elo,0)} ± ${num(now.error,0)}`:'–',
+      now?T('gegen ','against ')+now.opponents.map(o=>o.name.includes(' @ ')?o.name:`${o.name} @ ${o.rating}`).join(', ')+` · ${num(now.games,0)} ${T('Partien','games')}${now.tc?' · '+now.tc:''} · ${T('gemessen','measured')} ${day(now.date)}`
+        :T('Noch kein Match gegen eine Engine mit bekannter Wertung.','No match against an engine of known rating yet.')),
     run?tile(T('Läuft gerade · ','Running now · ')+testName(run),'LLR '+num(run.sprt.llr,2),`${num(run.stats.games,0)} ${T('Partien','games')} · ${signed(run.stats.elo)} ± ${num(run.stats.error)} Elo. ${forecast(run)??''}`,'',llrBar(run))
        :tile(T('Läuft gerade','Running now'),running.length?testName(running[0]):T('Nichts','Nothing'),running.length?`${num(running[0].stats.games,0)} ${T('Partien','games')}`:T('Kein Match aktiv.','No match is active.')),
     tile(measured?T('Stärke seit ','Strength since ')+s.versions[0].label:T('Angenommene Änderungen','Accepted changes'),curve.length?signed(curve[curve.length-1].y,0)+' Elo':'–',

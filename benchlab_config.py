@@ -8,7 +8,7 @@ import os
 import re
 import shlex
 
-VERSION = "0.16.7"  # also in README, SPEC and CHANGELOG
+VERSION = "0.17.0"  # also in README, SPEC and CHANGELOG
 
 DEFAULTS = {
     "project": {"name": "Engine", "repository_url": "", "ticket_pattern": r"(?<![a-z])[a-z]{2,5}-\d{2,5}",
@@ -19,6 +19,7 @@ DEFAULTS = {
               "opening_names": ""},
     "bot": {"account": "", "log": "", "pgn": "", "process_pattern": "/lichess-bot/",
             "quiet_command": "", "restore_command": "", "idle_command": ""},
+    "reference": {},  # engine name = its rating
 }
 PATHS = {"paths": ("fastchess", "qapla", "ordo", "openings", "runs", "opening_names"), "bot": ("log", "pgn")}
 
@@ -32,6 +33,10 @@ class Config:
         if value and key in PATHS.get(section, ()):
             return os.path.normpath(os.path.join(self.folder, os.path.expanduser(value)))
         return value
+
+    def ratings(self):
+        """{engine name in lower case: rating} of [reference]."""
+        return {name: int(value) for name, value in self.values["reference"].items()}
 
     def engine_args(self):
         return shlex.split(self.get("engine", "args"))
@@ -55,7 +60,10 @@ def load(path=None, folder="."):
         if section not in values:
             raise ValueError("%s: unknown section [%s]" % (path, section))
         for key, value in parser.items(section):
-            if key not in values[section]:
+            if section == "reference":
+                if not re.fullmatch(r"[1-9]\d{2,3}", value.strip()):
+                    raise ValueError("%s: [reference] %s needs a rating such as 3000, not '%s'" % (path, key, value.strip()))
+            elif key not in values[section]:
                 raise ValueError("%s: unknown key '%s' in [%s]" % (path, key, section))
             if key.endswith("pattern"):
                 try:
