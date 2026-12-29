@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.16.3. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.16.4. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -94,6 +94,7 @@ distributing games over several computers.
 - QUEUE-5 Matches, tunings, speed measurements and other BenchLab tools at work count as busy;
   watching a log or the page does not.
 - QUEUE-6 The automatic start can be paused; a run that cannot be started pauses it.
+- QUEUE-8 A running entry with a known number of games shows a progress bar and the percentage. *(checked by hand)*
 - QUEUE-7 Only one `queuerun.py` works on a queue file; the page shows whether it runs.
 
 ## Token (TOKEN)

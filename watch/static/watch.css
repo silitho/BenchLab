@@ -38,6 +38,9 @@ h3{margin:18px 0 6px}
 .llr i{position:absolute;top:0;bottom:0;background:var(--accent)}.llr b{position:absolute;left:50%;top:0;bottom:0;border-left:2px solid var(--ink)}
 .ends{display:flex;justify-content:space-between;font-size:14px;color:var(--dim)}
 .boards{display:flex;flex-wrap:wrap;gap:10px;padding:0;margin:8px 0 0;list-style:none}.boards li{background:var(--bg);border:1px dashed var(--dim);border-radius:6px;padding:10px 14px;margin:0}
+.done-bar{display:flex;gap:10px;align-items:center;max-width:720px;margin:6px 0 12px}
+.done-bar span{flex:1;height:14px;background:var(--bg);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.done-bar i{display:block;height:100%;background:var(--accent)}
 .timeline{display:flex;gap:2px;height:36px;margin:18px 0 6px;border-radius:6px;overflow:hidden}
 .timeline button{position:relative;flex:1 1 0;min-width:4px;padding:0;border:0;display:flex;align-items:center;justify-content:center;color:#fff;font:800 16px system-ui,sans-serif;text-shadow:0 0 3px #000;cursor:pointer}
 .timeline button span{position:absolute;left:0;top:0;bottom:0;background:rgba(0,0,0,.4)}

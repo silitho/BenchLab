@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.4 (2026-12-29)
+
+- Queue: every running test with a known number of games has its own progress bar with the percentage (ME-736).
+
 ## 0.16.3 (2026-12-29)
 
 - Queue: a running Bayesian optimization stayed "planned" when other entries followed it in the queue file (ME-736).
