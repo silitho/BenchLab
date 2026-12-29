@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.18.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.18.1. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -99,6 +99,10 @@ distributing games over several computers.
   score, points as Black and as White, the average lead in Go points over the games counted to the end
   (not resignations, time forfeits or failures) and the crosstable. No chess figures (no
   Sonneborn-Berger, no draws column unless there is a jigo). Order: score, then points.
+
+- GO-6 From the `start` event of `sigo-match` 0.6.1: games planned (progress), time per engine, the
+  SPRT with its LLR bounds (none shown if it is off), round robin or gauntlet with the seeds on top.
+  A file without these fields is shown without them.
 
 ## Queue order (QUEUE)
 - QUEUE-1 With `--allow-control` a waiting test can be moved one place earlier or later; the order is

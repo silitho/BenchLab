@@ -114,6 +114,18 @@ class GoRun:
             title = None
         return title or os.path.basename(self.key) or os.path.basename(self.folder)
 
+    def seeds(self):
+        """How many of the first engines are the seeds of a gauntlet; 0 in any other match."""
+        return (self.start.get("seeds") or 1) if self.start.get("tournament") == "gauntlet" else 0
+
+    def planned(self):
+        """What the "start" event says beforehand; sigo-match before 0.6.1 says none of it."""
+        sprt = self.start.get("sprt")
+        if sprt:
+            sprt = {k: sprt.get(k) for k in ("elo0", "elo1", "alpha", "beta", "lower", "upper")}
+        return {"total": self.start.get("games"), "time": self.start.get("time"), "sprt": sprt,
+                "no_sprt": "sprt" in self.start and not sprt, "kind": self.start.get("tournament")}
+
     def standings(self):
         """The table of tournament.table for this match. Black moves first. Added to each player and
         cell: "margin", the average lead in points over the games that were counted to the end."""
@@ -128,7 +140,7 @@ class GoRun:
                 lead = 0.0 if not m else float(m.group(2)) * (1 if m.group(1) == "B" else -1)
                 leads.setdefault((g["black"], g["white"]), []).append(lead)
                 leads.setdefault((g["white"], g["black"]), []).append(-lead)
-        out = tournament.table(games, names, by_score=True)
+        out = tournament.table(games, names, by_score=True, seed=names[:self.seeds()])
 
         def average(values):
             return round(sum(values) / len(values), 1) if values else None
@@ -163,7 +175,7 @@ class GoRun:
         stored = sum(s.get("games", 0) for s in self.stats.values())
         return {"id": self.key, "title": self.title(), "running": running, "changed": changed, "engines": names,
                 "size": self.start.get("size"), "komi": self.start.get("komi"), "rules": self.start.get("rules"),
-                "played": max(len(self.games), stored), "verdict": self.verdict, "duel": duel,
+                "played": max(len(self.games), stored), "verdict": self.verdict, "duel": duel, **self.planned(),
                 "curve": analysis.thin(self.curve),
                 "live": [self.open[n] for n in sorted(self.open)] if running else [],
                 "recent": [self.games[n] for n in sorted(self.games, reverse=True)[:10]],

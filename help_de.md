@@ -548,8 +548,8 @@ Der Ordnername ist der Titel; eine Datei `run.json` mit `{"title": "..."}` daneb
 - **Turnierseite:** Läufe mit drei oder mehr Engines, mit Tabelle und Kreuztabelle.
 
 Der Punktabstand zählt nur ausgezählte Partien, keine Aufgaben, Zeitüberschreitungen oder Ausfälle.
-Ein Go-Brett gibt es noch nicht. Die Ereignisse nennen weder geplante Partienzahl, Bedenkzeit,
-SPRT-Grenzen noch Gauntlet, deshalb zeigen die Seiten sie nicht. Go-Läufe stehen nicht in der
+Ab `sigo-match` 0.6.1 zeigen die Seiten auch die geplante Partienzahl, die Bedenkzeit, die
+SPRT-Grenzen und ein Gauntlet. Ein Go-Brett gibt es noch nicht. Go-Läufe stehen nicht in der
 Warteschlange, im Archiv oder in den Meldungen.
 
 ## Dashboards

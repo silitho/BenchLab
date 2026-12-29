@@ -532,8 +532,8 @@ The folder name is the title; a file `run.json` with `{"title": "..."}` next to 
 - **Tournament page:** matches of three or more engines, with standings and crosstable.
 
 The lead in points counts only games scored to the end, not resignations, time forfeits or failures.
-There is no Go board yet. The events do not name the planned number of games, the time control, the
-SPRT bounds or a gauntlet, so the pages do not show them. Go matches are not in the queue, the
+With `sigo-match` 0.6.1 or newer the pages also show the games planned, the time control, the SPRT
+bounds and a gauntlet. There is no Go board yet. Go matches are not in the queue, the
 archive or the messages.
 
 ## Dashboards
