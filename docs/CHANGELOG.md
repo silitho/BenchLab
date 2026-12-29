@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.3 (2026-12-29)
+
+- Header: the version number is written thinner and finer than the name BenchLab before it (ME-750).
+
 ## 0.17.2 (2026-12-29)
 
 - Spectator page, dashboard and tournament page: the version of BenchLab is in the header next to the name instead of at the bottom, where it was only seen after scrolling (ME-749).

@@ -159,7 +159,7 @@ class Version(test_tools.Control):
             self.assertIn("Version %s." % version, f.read())
         for path in ("/", "/dashboard", "/tournament"):
             with self.opener.open(self.url + path, timeout=20) as r:
-                self.assertIn(">BenchLab %s<" % version, r.read().decode(), path)
+                self.assertIn('>BenchLab <span class="ver">%s</span><' % version, r.read().decode(), path)
 
 
 for name in list(vars(test_tools.Control)):
