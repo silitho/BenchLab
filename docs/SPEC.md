@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.24.2. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.24.3. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -240,6 +240,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-18 | **Names of start positions:** the nearest position of `[paths] opening_names` (at most three pieces elsewhere), else what the pawns show. | A position of the file gets its name, in TSV and in C++ form; without a file the pawn structure. |
 | WATCH-19 | **Move times:** the replay shows the time of the move and a chart of all, White upwards, Black downwards. | The chart appears with the replayed game. |
 | WATCH-20 | **Version:** every page (spectator page, dashboard, tournament page) names the version of BenchLab in the header at the top. | Each page shows the version of README and CHANGELOG. |
+| WATCH-21 | **Titles and names:** a test that has a title in the queue shows it instead of its folder name, also in messages and Bayesian optimizations; in a match against other engines games and replays name the engines, not `opp1`; German messages have a decimal comma; the dashboard overview names a running Bayesian optimization or SPSA tuning when no match runs. | The queue title appears in a message; `opp1` is shown by its name; "+101,8" in German. |
 
 ## Dashboards (DASH)
 

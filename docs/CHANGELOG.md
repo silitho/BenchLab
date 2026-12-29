@@ -1,8 +1,13 @@
 # Changelog
 
-## 0.24.2 (2026-12-29)
+## 0.24.3 (2026-12-29)
 
 - Queued tests start by themselves with `server.py --queue queue.json --autostart`: the server runs `queuerun.py` with it and ends it with itself (ME-770).
+
+## 0.24.2 (2026-12-29)
+
+- Dashboard overview: a running Bayesian optimization or SPSA tuning is named instead of "Nothing" (ME-769).
+- Titles from the queue instead of folder names, also in messages and Bayesian optimizations; matches against other engines name the engines instead of `opp1`; German messages have a decimal comma; on a phone words no longer break in the middle in the tiles (ME-769).
 
 ## 0.24.1 (2026-12-29)
 

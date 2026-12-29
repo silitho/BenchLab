@@ -87,6 +87,15 @@ function machineCard(m){
       [[m.load.map(x=>num(x)).join(' / '),cores,m.memory.used?`${gb(m.memory.used)} ${T('von','of')} ${gb(m.memory.total)} GB`:T('nicht verfügbar','not available')]]),
     el('h3','',T('Rechenzeit (100 % = ein Kern)','CPU time (100 % = one core)')),m.cpu?cpuBars(m.cpu):el('p','dim',T('Wird in einigen Sekunden gemessen.','Measured in a few seconds.')));
 }
+// What runs without being a match: a Bayesian optimization or an SPSA tuning
+function searchTile(s){
+  const b=(s.optimizing??[]).find(o=>!s.bayes.find(x=>x.id===o.id)?.go),t=(s.tuning??[]).find(x=>x.running);
+  if(b){const name=s.bayes.find(x=>x.id===b.id)?.title??b.id.split('/').pop();
+    return tile(T('Läuft gerade · ','Running now · ')+name,T('Bayes-Optimierung','Bayesian optimization'),
+      T(`${num(b.iteration,0)} von ${num(b.total,0)} Runden · ${num(b.games,0)} von ${num(b.total_games,0)} Partien`,`${num(b.iteration,0)} of ${num(b.total,0)} iterations · ${num(b.games,0)} of ${num(b.total_games,0)} games`))}
+  if(t)return tile(T('Läuft gerade','Running now'),T('SPSA-Abstimmung','SPSA tuning'),T(`Iteration ${num(t.iteration,0)} von ${num(t.total,0)}`,`Iteration ${num(t.iteration,0)} of ${num(t.total,0)}`));
+  return null;
+}
 function overview(s){
   const running=s.runs.filter(r=>r.running),run=sprts(s).find(r=>r.running),week=s.time-7*86400;
   const recent=s.progress.filter(r=>r.date>week),count=v=>recent.filter(r=>r.verdict===v).length;
@@ -102,7 +111,7 @@ function overview(s){
       now?T('gegen ','against ')+now.opponents.map(o=>o.name.includes(' @ ')?o.name:`${o.name} @ ${o.rating}`).join(', ')+` · ${num(now.games,0)} ${T('Partien','games')}${now.tc?' · '+now.tc:''} · ${T('gemessen','measured')} ${day(now.date)}`
         :T('Noch kein Match gegen eine Engine mit bekannter Wertung.','No match against an engine of known rating yet.')),
     run?tile(T('Läuft gerade · ','Running now · ')+testName(run),'LLR '+num(run.sprt.llr,2),`${num(run.stats.games,0)} ${T('Partien','games')} · ${signed(run.stats.elo)} ± ${num(run.stats.error)} Elo. ${forecast(run)??''}`,'',llrBar(run))
-       :tile(T('Läuft gerade','Running now'),running.length?testName(running[0]):T('Nichts','Nothing'),running.length?`${num(running[0].stats.games,0)} ${T('Partien','games')}`:T('Kein Match aktiv.','No match is active.')),
+       :!running.length&&searchTile(s)||tile(T('Läuft gerade','Running now'),running.length?testName(running[0]):T('Nichts','Nothing'),running.length?`${num(running[0].stats.games,0)} ${T('Partien','games')}`:T('Kein Match aktiv.','No match is active.')),
     tile(measured?T('Stärke seit ','Strength since ')+s.versions[0].label:T('Angenommene Änderungen','Accepted changes'),curve.length?signed(curve[curve.length-1].y,0)+' Elo':'–',
       measured?T(`${s.versions.length-1} Versionen verglichen, davon ${s.versions.filter(v=>v.elo<0).length} schwächer`,`${s.versions.length-1} versions compared, ${s.versions.filter(v=>v.elo<0).length} of them weaker`):T('Summe der angenommenen SPRT-Tests, eine Obergrenze','Sum of the accepted SPRT tests, an upper limit'),curve.length?tone(curve[curve.length-1].y):''),
     tile(T('Tests in 7 Tagen','Tests in 7 days'),num(recent.length,0),T(`${count('angenommen')} angenommen · ${count('abgelehnt')} abgelehnt · ${count(null)} ohne Entscheidung`,`${count('angenommen')} accepted · ${count('abgelehnt')} rejected · ${count(null)} undecided`)),
@@ -360,7 +369,7 @@ function bayesBoard(s){
   return bayesCards(list);
 }
 function bayesCards(list){
-  return list.map(b=>el('section','card',el('h2','',kp(b.id)),el('p','dim',T(`${b.iterations} Runden`,`${b.iterations} iterations`)),
+  return list.map(b=>el('section','card',el('h2','',b.title?b.title:kp(b.id)),el('p','dim',T(`${b.iterations} Runden`,`${b.iterations} iterations`)),
     el('div','tiles',...b.params.map(p=>el('section','card',asis(el('span','label',p.name)),el('span','big',b.go?fine(p.best):num(p.best,0)),
       el('p','dim',`${T('Start','Start')} ${b.go?fine(p.start):num(p.start,0)} · ${T('Wichtigkeit','importance')} ${p.share==null?'–':p.share+' %'}`),
       chart(p.line.map(([x,y,error])=>({x,y,error})),{band:true,rules:[[50,'50 %']],digits:1,height:160,from:fine(p.line[0][0]),to:fine(p.line[p.line.length-1][0]),label:p.name})))),
