@@ -510,7 +510,7 @@ the others.
 
 ## Dashboards
 
-Every page names the version of BenchLab at the bottom. `http://<computer>:8765/dashboard` (button "Dashboard" on the spectator page) shows the same data
+Every page names the version of BenchLab at the top. `http://<computer>:8765/dashboard` (button "Dashboard" on the spectator page) shows the same data
 as charts:
 
 - **Overview:** the current Elo of your engine (see below), the running test, strength over the versions (from `history.py series`, otherwise the
