@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.24.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.24.1. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -121,7 +121,9 @@ distributing games over several computers.
   `--events` are refused, they are set at the start). It waits in the queue like a prepared chess run;
   `queuerun.py` and the control page start it, stop it and continue it from its state file, and nothing
   else is started while it plays. A program that ends at once with an error is reported. Its duration
-  is not guessed before it runs; then from the games since the start.
+  is estimated from the number of games, the games at once and the time per move measured in other Go
+  matches (same board first), without any from `--time` as an upper limit, else it stays open. A running
+  match uses its pace after 10 games.
 - GO-11 The dashboard shows Go apart from chess, under its own heading; no sum, Elo or rating list
   joins the two. SPRT: per match with bounds LLR and its course, games, wins and losses, Elo and the
   game pairs. Engine: per match and engine the games, losses on time (`+T`), failures (`+F`), mean

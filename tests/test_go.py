@@ -346,6 +346,33 @@ time.sleep(%d)
         self.assertEqual(done.returncode, 2)
         self.assertIn("sigo-match failed: no such engine", done.stderr)
 
+    def queued(self, *options):
+        fake = put(self.dir, "fake/sigo-match", "#!/bin/sh\n")
+        os.chmod(fake, 0o755)
+        subprocess.run([sys.executable, os.path.join(ROOT, "sprt", "gomatch.py"), "prepare", "--runs",
+                        os.path.join(self.dir, "queued"), "--", fake, "--new", "a", "--base", "b", *options],
+                       check=True, capture_output=True)
+        queue = self.state()["queue"]
+        (item,) = [i for i in queue["items"] if i["folder"].startswith("queued")]
+        return item
+
+    def test_go13_a_waiting_match_has_a_duration_from_measured_moves(self):
+        # an earlier match: 0.100 s for each move, 80 moves a game
+        self.events(start(["new", "old"]), game(1, "new", "old", "B+1.5"), '{"type":"finished","verdict":"none"}')
+        item = self.queued("--games", "1000", "--concurrency", "4")
+        self.assertEqual(item["total_games"], 1000)
+        self.assertEqual(item["total_minutes"], round(1000 * 80 * 0.1 / 4 / 60))
+        self.assertTrue(item["at_latest"])  # it may decide before the last game
+        self.assertIsNotNone(item["end"])
+
+    def test_go13_without_measurements_from_the_time_control_or_open(self):
+        item = self.queued("--games", "100", "--concurrency", "2", "--time", "60,0,0", "--no-sprt")
+        self.assertEqual((item["total_minutes"], item["at_latest"]), (100, False))  # 100 games of 2 min, 2 at once
+
+    def test_go13_tournament_games_and_no_basis(self):
+        item = self.queued("--rounds", "5", "--engine", "x", "--engine", "y", "--engine", "z")
+        self.assertEqual((item["total_games"], item["total_minutes"]), (30, None))
+
     def test_go5_two_engines_are_no_tournament(self):
         self.events(start(["new", "old"]), game(1, "new", "old", "B+1.5"))
         self.assertEqual(json.loads(self.watch().tournaments())["list"], [])
