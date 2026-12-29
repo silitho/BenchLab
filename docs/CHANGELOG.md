@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.25.3 (2026-12-29)
+
+- Dashboard "Opponents" for Go: one tile per pairing with Elo and its course over the matches, as for chess (ME-777).
+
 ## 0.25.2 (2026-12-29)
 
 - Tournament page: the same switch "Chess | Go" as on the dashboard, shown only if there are tournaments of both; the list then has those of one game (ME-775).

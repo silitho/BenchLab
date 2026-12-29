@@ -571,7 +571,8 @@ Ansicht Werte für beide, wählt oben ein Umschalter „Schach | Go“ das Spiel
 - **Engine:** je Lauf und Engine die Partien, Zeitverluste, Ausfälle sowie die mittlere und längste
   Zeit je Zug.
 - **Gegner:** die Ergebnisse der Läufe zwischen mit `--engine` benannten Engines. Tests mit `--new` und
-  `--base` stehen unter SPRT.
+  `--base` stehen unter SPRT. Jede Paarung hat über der Tabelle eine Kachel mit der letzten Elo und dem
+  Verlauf über ihre Läufe.
 - **Rangliste:** die Ordo-Liste über die beendeten Partien von Engines mit eigenem Namen; „neu“ und
   „alt“ zählen nicht, weil sie nicht sagen, welches Programm gespielt hat.
 
