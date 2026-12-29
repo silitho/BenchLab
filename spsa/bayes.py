@@ -66,7 +66,11 @@ def model(observations):
 
 
 def candidates(params, rng, limit=1500):
-    """Integer points of the box, all of them if there are few."""
+    """Integer points of the box, all of them if there are few. A setting with a fraction (min, max or
+    start is a float, as in gotune.py) is drawn anywhere in its range."""
+    if any(isinstance(p[k], float) for p in params for k in ("min", "max", "start")):
+        return [[round(rng.uniform(p["min"], p["max"]), 6) if isinstance(p["min"], float)
+                 else rng.randint(p["min"], p["max"]) for p in params] for _ in range(limit)]
     sizes = [p["max"] - p["min"] + 1 for p in params]
     if math.prod(sizes) <= limit:
         points = [[]]

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.0 (2026-12-29)
+
+- Tuning for Go: `spsa/gotune.py` tunes the settings of SiGo (`sigo --set`) by SPSA or Bayesian optimization, with `sigo-match` playing the games; the dashboard views SPSA and Bayes show them in their part "Go" (ME-767).
+
 ## 0.23.0 (2026-12-29)
 
 - Dashboard with Go: the views overview, SPRT, engine, opponents and ratings show the figures of the Go matches in their own part "Go" below those of chess; nothing is added up across the two games, and a running Go test is shown in a mixed folder too (ME-766).

@@ -133,10 +133,13 @@ class Watch:
                 has_bot = os.path.isfile(self.bot.tail.path) or bool(games)
                 prepared = {w["id"] for w in self.matches.waiting if w.get("go")}
                 gos = prepared | set(self.go.find())
-                chess = (runs or [r for r in history if r["id"] not in prepared] or has_bot or tunings or bayes
+                go_tuned = [t for t in tunings + bayes if t.get("go")]  # spsa/gotune.py
+                chess = (runs or [r for r in history if r["id"] not in prepared] or has_bot
+                         or len(go_tuned) < len(tunings + bayes)
                          or tests or versions or [w for w in self.matches.waiting if not w.get("go")]
                          or [i for i in (queue or {}).get("items", []) if i.get("folder") and i["folder"] not in gos])
-                go_only = bool(gos) and not chess
+                has_go = bool(gos or go_tuned)
+                go_only = has_go and not chess
                 # Go has its own figures: nothing of it is added to those of chess.
                 go_board, go_rated = self.go.board(host["measuring"])
                 self.titles(go_board["engines"])
@@ -145,7 +148,7 @@ class Watch:
                 self.data = {"time": time.time(), "bot": self.bot.state_json(), "machine": host,
                                         "has_bot": has_bot, "go_only": go_only,
                                         "go_week": self.go.week(go, host["measuring"]),
-                                        "go_board": go_board if self.go.find() else None,
+                                        "go_board": go_board if self.go.find() or go_tuned else None,
                                         "runs": runs,
                                         "go": go,
                                         "go_sources": self.titles([{"id": k, "title": self.go_title(k)}

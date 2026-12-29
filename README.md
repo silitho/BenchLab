@@ -4,7 +4,7 @@ Test tools for UCI chess engines: find out whether a change makes your engine st
 tests live in your home network, tune search constants and measure speed on a quiet machine.
 Python 3.9 or newer, standard library only (tuning also needs `python-chess`). macOS and Linux. On Windows only through
 [WSL2](INSTALL.md#windows-with-wsl2-untested), which is untested.
-Version 0.23.0.
+Version 0.24.0.
 
 [Website](https://silitho.github.io/BenchLab/) · [Deutsch](README_de.md) · [Installation](INSTALL.md) · [Help](help.md) · [Requirements](docs/SPEC.md) · [Changelog](docs/CHANGELOG.md)
 
@@ -72,6 +72,8 @@ browser's translation):
 from the openings of an EPD file; time losses, crashes and illegal moves are counted.
 
 **Bayesian optimization** (`spsa/bayes.py`): for one to three UCI options over their whole range.
+
+**Tuning for Go** (`spsa/gotune.py`): SPSA or Bayesian optimization of the settings of SiGo.
 
 **Versions** (`history/history.py`): Elo from version to version, and the first bad commit of a
 regression.

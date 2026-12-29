@@ -553,7 +553,7 @@ added to them:
 - **Ratings:** the Ordo list over the finished games of engines with their own names; "neu" and "alt" do
   not count, because they do not say which program played.
 
-SPSA and Bayes show chess only.
+- **SPSA** and **Bayes:** the tunings of [`gotune.py`](#tuning-the-go-engine-of-sigo).
 
 ## Dashboards
 
@@ -747,6 +747,37 @@ option's default is used. Other options: `--iterations` (40), `--tc` (`5+0.05`),
 (cores minus one), `--hash` (16), `--openings` (EPD file), `--state` (`bayes_state.json`, continues
 a run), `--seed` (1). It needs `python-chess`. The percentage is the estimated score against the
 start values with its uncertainty; with few games it is large. Confirm the result with an SPRT.
+
+### Tuning the Go engine of SiGo
+
+    gotune.py spsa|bayes --engine "/path/to/sigo ..." --param ... [options] [-- options of sigo-match]
+
+`spsa/gotune.py` sets the values with `sigo --set NAME=VALUE` and lets `sigo-match` play the games, so
+neither SiGo nor `python-chess` is needed beyond the two programs. Their paths must not contain spaces.
+
+    python3 spsa/gotune.py spsa --match /path/to/sigo-match --engine "/path/to/sigo --playouts 500" \
+        --param c_puct,0.3,0.05,1.5,0.05 --param widen_initial,5,1,20,1 --iterations 500 > go-spsa.log
+    python3 spsa/gotune.py bayes --match /path/to/sigo-match --engine "/path/to/sigo --playouts 500" \
+        --param c_puct,0.05,1.5,0.3 --iterations 40
+
+For `spsa` a `--param` is `name,value,min,max,c_end[,r_end]` (`r_end` 0.002), for `bayes` (one to three
+settings) `name,min,max,start`. `expand_visits`, `max_nodes`, `widen_initial`, `threads`, `batch` and `cache`
+stay whole numbers, all others are fractions; settings that are on or off cannot be tuned.
+
+| Option | Default | Meaning |
+| :-- | :-- | :-- |
+| `--match` | `sigo-match` | the program that plays |
+| `--engine` | required | command of `sigo` without the tuned settings |
+| `--iterations` | 500 (spsa), 40 (bayes) | number of steps |
+| `--pairs` | 4 (spsa), 16 (bayes) | game pairs per step |
+| `--concurrency` | half the cores | games at the same time |
+| `--size`, `--komi` | 9, as `sigo-match` | board and komi |
+| `--time` | | time control of `sigo-match`: `main,period,stones` |
+| `--state` | `gotune_spsa.json`, `bayes_go.json` | progress; the same command continues |
+
+Put the output of `spsa` into a `.log` file and the state file of `bayes` (with `bayes` in its name) into the
+test folder: the dashboard shows both under "Go". While it runs, `queuerun.py` starts nothing else; it
+does not appear as a queue entry. Confirm the values with an SPRT of `sigo-match`.
 
 ### Positions for tuning an evaluation
 

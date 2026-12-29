@@ -2,6 +2,7 @@
 
 import json
 import os
+import subprocess
 import sys
 import unittest
 
@@ -29,6 +30,28 @@ STATS = ('{"type":"stats","first":"new","second":"old","games":2,"wins":2,"losse
          '"pairs":[0, 0, 0, 0, 1],"elo":1199.83,"margin":400.00,"los":0.9990,"llr":0.4700}')
 RUNNING = ('{"type":"game_start","game":3,"black":"new","white":"old","opening":["E5"]}\n'
            '{"type":"move","game":3,"ply":12,"color":"w","move":"C3","seconds":0.200}')
+
+
+GOTUNE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "spsa", "gotune.py")
+# Stands in for sigo-match: the side whose c_puct is nearer 0.8 wins more often.
+FAKE_MATCH = '''#!/usr/bin/env python3
+import json, random, re, sys
+a = sys.argv
+if "--fail" in a:
+    sys.exit("no such engine")
+get = lambda n: a[a.index(n) + 1]
+rng = random.Random(int(get("--seed")))
+def strength(command):
+    return -abs(float(re.search(r"c_puct=([0-9.]+)", command).group(1)) - 0.8)
+p = 0.5 + 0.6 * (strength(get("--new")) - strength(get("--base")))
+with open(get("--events"), "w") as f:
+    for g in range(1, int(get("--games")) + 1):
+        black, white = ("neu", "alt") if g % 2 else ("alt", "neu")
+        won = "neu" if rng.random() < p else "alt"
+        f.write(json.dumps({"type": "game_end", "game": g, "black": black, "white": white,
+                            "result": "B+R" if won == black else "W+R", "winner": "b" if won == black else "w"},
+                           separators=(",", ":")) + "\\n")
+'''
 
 
 class GoMatch(Folder):
@@ -277,6 +300,51 @@ time.sleep(%d)
         self.assertEqual([r["id"] for r in data["health"]], ["chess"])  # the chess figures are only chess
         self.assertEqual(data["health"][0]["games"], 1)
         self.assertEqual(len(data["go_board"]["engines"]), 2)
+
+    def tune(self, *words):
+        fake = put(self.dir, "fake/sigo-match", FAKE_MATCH)
+        os.chmod(fake, 0o755)
+        os.makedirs(os.path.join(self.dir, "go"), exist_ok=True)
+        return subprocess.run([sys.executable, GOTUNE, *words[:1], "--match", fake, "--engine", "sigo", *words[1:]],
+                              capture_output=True, text=True, cwd=os.path.join(self.dir, "go"))
+
+    def test_go12_spsa_moves_towards_the_better_setting(self):
+        words = ("spsa", "--param", "c_puct,0.3,0.05,1.5,0.2,0.05", "--pairs", "8")
+        first = self.tune(*words, "--iterations", "10")
+        self.assertEqual(first.returncode, 0, first.stderr)
+        more = self.tune(*words, "--iterations", "30")  # goes on from its state file
+        self.assertIn("iteration 11/30: ", more.stdout)
+        self.assertNotIn("iteration 1/30: ", more.stdout)
+        value = float(more.stdout.split("--set c_puct=")[1])
+        self.assertGreater(value, 0.35)  # the stand-in plays better near 0.8
+        put(os.path.join(self.dir, "go"), "spsa.log", first.stdout + more.stdout)
+        data = self.state()
+        (tuning,) = data["tuning"]
+        self.assertTrue(tuning["go"])
+        self.assertEqual(tuning["params"][0]["name"], "c_puct")
+        self.assertTrue(data["go_only"])
+
+    def test_go12_bayes_with_fractions(self):
+        done = self.tune("bayes", "--param", "c_puct,0.05,1.5,0.3", "--iterations", "12")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        best = float(done.stdout.split("--set c_puct=")[1])
+        self.assertTrue(0.55 < best < 1.05, best)
+        data = self.state()
+        (view,) = data["bayes"]
+        self.assertTrue(view["go"])
+        self.assertEqual(view["params"][0]["start"], 0.3)
+        self.assertEqual(view["params"][0]["line"][-1][0], 1.5)
+        self.assertTrue(data["go_only"])
+
+    def test_go12_wrong_settings_and_a_match_that_fails(self):
+        for words, said in ((("spsa", "--param", "c_puct,2,0,1,0.1"), "min <= value <= max"),
+                            (("bayes", "--param", "c_puct,0,1"), "name,min,max,start")):
+            done = self.tune(*words)
+            self.assertEqual(done.returncode, 2)
+            self.assertIn(said, done.stderr)
+        done = self.tune("spsa", "--param", "c_puct,0.3,0,1,0.1", "--iterations", "1", "--", "--fail")
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("sigo-match failed: no such engine", done.stderr)
 
     def test_go5_two_engines_are_no_tournament(self):
         self.events(start(["new", "old"]), game(1, "new", "old", "B+1.5"))

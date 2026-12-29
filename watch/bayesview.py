@@ -40,13 +40,23 @@ def read(path):
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
         params = [{k: p[k] for k in ("name", "min", "max", "start")} for p in data["params"]]
-        observations = [([int(x) for x in v], float(s), int(n)) for v, s, n in data["observations"]]
+        number = float if data.get("go") else int
+        observations = [([number(x) for x in v], float(s), int(n)) for v, s, n in data["observations"]]
     except (OSError, ValueError, KeyError, TypeError):
         return None
     if not 1 <= len(params) <= 3 or not observations or any(p["max"] <= p["min"] for p in params) \
             or any(len(v) != len(params) or n < 1 for v, _, n in observations):
         return None
     return params, observations
+
+
+def is_go(path):
+    """Whether gotune.py wrote this state file."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            return bool(json.load(f).get("go"))
+    except (OSError, ValueError, AttributeError):
+        return False
 
 
 def view(params, observations):
@@ -56,7 +66,9 @@ def view(params, observations):
     best, _ = bayes.best_point(params, scaled, random.Random(1))
     cuts = []
     for i, p in enumerate(params):
-        xs = sorted({round(p["min"] + (p["max"] - p["min"]) * k / (POINTS - 1)) for k in range(POINTS)})
+        whole = not isinstance(p["min"], float)
+        xs = sorted({(round if whole else lambda x: round(x, 6))(p["min"] + (p["max"] - p["min"]) * k / (POINTS - 1))
+                     for k in range(POINTS)})
         line = []
         for x in xs:
             point = best[:i] + [x] + best[i + 1:]
@@ -111,7 +123,7 @@ class Views:
                 continue
             if self.cache.get(path, (None,))[0] != changed:
                 data = read(path)
-                self.cache[path] = (changed, data and view(*data))
+                self.cache[path] = (changed, data and {**view(*data), "go": is_go(path)})
             if self.cache[path][1]:
                 out.append({"id": os.path.relpath(path, self.root), "changed": changed, **self.cache[path][1]})
         return sorted(out, key=lambda v: -v["changed"])[:3]
