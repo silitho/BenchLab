@@ -25,6 +25,7 @@ const clock=t=>new Date(t*1000).toLocaleString(LOCALE,{weekday:'short',hour:'2-d
 const duration=m=>m==null?null:m>=2880?num(m/1440,1)+T(' Tage',' days'):m>=90?num(m/60,1)+T(' Stunden',' hours'):num(m,0)+T(' Minuten',' minutes');
 const nps=v=>v==null?'–':v>=1e6?num(v/1e6,2)+T(' Mio.',' M'):num(v/1e3,0)+T(' Tsd.',' k');
 const card=(title,note,...kids)=>el('section','card',el('h2','',title),note&&el('p','dim',note),...kids);
+const none=(title,note)=>{const c=card(title,note);c.className='card none';return c};
 const tile=(label,value,note,cls,extra)=>el('section','card',el('span','label',label),el('span','big '+(cls??''),value),extra,el('p','dim',note));
 const table=(head,rows)=>el('div','scroll',el('table','',el('tr','',...head.map(h=>el('th','',h))),...rows.map(r=>el('tr','',...r.map(c=>el('td','',c??'–'))))));
 const SVG='http://www.w3.org/2000/svg';
@@ -145,7 +146,7 @@ function goTiles(s){
       tile(T('Tests in 7 Tagen','Tests in 7 days'),num(s.go_week.length,0),T(`${count('H1')} angenommen · ${count('H0')} abgelehnt · ${s.go_week.length-count('H1')-count('H0')} ohne Entscheidung`,`${count('H1')} accepted · ${count('H0')} rejected · ${s.go_week.length-count('H1')-count('H0')} undecided`)));
 }
 function goOverview(s){
-  return s.go_only?[goTiles(s),machineCard(s.machine),...(s.queue?[queueCard(s)]:[])]:s.go_board?[goTiles(s)]:[];
+  return s.go_only||s.go_board?[goTiles(s),machineCard(s.machine),...(s.queue?[queueCard(s)]:[])]:[];
 }
 
 // SPRT of sigo-match: the figures of its "stats" events
@@ -207,7 +208,7 @@ const goRating=s=>s.go_board?.ratings?ratingCard(s.go_board.ratings,true):[];
 function sprtBoard(s){
   const list=sprts(s);
   if(s.go_only)return[];
-  if(!list.length)return[card(T('Laufender SPRT','Running SPRT'),T('Zurzeit läuft kein SPRT und keiner ist kürzlich beendet.','No SPRT is running or recently finished.'))];
+  if(!list.length)return[none(T('Laufender SPRT','Running SPRT'),T('Zurzeit läuft kein SPRT und keiner ist kürzlich beendet.','No SPRT is running or recently finished.'))];
   return list.map(run=>{
     const p=run.sprt,st=run.stats,done=decided(run),curve=run.history.llr.map(([x,y])=>({x,y}));
     return el('section','card',el('h2','',run.title?testName(run):kp(testName(run))),
@@ -253,7 +254,7 @@ const picked={run:'',engine:'',result:'',how:''},fetched={};
 function gamesBoard(s){
   if(s.go_only)return[];
   const tests=[...s.runs.map(r=>[r.id,testName(r),r.stats.games]),...s.sources.filter(t=>!s.runs.some(r=>r.id===t.id)).map(t=>[t.id,t.title])];
-  if(!tests.length)return[card(T('Partien','Games'),T('Noch kein Test mit Partien.','No test with games yet.'))];
+  if(!tests.length)return[none(T('Partien','Games'),T('Noch kein Test mit Partien.','No test with games yet.'))];
   if(!tests.some(t=>t[0]===picked.run))Object.assign(picked,{run:tests[0][0],engine:'',how:''});
   const run=s.runs.find(r=>r.id===picked.run)??fetched[picked.run]?.summary,list=el('div',''),cross=el('div','');
   const select=(label,key,options,change)=>{const e=el('select','',...options.map(([v,t])=>{const o=el('option','',t);o.value=v;return key==='engine'?asis(o):o}));e.value=picked[key];e.setAttribute('aria-label',label);
@@ -354,7 +355,7 @@ const goSpsa=s=>tuningCards(s.tuning.filter(t=>t.go));
 function spsaBoard(s){
   if(s.go_only)return[];
   const list=s.tuning.filter(t=>!t.go);
-  if(!list.length)return[card('SPSA',T('Keine Abstimmung gefunden. Die Kurven erscheinen, wenn die Ausgabe von spsa.py in einer .log-, .txt- oder .out-Datei im Testordner landet.','No tuning found. The curves appear when the output of spsa.py goes into a .log, .txt or .out file in the test folder.'))];
+  if(!list.length)return[none('SPSA',T('Keine Abstimmung gefunden. Die Kurven erscheinen, wenn die Ausgabe von spsa.py in einer .log-, .txt- oder .out-Datei im Testordner landet.','No tuning found. The curves appear when the output of spsa.py goes into a .log, .txt or .out file in the test folder.'))];
   return tuningCards(list);
 }
 function tuningCards(list){
@@ -373,7 +374,7 @@ function tuningCards(list){
 function engineBoard(s){
   const rows=s.health;
   if(s.go_only)return[];
-  if(!rows.length)return[card(T('Engine-Zustand','Engine health'),T('Noch keine gespeicherten Tests.','No stored tests yet.'))];
+  if(!rows.length)return[none(T('Engine-Zustand','Engine health'),T('Noch keine gespeicherten Tests.','No stored tests yet.'))];
   const series=(key,title,digits,scale=1)=>{
     const points=rows.map((r,i)=>({x:i,y:r[key]==null?null:r[key]/scale})).filter(p=>p.y!=null);
     return el('section','card',el('h2','',title),chart(points,{dots:points.length<40,digits,height:170,from:day(rows[0].date),to:day(rows[rows.length-1].date),label:title}));
@@ -392,7 +393,7 @@ function engineBoard(s){
 
 function opponentBoard(s){
   if(s.go_only)return[];
-  if(!s.opponents.length)return[card(T('Gegnervergleich','Opponents'),T('Noch kein Match gegen fremde Engines. Starte eines mit: sprt.py start --new … --opponent … --games 400','No match against other engines yet. Start one with: sprt.py start --new … --opponent … --games 400'))];
+  if(!s.opponents.length)return[none(T('Gegnervergleich','Opponents'),T('Noch kein Match gegen fremde Engines. Starte eines mit: sprt.py start --new … --opponent … --games 400','No match against other engines yet. Start one with: sprt.py start --new … --opponent … --games 400'))];
   const names=[...new Set(s.opponents.map(o=>o.opponent))].sort();
   return[el('div','tiles',...names.map(name=>{
       const rows=s.opponents.filter(o=>o.opponent===name),last=rows[rows.length-1];
@@ -411,7 +412,7 @@ const goBayes=s=>bayesCards(s.bayes.filter(b=>b.go));
 function bayesBoard(s){
   if(s.go_only)return[];
   const list=s.bayes.filter(b=>!b.go);
-  if(!list.length)return[card(T('Bayes-Optimierung','Bayesian optimization'),T('Keine Zustandsdatei gefunden. spsa/bayes.py im Testordner mit --state bayes_….json starten.','No state file found. Run spsa/bayes.py in the test folder with --state bayes_….json.'))];
+  if(!list.length)return[none(T('Bayes-Optimierung','Bayesian optimization'),T('Keine Zustandsdatei gefunden. spsa/bayes.py im Testordner mit --state bayes_….json starten.','No state file found. Run spsa/bayes.py in the test folder with --state bayes_….json.'))];
   return bayesCards(list);
 }
 function bayesCards(list){
@@ -425,7 +426,7 @@ function bayesCards(list){
 }
 
 // FR-27
-const noRating=()=>card(T('Rangliste','Rating list'),T('Die Rangliste braucht Ordo (--ordo) und Partien zwischen mindestens zwei Programmen. Sie wird höchstens alle 10 Minuten neu berechnet.','The rating list needs Ordo (--ordo) and games between at least two programs. It is computed at most every 10 minutes.'));
+const noRating=()=>none(T('Rangliste','Rating list'),T('Die Rangliste braucht Ordo (--ordo) und Partien zwischen mindestens zwei Programmen. Sie wird höchstens alle 10 Minuten neu berechnet.','The rating list needs Ordo (--ordo) and games between at least two programs. It is computed at most every 10 minutes.'));
 const ratingBoard=s=>s.go_only?[]:s.ratings?ratingCard(s.ratings):[noRating()];
 function ratingCard(r,go){
   const values=r.players.flatMap(p=>[p.rating-(p.error??0),p.rating+(p.error??0)]),lo=Math.min(...values),span=Math.max(...values)-lo||1,at=v=>(v-lo)/span*100;
@@ -477,10 +478,17 @@ function controlBoard(){
 // Each view: what there is of chess and, below it and apart, what there is of Go.
 const chessOverview=s=>s.go_only?[]:overview(s);
 const TABS=[['overview',T('Übersicht','Overview'),chessOverview,goOverview],['sprt','SPRT',sprtBoard,goSprt],['spsa','SPSA',spsaBoard,goSpsa],['engine','Engine',engineBoard,goEngine],['opponents',T('Gegner','Opponents'),opponentBoard,goOpponents],['games',T('Partien','Games'),gamesBoard,goGames],['rating',T('Rangliste','Ratings'),ratingBoard,goRating],['bayes','Bayes',bayesBoard,goBayes],['control',T('Steuern','Control'),controlBoard]];
+// One game at a time. The switch is there only if the view has figures of both.
+let game='chess';try{game=localStorage.getItem('game')??game}catch(e){}
 function view([,,chess,go],s){
   const own=chess(s),other=go?.(s)??[];
   if(!other.length)return own.length?own:[card('Go',T('Noch keine Werte aus Go-Läufen.','No figures from Go matches yet.'))];
-  return own.length?[...own,el('h2','game','Go'),...other]:other;
+  if(!own.filter(Boolean).some(c=>!c.classList.contains('none')))return other;
+  const pick=(id,name)=>{const b=el('button','',name);b.type='button';b.setAttribute('aria-pressed',String(game===id));
+    b.onclick=()=>{game=id;try{localStorage.setItem('game',id)}catch(e){}shown='';show()};return b};
+  const bar=el('div','games',pick('chess',T('Schach','Chess')),pick('go','Go'));
+  bar.setAttribute('role','group');bar.setAttribute('aria-label',T('Spiel','Game'));
+  return[bar,...(game==='go'?other:own)];
 }
 let state=null,shown='';
 function show(){

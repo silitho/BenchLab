@@ -560,8 +560,8 @@ beendeten Go-Partien jedes Laufs; eine Nummer öffnet das Nachspielen. Die Ansic
 „Partien“ lassen sich die beendeten Partien eines Go-Laufs auf dem Go-Brett Zug für Zug nachspielen,
 mit gefangenen Steinen und Zugzeit (SGF gibt es dort nicht; das schreibt `sigo-match --sgf`). Go-Läufe stehen [in der Warteschlange](#go-läufe-in-der-warteschlange), aber nicht im Archiv oder in den Meldungen.
 
-Im Dashboard stehen die Werte für Go unter der eigenen Überschrift „Go“, unter denen für Schach, und werden
-nie mit ihnen zusammengezählt:
+Das Dashboard zeigt immer nur ein Spiel und zählt die Werte für Go nie mit denen für Schach zusammen. Hat eine
+Ansicht Werte für beide, wählt oben ein Umschalter „Schach | Go“ das Spiel; die Wahl bleibt gemerkt. Für Go:
 
 - **Übersicht:** der laufende Lauf und die Läufe der letzten 7 Tage.
 - **SPRT:** jeder laufende oder neuere Lauf mit Grenzen: LLR und sein Verlauf, Partien, Siege und
@@ -838,7 +838,7 @@ Einstellungen) `name,min,max,start`. `expand_visits`, `max_nodes`, `widen_initia
 | `--state` | `gotune_spsa.json`, `bayes_go.json` | Stand; derselbe Aufruf macht weiter |
 
 Leite die Ausgabe von `spsa` in eine `.log`-Datei und lege die Zustandsdatei von `bayes` (mit `bayes` im
-Namen) in den Testordner: das Dashboard zeigt beide unter „Go“. Solange ein Lauf rechnet, startet
+Namen) in den Testordner: das Dashboard zeigt beide bei Go. Solange ein Lauf rechnet, startet
 `queuerun.py` nichts anderes; als Eintrag der Warteschlange erscheint er nicht. Prüfe die Werte mit einem
 SPRT von `sigo-match`.
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.25.1 (2026-12-29)
+
+- Dashboard: chess and Go no longer stand below each other. A switch "Chess | Go" at the top shows one game at a time; it appears only on views that have figures of both (ME-774).
+
 ## 0.25.0 (2026-12-29)
 
 - Dashboard engine view, for chess and Go apart: time per move, game length, how often White or Black wins, draws, and the share of games adjudicated or resigned, in tiles and per test (ME-772).

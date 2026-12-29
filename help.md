@@ -543,8 +543,8 @@ Go games of every match; a number opens the replay. The queue view,
 captured stones and the time per move (no SGF download there; `sigo-match --sgf` writes those). Go matches are [in the queue](#go-matches-in-the-queue), but not in the
 archive or the messages.
 
-On the dashboard the figures of Go stand under their own heading "Go", below those of chess, and are never
-added to them:
+The dashboard shows one game at a time and never adds the figures of Go to those of chess. Where a view has
+figures of both, a switch "Chess | Go" at the top chooses the game; your choice is kept. For Go:
 
 - **Overview:** the running match and the matches of the last 7 days.
 - **SPRT:** every running or recent match with bounds: LLR and its course, games, wins and losses, Elo,
@@ -790,7 +790,7 @@ stay whole numbers, all others are fractions; settings that are on or off cannot
 | `--state` | `gotune_spsa.json`, `bayes_go.json` | progress; the same command continues |
 
 Put the output of `spsa` into a `.log` file and the state file of `bayes` (with `bayes` in its name) into the
-test folder: the dashboard shows both under "Go". While it runs, `queuerun.py` starts nothing else; it
+test folder: the dashboard shows both for Go. While it runs, `queuerun.py` starts nothing else; it
 does not appear as a queue entry. Confirm the values with an SPRT of `sigo-match`.
 
 ### Positions for tuning an evaluation
