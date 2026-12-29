@@ -122,6 +122,7 @@ class Tally:
     def __init__(self, first):
         self.first, self.count = first, 0
         self.wdl = [0, 0, 0]
+        self.played = 0  # finished games of the match, also those without self.first (round robin)
         self.color = {"white": [0, 0, 0], "black": [0, 0, 0]}
         self.open_pairs, self.penta = {}, [0] * 5
         self.sum = self.squares = 0.0
@@ -143,42 +144,18 @@ class Tally:
         result = tags.get("Result")
         if result not in POINTS:
             return
-        white = tags.get("Black") != self.first
-        points = POINTS[result] if white else 1 - POINTS[result]
-        kind = 0 if points == 1 else 1 if points == 0.5 else 2
-        self.wdl[kind] += 1
-        self.versus.setdefault(tags.get("Black" if white else "White"), [0, 0, 0])[kind] += 1
-        self.color["white" if white else "black"][kind] += 1
+        self.played += 1
         names = tags.get("White"), tags.get("Black")
         for a, b, k in ((names[0], names[1], 0 if POINTS[result] == 1 else 2 - 2 * POINTS[result]),
                         (names[1], names[0], 2 if POINTS[result] == 1 else 2 * POINTS[result])):
             self.cross.setdefault((a, b), [0, 0, 0])[int(k)] += 1
-        other_name = names[1 if white else 0]
-        tally = self.versus[other_name]
-        self.course.setdefault(other_name, []).append(
-            [sum(tally), round(100 * (tally[0] + tally[1] / 2) / sum(tally), 1)])
-        other = self.open_pairs.pop(tags.get("Round"), None)
-        if other is None:
-            self.open_pairs[tags.get("Round")] = points
-        else:
-            score = (points + other) / 2
-            self.penta[int(round(score * 4))] += 1
-            self.pairs += 1
-            self.sum += score
-            self.squares += score * score
-            if self.pairs % 5 == 0:
-                e, error = self.elo()
-                if e is not None:
-                    self.curve.append([sum(self.wdl), e, error])
-        name = tags.get("Opening")
-        if name:
-            entry = self.openings.setdefault(name.split(":")[0], [0, 0.0])
-            entry[0] += 1
-            entry[1] += points
-        self.lengths.append((game["plies"] + 1) // 2)
+        mine = self.first is None or self.first in names
+        if mine:
+            self.add_own(game, result)
         comments = re.findall(r"\{([^}]*)\}", game["text"])
         how = ending(comments, tags.get("Termination"))
-        self.how[how] = self.how.get(how, 0) + 1
+        if mine:
+            self.how[how] = self.how.get(how, 0) + 1
         fen = (tags.get("FEN") or "- w").split()
         for i, c in enumerate(comments):
             m = SEARCH.match(c)
@@ -213,6 +190,40 @@ class Tally:
             self.first_start = self.first_start or start
             self.last_end = end
             self.ends = (self.ends + [end])[-200:]
+
+    def add_own(self, game, result):
+        """The figures of the program under test: score, pairs, openings and lengths."""
+        tags = game["tags"]
+        white = tags.get("Black") != self.first
+        points = POINTS[result] if white else 1 - POINTS[result]
+        kind = 0 if points == 1 else 1 if points == 0.5 else 2
+        self.wdl[kind] += 1
+        self.color["white" if white else "black"][kind] += 1
+        other_name = tags.get("Black" if white else "White")
+        tally = self.versus.setdefault(other_name, [0, 0, 0])
+        tally[kind] += 1
+        self.course.setdefault(other_name, []).append(
+            [sum(tally), round(100 * (tally[0] + tally[1] / 2) / sum(tally), 1)])
+        pair = tags.get("Round"), other_name
+        other = self.open_pairs.pop(pair, None)
+        if other is None:
+            self.open_pairs[pair] = points
+        else:
+            score = (points + other) / 2
+            self.penta[int(round(score * 4))] += 1
+            self.pairs += 1
+            self.sum += score
+            self.squares += score * score
+            if self.pairs % 5 == 0:
+                e, error = self.elo()
+                if e is not None:
+                    self.curve.append([sum(self.wdl), e, error])
+        name = tags.get("Opening")
+        if name:
+            entry = self.openings.setdefault(name.split(":")[0], [0, 0.0])
+            entry[0] += 1
+            entry[1] += points
+        self.lengths.append((game["plies"] + 1) // 2)
 
     def spread(self):
         mean = self.sum / self.pairs
@@ -301,6 +312,14 @@ class Tally:
                 "how": sorted(self.how.items(), key=lambda kv: -kv[1]),
                 "length": {"mean": round(sum(self.lengths) / n, 1), "min": min(self.lengths),
                            "max": max(self.lengths), "bins": bins} if n else None}
+
+
+def planned_games(cfg):
+    """All games of a fastchess configuration: a gauntlet (type 1) pairs the first engine with each
+    other one, a round robin (type 0) pairs everyone with everyone. Scripts without a type: 2 per round."""
+    engines = len(cfg.get("engines") or []) or 2
+    pairings = engines * (engines - 1) // 2 if cfg.get("type") == 0 else engines - 1
+    return (cfg.get("games") or 2) * (cfg.get("rounds") or 0) * pairings
 
 
 def thin(points, limit=160):

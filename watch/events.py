@@ -70,7 +70,7 @@ class Events:
             return Msg("%s%s", Msg("ist beendet: angenommen."), figures)
         if p.get("llr") is not None and p["llr"] <= p["lower"]:
             return Msg("%s%s", Msg("ist beendet: abgelehnt."), figures)
-        if data["total"] and s["games"] >= data["total"]:
+        if data["total"] and data["played"] >= data["total"]:
             return Msg("%s%s", Msg("ist beendet: alle Partien gespielt."), figures)
         return Msg("%s%s", Msg("läuft nicht mehr, ohne Ergebnis (abgestürzt oder angehalten)."), figures)
 

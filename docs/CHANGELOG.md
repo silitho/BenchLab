@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.0 (2026-12-29)
+
+- New tournament page `/tournament`: every match with three or more engines with progress, standings (points, wins, draws, losses, score, Sonneborn-Berger) and a live crosstable (ME-734).
+- `sprt.py start --round-robin`: everyone plays everyone; `status` prints the standings (ME-734).
+- Fixed: figures of the engine under test count only its own games, planned games of a gauntlet in the queue count every opponent, and a match of fixed length names its game total before the first game starts (ME-734).
+
 ## No new version (2026-12-28)
 
 - Website: new picture of the live boards, news on release 0.15.5 and the WSL2 guide, links to the releases (ME-685).

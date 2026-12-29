@@ -65,6 +65,7 @@ CONTROL = [
          {"new": text(note="program with the change"), "base": text(note="program without the change"),
           "opponents": text("array", "other engines instead of base; needs games", items={"type": "string"}),
           "games": text("integer", "fixed number of games instead of an SPRT", minimum=2),
+          "round_robin": text("boolean", "everyone plays everyone; needs two or more opponents and games"),
           "test": text(enum=["gain", "small", "noloss"]), "tc": text(note="seconds+increment"),
           "name": text(note="name of the run folder"), "title": text(), "text": text(note="what is tested"),
           "concurrency": text("integer", minimum=1),
@@ -152,7 +153,7 @@ class BenchLab:
         return out
 
     def start_test(self, new, base=None, opponents=(), games=None, test=None, tc=None, name=None, title=None,
-                   text=None, concurrency=None, prepare_only=False):
+                   text=None, concurrency=None, prepare_only=False, round_robin=False):
         # "--x=value" throughout, so that no value can be read as an option of its own.
         args = ["start", "--new=" + self.program(new)]
         if base:
@@ -169,6 +170,8 @@ class BenchLab:
         for option, value in (("games", games), ("test", test), ("tc", tc), ("title", title), ("text", text)):
             if value is not None:
                 args.append("--%s=%s" % (option, value))
+        if round_robin:
+            args.append("--round-robin")
         if prepare_only:
             args.append("--dry-run")
         return self.checked(*args, timeout=900)

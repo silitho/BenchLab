@@ -1,0 +1,7 @@
+/* Standings and crosstable, on top of dashboard.css */
+#main{display:flex;flex-direction:column;gap:18px}
+#pick{margin:0}
+.cross th,.cross td{text-align:center;padding:6px 8px;border:1px solid var(--line)}
+.cross th.name,.cross td.name{text-align:left;position:sticky;left:0;background:var(--card)}
+.cross td.self{background:var(--soft)}
+.cross td b{display:block}.cross td small{display:block;color:var(--dim);letter-spacing:2px}

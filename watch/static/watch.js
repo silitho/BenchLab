@@ -308,7 +308,7 @@ function runCard(run){
     h.append(el('span',run.running?T('läuft','running'):T('beendet/angehalten','ended/stopped'),'badge'+(run.running?'':' off')));
     d.append(h,el('p',e.text),el('p',verdict(run),'strong'));
     const dl=el('dl',null,'nums'),a=run.engines[0]??'?';
-    for(const [k,v] of [[T('Partien','Games'),s.games+(run.total?' / '+run.total:'')],[[T('Siege „','Wins "'),kp(a),T('“','"')],s.wins],[T('Remis','Draws'),s.draws],[T('Niederlagen','Losses'),s.losses],['Elo (95 %)',s.elo==null?'–':`${signed(s.elo)} ± ${num(s.error)}`],['nElo (95 %)',s.nelo==null?'–':`${signed(s.nelo)} ± ${num(s.nelo_error)}`]]){const c=el('div'),dt=el('dt');dt.append(...[k].flat());c.append(dt,el('dd',v));dl.append(c)}
+    for(const [k,v] of [[T('Partien','Games'),(run.played??s.games)+(run.total?' / '+run.total:'')],[[T('Siege „','Wins "'),kp(a),T('“','"')],s.wins],[T('Remis','Draws'),s.draws],[T('Niederlagen','Losses'),s.losses],['Elo (95 %)',s.elo==null?'–':`${signed(s.elo)} ± ${num(s.error)}`],['nElo (95 %)',s.nelo==null?'–':`${signed(s.nelo)} ± ${num(s.nelo_error)}`]]){const c=el('div'),dt=el('dt');dt.append(...[k].flat());c.append(dt,el('dd',v));dl.append(c)}
     d.append(dl);
     const warn=warnings(run);if(warn)d.append(warn);
     const p=run.sprt;
@@ -478,7 +478,7 @@ function summary(){
   const pairs=[[T('Läuft gerade','Running now'),live.length?live.map(r=>explain(r).title).join(', '):T('kein Test','no test')]];
   if(first){
     const s=first.stats,llr=first.sprt?.llr,end=first.pace?.end;
-    pairs.push([T('Stand','So far'),`${s.games}${first.total?' / '+first.total:''} ${T('Partien','games')}${llr!=null?' · LLR '+num(llr,2):s.elo!=null?' · Elo '+signed(s.elo):''}`],
+    pairs.push([T('Stand','So far'),`${first.played??s.games}${first.total?' / '+first.total:''} ${T('Partien','games')}${llr!=null?' · LLR '+num(llr,2):s.elo!=null?' · Elo '+signed(s.elo):''}`],
       [first.sprt?T('Ende spätestens','End at the latest'):T('Voraussichtliches Ende','Expected end'),end?when(end):'–']);
   }
   pairs.push([T('Als Nächstes','Next'),next?next.title+(next.start?' · '+when(next.start):''):'–']);

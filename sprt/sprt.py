@@ -11,6 +11,7 @@ its configuration, keeps the match running in the background and reads the resul
     python3 sprt/sprt.py resume
     python3 sprt/sprt.py start --new build/engine --opponent /opt/other --games 400    # match, gauntlet
     python3 sprt/sprt.py preview --test small --tc 10+0.1                             # how long will it take?
+    python3 sprt/sprt.py start --new build/engine --opponent /opt/a --opponent /opt/b --round-robin --games 600
     python3 sprt/sprt.py start --new build/engine --base build-old/engine --chess960   # Chess960
     python3 sprt/sprt.py nps --engine build/engine                                    # speed of this computer
 
@@ -44,6 +45,7 @@ import benchlab_config  # noqa: E402
 import jsonout  # noqa: E402
 import load as machine_load  # noqa: E402
 import speed  # noqa: E402
+import tournament  # noqa: E402
 from uciproc import Engine, Gone  # noqa: E402
 
 CONFIG = benchlab_config.load(folder=os.getcwd()) if __name__ != "__main__" else None
@@ -257,6 +259,11 @@ def engine_entry(name, cmd, folder, args, options, a):
                       "nodes": a.nodes or 0, "plies": a.depth or 0}}
 
 
+def pairings(engines, round_robin):
+    """Who meets whom: everyone everyone, or the first engine each other one."""
+    return engines * (engines - 1) // 2 if round_robin else engines - 1
+
+
 def write_config(a, out):
     positions, book_format = count_openings(a.openings)
 
@@ -275,9 +282,9 @@ def write_config(a, out):
         path = os.path.abspath(path)
         level = {"UCI_LimitStrength": "true", "UCI_Elo": str(a.levels[i - 1])} if a.levels else {}
         engines.append(engine_entry("opp%d" % i, path, os.path.dirname(path), "", {**options([]), **level}, a))
-    opponents = len(engines) - 1
+    n = pairings(len(engines), a.round_robin)
     games = a.games or a.max_games
-    rounds = max(1, games // 2 // opponents)
+    rounds = max(1, games // 2 // n)
     adjudicate = not a.no_adjudication
     cfg = {
         "resign": {"enabled": adjudicate, "move_count": 3, "score": 600, "twosided": True},
@@ -297,7 +304,7 @@ def write_config(a, out):
                  "elo0": a.elo0 if not a.games else 0, "elo1": a.elo1 if not a.games else 10,
                  "model": "normalized"},
         "config_name": os.path.join(out, "state.json"), "output": 0, "seed": time.time_ns() % 2 ** 63,
-        "variant": int(a.chess960), "type": int(opponents > 1), "gauntlet_seeds": 1, "ratinginterval": 10, "scoreinterval": 1,
+        "variant": int(a.chess960), "type": int(len(engines) > 2 and not a.round_robin), "gauntlet_seeds": 1, "ratinginterval": 10, "scoreinterval": 1,
         "wait": 0, "autosaveinterval": 20, "games": 2, "rounds": rounds, "concurrency": a.concurrency,
         "force_concurrency": False, "recover": True, "noswap": False, "reverse": False, "report_penta": True,
         "affinity": False, "check_mate_pvs": False, "show_latency": False,
@@ -309,9 +316,9 @@ def write_config(a, out):
     for name in ("state.json", "initial.json"):  # initial.json: start of a confirmation run
         with open(os.path.join(out, name), "w", encoding="utf-8") as f:
             json.dump(cfg, f, indent=2)
-    if 2 * rounds * opponents > 4 * positions:
+    if 2 * rounds * n > 4 * positions:
         print("Note: %d games with only %d positions, each one will be used several times"
-              % (2 * rounds * opponents, positions))
+              % (2 * rounds * n, positions))
 
 
 def run_folder(path):
@@ -517,9 +524,11 @@ def match_tally(lines):
         number, white, black = line.split()[2], m.group(1), m.group(2)
         result = line[m.start(2):].split(": ", 1)[1].split()[0]
         points = analysis.POINTS.get(result)
-        if points is None or "new" not in (white, black):
+        if points is None:
             continue
         done.add((number, white, black))
+        if "new" not in (white, black):
+            continue
         other = black if white == "new" else white
         kind = points if white == "new" else 1 - points
         tally.setdefault(other, [0, 0, 0])[0 if kind == 1 else 1 if kind == 0.5 else 2] += 1
@@ -541,6 +550,21 @@ def match_lines(lines, info, total):
                                               (analysis.elo(score + spread) - analysis.elo(score - spread)) / 2)
         text.append(line)
     return text, len(done) >= total
+
+
+def standing_lines(lines, info):
+    """The table of a round robin, from the finished games."""
+    games = {}
+    for line in lines:
+        m = FINISHED.match(line)
+        if m:
+            result = line[m.start(2):].split(": ", 1)[1].split()[0]
+            games[line.split()[2], m.group(1), m.group(2)] = result
+    names = dict(info.get("opponents") or {}, new=info.get("new"))
+    rows = tournament.table([(w, b, r) for (_, w, b), r in games.items()], list(names))["players"]
+    return ["%2d. %s: %g points from %d games, +%d =%d -%d, %s"
+            % (i, names.get(p["id"], p["id"]), p["points"], p["games"], p["wins"], p["draws"], p["losses"],
+               "-" if p["score"] is None else "%.1f %%" % p["score"]) for i, p in enumerate(rows, 1)]
 
 
 def clock_lines(out):
@@ -587,7 +611,8 @@ def report(out):
         elif line.startswith("SPRT (") and " completed - " in line:
             completed = True
 
-    total = 2 * cfg["rounds"] * (len(cfg["engines"]) - 1)
+    total = analysis.planned_games(cfg)
+    round_robin = cfg.get("type") == 0 and len(cfg["engines"]) > 2
     against = ", ".join(info["opponents"].values()) if info.get("opponents") else info.get("base")
     text = ["%s: new = %s, %s = %s" % (os.path.basename(out), info["new"],
                                        "against" if info.get("opponents") else "base", against),
@@ -614,7 +639,7 @@ def report(out):
     complete = False
     if fixed:
         results, complete = match_lines(lines, info, total)
-        text += results
+        text += standing_lines(lines, info) if round_robin else results
     text += clock_lines(out)
     text += load_lines(out)
     verdict = None
@@ -683,10 +708,12 @@ def prepare_arguments(a):
         a.opponent = a.opponent * len(a.levels)
     if bool(a.base) == bool(a.opponent):
         fail("give either --base (your earlier version) or --opponent (other engines)")
+    if a.round_robin and (len(a.opponent) < 2 or a.levels):
+        fail("--round-robin needs at least two --opponent and no --levels")
     if a.opponent and not a.games:
         fail("--opponent needs --games; an SPRT compares two versions")
-    if a.games is not None and (a.games < 2 or a.games // 2 < max(1, len(a.opponent))):
-        fail("--games must allow one game pair per opponent")
+    if a.games is not None and (a.games < 2 or a.games // 2 < max(1, pairings(len(a.opponent) + 1, a.round_robin))):
+        fail("--games must allow one game pair per pairing")
     if a.games and (a.elo0 is not None or a.elo1 is not None or a.ltc):
         fail("--games plays a fixed number; --elo0, --elo1 and --ltc belong to an SPRT")
     for name in ("nodes", "depth"):
@@ -762,7 +789,8 @@ def resume(a):
         fail("this run is still running")
     if a.max_games or a.concurrency:
         cfg = load(out, "state.json")
-        cfg["rounds"] = a.max_games // 2 // (len(cfg["engines"]) - 1) if a.max_games else cfg["rounds"]
+        n = pairings(len(cfg["engines"]), cfg.get("type") == 0 and len(cfg["engines"]) > 2)
+        cfg["rounds"] = a.max_games // 2 // n if a.max_games else cfg["rounds"]
         cfg["concurrency"] = a.concurrency or cfg["concurrency"]
         with open(os.path.join(out, "state.json"), "w", encoding="utf-8") as f:
             json.dump(cfg, f, indent=2)
@@ -825,6 +853,8 @@ def main():
     s.add_argument("--base", help="program without the change")
     s.add_argument("--opponent", action="append", default=[], metavar="PROGRAM",
                    help="other engine instead of --base; repeat for a gauntlet")
+    s.add_argument("--round-robin", action="store_true",
+                   help="everyone plays everyone: --new and two or more --opponent, needs --games")
     s.add_argument("--games", type=int, help="play this many games instead of an SPRT")
     s.add_argument("--calibrate", action="store_true",
                    help="--new against itself (default 1000 games); the result must be about zero")

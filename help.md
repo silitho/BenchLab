@@ -9,6 +9,7 @@
 - [Engine check](#engine-check)
 - [Test positions](#test-positions)
 - [Spectator page](#spectator-page)
+- [Tournament page](#tournament-page)
 - [Dashboards](#dashboards)
 - [The token](#the-token)
 - [Queue file](#queue-file)
@@ -100,6 +101,7 @@ changing something:
 | File | What it checks |
 | :-- | :-- |
 | `test_benchlab.py` | settings file, preparing SPRT runs, bench check and exit codes, page basics, dashboards, speed measurement, tuning, engine check, test positions, games at once, versions, Bayesian optimization, tuning positions, events, AI access, documentation |
+| `test_tournament.py` | round robin, standings, crosstable, tournament page |
 | `test_watch_page.py` | the spectator page on a made-up test folder: figures, warnings, replay, live boards, queue, rating list, bot; in the browser too |
 | `fake_engine.py` | a tiny engine with random moves, used by the tests |
 
@@ -134,6 +136,7 @@ Without a run folder the latest run is meant. `--config` stands before the comma
 | `--new` | required | program with the change |
 | `--base` | | program without the change; exactly one of `--base` and `--opponent` |
 | `--opponent PROGRAM` | | another engine; repeat for a gauntlet, needs `--games` |
+| `--round-robin` | off | everyone plays everyone: `--new` and two or more `--opponent`, needs `--games` |
 | `--games N` | | a fixed number of games instead of an SPRT |
 | `--name` | `sprt` | name of the run folder: letters, digits, `.`, `_`, `-` |
 | `--test` | `gain` | `gain` = [0, 10], `small` = [0, 5], `noloss` = [-10, 0] |
@@ -449,6 +452,21 @@ make it a rough comparison.
 **Lichess bot:** works with the debug log of
 [lichess-bot](https://github.com/lichess-bot-devs/lichess-bot). Set `[bot] account` to the bot's
 user name so that the page knows its side.
+
+## Tournament page
+
+`http://<computer>:8765/tournament` (button "Tournaments" on the spectator page) shows every match
+with three or more engines, a gauntlet or a round robin, while it runs and afterwards:
+
+    sprt.py start --new build/engine --opponent /opt/a/a --opponent /opt/b/b --round-robin --games 600
+
+`--games` is the number of all games; every pairing gets the same share, each opening with both
+colours. The page shows the progress, the games being played, the standings (points, wins, draws,
+losses, score and Sonneborn-Berger) and the crosstable with the latest results of every pairing.
+Pointing at a cell shows the points with White and with Black. A round robin is ordered by points,
+then Sonneborn-Berger, wins and name. In a gauntlet the engine under test comes first and the others
+follow by their score. `sprt.py status` prints the standings of a round robin too. The figures on a
+test card and on the dashboard stay those of `--new` against the others.
 
 ## Dashboards
 
