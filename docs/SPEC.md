@@ -109,6 +109,10 @@ distributing games over several computers.
   mover's own, and counted for the capturing side. The last move is marked; the big screen shows the
   board too. A file that does not name the size shows the move numbers only. *(the drawing checked by
   hand)*
+- GO-8 A test folder with Go matches and nothing of chess (no run, bot, tuning, queue entry, test
+  position or version) shows no chess-only parts: no queue and replay view, no archive, no "Next" on
+  the spectator page; on the dashboard no list of games, and an overview of the running match, the
+  matches of the last 7 days and the test computer. *(the hiding checked by hand)*
 
 ## Queue order (QUEUE)
 - QUEUE-1 With `--allow-control` a waiting test can be moved one place earlier or later; the order is

@@ -128,8 +128,13 @@ class Watch:
                     self.automatic_start(queue)
                 tests = sources.epd_history(self.matches.root)
                 versions = sources.version_history(self.matches.root)
+                has_bot = os.path.isfile(self.bot.tail.path) or bool(games)
+                chess = (runs or history or self.matches.waiting or has_bot or tunings or bayes or tests or versions
+                         or (queue or {}).get("items"))
+                go_only = bool(self.go.find()) and not chess
                 self.data = {"time": time.time(), "bot": self.bot.state_json(), "machine": host,
-                                        "has_bot": os.path.isfile(self.bot.tail.path) or bool(games),
+                                        "has_bot": has_bot, "go_only": go_only,
+                                        "go_week": self.go.week(go, host["measuring"]) if go_only else [],
                                         "runs": runs,
                                         "go": go,
                                         "lichess": finished,

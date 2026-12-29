@@ -305,6 +305,17 @@ class GoMatches:
                         out.add(key)
         return out
 
+    def week(self, current, measuring, days=7):
+        """The verdict of every match that is not running and changed in the last days, one entry each."""
+        running = {r["id"] for r in current if r["running"]}
+        out = []
+        for key, (_, _, changed) in self.find().items():
+            if key in running or time.time() - changed >= days * 86400 or "fehlstart" in key.lower():
+                continue
+            run = self.runs.get(key) if measuring else self.get(key)
+            out.append(run.verdict if run else None)
+        return out
+
     def state(self, found_processes, measuring):
         """The running matches and the few others that changed lately, running ones first, newest first."""
         running = self.running(found_processes)

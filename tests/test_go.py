@@ -160,6 +160,14 @@ class GoMatch(Folder):
         rows, captured = gorun.position(5, [("w", "A2"), ("w", "B1"), ("b", "A1")])
         self.assertEqual((rows[4], captured), (".w...", {"b": 0, "w": 1}))
 
+    def test_go8_a_folder_with_go_matches_only(self):
+        self.assertFalse(json.loads(self.watch().state("en"))["go_only"])  # an empty folder stays as it was
+        self.events(start(["new", "old"]), game(1, "new", "old", "B+1.5"), '{"type":"finished","verdict":"H1"}')
+        state = json.loads(self.watch().state("en"))
+        self.assertEqual((state["go_only"], state["go_week"]), (True, ["H1"]))
+        put(os.path.join(self.dir, "lichess"), "games.pgn", '[White "a"]\n[Black "b"]\n[Result "1-0"]\n\n1. e4 1-0\n')
+        self.assertFalse(json.loads(self.watch().state("en"))["go_only"])  # chess games beside it
+
     def test_go5_two_engines_are_no_tournament(self):
         self.events(start(["new", "old"]), game(1, "new", "old", "B+1.5"))
         self.assertEqual(json.loads(self.watch().tournaments())["list"], [])

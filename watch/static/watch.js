@@ -563,7 +563,7 @@ function runs(){
   if(!live.length&&!goLive.length){const past=T('Beendete Tests stehen unter „Ergebnisse“.','Finished tests are under "Results".');
     box.append(el('p',working().length?past:state.runs.length||goDone.length?T('Gerade läuft kein Test. ','No test is running right now. ')+past:T('Zurzeit keine Testpartien der letzten drei Tage gefunden.','No test games from the last three days found at the moment.')));}
   $('finished').replaceChildren(...done.map(doneRow),...goDone.map(goRow));
-  if(!done.length&&!goDone.length)$('finished').append(el('p',T('In den letzten drei Tagen ist kein Test zu Ende gegangen. Ältere stehen im Archiv.','No test ended in the last three days. Older ones are in the archive.')));
+  if(!done.length&&!goDone.length)$('finished').append(el('p',T('In den letzten drei Tagen ist kein Test zu Ende gegangen.','No test ended in the last three days.')+(state.go_only?'':T(' Ältere stehen im Archiv.',' Older ones are in the archive.'))));
   if(scrollY!==y)scrollTo(0,y);
 }
 // Load of the test computer: figures and one bar per program group
@@ -590,7 +590,7 @@ function summary(){
     pairs.push([T('Stand','So far'),`${first.played??s.games}${first.total?' / '+first.total:''} ${T('Partien','games')}${llr!=null?' · LLR '+num(llr,2):s.elo!=null?' · Elo '+signed(s.elo):''}`],
       [first.sprt?T('Ende spätestens','End at the latest'):T('Voraussichtliches Ende','Expected end'),end?when(end):'–']);
   }
-  pairs.push([T('Als Nächstes','Next'),next?next.title+(next.start?' · '+when(next.start):''):'–']);
+  if(!state.go_only)pairs.push([T('Als Nächstes','Next'),next?next.title+(next.start?' · '+when(next.start):''):'–']);
   const e=state.strength;
   if(e)pairs.push([T('Aktuelle Elo','Current Elo'),`${num(e.elo,0)} ± ${num(e.error,0)} · ${e.version??''} · ${new Date(e.date*1000).toLocaleDateString(LOCALE,{day:'2-digit',month:'2-digit'})}`]);
   if(m)pairs.push([T('Testrechner','Test computer'),T(`Last ${num(m.load[0])} bei ${m.cores.all??m.cores.fast+m.cores.slow} Kernen`,`load ${num(m.load[0])} on ${m.cores.all??m.cores.fast+m.cores.slow} cores`)]);
@@ -606,10 +606,13 @@ function summary(){
 }
 // One view at a time, named in the address
 const VIEWS=['now','queue','results','games'];
+// A test folder with Go matches only has no queue, no replay and no archive: these are chess only
+const hidden=v=>!!state?.go_only&&(v==='queue'||v==='games');
 function view(){
-  const name=VIEWS.find(v=>'#'+v===location.hash)??'now';
+  const name=VIEWS.find(v=>'#'+v===location.hash&&!hidden(v))??'now';
   for(const v of VIEWS)$('v-'+v).hidden=v!==name;
-  for(const a of $('views').children)a.setAttribute('aria-current',a.hash==='#'+name?'page':'false');
+  for(const a of $('views').children){a.hidden=hidden(a.hash.slice(1));a.setAttribute('aria-current',a.hash==='#'+name?'page':'false')}
+  $('loadarchive').closest('section').hidden=!!state?.go_only;
 }
 function goView(name,target){
   history.replaceState(null,'','#'+name);view();target.scrollIntoView();
@@ -827,7 +830,7 @@ async function refresh(){
   if(!document.hidden)try{
     const r=await fetch(api('state'),{cache:'no-store'});if(!r.ok)throw 0;
     state=await r.json();got=Date.now();$('offline').hidden=true;
-    summary();bot();runs();progress();testsuites();versions();events();balance();machine();queue();sources();big();linked();
+    summary();bot();runs();progress();testsuites();versions();events();balance();machine();queue();sources();big();linked();view();
   }catch(e){$('offline').hidden=false}
   setTimeout(refresh,3000);
 }
