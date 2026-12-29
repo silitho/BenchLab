@@ -97,6 +97,7 @@ function overview(s){
   if(!measured&&curve.length)curve.unshift({x:0,y:0,name:T('Start','Start')});
   const health=[...s.health].reverse().filter(h=>h.nps);
   const now=s.strength;
+  if(s.go_only)return goOverview(s);
   const tiles=el('div','tiles',
     tile(now?T('Aktuelle Elo · ','Current Elo · ')+(now.version??''):T('Aktuelle Elo','Current Elo'),now?`${num(now.elo,0)} ± ${num(now.error,0)}`:'–',
       now?T('gegen ','against ')+now.opponents.map(o=>o.name.includes(' @ ')?o.name:`${o.name} @ ${o.rating}`).join(', ')+` · ${num(now.games,0)} ${T('Partien','games')}${now.tc?' · '+now.tc:''} · ${T('gemessen','measured')} ${day(now.date)}`
@@ -121,6 +122,17 @@ function overview(s){
     machineCard(s.machine),
     card(T('Als Nächstes in der Warteschlange','Next in the queue'),null,open.length?el('div','queue',...open.map(q=>el('div','',el('b','',q.title),el('p','dim',q.end?T('fertig etwa ','done about ')+clock(q.end):''))))
       :el('p','dim',T('Die Warteschlange ist leer.','The queue is empty.')))];
+}
+
+// A test folder with Go matches only: none of the chess figures
+function goOverview(s){
+  const live=s.go.filter(r=>r.running),r=live[0],count=v=>s.go_week.filter(x=>x===v).length;
+  return[el('div','tiles',
+      r?tile(T('Läuft gerade · ','Running now · ')+r.title,r.duel&&!r.no_sprt?'LLR '+num(r.duel.llr,2):num(r.played,0)+' '+T('Partien','games'),
+          `${num(r.played,0)}${r.total?' / '+num(r.total,0):''} ${T('Partien','games')}${r.duel?` · ${signed(r.duel.elo)} ± ${num(r.duel.margin)} Elo`:''}${live.length>1?T(` · dazu ${live.length-1} weitere`,` · and ${live.length-1} more`):''}`)
+       :tile(T('Läuft gerade','Running now'),T('Nichts','Nothing'),T('Kein Match aktiv.','No match is active.')),
+      tile(T('Tests in 7 Tagen','Tests in 7 days'),num(s.go_week.length,0),T(`${count('H1')} angenommen · ${count('H0')} abgelehnt · ${s.go_week.length-count('H1')-count('H0')} ohne Entscheidung`,`${count('H1')} accepted · ${count('H0')} rejected · ${s.go_week.length-count('H1')-count('H0')} undecided`))),
+    machineCard(s.machine)];
 }
 
 function sprtBoard(s){
@@ -349,9 +361,10 @@ function controlBoard(){
 const TABS=[['overview',T('Übersicht','Overview'),overview],['sprt','SPRT',sprtBoard],['spsa','SPSA',spsaBoard],['engine','Engine',engineBoard],['opponents',T('Gegner','Opponents'),opponentBoard],['games',T('Partien','Games'),gamesBoard],['rating',T('Rangliste','Ratings'),ratingBoard],['bayes','Bayes',bayesBoard],['control',T('Steuern','Control'),controlBoard]];
 let state=null,shown='';
 function show(){
-  const tab=TABS.find(t=>'#'+t[0]===location.hash)??TABS[0];
+  const tab=TABS.find(t=>'#'+t[0]===location.hash&&!(t[0]==='games'&&state?.go_only))??TABS[0];
   // The control tab only exists if the server was started with --allow-control.
   $('tabs').querySelector('[href="#control"]').hidden=!state?.control;
+  $('tabs').querySelector('[href="#games"]').hidden=!!state?.go_only;  // the list of chess games
   for(const a of $('tabs').children)a.setAttribute('aria-current',a.hash==='#'+tab[0]?'page':'false');
   const on=$('tabs').querySelector('[aria-current=page]'),nav=$('tabs');
   nav.scrollLeft=Math.max(0,on.offsetLeft+on.offsetWidth-nav.clientWidth+16);

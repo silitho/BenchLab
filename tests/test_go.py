@@ -160,6 +160,27 @@ class GoMatch(Folder):
         rows, captured = gorun.position(5, [("w", "A2"), ("w", "B1"), ("b", "A1")])
         self.assertEqual((rows[4], captured), (".w...", {"b": 0, "w": 1}))
 
+    def test_go8_a_folder_with_go_matches_only(self):
+        self.assertFalse(json.loads(self.watch().state("en"))["go_only"])  # an empty folder stays as it was
+        self.events(start(["new", "old"]), game(1, "new", "old", "B+1.5"), '{"type":"finished","verdict":"H1"}')
+        state = json.loads(self.watch().state("en"))
+        self.assertEqual((state["go_only"], state["go_week"]), (True, ["H1"]))
+        put(os.path.join(self.dir, "lichess"), "games.pgn", '[White "a"]\n[Black "b"]\n[Result "1-0"]\n\n1. e4 1-0\n')
+        self.assertFalse(json.loads(self.watch().state("en"))["go_only"])  # chess games beside it
+
+    def test_go9_replay_of_a_finished_game(self):
+        self.events(start(["new", "old"]), game(1, "new", "old", "B+3.5", moves=3))
+        watch = self.watch()
+        self.assertEqual(json.loads(watch.game_rows("runs/change"))["games"],
+                         [{"n": 1, "white": "old", "black": "new", "result": "B+3.5"}])
+        data = json.loads(watch.game("runs/change", 1))
+        # Empty board, the two moves of the opening (E5, C3), then G7.
+        self.assertEqual((data["size"], data["tags"]["Result"], len(data["plies"])), (9, "B+3.5", 4))
+        self.assertEqual(data["plies"][0]["board"], ["." * 9] * 9)
+        self.assertEqual([p["last"]["move"] for p in data["plies"][1:]], ["E5", "C3", "G7"])
+        self.assertEqual(data["plies"][3]["board"][2], "......b..")
+        self.assertIsNone(watch.game("runs/change", 2))
+
     def test_go5_two_engines_are_no_tournament(self):
         self.events(start(["new", "old"]), game(1, "new", "old", "B+1.5"))
         self.assertEqual(json.loads(self.watch().tournaments())["list"], [])

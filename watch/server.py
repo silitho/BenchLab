@@ -128,10 +128,17 @@ class Watch:
                     self.automatic_start(queue)
                 tests = sources.epd_history(self.matches.root)
                 versions = sources.version_history(self.matches.root)
+                has_bot = os.path.isfile(self.bot.tail.path) or bool(games)
+                chess = (runs or history or self.matches.waiting or has_bot or tunings or bayes or tests or versions
+                         or (queue or {}).get("items"))
+                go_only = bool(self.go.find()) and not chess
                 self.data = {"time": time.time(), "bot": self.bot.state_json(), "machine": host,
-                                        "has_bot": os.path.isfile(self.bot.tail.path) or bool(games),
+                                        "has_bot": has_bot, "go_only": go_only,
+                                        "go_week": self.go.week(go, host["measuring"]) if go_only else [],
                                         "runs": runs,
                                         "go": go,
+                                        "go_sources": self.titles([{"id": k, "title": self.go_title(k)}
+                                                                   for k in sorted(self.go.find())]),
                                         "lichess": finished,
                                         "sources": [{"id": r["id"], "title": r.get("title") or r["id"]}
                                                     for r in history if not r.get("pending")],
@@ -367,6 +374,9 @@ class Watch:
 
     def game_rows(self, key, lang="de"):
         with self.lock:
+            if key in self.go.find():
+                run = self.go.get(key)
+                return encode({"go": True, "size": run.start.get("size"), "games": run.rows()}, lang)
             run = self.matches.get(key)
             if not run:
                 return None
@@ -374,6 +384,9 @@ class Watch:
 
     def game(self, run, n, lang="de"):
         with self.lock:
+            if run in self.go.find():
+                data = self.go.get(run).replay(n)
+                return encode(data, lang) if data else None
             if run == "lichess":
                 games = self.lichess.games
             else:

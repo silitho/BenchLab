@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.19.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.20.1. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -109,6 +109,14 @@ distributing games over several computers.
   mover's own, and counted for the capturing side. The last move is marked; the big screen shows the
   board too. A file that does not name the size shows the move numbers only. *(the drawing checked by
   hand)*
+- GO-8 A test folder with Go matches and nothing of chess (no run, bot, tuning, queue entry, test
+  position or version) shows no chess-only parts: no queue view, no archive, no "Next" on
+  the spectator page; on the dashboard no list of games, and an overview of the running match, the
+  matches of the last 7 days and the test computer. *(the hiding checked by hand)*
+- GO-9 The finished games of a Go match can be replayed in the view "Games": on a Go board, move by
+  move from the empty board through the opening, with the captured stones, the last move and the time
+  of each move; while no game has finished, an empty Go board of the size of the match. *(the drawing
+  checked by hand)*
 
 ## Queue order (QUEUE)
 - QUEUE-1 With `--allow-control` a waiting test can be moved one place earlier or later; the order is
@@ -246,7 +254,7 @@ installed. The page is in German or English (WATCH-12).
 | TOOL-07 | **First difference:** per game pair the first position where new and base chose differently. | The third half move with its result difference. |
 | TOOL-08 | **Training positions:** self-play with fixed nodes; positions with result and score; continues after a stop. | A cut off line is removed, earlier positions stay. |
 | TOOL-09 | **JSON:** with `--json` the commands print one object with `exit`, `output` and their figures. | `status --json` of a run parses. |
-| TOOL-10 | **GitHub Action:** `action.yml` builds fastchess, checks the engine and optionally runs a short SPRT that fails only on rejection or an unusable run. *(checked by hand)* | |
+| TOOL-10 | **GitHub Action:** `action.yml` builds fastchess, checks the engine and optionally runs a short SPRT that fails only on rejection or an unusable run. | The workflow `action.yml`: SiCE passes with and without SPRT, an engine that moves illegally fails. | |
 
 ## AI access (MCP)
 - MCP-1 `mcp/benchlab_mcp.py` is a Model Context Protocol server on standard input and output: protocol

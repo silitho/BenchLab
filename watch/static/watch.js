@@ -463,8 +463,9 @@ function goBoard(svg,rows,last){
   let s='<rect width="800" height="800" fill="#dcb35c"/>';
   for(let i=0;i<n;i++)s+=`<path d="M${at(0)} ${at(i)}h${line}M${at(i)} ${at(0)}v${line}" stroke="#4a3a1a" stroke-width="1.5" fill="none"/>`
     +`<g fill="#4a3a1a" font-size="${size}" text-anchor="middle" dominant-baseline="central"><text x="${at(i)}" y="22">${COLUMNS[i]}</text><text x="22" y="${at(i)}">${n-i}</text></g>`;
-  const e=n>11?3:2,stars=n<7?[]:[e,n-1-e,...n%2&&n>11?[(n-1)/2]:[]];
-  const dots=stars.flatMap(x=>stars.map(y=>[x,y]));if(n%2&&n>=7&&n<=11)dots.push([(n-1)/2,(n-1)/2]);
+  // Star points as on real boards: four corners and the middle (9×9, 13×13), from 19×19 the sides too
+  const e=n>11?3:2,m=(n-1)/2,stars=n<7?[]:[e,n-1-e,...n%2&&n>=19?[m]:[]];
+  const dots=stars.flatMap(x=>stars.map(y=>[x,y]));if(n%2&&n>=7&&n<19)dots.push([m,m]);
   for(const [x,y] of dots)s+=`<circle cx="${at(x)}" cy="${at(y)}" r="${step*.1}" fill="#4a3a1a"/>`;
   rows.forEach((row,y)=>[...row].forEach((c,x)=>{if(c!=='.')s+=`<circle class="stone ${c}" cx="${at(x)}" cy="${at(y)}" r="${step*.47}" fill="${c==='b'?'#20282d':'#fff'}" stroke="#20282d" stroke-width="1.5"/>`}));
   if(last?.point&&rows[last.point[1]][last.point[0]]!=='.')s+=`<circle class="lastmove" cx="${at(last.point[0])}" cy="${at(last.point[1])}" r="${step*.22}" fill="none" stroke="#3ecf78" stroke-width="${step*.1}"/>`;
@@ -479,9 +480,10 @@ function goGame(g){
     const turn=(g.last?g.last.color!==colour[0]:colour==='black');
     player(node,colour,name,turn?T('am Zug','to move'):null,null,turn);return node;
   };
-  const head=el('p',`${T('Partie','Game')} ${g.number} · ${T('Zug','move')} ${g.moves}`,'strong');
-  if(g.last)head.append(' · ',kp(`${g.last.color==='b'?T('Schwarz','Black'):T('Weiß','White')} ${g.last.move==='pass'?T('passt','passes'):g.last.move}`));
-  card.append(head,bar('black',g.black),svg,bar('white',g.white),el('p',T(`Gefangene Steine: Schwarz ${g.captured.b}, Weiß ${g.captured.w}`,`Stones captured: Black ${g.captured.b}, White ${g.captured.w}`),'tiny'));return card;
+  // Every line above the board is one line high, so that the boards of a row stay level
+  const head=el('p',`${T('Partie','Game')} ${g.number}`,'strong'),move=el('p',`${T('Zug','Move')} ${g.moves}`,'move');
+  if(g.last)move.append(' · ',kp(`${g.last.color==='b'?T('Schwarz','Black'):T('Weiß','White')} ${g.last.move==='pass'?T('passt','passes'):g.last.move}`));
+  card.classList.add('go');card.append(head,move,bar('black',g.black),svg,bar('white',g.white),el('p',T(`Gefangene Steine: Schwarz ${g.captured.b}, Weiß ${g.captured.w}`,`Stones captured: Black ${g.captured.b}, White ${g.captured.w}`),'tiny'));return card;
 }
 const goName=r=>`Go ${r.size??'?'}×${r.size??'?'}`;
 const goDuel=r=>r.engines.length===2;
@@ -532,6 +534,8 @@ function goCard(r){
   if(r.running){
     d.append(el('p',`${T('Laufende Partien','Games in progress')} (${r.live.length}):`));
     const ul=el('ul',null,'boards'),grid=el('div',null,'games');
+    // Larger boards get wider columns, so that their points stay readable
+    grid.style.gridTemplateColumns=`repeat(auto-fill,minmax(min(${r.size>13?360:r.size>9?300:260}px,100%),1fr))`;
     for(const g of r.live){
       if(g.board){grid.append(goGame(g));continue}  // no board: the size of the board is not known
       const li=el('li',`${T('Partie','Game')} ${g.number}, ${T('Zug','move')} ${g.moves}: `);li.append(kp(`${g.black} (${T('Schwarz','Black')}) – ${g.white} (${T('Weiß','White')})`));ul.append(li)}
@@ -563,7 +567,7 @@ function runs(){
   if(!live.length&&!goLive.length){const past=T('Beendete Tests stehen unter „Ergebnisse“.','Finished tests are under "Results".');
     box.append(el('p',working().length?past:state.runs.length||goDone.length?T('Gerade läuft kein Test. ','No test is running right now. ')+past:T('Zurzeit keine Testpartien der letzten drei Tage gefunden.','No test games from the last three days found at the moment.')));}
   $('finished').replaceChildren(...done.map(doneRow),...goDone.map(goRow));
-  if(!done.length&&!goDone.length)$('finished').append(el('p',T('In den letzten drei Tagen ist kein Test zu Ende gegangen. Ältere stehen im Archiv.','No test ended in the last three days. Older ones are in the archive.')));
+  if(!done.length&&!goDone.length)$('finished').append(el('p',T('In den letzten drei Tagen ist kein Test zu Ende gegangen.','No test ended in the last three days.')+(state.go_only?'':T(' Ältere stehen im Archiv.',' Older ones are in the archive.'))));
   if(scrollY!==y)scrollTo(0,y);
 }
 // Load of the test computer: figures and one bar per program group
@@ -590,7 +594,7 @@ function summary(){
     pairs.push([T('Stand','So far'),`${first.played??s.games}${first.total?' / '+first.total:''} ${T('Partien','games')}${llr!=null?' · LLR '+num(llr,2):s.elo!=null?' · Elo '+signed(s.elo):''}`],
       [first.sprt?T('Ende spätestens','End at the latest'):T('Voraussichtliches Ende','Expected end'),end?when(end):'–']);
   }
-  pairs.push([T('Als Nächstes','Next'),next?next.title+(next.start?' · '+when(next.start):''):'–']);
+  if(!state.go_only)pairs.push([T('Als Nächstes','Next'),next?next.title+(next.start?' · '+when(next.start):''):'–']);
   const e=state.strength;
   if(e)pairs.push([T('Aktuelle Elo','Current Elo'),`${num(e.elo,0)} ± ${num(e.error,0)} · ${e.version??''} · ${new Date(e.date*1000).toLocaleDateString(LOCALE,{day:'2-digit',month:'2-digit'})}`]);
   if(m)pairs.push([T('Testrechner','Test computer'),T(`Last ${num(m.load[0])} bei ${m.cores.all??m.cores.fast+m.cores.slow} Kernen`,`load ${num(m.load[0])} on ${m.cores.all??m.cores.fast+m.cores.slow} cores`)]);
@@ -606,10 +610,13 @@ function summary(){
 }
 // One view at a time, named in the address
 const VIEWS=['now','queue','results','games'];
+// A test folder with Go matches only has no queue, no replay and no archive: these are chess only
+const hidden=v=>!!state?.go_only&&v==='queue';
 function view(){
-  const name=VIEWS.find(v=>'#'+v===location.hash)??'now';
+  const name=VIEWS.find(v=>'#'+v===location.hash&&!hidden(v))??'now';
   for(const v of VIEWS)$('v-'+v).hidden=v!==name;
-  for(const a of $('views').children)a.setAttribute('aria-current',a.hash==='#'+name?'page':'false');
+  for(const a of $('views').children){a.hidden=hidden(a.hash.slice(1));a.setAttribute('aria-current',a.hash==='#'+name?'page':'false')}
+  $('loadarchive').closest('section').hidden=!!state?.go_only;
 }
 function goView(name,target){
   history.replaceState(null,'','#'+name);view();target.scrollIntoView();
@@ -764,23 +771,34 @@ function queue(){
 const loaded={};
 const allRuns=()=>{const all=new Map();for(const r of [...state.runs,shownRun,...Object.values(loaded)])if(r&&!all.has(r.id))all.set(r.id,r);return[...all.values()]};
 async function need(id){
-  if(!id||id==='lichess'||allRuns().some(r=>r.id===id))return;
+  if(!id||id==='lichess'||goSource(id)||allRuns().some(r=>r.id===id))return;
   const r=await fetch(api('run','id='+encodeURIComponent(id)));if(!r.ok)return;
   loaded[id]=await r.json();if($('source').value===id)games();
 }
-const list=()=>$('source').value==='lichess'?state.lichess:allRuns().find(r=>r.id===$('source').value)?.finished??[];
+// Go matches: their finished games are fetched when chosen, and again when more have been played
+const goLists={};
+const goSource=id=>(state.go_sources??[]).find(s=>s.id===id);
+async function goNeed(id){
+  const played=state.go.find(r=>r.id===id)?.played??0,have=goLists[id];
+  if(have&&have.played===played)return;
+  goLists[id]={played,games:have?.games??[],size:have?.size};
+  const r=await fetch(api('games','id='+encodeURIComponent(id)));if(!r.ok){delete goLists[id];return}
+  const d=await r.json();goLists[id]={played,games:d.games,size:d.size};if($('source').value===id)games(!!game);
+}
+const list=()=>goSource($('source').value)?goLists[$('source').value]?.games??[]:$('source').value==='lichess'?state.lichess:allRuns().find(r=>r.id===$('source').value)?.finished??[];
 function sources(){
-  const known=allRuns(),want=[...known.map(r=>[r.id,explain(r).title]),...(state.sources??[]).filter(s=>!known.some(r=>r.id===s.id)).map(s=>[s.id,s.title]),...(state.has_bot?[['lichess',T('Lichess-Bot','Lichess bot')]]:[])],key=JSON.stringify(want);
+  const known=allRuns(),want=[...known.map(r=>[r.id,explain(r).title]),...(state.go_sources??[]).map(s=>[s.id,s.title]),...(state.sources??[]).filter(s=>!known.some(r=>r.id===s.id)).map(s=>[s.id,s.title]),...(state.has_bot?[['lichess',T('Lichess-Bot','Lichess bot')]]:[])],key=JSON.stringify(want);
   if(key!==listed){const old=$('source').value;$('source').replaceChildren(...want.map(([v,t])=>new Option(t,v)));if(want.some(w=>w[0]===old))$('source').value=old;listed=key}
   if(game)games(true);else games();
 }
 function games(keep){
   const sel=$('pick');
   if(keep===true&&document.activeElement===sel)return;
-  need($('source').value);
+  const id=$('source').value,isGo=!!goSource(id);
+  if(isGo){goNeed(id);if(!list().length){game=null;emptyGo(goLists[id]?.size)}}else need(id);
   const old=sel.value;
-  sel.replaceChildren(new Option(T('– wählen –','– choose –'),''),...list().map(g=>asis(new Option(`${g.n+1}: ${g.white} – ${g.black} ${g.result??''}${g.opening?' · '+g.opening:''}`,g.n))));
-  if(keep===true){if(old!==''&&!list().some(g=>String(g.n)===old))sel.add(new Option(`${T('Partie','Game')} ${+old+1}`,old));sel.value=old}else if(list().length){sel.value=list()[0].n;load()}
+  sel.replaceChildren(new Option(T('– wählen –','– choose –'),''),...list().map(g=>asis(new Option(`${isGo?g.n:g.n+1}: ${isGo?g.black:g.white} – ${isGo?g.white:g.black} ${g.result??''}${g.opening?' · '+g.opening:''}`,g.n))));
+  if(keep===true){if(old!==''&&!list().some(g=>String(g.n)===old))sel.add(new Option(`${T('Partie','Game')} ${isGo?old:+old+1}`,old));sel.value=old}else if(list().length){sel.value=list()[0].n;load()}
 }
 async function load(){
   if($('pick').value==='')return;
@@ -788,8 +806,40 @@ async function load(){
   if(!r.ok)return;
   game=await r.json();at=game.plies.length-1;show();
 }
+function emptyGo(size){
+  goBoard($('rboard'),Array(size>1&&size<=25?size:19).fill('.'.repeat(size>1&&size<=25?size:19)));
+  goParts(true);
+  for(const n of ['rmoves','rpgn'])$(n).replaceChildren();
+  for(const n of ['rmaterial','ropening','rinfo'])$(n).textContent='';
+  $('rtitle').textContent=T('Noch keine beendete Partie.','No finished game yet.');
+  for(const n of ['rtop','rbottom'])player($(n),n==='rtop'?'black':'white','',null,null);
+}
+// The chess curves and notes under the replay do not apply to Go
+function goParts(go){
+  $('rchess').hidden=go;$('rcurve').hidden=go;
+  $('rboard').setAttribute('aria-label',go?T('Go-Brett','Go board'):T('Schachbrett','Chessboard'));
+}
+function showGo(){
+  const t=game.tags,p=game.plies[at],black=c=>c==='b'?T('Schwarz','Black'):T('Weiß','White');
+  goBoard($('rboard'),p.board,p.last);goParts(true);
+  $('rmaterial').textContent=T(`Gefangene Steine: Schwarz ${p.captured.b}, Weiß ${p.captured.w}`,`Stones captured: Black ${p.captured.b}, White ${p.captured.w}`);
+  $('rpgn').replaceChildren();$('ropening').textContent=`Go ${game.size}×${game.size}`;
+  player($('rtop'),'black',t.Black,null,null);player($('rbottom'),'white',t.White,null,null);
+  $('rtitle').replaceChildren(kp(`${t.Black} – ${t.White}: ${t.Result}`));
+  const move=m=>m==='pass'?T('passt','passes'):m;
+  const info=[at?`${T('Zug','Move')} ${at}: ${black(p.last.color)} ${move(p.last.move)}`:T('Anfangsstellung','Start position')];
+  if(p.time!=null)info.push(T('Zugzeit ','Move time ')+num(p.time,2)+' s');
+  $('rinfo').textContent=info.join(' · ');
+  const ol=$('rmoves');ol.replaceChildren();
+  for(let i=1;i<game.plies.length;i++){
+    if(i%2)ol.append(el('li',(i+1)/2+'.'));
+    const li=el('li'),b=el('button',move(game.plies[i].last.move));b.type='button';b.onclick=()=>{at=i;showGo()};b.setAttribute('aria-current',i===at);li.append(b);ol.append(li);
+  }
+}
 function show(){
   if(!game){board($('rboard'),START);return}
+  if(game.go)return showGo();
+  goParts(false);
   const t=game.tags,p=game.plies[at];
   board($('rboard'),p.fen,p.lm);$('rmaterial').textContent=material(p.fen);
   $('rpgn').replaceChildren(pgnLink($('source').value,$('pick').value,T('Diese Partie als PGN','This game as PGN')),' · ',pgnLink($('source').value,null,T('alle Partien','all games')));
@@ -827,7 +877,7 @@ async function refresh(){
   if(!document.hidden)try{
     const r=await fetch(api('state'),{cache:'no-store'});if(!r.ok)throw 0;
     state=await r.json();got=Date.now();$('offline').hidden=true;
-    summary();bot();runs();progress();testsuites();versions();events();balance();machine();queue();sources();big();linked();
+    summary();bot();runs();progress();testsuites();versions();events();balance();machine();queue();sources();big();linked();view();
   }catch(e){$('offline').hidden=false}
   setTimeout(refresh,3000);
 }

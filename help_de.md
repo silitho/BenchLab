@@ -342,7 +342,9 @@ Das Repository ist auch eine Action. Nach dem Schritt, der die Engine baut:
 
 Sie baut fastchess, führt den Engine-Prüflauf mit Perft aus und mit `base` einen SPRT, der nur
 fehlschlägt, wenn die Änderung abgelehnt wird oder der Lauf unbrauchbar ist. Eingaben: `perft-depth`
-(4), `tc` (`4+0.04`), `max-games` (400), `test` (`noloss`), `fastchess-version`. Die Runner sind geteilte
+(4), `tc` (`4+0.04`), `max-games` (400), `test` (`noloss`), `fastchess-version`. Mit einer kleinen
+C++-Engine dauert der Prüflauf etwa eine Minute; der SPRT über 400 Partien bei `4+0.04` kommt mit etwa
+40 Minuten dazu. Die Runner sind geteilte
 Rechner: Ergebnisse mit Vorsicht nehmen und die Spielstärke auf einem ruhigen Rechner bestätigen.
 
 ## Teststellungen
@@ -550,7 +552,11 @@ Der Ordnername ist der Titel; eine Datei `run.json` mit `{"title": "..."}` daneb
 
 Der Punktabstand zählt nur ausgezählte Partien, keine Aufgaben, Zeitüberschreitungen oder Ausfälle.
 Ab `sigo-match` 0.6.1 zeigen die Seiten auch die geplante Partienzahl, die Bedenkzeit, die
-SPRT-Grenzen und ein Gauntlet. Beendete Partien lassen sich nicht Zug für Zug nachspielen. Go-Läufe stehen nicht in der
+SPRT-Grenzen und ein Gauntlet. Liegen im Testordner nur Go-Läufe, lassen die Seiten weg, was für Schach ist: die Ansicht
+„Warteschlange“, das Archiv, „Als Nächstes“ und auf dem Dashboard die Kacheln zu Elo,
+Tempo, Diagrammen und Warteschlange sowie die Partienliste. In der Ansicht
+„Partien“ lassen sich die beendeten Partien eines Go-Laufs auf dem Go-Brett Zug für Zug nachspielen,
+mit gefangenen Steinen und Zugzeit (SGF gibt es dort nicht; das schreibt `sigo-match --sgf`). Go-Läufe stehen nicht in der
 Warteschlange, im Archiv oder in den Meldungen.
 
 ## Dashboards
