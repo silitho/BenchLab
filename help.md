@@ -455,18 +455,46 @@ user name so that the page knows its side.
 
 ## Tournament page
 
-`http://<computer>:8765/tournament` (button "Tournaments" on the spectator page) shows every match
-with three or more engines, a gauntlet or a round robin, while it runs and afterwards:
+A tournament is a match with three or more engines: a **round robin** (everyone plays everyone) or a
+**gauntlet** (your engine plays each of the others, they do not meet).
 
-    sprt.py start --new build/engine --opponent /opt/a/a --opponent /opt/b/b --round-robin --games 600
+### Setting up a tournament
 
-`--games` is the number of all games; every pairing gets the same share, each opening with both
-colours. The page shows the progress, the games being played, the standings (points, wins, draws,
-losses, score and Sonneborn-Berger) and the crosstable with the latest results of every pairing.
-Pointing at a cell shows the points with White and with Black. A round robin is ordered by points,
-then Sonneborn-Berger, wins and name. In a gauntlet the engine under test comes first and the others
-follow by their score. `sprt.py status` prints the standings of a round robin too. The figures on a
-test card and on the dashboard stay those of `--new` against the others.
+1. You need [fastchess](INSTALL.md) and at least three engines as programs that speak UCI.
+2. Go to your test folder and start the tournament. Each further engine gets its own `--opponent`:
+
+```sh
+cd ~/enginetests
+python3 ~/benchlab/sprt/sprt.py start \
+  --new /path/to/your-engine \
+  --opponent /path/to/engine-b \
+  --opponent /path/to/engine-c \
+  --round-robin \
+  --games 600 \
+  --tc 10+0.1 \
+  --name tournament1 --title "My tournament"
+```
+
+3. Start the spectator page if it is not running (after an update of BenchLab restart it):
+   `python3 ~/benchlab/watch/server.py --root ~/enginetests`
+4. Open `http://<computer>:8765/tournament` (button "Tournaments" on the spectator page).
+
+- `--games` is the number of all games; every pairing gets the same share, each opening with both
+  colours. With 3 engines there are 3 pairings, with 4 engines 6, with 5 engines 10.
+- `--tc 10+0.1` means 10 seconds per game plus 0.1 seconds per move.
+- Without `--round-robin` the same command is a gauntlet.
+- `--concurrency` sets the games at the same time; do not run it beside another test.
+- `sprt.py status` shows the standings in the terminal, `sprt.py stop` and `resume` stop and
+  continue the tournament.
+
+### What the page shows
+
+The progress, the games being played, the standings (points, wins, draws, losses, score and
+Sonneborn-Berger) and the crosstable with the latest results of every pairing. Pointing at a cell
+shows the points with White and with Black. A round robin is ordered by points, then
+Sonneborn-Berger, wins and name. In a gauntlet the engine under test comes first and the others
+follow by their score. The figures on a test card and on the dashboard stay those of `--new` against
+the others.
 
 ## Dashboards
 

@@ -23,6 +23,19 @@ program computes. [Explained in the help](help.md#what-the-tests-are-for).
     python3 ~/benchlab/sprt/sprt.py status
     python3 ~/benchlab/watch/server.py --root . # http://<computer>.local:8765/
 
+## Setting up a tournament
+
+Three or more engines, everyone against everyone (without `--round-robin`: yours against each of the
+others):
+
+    cd ~/enginetests
+    python3 ~/benchlab/sprt/sprt.py start --new engine-a --opponent engine-b --opponent engine-c \
+        --round-robin --games 600 --tc 10+0.1 --name tournament1
+    python3 ~/benchlab/watch/server.py --root .   # http://<computer>:8765/tournament
+
+Replace `engine-a` to `engine-c` with the paths of your programs. Step by step:
+[Tournament page](help.md#tournament-page).
+
 ## Functions
 
 **SPRT matches** (`sprt/sprt.py`): plays two versions of an engine against each other with

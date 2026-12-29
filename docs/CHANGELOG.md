@@ -1,5 +1,10 @@
 # Changelog
 
+## No new version (2026-12-29)
+
+- Docs: how to set up a tournament, step by step, in both READMEs, both help files and the wiki (ME-734).
+- Website: tournaments among the features with a picture, news on 0.16.0 (ME-734).
+
 ## 0.16.0 (2026-12-29)
 
 - New tournament page `/tournament`: every match with three or more engines with progress, standings (points, wins, draws, losses, score, Sonneborn-Berger) and a live crosstable (ME-734).
