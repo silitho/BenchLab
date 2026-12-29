@@ -32,7 +32,11 @@ class Icons(Folder):
 
         for page in ("", "dashboard", "tournament"):
             links = re.findall(r'<link rel="(?:icon|apple-touch-icon)" href="([^"]+)"', get(page).decode())
-            self.assertEqual(sorted(links), ["apple-touch-icon.png", "favicon.ico", "favicon.svg"], page)
+            # the version in the address makes a browser fetch the icon again instead of keeping an old one
+            names = ["apple-touch-icon.png", "favicon.ico", "favicon.svg"]
+            self.assertEqual(sorted(links), ["%s?v=%s" % (n, benchlab_config.VERSION) for n in names], page)
+            for link in links:
+                self.assertTrue(get(link), link)
         self.assertTrue(get("apple-touch-icon.png").startswith(b"\x89PNG"))
         self.assertTrue(get("favicon.ico").startswith(b"\x00\x00\x01\x00"))
 
