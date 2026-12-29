@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.2 (2026-12-29)
+
+- Queued tests start by themselves with `server.py --queue queue.json --autostart`: the server runs `queuerun.py` with it and ends it with itself (ME-770).
+
 ## 0.24.1 (2026-12-29)
 
 - Go matches in the queue now have a duration and their part of the timeline: estimated from the number of games and the measured time per move, without one from the time control; a running match from its pace after 10 games, before that the same way (ME-768).

@@ -567,12 +567,17 @@ def main():
                    help="let the page stop and continue runs and reorder the queue; needs the token printed at the start")
     p.add_argument("--keep-token", action="store_true",
                    help="with --allow-control: use the same token again after a restart")
+    p.add_argument("--autostart", action="store_true",
+                   help="with --queue: also start the prepared tests in the order of the queue (queuerun.py)")
+    p.add_argument("--autostart-interval", type=float, default=30, help="seconds between two looks of --autostart")
     p.add_argument("--link", action="store_true", help="only show the link with the token of the server on --port")
     a = p.parse_args()
     if a.link:
         return show_link(a.port)
     if not a.root:
         p.error("the following arguments are required: --root")
+    if a.autostart and not a.queue:
+        p.error("--autostart needs --queue")
     kept = link.saved(a.port) if a.keep_token and a.allow_control else None
     a.token = os.environ.get("BENCHLAB_TOKEN") or (kept and kept["token"])
     server = Server(("0.0.0.0", a.port), Handler)
@@ -596,11 +601,19 @@ def main():
     for name in ("SIGTERM", "SIGHUP"):
         if hasattr(signal, name) and signal.getsignal(getattr(signal, name)) != signal.SIG_IGN:
             signal.signal(getattr(signal, name), lambda *_: sys.exit(0))
+    starter = None
+    if a.autostart:
+        starter = subprocess.Popen([sys.executable, os.path.join(HERE, "queuerun.py"), "--root", a.root,
+                                    "--queue", a.queue, "--interval", str(a.autostart_interval)]
+                                   + (["--config", a.config] if a.config else []))
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
+        if starter:  # the runs it has started go on
+            starter.terminate()
+            starter.wait()
         server.watch.ratings.stop()
         server.watch.go_ratings.stop()
 

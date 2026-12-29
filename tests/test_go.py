@@ -4,12 +4,14 @@ import json
 import os
 import subprocess
 import sys
+import time
 import unittest
 
 from test_benchlab import ROOT, Folder, put
 
 sys.path.insert(0, os.path.join(ROOT, "watch"))
 import gorun  # noqa: E402
+import queuerun  # noqa: E402
 import server  # noqa: E402
 
 
@@ -372,6 +374,32 @@ time.sleep(%d)
     def test_go13_tournament_games_and_no_basis(self):
         item = self.queued("--rounds", "5", "--engine", "x", "--engine", "y", "--engine", "z")
         self.assertEqual((item["total_games"], item["total_minutes"]), (30, None))
+
+    def test_go14_the_server_starts_a_queued_match_by_itself(self):
+        fake = put(self.dir, "fake/sigo-match", "#!/bin/sh\ntouch \"$(dirname \"$0\")/ran\"\n")
+        os.chmod(fake, 0o755)
+        subprocess.run([sys.executable, os.path.join(ROOT, "sprt", "gomatch.py"), "prepare", "--runs",
+                        os.path.join(self.dir, "queued"), "--", fake, "--new", "a", "--base", "b"],
+                       check=True, capture_output=True)
+        script = os.path.join(ROOT, "watch", "server.py")
+        refused = subprocess.run([sys.executable, script, "--root", self.dir, "--autostart"],
+                                 capture_output=True, text=True, timeout=30)
+        self.assertEqual(refused.returncode, 2)
+        self.assertIn("--autostart needs --queue", refused.stderr)
+        queue = os.path.join(self.dir, "queue.json")
+        server_process = subprocess.Popen([sys.executable, script, "--root", self.dir, "--queue", queue, "--port",
+                                           "0", "--autostart", "--autostart-interval", "0.2"],
+                                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            ran = os.path.join(self.dir, "fake", "ran")
+            end = time.time() + 30
+            while not os.path.exists(ran) and time.time() < end:
+                time.sleep(0.2)
+            self.assertTrue(os.path.exists(ran))
+        finally:
+            server_process.terminate()
+            server_process.wait(30)
+        self.assertFalse(queuerun.running(queue))  # ended with the server
 
     def test_go5_two_engines_are_no_tournament(self):
         self.events(start(["new", "old"]), game(1, "new", "old", "B+1.5"))
