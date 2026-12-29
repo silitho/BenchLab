@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.3 (2026-12-29)
+
+- Queue: a running Bayesian optimization stayed "planned" when other entries followed it in the queue file (ME-736).
+
 ## 0.16.2 (2026-12-29)
 
 - Spectator page: a running Bayesian optimization (`spsa/bayes.py`) is shown as running, in the queue, in the overview and under "Now", instead of "planned" and "no test" (ME-736).

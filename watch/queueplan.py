@@ -198,6 +198,7 @@ def plan(queue, root, live, history, measuring, waiting=(), tunings=(), optimizi
         item = {k: entry.get(k) for k in ("title", "text", "folder", "code", "note", "source")}
         later = any(m and (m.get("running") or played(m)) for m in matched[i + 1:])
         spec = dict(entry.get("plan") or {})
+        folder = entry.get("folder")
         if entry.get("folder"):
             spec.update({k: v for k, v in prepared(root, entry["folder"]).items() if v is not None})
         if run and played(run) or run and run.get("running"):
