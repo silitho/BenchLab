@@ -10,6 +10,7 @@
 - [Test positions](#test-positions)
 - [Spectator page](#spectator-page)
 - [Tournament page](#tournament-page)
+- [Go matches (SiGo)](#go-matches-sigo)
 - [Dashboards](#dashboards)
 - [The token](#the-token)
 - [Queue file](#queue-file)
@@ -103,6 +104,7 @@ changing something:
 | `test_bayes_queue.py` | a Bayesian optimization in the queue |
 | `test_benchlab.py` | settings file, preparing SPRT runs, bench check and exit codes, page basics, dashboards, speed measurement, tuning, engine check, test positions, games at once, versions, Bayesian optimization, tuning positions, events, AI access, documentation |
 | `test_tournament.py` | round robin, standings, crosstable, tournament page |
+| `test_go.py` | Go matches of sigo-match, their pages |
 | `test_tools.py` | calibration, rating levels, time control by speed, Chess960 and the other tools, dashboard views |
 | `test_icons.py` | the tab and home screen icons of the pages |
 | `test_strength.py` | the current Elo from a match against engines of known rating |
@@ -508,6 +510,31 @@ shows the points with White and with Black. A round robin is ordered by points, 
 Sonneborn-Berger, wins and name. In a gauntlet the engine under test comes first and the others
 follow by their score. The figures on a test card and on the dashboard stay those of `--new` against
 the others.
+
+## Go matches (SiGo)
+
+BenchLab does not play Go, it shows what `sigo-match`, the match program of
+[SiGo](https://github.com/silitho/SiGo), writes while it plays. Give each match a folder below your
+test folder and name the event file `events.ndjson`:
+
+```sh
+cd ~/enginetests
+mkdir -p runs/go-change
+/path/to/sigo-match --new "/path/to/sigo-new" --base "/path/to/sigo-old" \
+    --state runs/go-change/state.txt --events runs/go-change/events.ndjson
+```
+
+The folder name is the title; a file `run.json` with `{"title": "..."}` next to it gives another one.
+
+- **Spectator page:** board size, komi, rules, games, and for two engines wins, losses, Elo, LOS,
+  LLR with its course and the verdict of the SPRT, points by colour, the average lead in Go points and
+  the games being played with their move number.
+- **Tournament page:** matches of three or more engines, with standings and crosstable.
+
+The lead in points counts only games scored to the end, not resignations, time forfeits or failures.
+There is no Go board yet. The events do not name the planned number of games, the time control, the
+SPRT bounds or a gauntlet, so the pages do not show them. Go matches are not in the queue, the
+archive or the messages.
 
 ## Dashboards
 

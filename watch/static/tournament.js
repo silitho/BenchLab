@@ -21,7 +21,18 @@ const num=(v,d=1)=>v==null?'–':v.toLocaleString(LOCALE,{minimumFractionDigits:
 const points=v=>v.toLocaleString(LOCALE,{maximumFractionDigits:2});
 const sign=p=>p===1?'1':p===0?'0':'½';
 
+// Go: Black moves first; results by colour and the lead in points instead of the chess figures
+const go=t=>t.game==='go';
+function goStandings(t){
+  const jigo=t.players.some(p=>p.draws),part=([p,n])=>`${points(p)} / ${n}`;
+  const head=[T('Platz','Rank'),T('Name','Name'),T('Punkte','Points'),T('Partien','Games'),T('Siege','Wins'),...jigo?['Jigo']:[],T('Niederlagen','Losses'),'%',T('mit Schwarz','as Black'),T('mit Weiß','as White'),T('Ø Punktabstand','Avg. margin')];
+  return el('section','card',el('h2','',T('Tabelle','Standings')),el('div','scroll',el('table','standings',el('tr','',...head.map(h=>el('th','',h))),
+    ...t.players.map((p,i)=>el('tr','',...[i+1,asis(el('span','',p.name)),points(p.points),p.games,p.wins,...jigo?[p.draws]:[],p.losses,p.score==null?'–':num(p.score),part(p.first),part(p.second),margin(p.margin)].map(c=>el('td','',c)))))),
+    el('p','dim',T('Reihenfolge: Punktquote, dann Punkte. Punktabstand: Vorsprung in Go-Punkten über die ausgezählten Partien, ohne Aufgabe, Zeit und Ausfälle.','Order: score in percent, then points. Margin: lead in Go points over the games counted to the end, without resignations, time forfeits and failures.')));
+}
+const margin=v=>v==null?'–':(v>0?'+':'')+num(v);
 function standings(t){
+  if(go(t))return goStandings(t);
   const head=[T('Platz','Rank'),T('Name','Name'),T('Punkte','Points'),T('Partien','Games'),T('Siege','Wins'),T('Remis','Draws'),T('Niederlagen','Losses'),'%','SB'];
   return el('section','card',el('h2','',T('Tabelle','Standings')),el('div','scroll',el('table','standings',el('tr','',...head.map(h=>el('th','',h))),
     ...t.players.map((p,i)=>el('tr','',...[i+1,asis(el('span','',p.name)),points(p.points),p.games,p.wins,p.draws,p.losses,p.score==null?'–':num(p.score),points(p.sb)].map(c=>el('td','',c)))))),
@@ -36,7 +47,7 @@ function crosstable(t){
       if(!c)return el('td','','–');
       const td=el('td','',el('b','',points(c.points)),el('small','',c.games.slice(-12).map(g=>sign(g[0])).join('')));
       const colour=w=>c.games.filter(g=>g[1]===w).reduce((a,g)=>a+g[0],0),count=w=>c.games.filter(g=>g[1]===w).length;
-      td.title=`${p.name} – ${t.players[j].name}: ${points(c.points)} / ${c.games.length}. `+T(`Mit Weiß ${points(colour('w'))} / ${count('w')}, mit Schwarz ${points(colour('b'))} / ${count('b')}.`,`As White ${points(colour('w'))} / ${count('w')}, as Black ${points(colour('b'))} / ${count('b')}.`);
+      td.title=`${p.name} – ${t.players[j].name}: ${points(c.points)} / ${c.games.length}. `+(go(t)?T(`Mit Schwarz ${points(colour('w'))} / ${count('w')}, mit Weiß ${points(colour('b'))} / ${count('b')}. Punktabstand ${margin(c.margin)}.`,`As Black ${points(colour('w'))} / ${count('w')}, as White ${points(colour('b'))} / ${count('b')}. Margin ${margin(c.margin)}.`):T(`Mit Weiß ${points(colour('w'))} / ${count('w')}, mit Schwarz ${points(colour('b'))} / ${count('b')}.`,`As White ${points(colour('w'))} / ${count('w')}, as Black ${points(colour('b'))} / ${count('b')}.`));
       return td}),el('td','',el('b','',points(p.points)))));
   return el('section','card',el('h2','',T('Kreuztabelle','Crosstable')),el('p','dim',T('Punkte der Zeile gegen die Spalte, darunter die letzten Partien (1, ½, 0).','Points of the row against the column, below them the latest games (1, ½, 0).')),
     el('div','scroll',el('table','cross',head,...rows)));
@@ -45,8 +56,8 @@ function status(t){
   const share=t.total?Math.min(100,100*t.played/t.total):0,bar=el('div','bar'),fill=el('i');fill.style.left='0';fill.style.width=share+'%';bar.append(fill);
   const end=t.running&&t.end?new Date(t.end*1000).toLocaleString(LOCALE,{weekday:'short',hour:'2-digit',minute:'2-digit'}):null;
   return el('section','card',el('h2','',asis(el('span','',t.title||t.id))),
-    el('p','dim',[t.kind==='gauntlet'?'Gauntlet':T('Rundenturnier','Round robin'),t.running?T('läuft','running'):T('beendet oder angehalten','ended or stopped'),t.tc,end&&T('Ende etwa ','ends about ')+end].filter(Boolean).join(' · ')),
-    el('p','',T(`${t.played} von ${t.total??'?'} Partien gespielt`,`${t.played} of ${t.total??'?'} games played`)),bar,
+    el('p','dim',[go(t)?`Go ${t.size??'?'}×${t.size??'?'} · Komi ${t.komi??'–'} · ${t.rules??'–'}`:t.kind==='gauntlet'?'Gauntlet':T('Rundenturnier','Round robin'),t.running?T('läuft','running'):T('beendet oder angehalten','ended or stopped'),t.tc,end&&T('Ende etwa ','ends about ')+end].filter(Boolean).join(' · ')),
+    el('p','',t.total==null&&go(t)?T(`${t.played} Partien gespielt`,`${t.played} games played`):T(`${t.played} von ${t.total??'?'} Partien gespielt`,`${t.played} of ${t.total??'?'} games played`)),t.total==null&&go(t)?null:bar,
     t.now.length?el('p','dim',T('Am Brett: ','Being played: '),asis(el('span','',t.now.map(g=>`${g[0]} – ${g[1]}`).join(' · ')))):null);
 }
 

@@ -491,8 +491,9 @@ class Matches:
                 elif e.name == "run.json" and time.time() - e.stat().st_mtime < 7 * 86400:
                     waiting.append(folder)
         walk(self.root, 4)
-        self.waiting = sorted((self.prepared(f) for f in waiting if f not in found and "fehlstart" not in f.lower()),
-                              key=lambda r: r["created"])
+        import gorun  # imports this module
+        self.waiting = sorted((self.prepared(f) for f in waiting if f not in found and "fehlstart" not in f.lower()
+                               and not gorun.first_event(os.path.join(f, gorun.FILE))), key=lambda r: r["created"])
         return found
 
     def prepared(self, folder):

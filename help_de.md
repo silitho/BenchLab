@@ -10,6 +10,7 @@
 - [Teststellungen](#teststellungen)
 - [Zuschauerseite](#zuschauerseite)
 - [Turnierseite](#turnierseite)
+- [Go-Läufe (SiGo)](#go-läufe-sigo)
 - [Dashboards](#dashboards)
 - [Das Token](#das-token)
 - [Warteschlangendatei](#warteschlangendatei)
@@ -109,6 +110,7 @@ nach Änderungen ausführen:
 | `test_bayes_queue.py` | eine Bayes-Optimierung in der Warteschlange |
 | `test_benchlab.py` | Einstellungsdatei, Vorbereiten von SPRT-Läufen, Bench-Prüfung und Rückgabewerte, Grundlagen der Seite, Dashboards, Tempomessung, Abstimmung, Engine-Prüflauf, Teststellungen, gleichzeitige Partien, Versionen, Bayes-Optimierung, Tuning-Stellungen, Ereignisse, KI-Anbindung, Doku |
 | `test_tournament.py` | Rundenturnier, Tabelle, Kreuztabelle, Turnierseite |
+| `test_go.py` | Go-Läufe von sigo-match, ihre Seiten |
 | `test_tools.py` | Eichlauf, Elo-Stufen, Bedenkzeit nach Rechnertempo, Chess960 und die weiteren Werkzeuge, Ansichten des Dashboards |
 | `test_icons.py` | die Symbole der Seiten für Tab und Home-Bildschirm |
 | `test_strength.py` | die aktuelle Elo aus einem Match gegen Engines mit bekannter Wertung |
@@ -524,6 +526,31 @@ Feld, erscheinen die Punkte mit Weiß und mit Schwarz. Ein Rundenturnier ist nac
 dann nach Sonneborn-Berger, Siegen und Name. Beim Gauntlet steht die geprüfte Engine oben, die
 anderen folgen nach ihren Punkten in Prozent. Die Zahlen auf der Testkarte und im Dashboard bleiben
 die von `--new` gegen die anderen.
+
+## Go-Läufe (SiGo)
+
+BenchLab spielt kein Go, es zeigt, was `sigo-match`, das Match-Programm von
+[SiGo](https://github.com/silitho/SiGo), beim Spielen schreibt. Gib jedem Lauf einen Ordner unter
+deinem Testordner und nenne die Ereignisdatei `events.ndjson`:
+
+```sh
+cd ~/enginetests
+mkdir -p runs/go-aenderung
+/pfad/zu/sigo-match --new "/pfad/zu/sigo-neu" --base "/pfad/zu/sigo-alt" \
+    --state runs/go-aenderung/state.txt --events runs/go-aenderung/events.ndjson
+```
+
+Der Ordnername ist der Titel; eine Datei `run.json` mit `{"title": "..."}` daneben gibt einen anderen.
+
+- **Zuschauerseite:** Brettgröße, Komi, Regeln, Partien, bei zwei Engines Siege, Niederlagen, Elo,
+  LOS, LLR mit Verlauf und das Urteil des SPRT, Punkte je Farbe, der mittlere Punktabstand und die
+  laufenden Partien mit Zugnummer.
+- **Turnierseite:** Läufe mit drei oder mehr Engines, mit Tabelle und Kreuztabelle.
+
+Der Punktabstand zählt nur ausgezählte Partien, keine Aufgaben, Zeitüberschreitungen oder Ausfälle.
+Ein Go-Brett gibt es noch nicht. Die Ereignisse nennen weder geplante Partienzahl, Bedenkzeit,
+SPRT-Grenzen noch Gauntlet, deshalb zeigen die Seiten sie nicht. Go-Läufe stehen nicht in der
+Warteschlange, im Archiv oder in den Meldungen.
 
 ## Dashboards
 

@@ -454,15 +454,70 @@ function doneRow(run){
   d.ontoggle=()=>{if(d.open){open.add(key);fill()}else open.delete(key)};
   return d;
 }
+// Go matches of sigo-match: figures only, no board yet. Black moves first.
+const goName=r=>`Go ${r.size??'?'}×${r.size??'?'}`;
+const goDuel=r=>r.engines.length===2;
+const goScore=r=>r.duel?`+${r.duel.wins} −${r.duel.losses} =${r.duel.draws}`:r.players.map(p=>`${p.name} ${p.points.toLocaleString(LOCALE)}/${p.games}`).join(' · ');
+const goWord=r=>r.verdict==='H1'?T('angenommen','accepted'):r.verdict==='H0'?T('abgelehnt','rejected'):goDuel(r)?T('ohne Entscheidung','no decision'):T('Turnier','tournament');
+function goVerdict(r){
+  const a=r.engines[0];
+  if(r.verdict==='H1')return T(`Entschieden: angenommen, „${a}“ ist stärker.`,`Decided: accepted, "${a}" is stronger.`);
+  if(r.verdict==='H0')return T(`Entschieden: abgelehnt, „${a}“ bringt nicht genug.`,`Decided: rejected, "${a}" does not gain enough.`);
+  if(r.running)return goDuel(r)?T('Zwischenstand, der Lauf geht weiter.','So far, the match goes on.'):T('Das Turnier läuft.','The tournament is running.');
+  return r.verdict===null?T('Angehalten oder abgebrochen.','Stopped or broken off.'):T('Beendet.','Finished.');
+}
+function goCard(r){
+  const d=el('article',null,'run'),h=el('h3',r.title),a=r.engines[0];
+  h.append(el('span',r.running?T('läuft','running'):T('beendet/angehalten','ended/stopped'),'badge'+(r.running?'':' off')));
+  const what=el('p',`${goName(r)} · Komi ${r.komi??'–'} · ${r.rules??'–'} · `);what.append(kp(r.engines.join(' – ')));
+  d.append(h,what,el('p',goVerdict(r),'strong'));
+  const dl=el('dl',null,'nums'),s=r.duel,figure=(k,v)=>{const c=el('div'),dt=el('dt');dt.append(...[k].flat());c.append(dt,el('dd',v));dl.append(c)};
+  figure(T('Partien','Games'),r.played);
+  if(s){
+    figure([T('Siege „','Wins "'),kp(a),T('“','"')],s.wins);figure(T('Niederlagen','Losses'),s.losses);
+    if(s.draws)figure('Jigo',s.draws);
+    figure('Elo (95 %)',`${signed(s.elo)} ± ${num(s.margin)}`);figure('LOS',num(100*s.los)+' %');figure('LLR',num(s.llr,2));
+  }
+  d.append(dl);
+  const part=([points,games])=>`${points.toLocaleString(LOCALE)} / ${games}`;
+  d.append(table([T('Engine','Engine'),T('Punkte','Points'),T('Partien','Games'),T('mit Schwarz','as Black'),T('mit Weiß','as White'),T('Ø Punktabstand','Avg. margin')],
+    r.players.map(p=>[kp(p.name),p.points.toLocaleString(LOCALE),p.games,part(p.first),part(p.second),p.margin==null?'–':signed(p.margin)])));
+  if(r.players.length>2){const p=el('p'),link=el('a',T('Turnierseite mit Kreuztabelle','Tournament page with crosstable'));link.href=`tournament?lang=${LANG}#${encodeURIComponent(r.id)}`;p.append(link);d.append(p)}
+  for(const x of r.problems){const q=el('p',`⚠ ${x.kind==='T'?T('Zeitüberschreitungen','Time forfeits'):T('Ausfälle oder illegale Züge','Failures or illegal moves')}: ${x.count}× `,'warn');q.append(kp(x.engine));d.append(q)}
+  if(s&&r.curve.length>1)d.append(chart(T('Verlauf des LLR','Course of the LLR'),r.curve,[[0,T('Null','zero')]]));
+  if(r.running){
+    d.append(el('p',`${T('Laufende Partien','Games in progress')} (${r.live.length}):`));
+    const ul=el('ul',null,'boards');
+    for(const g of r.live){const li=el('li',`${T('Partie','Game')} ${g.number}, ${T('Zug','move')} ${g.moves}: `);li.append(kp(`${g.black} (${T('Schwarz','Black')}) – ${g.white} (${T('Weiß','White')})`));ul.append(li)}
+    d.append(ul);
+  }
+  if(r.recent.length){
+    const det=el('details',null,'toggle'),key=r.id+' recent';det.open=open.has(key);det.ontoggle=()=>det.open?open.add(key):open.delete(key);
+    det.append(el('summary',T('Letzte Ergebnisse','Latest results')),table([T('Partie','Game'),T('Schwarz','Black'),T('Weiß','White'),T('Ergebnis','Result')],
+      r.recent.map(g=>[g.number,kp(g.black),kp(g.white),kp(g.result)])));
+    d.append(det);
+  }
+  return d;
+}
+function goRow(r){
+  const d=el('details',null,'done'),key='done '+r.id,sum=el('summary');
+  sum.append(el('span',r.title,'name'),el('span',goWord(r),'badge off'),el('span',goScore(r),'elo'));
+  d.append(sum);
+  const fill=()=>{if(d.children.length<2)d.append(goCard(r))};
+  d.open=open.has(key);if(d.open)fill();
+  d.ontoggle=()=>{if(d.open){open.add(key);fill()}else open.delete(key)};
+  return d;
+}
 function runs(){
   const box=$('runs'),y=scrollY,live=state.runs.filter(r=>r.running),done=state.runs.filter(r=>!r.running);
-  box.replaceChildren(...live.map(runCard));
+  const goLive=state.go.filter(r=>r.running),goDone=state.go.filter(r=>!r.running);
+  box.replaceChildren(...live.map(runCard),...goLive.map(goCard));
   // Parameter tunings play no match, so they get a short card of their own here.
   for(const t of working()){const card=el('section',null,'card');card.append(el('h2',t.title),el('p',t.text));box.append(card)}
-  if(!live.length){const past=T('Beendete Tests stehen unter „Ergebnisse“.','Finished tests are under "Results".');
-    box.append(el('p',working().length?past:state.runs.length?T('Gerade läuft kein Test. ','No test is running right now. ')+past:T('Zurzeit keine Testpartien der letzten drei Tage gefunden.','No test games from the last three days found at the moment.')));}
-  $('finished').replaceChildren(...done.map(doneRow));
-  if(!done.length)$('finished').append(el('p',T('In den letzten drei Tagen ist kein Test zu Ende gegangen. Ältere stehen im Archiv.','No test ended in the last three days. Older ones are in the archive.')));
+  if(!live.length&&!goLive.length){const past=T('Beendete Tests stehen unter „Ergebnisse“.','Finished tests are under "Results".');
+    box.append(el('p',working().length?past:state.runs.length||goDone.length?T('Gerade läuft kein Test. ','No test is running right now. ')+past:T('Zurzeit keine Testpartien der letzten drei Tage gefunden.','No test games from the last three days found at the moment.')));}
+  $('finished').replaceChildren(...done.map(doneRow),...goDone.map(goRow));
+  if(!done.length&&!goDone.length)$('finished').append(el('p',T('In den letzten drei Tagen ist kein Test zu Ende gegangen. Ältere stehen im Archiv.','No test ended in the last three days. Older ones are in the archive.')));
   if(scrollY!==y)scrollTo(0,y);
 }
 // Load of the test computer: figures and one bar per program group
@@ -481,7 +536,9 @@ const working=()=>[...(state.tuning??[]).filter(t=>t.running).map(t=>({title:T('
 function summary(){
   const live=state.runs.filter(r=>r.running),first=live[0],m=state.machine,q=state.queue;
   const next=(startsAuto(q)&&q.items.find(i=>i.next))||q?.items?.find(i=>i.state==='geplant');
-  const pairs=[[T('Läuft gerade','Running now'),[...live.map(r=>explain(r).title),...working().map(t=>t.title)].join(', ')||T('kein Test','no test')]];
+  const pairs=[[T('Läuft gerade','Running now'),[...live.map(r=>explain(r).title),...state.go.filter(r=>r.running).map(r=>r.title),...working().map(t=>t.title)].join(', ')||T('kein Test','no test')]];
+  const go=!first&&state.go.find(r=>r.running);
+  if(go)pairs.push([T('Stand','So far'),`${go.played} ${T('Partien','games')} · ${go.duel?'LLR '+num(go.duel.llr,2):goName(go)}`]);
   if(first){
     const s=first.stats,llr=first.sprt?.llr,end=first.pace?.end;
     pairs.push([T('Stand','So far'),`${first.played??s.games}${first.total?' / '+first.total:''} ${T('Partien','games')}${llr!=null?' · LLR '+num(llr,2):s.elo!=null?' · Elo '+signed(s.elo):''}`],

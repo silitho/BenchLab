@@ -1,0 +1,240 @@
+"""Go matches of sigo-match (the program of SiGo), read from its event file (--events, NDJSON).
+
+A run is a folder with an events.ndjson that begins with a "start" event of sigo-match. Everything is
+read only, and only file growth. A file that is appended to again (resume with --state) goes on."""
+
+import json
+import os
+import re
+import time
+
+import analysis
+import sources
+import tournament
+
+FILE = "events.ndjson"
+# Moves are most of the file; they are only counted, so they are not parsed as JSON.
+MOVE = re.compile(r'^\{"type":"move","game":(\d+),"ply":(\d+),')
+MARGIN = re.compile(r"^([BW])\+(\d+(?:\.\d+)?)$")
+
+
+def first_event(path):
+    """The "start" event at the head of a file, or None if this is not sigo-match's."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            event = json.loads(f.readline(100_000))
+        if event.get("type") == "start" and isinstance(event.get("engines"), list):
+            return event
+    except (OSError, ValueError, AttributeError):
+        pass
+    return None
+
+
+def processes(found):
+    """The event files named by the running sigo-match processes, as given on their command lines."""
+    out = []
+    for line in found.splitlines():
+        parts = line.split(None, 1)
+        if len(parts) < 2 or not re.match(r"(?:\S*/)?sigo-match\s", parts[1]):
+            continue
+        m = re.search(r"\s--events[ =](\S+)", parts[1])
+        if m:
+            out.append(m.group(1))
+    return out
+
+
+def writes(arguments, path, age):
+    """Whether one of these --events arguments names this file. A relative name does not say from which
+    folder it is meant; a bare file name fits every run, so then only a file written lately counts."""
+    for name in arguments:
+        if os.path.isabs(name):
+            if os.path.realpath(name) == path:
+                return True
+            continue
+        parts = os.path.normpath(name).split(os.sep)
+        while parts and parts[0] == "..":
+            parts.pop(0)
+        if parts and path.endswith(os.sep + os.sep.join(parts)) and (len(parts) > 1 or age < 900):
+            return True
+    return False
+
+
+class GoRun:
+    def __init__(self, key, folder):
+        self.key, self.folder = key, folder
+        self.path = os.path.join(folder, FILE)
+        self.tail = sources.Tail(self.path)
+        self.reset({})
+
+    def reset(self, start):
+        self.start = start
+        self.games, self.open = {}, {}  # number -> game_end event; number -> game_start event
+        self.stats, self.curve, self.verdict = {}, [], None
+
+    def update(self):
+        lines, restarted = self.tail.read()
+        if restarted:
+            self.reset({})
+        for line in lines:
+            m = MOVE.match(line)
+            if m:
+                if int(m.group(1)) in self.open:
+                    self.open[int(m.group(1))]["moves"] = int(m.group(2))
+                continue
+            try:
+                self.event(json.loads(line))
+            except (ValueError, KeyError, TypeError, AttributeError):
+                pass  # an unknown or cut line
+
+    def event(self, event):
+        kind = event.get("type")
+        if kind == "start":
+            if not event.get("resumed_pairs"):
+                self.reset(event)  # a new match in the same file
+            self.start, self.open, self.verdict = event, {}, None  # games cut off are played again
+        elif kind == "game_start":
+            self.open[event["game"]] = {"number": event["game"], "black": event["black"], "white": event["white"],
+                                        "moves": len(event.get("opening") or [])}
+        elif kind == "game_end":
+            self.open.pop(event["game"], None)
+            self.games[event["game"]] = {"number": event["game"], "black": event["black"], "white": event["white"],
+                                         "result": event["result"], "winner": event["winner"]}
+        elif kind == "stats":
+            self.stats[(event["first"], event["second"])] = event
+            if len(self.start.get("engines", ())) == 2:
+                self.curve.append([event["games"], event["llr"]])
+        elif kind == "finished":
+            self.open, self.verdict = {}, event.get("verdict", "none")
+
+    def title(self):
+        try:
+            with open(os.path.join(self.folder, "run.json"), encoding="utf-8") as f:
+                title = json.load(f).get("title")
+        except (OSError, ValueError, AttributeError):
+            title = None
+        return title or os.path.basename(self.key) or os.path.basename(self.folder)
+
+    def standings(self):
+        """The table of tournament.table for this match. Black moves first. Added to each player and
+        cell: "margin", the average lead in points over the games that were counted to the end."""
+        names = self.start.get("engines") or []
+        games, leads = [], {}
+        for number in sorted(self.games):
+            g = self.games[number]
+            result = {"b": "1-0", "w": "0-1"}.get(g["winner"], "1/2-1/2")
+            games.append((g["black"], g["white"], result))
+            m = MARGIN.match(g["result"])
+            if m or g["result"] == "0":
+                lead = 0.0 if not m else float(m.group(2)) * (1 if m.group(1) == "B" else -1)
+                leads.setdefault((g["black"], g["white"]), []).append(lead)
+                leads.setdefault((g["white"], g["black"]), []).append(-lead)
+        out = tournament.table(games, names, by_score=True)
+
+        def average(values):
+            return round(sum(values) / len(values), 1) if values else None
+
+        for player in out["players"]:
+            player["name"] = player["id"]
+            player["margin"] = average([x for (a, _), v in leads.items() if a == player["id"] for x in v])
+        for row, cells in zip(out["players"], out["cells"]):
+            for other, cell in zip(out["players"], cells):
+                if cell:
+                    cell["margin"] = average(leads.get((row["id"], other["id"]), []))
+        return out
+
+    def summary(self, running):
+        names = self.start.get("engines") or []
+        duel = None
+        if len(names) == 2 and self.stats:
+            s = self.stats.get((names[0], names[1]))
+            if s:
+                duel = {k: s.get(k) for k in ("games", "wins", "losses", "draws", "elo", "margin", "los", "llr")}
+        problems = {}
+        for g in self.games.values():
+            kind = g["result"][-2:]
+            if kind in ("+F", "+T"):  # failure of an engine, time forfeit: the loser's fault
+                loser = g["white"] if g["winner"] == "b" else g["black"]
+                problems[(kind[1], loser)] = problems.get((kind[1], loser), 0) + 1
+        try:
+            changed = os.path.getmtime(self.path)
+        except OSError:
+            changed = 0
+        # A resumed run has the pairs of earlier runs in its figures, also without their games here.
+        stored = sum(s.get("games", 0) for s in self.stats.values())
+        return {"id": self.key, "title": self.title(), "running": running, "changed": changed, "engines": names,
+                "size": self.start.get("size"), "komi": self.start.get("komi"), "rules": self.start.get("rules"),
+                "played": max(len(self.games), stored), "verdict": self.verdict, "duel": duel,
+                "curve": analysis.thin(self.curve),
+                "live": [self.open[n] for n in sorted(self.open)] if running else [],
+                "recent": [self.games[n] for n in sorted(self.games, reverse=True)[:10]],
+                "players": self.standings()["players"],
+                "problems": [{"kind": k, "engine": e, "count": n} for (k, e), n in sorted(problems.items())]}
+
+
+class GoMatches:
+    """The Go matches below the test folder."""
+
+    def __init__(self, root, max_age_days=3, others=3):
+        self.root, self.max_age, self.others = os.path.realpath(root), max_age_days * 86400, others
+        self.runs, self.found, self.scanned, self.sizes = {}, {}, 0, {}
+
+    def find(self):
+        """{key: (folder, start event, time of the last event)}, at most four levels below the folder."""
+        if time.time() - self.scanned < 30:
+            return self.found
+        found = {}
+
+        def walk(folder, depth):
+            try:
+                entries = list(os.scandir(folder))
+            except OSError:
+                return
+            for e in entries:
+                if e.name == FILE:
+                    start = first_event(e.path)
+                    if start:
+                        found[os.path.relpath(folder, self.root)] = (folder, start, e.stat().st_mtime)
+                elif depth and e.is_dir(follow_symlinks=False) and not e.name.startswith(".") \
+                        and e.name not in sources.SKIP:
+                    walk(e.path, depth - 1)
+
+        walk(self.root, 4)
+        self.found, self.scanned = found, time.time()
+        return found
+
+    def get(self, key):
+        """A run by its key, read up to now; None if there is no such match."""
+        entry = self.find().get(key)
+        if not entry:
+            return None
+        if key not in self.runs:
+            self.runs[key] = GoRun(key, entry[0])
+        self.runs[key].update()
+        return self.runs[key]
+
+    def running(self, found_processes):
+        arguments, out = processes(found_processes), set()
+        if arguments:
+            for key, (folder, _, _) in self.find().items():
+                path = os.path.join(folder, FILE)
+                try:
+                    age = time.time() - os.path.getmtime(path)
+                except OSError:
+                    continue
+                if writes(arguments, path, age):
+                    run = self.get(key)
+                    if run.verdict is None:
+                        out.add(key)
+        return out
+
+    def state(self, found_processes, measuring):
+        """The running matches and the few others that changed lately, running ones first, newest first."""
+        running = self.running(found_processes)
+        recent = sorted((k for k, v in self.find().items() if k not in running and time.time() - v[2] < self.max_age
+                         and "fehlstart" not in k.lower()), key=lambda k: self.found[k][2], reverse=True)
+        keys = sorted(running) + recent[:self.others]
+        # Reading a whole old match is work; it waits while the speed is being measured.
+        runs = [self.get(k) if k in running or not measuring else self.runs.get(k) for k in keys]
+        out = [r.summary(r.key in running) for r in runs if r]
+        out.sort(key=lambda r: (not r["running"], -r["changed"]))
+        return out

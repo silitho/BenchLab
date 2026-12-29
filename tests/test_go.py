@@ -1,0 +1,121 @@
+"""Acceptance tests of the Go matches (SPEC GO). The event lines are those sigo-match 0.6.0 writes."""
+
+import json
+import os
+import sys
+import unittest
+
+from test_benchlab import ROOT, Folder, put
+
+sys.path.insert(0, os.path.join(ROOT, "watch"))
+import gorun  # noqa: E402
+import server  # noqa: E402
+
+
+def start(engines, resumed=0):
+    return ('{"type":"start","engines":%s,"size":9,"komi":7.5,"rules":"chinese","resumed_pairs":%d}'
+            % (json.dumps(engines), resumed))
+
+
+def game(n, black, white, result, moves=80):
+    winner = {"B": '"b"', "W": '"w"'}.get(result[0], "null")
+    return ('{"type":"game_start","game":%d,"black":"%s","white":"%s","opening":["E5","C3"]}\n'
+            '{"type":"move","game":%d,"ply":%d,"color":"b","move":"G7","seconds":0.100}\n'
+            '{"type":"game_end","game":%d,"black":"%s","white":"%s","result":"%s","winner":%s,"moves":%d}'
+            % (n, black, white, n, moves, n, black, white, result, winner, moves))
+
+
+STATS = ('{"type":"stats","first":"new","second":"old","games":2,"wins":2,"losses":0,"draws":0,'
+         '"pairs":[0, 0, 0, 0, 1],"elo":1199.83,"margin":400.00,"los":0.9990,"llr":0.4700}')
+RUNNING = ('{"type":"game_start","game":3,"black":"new","white":"old","opening":["E5"]}\n'
+           '{"type":"move","game":3,"ply":12,"color":"w","move":"C3","seconds":0.200}')
+
+
+class GoMatch(Folder):
+    def events(self, *lines, folder="change", mode="w"):
+        os.makedirs(os.path.join(self.dir, "runs", folder), exist_ok=True)
+        path = os.path.join(self.dir, "runs", folder, "events.ndjson")
+        with open(path, mode, encoding="utf-8") as f:
+            f.write("".join(line + "\n" for line in lines))
+        return path
+
+    def watch(self):
+        class Arguments:
+            root = self.dir
+            cache = queue = bot_log = bot_pgn = ordo = events = config = None
+        return server.Watch(Arguments, server.benchlab_config.load(None, self.dir))
+
+    def test_go1_only_files_of_sigo_match(self):
+        self.events(start(["new", "old"]))
+        self.events('{"event":"tournament_started"}', folder="chess")
+        put(os.path.join(self.dir, "runs", "change"), "run.json", '{"title": "Change"}')
+        go = gorun.GoMatches(self.dir)
+        self.assertEqual(list(go.find()), ["runs/change"])
+        watch = self.watch()
+        state = json.loads(watch.state("en"))
+        self.assertEqual([r["title"] for r in state["go"]], ["Change"])
+        self.assertEqual((state["runs"], watch.matches.waiting), ([], []))
+
+    def test_go2_running_needs_a_process_and_no_finish(self):
+        path = self.events(start(["new", "old"]))
+        go = gorun.GoMatches(self.dir)
+        line = "01:00 /x/sigo-match --new a --base b --events %s\n"
+        self.assertEqual(go.running(""), set())
+        self.assertEqual(go.running(line % path), {"runs/change"})
+        self.assertEqual(go.running(line % "runs/change/events.ndjson"), {"runs/change"})
+        self.assertEqual(go.running(line % "runs/other/events.ndjson"), set())
+        self.assertEqual(go.running("01:00 tail -f %s\n" % path), set())
+        self.events('{"type":"finished","verdict":"H1"}', mode="a")
+        self.assertEqual(go.running(line % path), set())
+
+    def test_go3_figures_of_a_match_of_two(self):
+        self.events(start(["new", "old"]), game(1, "new", "old", "B+3.5"), game(2, "old", "new", "W+R"),
+                    STATS, RUNNING)
+        go = gorun.GoMatches(self.dir)
+        run = go.get("runs/change")
+        data = run.summary(True)
+        self.assertEqual((data["size"], data["komi"], data["rules"], data["played"]), (9, 7.5, "chinese", 2))
+        self.assertEqual([data["duel"][k] for k in ("wins", "losses", "draws", "elo", "margin", "llr")],
+                         [2, 0, 0, 1199.83, 400.0, 0.47])
+        self.assertEqual(data["live"], [{"number": 3, "black": "new", "white": "old", "moves": 12}])
+        self.assertEqual(data["curve"], [[2, 0.47]])
+        self.assertIsNone(data["verdict"])
+        self.events('{"type":"finished","verdict":"H0"}', mode="a")
+        run.update()
+        self.assertEqual((run.summary(False)["verdict"], run.summary(False)["live"]), ("H0", []))
+
+    def test_go4_resumed_and_restarted(self):
+        self.events(start(["new", "old"]), game(1, "new", "old", "B+1.5"))
+        go = gorun.GoMatches(self.dir)
+        run = go.get("runs/change")
+        # The first pair was cut off: its game is played again.
+        self.events(start(["new", "old"], 1), game(1, "new", "old", "W+2.5"), mode="a")
+        run.update()
+        self.assertEqual((len(run.games), run.games[1]["result"]), (1, "W+2.5"))
+        self.events(start(["new", "old"]), mode="a")
+        run.update()
+        self.assertEqual(run.games, {})
+
+    def test_go5_tournament_page(self):
+        self.events(start(["A", "B", "C"]), game(1, "A", "B", "B+10.5"), game(2, "B", "A", "W+4.5"),
+                    game(3, "A", "C", "B+R"), game(4, "C", "A", "0"), game(5, "B", "C", "B+2.5"),
+                    game(6, "C", "B", "W+T"), folder="cup")
+        data = json.loads(self.watch().tournaments("", "en"))
+        self.assertEqual([r["id"] for r in data["list"]], ["runs/cup"])
+        t = data["tournament"]
+        self.assertEqual((t["game"], t["played"], t["total"], t["size"]), ("go", 6, None, 9))
+        a, b, c = t["players"]
+        self.assertEqual([p["name"] for p in t["players"]], ["A", "B", "C"])
+        self.assertEqual((a["points"], a["wins"], a["draws"], a["losses"]), (3.5, 3, 1, 0))
+        self.assertEqual((a["first"], a["second"]), ([2, 2], [1.5, 2]))
+        # A: +10.5 as Black, +4.5 as White, a jigo; the resigned game has no lead in points.
+        self.assertEqual((a["margin"], b["margin"], c["margin"]), (5.0, -4.2, -1.2))
+        self.assertEqual(t["cells"][0][1]["margin"], 7.5)
+
+    def test_go5_two_engines_are_no_tournament(self):
+        self.events(start(["new", "old"]), game(1, "new", "old", "B+1.5"))
+        self.assertEqual(json.loads(self.watch().tournaments())["list"], [])
+
+
+if __name__ == "__main__":
+    unittest.main()
