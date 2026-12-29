@@ -483,6 +483,8 @@ Benutzernamen des Bots setzen, damit die Seite seine Farbe kennt.
 
 ## Turnierseite
 
+Gibt es Turniere in Schach und in Go, zeigt ein Umschalter „Schach | Go“ oben immer nur ein Spiel.
+
 Ein Turnier ist ein Match mit drei oder mehr Engines: ein **Rundenturnier** (jeder gegen jeden) oder
 ein **Gauntlet** (deine Engine spielt gegen jede andere, diese nicht untereinander).
 

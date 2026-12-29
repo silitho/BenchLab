@@ -416,6 +416,17 @@ time.sleep(%d)
         self.assertEqual((chess["length"], chess["white"], chess["draws"], chess["adjudicated"]), (1.5, 50, 50, 50))
         self.assertEqual(chess["seconds"], 1.5)  # the moves of the version under test: 1 s and 2 s
 
+    def test_tourn7_one_game_at_a_time(self):
+        self.events(start(["A", "B", "C"]), game(1, "A", "B", "B+R"), folder="cup")
+        pgn = "".join('[White "%s"]\n[Black "%s"]\n[Result "1-0"]\n\n1. e4 e5 1-0\n\n' % pair
+                      for pair in (("x", "y"), ("y", "z"), ("z", "x")))
+        put(os.path.join(self.dir, "chess"), "games.pgn", pgn)
+        watch = self.watch()
+        for wanted in ("chess", "go"):
+            data = json.loads(watch.tournaments("", "en", wanted))
+            self.assertEqual(sorted(r["game"] for r in data["list"]), ["chess", "go"])
+            self.assertEqual(data["tournament"]["game"], wanted)
+
     def test_go5_two_engines_are_no_tournament(self):
         self.events(start(["new", "old"]), game(1, "new", "old", "B+1.5"))
         self.assertEqual(json.loads(self.watch().tournaments())["list"], [])

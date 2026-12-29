@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.25.1. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.25.2. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -82,6 +82,9 @@ distributing games over several computers.
   shown.
 - TOURN-5 The page takes everything from `/api/tournament`: players and results, with no figure that
   only chess has. *(no test)*
+- TOURN-7 With tournaments of chess and of Go, a switch "Chess | Go" shows the list of one game at a
+  time (the same choice as on the dashboard); without a named tournament the default is one of the game
+  asked for (`game=`). With one game only there is no switch.
 - TOURN-6 The figures of the engine under test (test card, dashboard) count its own games only, also
   in a round robin.
 

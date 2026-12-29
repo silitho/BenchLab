@@ -285,9 +285,9 @@ class Watch:
             self.titles(rows)
             return encode({"runs": rows}, lang)
 
-    def tournaments(self, key="", lang="de"):
+    def tournaments(self, key="", lang="de", game=""):
         """The matches with three or more engines, chess and Go, newest first, and one of them (default: a
-        running one, else the newest) with standings and crosstable."""
+        running one, else the newest; of the game asked for if there is one) with standings and crosstable."""
         self.state(lang)
         with self.lock:
             running = {r["id"]: r for r in self.data["runs"]}
@@ -296,16 +296,18 @@ class Watch:
                 if ident in running and len(run.players()) > 2:
                     found[ident] = running[ident]
             rows = self.titles([{"id": i, "title": r.get("title"), "changed": r.get("changed"),
-                                 "running": bool(running.get(i, {}).get("running"))}
+                                 "running": bool(running.get(i, {}).get("running")),
+                                 "game": "chess"}
                                 for i, r in found.items() if "fehlstart" not in i.lower()])
             running_go = {r["id"] for r in self.data["go"] if r["running"]}
             go = {i: v for i, v in self.go.find().items()
                   if len(v[1]["engines"]) > 2 and "fehlstart" not in i.lower() and i not in found}
-            rows += self.titles([{"id": i, "title": self.go_title(i), "changed": v[2], "running": i in running_go}
+            rows += self.titles([{"id": i, "title": self.go_title(i), "changed": v[2], "running": i in running_go,
+                                  "game": "go"}
                                  for i, v in go.items()])
             rows.sort(key=lambda r: (not r["running"], -(r["changed"] or 0)))
             if key not in found and key not in go:
-                key = rows[0]["id"] if rows else None
+                key = next((r["id"] for r in rows if r["game"] == game), rows[0]["id"] if rows else None)
             one = None
             run = None
             if key in go:
@@ -469,7 +471,9 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/api/state":
             return self.reply(watch.state(lang), "application/json")
         if url.path == "/api/tournament":
-            return self.reply(watch.tournaments(parse_qs(url.query).get("id", [""])[0], lang), "application/json")
+            query = parse_qs(url.query)
+            return self.reply(watch.tournaments(query.get("id", [""])[0], lang, query.get("game", [""])[0]),
+                              "application/json")
         if url.path == "/api/archive":
             return self.reply(watch.archive(lang), "application/json")
         if url.path == "/api/run":
