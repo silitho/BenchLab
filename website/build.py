@@ -62,7 +62,8 @@ SHOTS = [('results', ('Ergebnisse', 'Results'), ('Beendete Tests mit Urteil und 
          ('queue', ('Warteschlange', 'Queue'), ('Jeder Test als farbiges Stück im Balken, mit Dauer und Ende.', 'Every test as a coloured part of the bar, with duration and end.')),
          ('games', ('Partien', 'Games'), ('Jede Partie nachspielen, mit Bewertung, Tiefe und Zugzeiten.', 'Replay any game, with score, depth and time per move.')),
          ('openings', ('Eröffnungen', 'Openings'), ('Welche Startstellungen fast nur Remis bringen und welche einseitig sind.', 'Which start positions are almost only drawn and which are one-sided.')),
-         ('dashboard', ('Dashboard', 'Dashboard'), ('Der Überblick als Diagramme.', 'The overview as charts.'))]
+         ('dashboard', ('Dashboard', 'Dashboard'), ('Der Überblick als Diagramme.', 'The overview as charts.')),
+         ('tournament', ('Turniere', 'Tournaments'), ('Tabelle und Kreuztabelle füllen sich, während gespielt wird.', 'Standings and crosstable fill in while the games are played.'))]
 # Links between the Markdown files become links between the pages
 FILES = {'help.md': 'docs', 'help_de.md': 'docs', 'INSTALL.md': 'install', 'INSTALL_de.md': 'install'}
 
