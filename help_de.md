@@ -558,6 +558,21 @@ und auf dem Dashboard die Kacheln zu Elo, Tempo und Diagrammen sowie die Partien
 „Partien“ lassen sich die beendeten Partien eines Go-Laufs auf dem Go-Brett Zug für Zug nachspielen,
 mit gefangenen Steinen und Zugzeit (SGF gibt es dort nicht; das schreibt `sigo-match --sgf`). Go-Läufe stehen [in der Warteschlange](#go-läufe-in-der-warteschlange), aber nicht im Archiv oder in den Meldungen.
 
+Im Dashboard stehen die Werte für Go unter der eigenen Überschrift „Go“, unter denen für Schach, und werden
+nie mit ihnen zusammengezählt:
+
+- **Übersicht:** der laufende Lauf und die Läufe der letzten 7 Tage.
+- **SPRT:** jeder laufende oder neuere Lauf mit Grenzen: LLR und sein Verlauf, Partien, Siege und
+  Niederlagen, Elo, LOS und die Partiepaare.
+- **Engine:** je Lauf und Engine die Partien, Zeitverluste, Ausfälle sowie die mittlere und längste
+  Zeit je Zug.
+- **Gegner:** die Ergebnisse der Läufe zwischen mit `--engine` benannten Engines. Tests mit `--new` und
+  `--base` stehen unter SPRT.
+- **Rangliste:** die Ordo-Liste über die beendeten Partien von Engines mit eigenem Namen; „neu“ und
+  „alt“ zählen nicht, weil sie nicht sagen, welches Programm gespielt hat.
+
+SPSA und Bayes zeigen nur Schach.
+
 ## Dashboards
 
 Jede Seite nennt oben die Version von BenchLab. `http://<Rechner>:8765/dashboard` (Knopf „Dashboard“ auf der Zuschauerseite) zeigt dieselben Daten als

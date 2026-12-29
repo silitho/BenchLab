@@ -58,6 +58,7 @@ class Watch:
         self.control = control.Control(a.root, a.config and os.path.abspath(a.config), getattr(a, "token", None)) \
             if getattr(a, "allow_control", False) else None
         self.ratings = ratings.Ratings(a.ordo or config.get("paths", "ordo") or None, self.matches.root)
+        self.go_ratings = ratings.GoRatings(self.ratings.program, self.matches.root)
         self.name, self.repository = config.get("project", "name"), config.get("project", "repository_url").rstrip("/")
         queueplan.TICKET = config.get("project", "ticket_pattern")
         machine.Patterns.test = config.get("engine", "process_pattern")
@@ -136,9 +137,15 @@ class Watch:
                          or tests or versions or [w for w in self.matches.waiting if not w.get("go")]
                          or [i for i in (queue or {}).get("items", []) if i.get("folder") and i["folder"] not in gos])
                 go_only = bool(gos) and not chess
+                # Go has its own figures: nothing of it is added to those of chess.
+                go_board, go_rated = self.go.board(host["measuring"])
+                self.titles(go_board["engines"])
+                self.titles(go_board["opponents"])
+                go_board["ratings"] = self.go_ratings.state(go_rated, host["measuring"])
                 self.data = {"time": time.time(), "bot": self.bot.state_json(), "machine": host,
                                         "has_bot": has_bot, "go_only": go_only,
-                                        "go_week": self.go.week(go, host["measuring"]) if go_only else [],
+                                        "go_week": self.go.week(go, host["measuring"]),
+                                        "go_board": go_board if self.go.find() else None,
                                         "runs": runs,
                                         "go": go,
                                         "go_sources": self.titles([{"id": k, "title": self.go_title(k)}
@@ -592,6 +599,7 @@ def main():
         pass
     finally:
         server.watch.ratings.stop()
+        server.watch.go_ratings.stop()
 
 
 if __name__ == "__main__":

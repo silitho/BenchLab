@@ -19,7 +19,7 @@ import gomatch  # noqa: E402
 
 FILE = "events.ndjson"
 # Moves are most of the file; they are picked out by a pattern, not parsed as JSON.
-MOVE = re.compile(r'^\{"type":"move","game":(\d+),"ply":(\d+),(?:"color":"([bw])","move":"(\w+)")?')
+MOVE = re.compile(r'^\{"type":"move","game":(\d+),"ply":(\d+),(?:"color":"([bw])","move":"(\w+)"(?:,"seconds":([\d.]+))?)?')
 COLUMNS = "ABCDEFGHJKLMNOPQRSTUVWXYZ"  # as in GTP: no "I"
 MARGIN = re.compile(r"^([BW])\+(\d+(?:\.\d+)?)$")
 
@@ -126,6 +126,9 @@ def writes(arguments, path, age):
     return False
 
 
+OWN = {"neu", "alt"}  # the names sigo-match gives to --new and --base
+
+
 class GoRun:
     def __init__(self, key, folder):
         self.key, self.folder = key, folder
@@ -137,6 +140,7 @@ class GoRun:
         self.start = start
         self.games, self.open = {}, {}  # number -> game_end event; number -> game_start event
         self.stats, self.curve, self.verdict = {}, [], None
+        self.clock = {}  # engine -> [moves timed, seconds in all, longest]
 
     def update(self):
         lines, restarted = self.tail.read()
@@ -150,6 +154,10 @@ class GoRun:
                     game["moves"] = int(m.group(2))
                     if m.group(3):
                         game["played"].append((m.group(3), m.group(4)))
+                    if m.group(5):
+                        clock = self.clock.setdefault(game["black" if m.group(3) == "b" else "white"], [0, 0.0, 0.0])
+                        seconds = float(m.group(5))
+                        clock[0], clock[1], clock[2] = clock[0] + 1, clock[1] + seconds, max(clock[2], seconds)
                 continue
             try:
                 self.event(json.loads(line))
@@ -280,13 +288,52 @@ class GoRun:
                     cell["margin"] = average(leads.get((row["id"], other["id"]), []))
         return out
 
+    def health(self):
+        """Per engine of the match: finished games, losses on time and by failure, time per move."""
+        out = []
+        for name in self.start.get("engines") or []:
+            games = [g for g in self.games.values() if name in (g["black"], g["white"])]
+            lost = [g["result"][-2:] for g in games if g["winner"] != ("b" if g["black"] == name else "w")]
+            moves, seconds, longest = self.clock.get(name, (0, 0.0, 0.0))
+            if games or moves:
+                out.append({"engine": name, "games": len(games), "time": lost.count("+T"), "failure": lost.count("+F"),
+                            "seconds": round(seconds / moves, 3) if moves else None,
+                            "longest": round(longest, 3) if moves else None})
+        return out
+
+    def versus(self):
+        """Per pairing of engines the result so far, without the tests of "neu" against "alt" (--new and
+        --base), which are SPRT matches and not opponents."""
+        out = []
+        for (first, second), s in sorted(self.stats.items()):
+            games = s.get("games", 0)
+            if {first, second} <= OWN or not games:
+                continue
+            score = (s.get("wins", 0) + s.get("draws", 0) / 2) / games
+            sure = 0 < score < 1  # no Elo if every point went one way
+            out.append({"engine": first, "opponent": second, "games": games, "wins": s.get("wins", 0),
+                        "draws": s.get("draws", 0), "losses": s.get("losses", 0), "score": round(100 * score, 1),
+                        "elo": round(s["elo"], 1) if sure else None,
+                        "error": round(s["margin"], 1) if sure else None})
+        return out
+
+    def rated(self):
+        """{(white, black, result): games} for the rating list. "neu" and "alt" do not say which program
+        played, so their games do not count."""
+        out = {}
+        for g in self.games.values():
+            if g["black"] != g["white"] and not {g["black"], g["white"]} & OWN:
+                key = (g["white"], g["black"], {"w": "1-0", "b": "0-1"}.get(g["winner"], "1/2-1/2"))
+                out[key] = out.get(key, 0) + 1
+        return out
+
     def summary(self, running):
         names = self.start.get("engines") or []
         duel = None
         if len(names) == 2 and self.stats:
             s = self.stats.get((names[0], names[1]))
             if s:
-                duel = {k: s.get(k) for k in ("games", "wins", "losses", "draws", "elo", "margin", "los", "llr")}
+                duel = {k: s.get(k) for k in ("games", "wins", "losses", "draws", "elo", "margin", "los", "llr", "pairs")}
         problems = {}
         for g in self.games.values():
             kind = g["result"][-2:]
@@ -392,6 +439,27 @@ class GoMatches:
                         "stats": {"games": played}, "verdict": run.verdict, "pace": pace, "timing": timing,
                         "go": True})
         return out
+
+    def every(self, measuring):
+        """(key, run, time of the last event) of every match, oldest first. Nothing is read anew while the
+        speed is being measured."""
+        for key, (_, _, changed) in sorted(self.find().items(), key=lambda kv: kv[1][2]):
+            run = self.runs.get(key) if measuring else self.get(key)
+            if run and "fehlstart" not in key.lower():
+                yield key, run, changed
+
+    def board(self, measuring):
+        """For the dashboard: the engines and the opponents of every match, oldest first, and the games
+        for the rating list as (event file, time, counted results)."""
+        engines, opponents, rated = [], [], []
+        for key, run, changed in self.every(measuring):
+            head = {"id": key, "title": run.title(), "date": changed}
+            engines += [{**head, **row} for row in run.health()]
+            opponents += [{**head, **row} for row in run.versus()]
+            games = run.rated()
+            if games:
+                rated.append((run.path, changed, games))
+        return {"engines": engines, "opponents": opponents}, rated
 
     def week(self, current, measuring, days=7):
         """The verdict of every match that is not running and changed in the last days, one entry each."""

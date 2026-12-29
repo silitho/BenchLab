@@ -97,7 +97,6 @@ function overview(s){
   if(!measured&&curve.length)curve.unshift({x:0,y:0,name:T('Start','Start')});
   const health=[...s.health].reverse().filter(h=>h.nps);
   const now=s.strength;
-  if(s.go_only)return goOverview(s);
   const tiles=el('div','tiles',
     tile(now?T('Aktuelle Elo · ','Current Elo · ')+(now.version??''):T('Aktuelle Elo','Current Elo'),now?`${num(now.elo,0)} ± ${num(now.error,0)}`:'–',
       now?T('gegen ','against ')+now.opponents.map(o=>o.name.includes(' @ ')?o.name:`${o.name} @ ${o.rating}`).join(', ')+` · ${num(now.games,0)} ${T('Partien','games')}${now.tc?' · '+now.tc:''} · ${T('gemessen','measured')} ${day(now.date)}`
@@ -127,19 +126,58 @@ function queueCard(s){
   return card(T('Als Nächstes in der Warteschlange','Next in the queue'),null,open.length?el('div','queue',...open.map(q=>el('div','',el('b','',q.title),el('p','dim',q.end?T('fertig etwa ','done about ')+clock(q.end):''))))
     :el('p','dim',T('Die Warteschlange ist leer.','The queue is empty.')));
 }
-// A test folder with Go matches only: none of the chess figures
-function goOverview(s){
+// Go has its own figures, apart from those of chess
+function goTiles(s){
   const live=s.go.filter(r=>r.running),r=live[0],count=v=>s.go_week.filter(x=>x===v).length;
-  return[el('div','tiles',
+  return el('div','tiles',
       r?tile(T('Läuft gerade · ','Running now · ')+r.title,r.duel&&!r.no_sprt?'LLR '+num(r.duel.llr,2):num(r.played,0)+' '+T('Partien','games'),
           `${num(r.played,0)}${r.total?' / '+num(r.total,0):''} ${T('Partien','games')}${r.duel?` · ${signed(r.duel.elo)} ± ${num(r.duel.margin)} Elo`:''}${live.length>1?T(` · dazu ${live.length-1} weitere`,` · and ${live.length-1} more`):''}`)
        :tile(T('Läuft gerade','Running now'),T('Nichts','Nothing'),T('Kein Match aktiv.','No match is active.')),
-      tile(T('Tests in 7 Tagen','Tests in 7 days'),num(s.go_week.length,0),T(`${count('H1')} angenommen · ${count('H0')} abgelehnt · ${s.go_week.length-count('H1')-count('H0')} ohne Entscheidung`,`${count('H1')} accepted · ${count('H0')} rejected · ${s.go_week.length-count('H1')-count('H0')} undecided`))),
-    machineCard(s.machine),...(s.queue?[queueCard(s)]:[])];
+      tile(T('Tests in 7 Tagen','Tests in 7 days'),num(s.go_week.length,0),T(`${count('H1')} angenommen · ${count('H0')} abgelehnt · ${s.go_week.length-count('H1')-count('H0')} ohne Entscheidung`,`${count('H1')} accepted · ${count('H0')} rejected · ${s.go_week.length-count('H1')-count('H0')} undecided`)));
 }
+function goOverview(s){
+  return s.go_only?[goTiles(s),machineCard(s.machine),...(s.queue?[queueCard(s)]:[])]:s.go_board?[goTiles(s)]:[];
+}
+
+// SPRT of sigo-match: the figures of its "stats" events
+function goSprt(s){
+  return s.go.filter(r=>r.sprt).map(r=>{
+    const p=r.sprt,d=r.duel??{},llr=d.llr,curve=r.curve.map(([x,y])=>({x,y}));
+    const done=r.verdict==='H1'?T('angenommen','accepted'):r.verdict==='H0'?T('abgelehnt','rejected'):T('noch ohne Entscheidung','not decided');
+    return el('section','card',el('h2','',kp(r.title)),
+      el('p','dim',`Go ${r.size??'?'}×${r.size??'?'} · ${r.running?T('läuft','running'):T('beendet oder angehalten','ended or stopped')} · ${done} · [${p.elo0}, ${p.elo1}] Elo`),
+      llrBar({sprt:{llr,lower:p.lower,upper:p.upper}}),
+      el('div','tiles',tile('LLR',num(llr,2),`${T('Grenzen','Bounds')} ${num(p.lower,2)} / ${num(p.upper,2)}`),
+        tile(T('Partien','Games'),num(r.played,0)+(r.total?' / '+num(r.total,0):''),d.games?`${d.wins} / ${d.draws} / ${d.losses} ${T('(S / R / N)','(W / D / L)')}`:''),
+        tile('Elo',signed(d.elo,0),d.margin==null?'':`± ${num(d.margin,0)} (95 %) · LOS ${d.los==null?'–':num(100*d.los)+' %'}`,tone(d.elo))),
+      pairs(d.pairs),
+      el('h3','',T('LLR-Verlauf bis zur Grenze','LLR on its way to a bound')),
+      chart(curve,{rules:[[p.upper,T('angenommen','accepted')],[0,''],[p.lower,T('abgelehnt','rejected')]],digits:2,height:260,
+        from:curve.length>1?T('Partie ','Game ')+curve[0].x:'',to:curve.length?T('Partie ','Game ')+curve[curve.length-1].x:'',label:'LLR'}));
+  });
+}
+function goEngine(s){
+  const rows=s.go_board?.engines??[];
+  if(!rows.length)return[];
+  const total=k=>rows.reduce((a,r)=>a+r[k],0);
+  return[el('div','tiles',tile(T('Zeitverluste','Time losses'),num(total('time'),0),T('in allen Go-Läufen','in all Go matches'),total('time')?'down':''),
+      tile(T('Ausfälle','Failures'),num(total('failure'),0),T('Absturz, kein oder unerlaubter Zug','crash, no move or illegal move'),total('failure')?'down':'')),
+    card(T('Je Lauf und Engine','Per match and engine'),T('Zeit je Zug wie von sigo-match gemessen.','Time per move as sigo-match measured it.'),
+      table(T(['Datum','Lauf','Engine','Partien','s je Zug','längster Zug (s)','Zeit','Ausfall'],['Date','Match','Engine','Games','s per move','longest move (s)','Time','Failure']),
+        [...rows].reverse().map(r=>[day(r.date),kp(r.title),kp(r.engine),num(r.games,0),num(r.seconds,2),num(r.longest,2),r.time,r.failure])))];
+}
+function goOpponents(s){
+  const rows=s.go_board?.opponents??[];
+  if(!rows.length)return[];
+  return[card(T('Alle Ergebnisse','All results'),T('Aus Sicht der Engine gegen den Gegner. Tests von „neu“ gegen „alt“ stehen unter SPRT.','Seen from the engine against the opponent. Tests of "neu" against "alt" are in the SPRT view.'),
+    table(T(['Datum','Lauf','Engine','Gegner','Partien','S / R / N','Punkte','Elo','± (95 %)'],['Date','Match','Engine','Opponent','Games','W / D / L','Score','Elo','± (95 %)']),
+      [...rows].reverse().map(o=>[day(o.date),kp(o.title),kp(o.engine),kp(o.opponent),num(o.games,0),`${o.wins} / ${o.draws} / ${o.losses}`,num(o.score)+' %',signed(o.elo,0),num(o.error,0)])))];
+}
+const goRating=s=>s.go_board?.ratings?ratingCard(s.go_board.ratings,true):[];
 
 function sprtBoard(s){
   const list=sprts(s);
+  if(s.go_only)return[];
   if(!list.length)return[card(T('Laufender SPRT','Running SPRT'),T('Zurzeit läuft kein SPRT und keiner ist kürzlich beendet.','No SPRT is running or recently finished.'))];
   return list.map(run=>{
     const p=run.sprt,st=run.stats,done=decided(run),curve=run.history.llr.map(([x,y])=>({x,y}));
@@ -159,11 +197,14 @@ function sprtBoard(s){
 }
 
 // FR-20: what the LLR is made of
+function pairBars(penta){
+  const max=Math.max(1,...penta),names=T(['0 Punkte','½ Punkt','1 Punkt','1½ Punkte','2 Punkte'],['0 points','½ point','1 point','1½ points','2 points']);
+  return el('div','bars',...penta.flatMap((v,i)=>{const fill=el('i',i<2?'down':i>2?'up':'');fill.style.width=v/max*100+'%';return[el('span','',names[i]),el('span','track',fill),el('span','',num(v,0))]}));
+}
+const pairs=penta=>penta?.some(v=>v)?el('div','',el('h3','',T(`Partiepaare (${num(penta.reduce((a,v)=>a+v,0),0)})`,`Game pairs (${num(penta.reduce((a,v)=>a+v,0),0)})`)),pairBars(penta)):null;
 function pentanomial(st){
   if(!st.pairs)return null;
-  const max=Math.max(1,...st.penta),names=T(['0 Punkte','½ Punkt','1 Punkt','1½ Punkte','2 Punkte'],['0 points','½ point','1 point','1½ points','2 points']);
-  return el('div','',el('h3','',T(`Partiepaare (${num(st.pairs,0)})`,`Game pairs (${num(st.pairs,0)})`)),
-    el('div','bars',...st.penta.flatMap((v,i)=>{const fill=el('i',i<2?'down':i>2?'up':'');fill.style.width=v/max*100+'%';return[el('span','',names[i]),el('span','track',fill),el('span','',num(v,0))]})),
+  return el('div','',el('h3','',T(`Partiepaare (${num(st.pairs,0)})`,`Game pairs (${num(st.pairs,0)})`)),pairBars(st.penta),
     el('p','dim',`${T('Ausgeglichene Paare','Balanced pairs')} ${num(100*st.penta[2]/st.pairs)} % · LOS ${st.los==null?'–':num(st.los)+' %'} · nElo ${st.nelo==null?'–':signed(st.nelo)+' ± '+num(st.nelo_error)} · ${T('Remisquote','draw ratio')} ${num(st.draw_ratio)} %`));
 }
 // FR-22: time, depth and nodes by move number, one line per program
@@ -268,6 +309,7 @@ function spsaBoard(s){
 
 function engineBoard(s){
   const rows=s.health;
+  if(s.go_only)return[];
   if(!rows.length)return[card(T('Engine-Zustand','Engine health'),T('Noch keine gespeicherten Tests.','No stored tests yet.'))];
   const series=(key,title,digits,scale=1)=>{
     const points=rows.map((r,i)=>({x:i,y:r[key]==null?null:r[key]/scale})).filter(p=>p.y!=null);
@@ -285,6 +327,7 @@ function engineBoard(s){
 }
 
 function opponentBoard(s){
+  if(s.go_only)return[];
   if(!s.opponents.length)return[card(T('Gegnervergleich','Opponents'),T('Noch kein Match gegen fremde Engines. Starte eines mit: sprt.py start --new … --opponent … --games 400','No match against other engines yet. Start one with: sprt.py start --new … --opponent … --games 400'))];
   const names=[...new Set(s.opponents.map(o=>o.opponent))].sort();
   return[el('div','tiles',...names.map(name=>{
@@ -312,9 +355,9 @@ function bayesBoard(s){
 }
 
 // FR-27
-function ratingBoard(s){
-  const r=s.ratings;
-  if(!r)return[card(T('Rangliste','Rating list'),T('Die Rangliste braucht Ordo (--ordo) und Partien zwischen mindestens zwei Programmen. Sie wird höchstens alle 10 Minuten neu berechnet.','The rating list needs Ordo (--ordo) and games between at least two programs. It is computed at most every 10 minutes.'))];
+const noRating=()=>card(T('Rangliste','Rating list'),T('Die Rangliste braucht Ordo (--ordo) und Partien zwischen mindestens zwei Programmen. Sie wird höchstens alle 10 Minuten neu berechnet.','The rating list needs Ordo (--ordo) and games between at least two programs. It is computed at most every 10 minutes.'));
+const ratingBoard=s=>s.go_only?[]:s.ratings?ratingCard(s.ratings):[noRating()];
+function ratingCard(r,go){
   const values=r.players.flatMap(p=>[p.rating-(p.error??0),p.rating+(p.error??0)]),lo=Math.min(...values),span=Math.max(...values)-lo||1,at=v=>(v-lo)/span*100;
   return[card(T('Rangliste mit Fehlerbalken','Rating list with error bars'),T(`„${r.anchor}“ ist auf 0 gesetzt. Weiß holt ${num(r.white_score)} % der Punkte, Remisquote ${num(r.draw_ratio)} %.`,`"${r.anchor}" is set to 0. White scores ${num(r.white_score)} %, draw ratio ${num(r.draw_ratio)} %.`),
     el('div','moves',...r.players.flatMap(p=>{const bar=el('i','range'),dot=el('em');bar.style.left=at(p.rating-(p.error??0))+'%';bar.style.width=(2*(p.error??0))/span*100+'%';dot.style.left=at(p.rating)+'%';
@@ -361,7 +404,14 @@ function controlBoard(){
   return[card(T('Tests starten und anhalten','Start and stop tests'),T('Nur vorhandene Läufe: vorbereitete (sprt.py start --dry-run) und angehaltene. Das Token steht in der Ausgabe von server.py; „server.py --link“ zeigt einen Link, der es einträgt.','Existing runs only: prepared ones (sprt.py start --dry-run) and stopped ones. The token is in the output of server.py; "server.py --link" shows a link that enters it.'),form,list,message)];
 }
 
-const TABS=[['overview',T('Übersicht','Overview'),overview],['sprt','SPRT',sprtBoard],['spsa','SPSA',spsaBoard],['engine','Engine',engineBoard],['opponents',T('Gegner','Opponents'),opponentBoard],['games',T('Partien','Games'),gamesBoard],['rating',T('Rangliste','Ratings'),ratingBoard],['bayes','Bayes',bayesBoard],['control',T('Steuern','Control'),controlBoard]];
+// Each view: what there is of chess and, below it and apart, what there is of Go.
+const chessOverview=s=>s.go_only?[]:overview(s);
+const TABS=[['overview',T('Übersicht','Overview'),chessOverview,goOverview],['sprt','SPRT',sprtBoard,goSprt],['spsa','SPSA',spsaBoard],['engine','Engine',engineBoard,goEngine],['opponents',T('Gegner','Opponents'),opponentBoard,goOpponents],['games',T('Partien','Games'),gamesBoard],['rating',T('Rangliste','Ratings'),ratingBoard,goRating],['bayes','Bayes',bayesBoard],['control',T('Steuern','Control'),controlBoard]];
+function view([,,chess,go],s){
+  const own=chess(s),other=go?.(s)??[];
+  if(!other.length)return own.length?own:[card('Go',T('Noch keine Werte aus Go-Läufen.','No figures from Go matches yet.'))];
+  return own.length?[...own,el('h2','game','Go'),...other]:other;
+}
 let state=null,shown='';
 function show(){
   const tab=TABS.find(t=>'#'+t[0]===location.hash&&!(t[0]==='games'&&state?.go_only))??TABS[0];
@@ -374,7 +424,7 @@ function show(){
   if(!state)return;
   const {time,machine,bot,lichess,...rest}=state,key=tab[0]+(tab[0]==='overview'?JSON.stringify(machine):'')+(tab[0]==='control'?'':tab[0]==='games'?JSON.stringify(rest.runs.map(r=>[r.id,r.stats.games])):JSON.stringify(rest));
   if(key===shown)return;shown=key;
-  $('main').replaceChildren(...tab[2](state));
+  $('main').replaceChildren(...view(tab,state).filter(Boolean));
 }
 for(const [id,name] of TABS){const a=el('a','',name);a.href='#'+id;$('tabs').append(a)}
 addEventListener('hashchange',()=>{linkToken();show();scrollTo(0,0)});
