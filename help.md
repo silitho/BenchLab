@@ -541,6 +541,20 @@ the archive, and on the dashboard the Elo, speed and chart cards and the list of
 captured stones and the time per move (no SGF download there; `sigo-match --sgf` writes those). Go matches are [in the queue](#go-matches-in-the-queue), but not in the
 archive or the messages.
 
+On the dashboard the figures of Go stand under their own heading "Go", below those of chess, and are never
+added to them:
+
+- **Overview:** the running match and the matches of the last 7 days.
+- **SPRT:** every running or recent match with bounds: LLR and its course, games, wins and losses, Elo,
+  LOS and the game pairs.
+- **Engine:** per match and engine the games, losses on time, failures and the mean and longest time per move.
+- **Opponents:** the results of the matches between engines named with `--engine`. Tests with `--new`
+  and `--base` are under SPRT.
+- **Ratings:** the Ordo list over the finished games of engines with their own names; "neu" and "alt" do
+  not count, because they do not say which program played.
+
+SPSA and Bayes show chess only.
+
 ## Dashboards
 
 Every page names the version of BenchLab at the top. `http://<computer>:8765/dashboard` (button "Dashboard" on the spectator page) shows the same data

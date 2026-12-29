@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.22.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.23.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -122,6 +122,12 @@ distributing games over several computers.
   `queuerun.py` and the control page start it, stop it and continue it from its state file, and nothing
   else is started while it plays. A program that ends at once with an error is reported. Its duration
   is not guessed before it runs; then from the games since the start.
+- GO-11 The dashboard shows Go apart from chess, under its own heading; no sum, Elo or rating list
+  joins the two. SPRT: per match with bounds LLR and its course, games, wins and losses, Elo and the
+  game pairs. Engine: per match and engine the games, losses on time (`+T`), failures (`+F`), mean
+  and longest time per move. Opponents: the pairings of engines from the `stats` events, without
+  "neu" against "alt", which are SPRT tests; no Elo if every point went one way. Ratings: with Ordo
+  over the finished games of engines with their own names (not "neu" and "alt").
 
 ## Queue order (QUEUE)
 - QUEUE-1 With `--allow-control` a waiting test can be moved one place earlier or later; the order is

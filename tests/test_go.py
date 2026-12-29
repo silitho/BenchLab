@@ -241,6 +241,43 @@ time.sleep(%d)
             done = self.run_tool(os.path.join(ROOT, "sprt", "gomatch.py"), "prepare", *args)
             self.assertEqual(done.returncode, 2, args)
 
+    def state(self):
+        return json.loads(self.watch().state("en"))
+
+    def test_go11_figures_for_the_dashboard(self):
+        stats = ('{"type":"stats","first":"a","second":"b","games":4,"wins":2,"losses":1,"draws":1,'
+                 '"pairs":[0, 0, 1, 1, 0],"elo":95.4,"margin":210.00,"los":0.8,"llr":0.1}')
+        self.events(start(["a", "b"]), game(1, "a", "b", "W+T"), game(2, "b", "a", "B+F"),
+                    game(3, "a", "b", "B+2.5"), game(4, "b", "a", "0"), stats)
+        board = self.state()["go_board"]
+        rows = {r["engine"]: r for r in board["engines"]}
+        # "a" lost the first game on time and the second by failure; "b" lost neither way.
+        self.assertEqual((rows["a"]["games"], rows["a"]["time"], rows["a"]["failure"]), (4, 1, 1))
+        self.assertEqual((rows["b"]["time"], rows["b"]["failure"]), (0, 0))
+        self.assertEqual((rows["a"]["seconds"], rows["a"]["longest"]), (0.1, 0.1))
+        (row,) = board["opponents"]
+        self.assertEqual((row["engine"], row["opponent"], row["games"], row["score"], row["elo"]),
+                         ("a", "b", 4, 62.5, 95.4))
+
+    def test_go11_new_against_old_is_a_test_and_no_opponent(self):
+        self.events(start(["neu", "alt"]), game(1, "neu", "alt", "B+1.5"),
+                    STATS.replace('"new","second":"old"', '"neu","second":"alt"'))
+        data = self.state()
+        self.assertEqual(data["go_board"]["opponents"], [])
+        self.assertIsNone(data["go_board"]["ratings"])
+        self.assertEqual([r["engine"] for r in data["go_board"]["engines"]], ["neu", "alt"])
+        self.assertEqual(data["go"][0]["duel"]["pairs"], [0, 0, 0, 0, 1])
+
+    def test_go11_go_is_not_added_to_chess(self):
+        self.events(start(["a", "b"]), game(1, "a", "b", "W+T"))
+        put(os.path.join(self.dir, "chess"), "games.pgn",
+            '[White "new"]\n[Black "base"]\n[Result "1-0"]\n\n1. e4 e5 1-0\n\n')
+        data = self.state()
+        self.assertFalse(data["go_only"])
+        self.assertEqual([r["id"] for r in data["health"]], ["chess"])  # the chess figures are only chess
+        self.assertEqual(data["health"][0]["games"], 1)
+        self.assertEqual(len(data["go_board"]["engines"]), 2)
+
     def test_go5_two_engines_are_no_tournament(self):
         self.events(start(["new", "old"]), game(1, "new", "old", "B+1.5"))
         self.assertEqual(json.loads(self.watch().tournaments())["list"], [])

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.23.0 (2026-12-29)
+
+- Dashboard with Go: the views overview, SPRT, engine, opponents and ratings show the figures of the Go matches in their own part "Go" below those of chess; nothing is added up across the two games, and a running Go test is shown in a mixed folder too (ME-766).
+
 ## 0.22.0 (2026-12-29)
 
 - Go matches in the queue: `sprt/gomatch.py prepare` sets up a `sigo-match` run; `queuerun.py` and the start buttons start, stop and continue it; the queue view shows its progress (ME-765).

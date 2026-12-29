@@ -134,7 +134,8 @@ class Ratings:
             self.thread.start()
         return self.result
 
-    def compute(self, folders):
+    def gather(self, folders):
+        """The games of all folders, when each player was first seen, and what was read."""
         games, order, stamps = {}, {}, []
         for folder in folders:
             for pgn in ("games.pgn", "match.pgn"):
@@ -156,6 +157,10 @@ class Ratings:
                     for player in (white, black):
                         order[player] = min(order.get(player, st.st_mtime), st.st_mtime)
                 break
+        return games, order, stamps
+
+    def compute(self, source):
+        games, order, stamps = self.gather(source)
         if sorted(stamps) == self.stamps:
             return
         group = largest_group(games)
@@ -183,3 +188,17 @@ class Ratings:
         white, draws = figures(players, games, group)
         self.result = {"white_score": white, "draw_ratio": draws, "players": players, "anchor": anchor, "left_out": len(order) - len(group),
                        "time": time.time()}
+
+
+class GoRatings(Ratings):
+    """The same list for Go, apart from chess: the source is GoMatches.board()."""
+
+    def gather(self, matches):
+        games, order, stamps = {}, {}, []
+        for path, changed, counted in matches:
+            stamps.append((path, sum(counted.values())))
+            for (white, black, result), n in counted.items():
+                games[(white, black, result)] = games.get((white, black, result), 0) + n
+                for player in (white, black):
+                    order[player] = min(order.get(player, changed), changed)
+        return games, order, stamps
