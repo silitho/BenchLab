@@ -24,6 +24,18 @@ Suchkonstanten auf einmal ab, indem verschobene Kopien der Engine gegeneinander 
     python3 ~/benchlab/sprt/sprt.py status
     python3 ~/benchlab/watch/server.py --root . # http://<Rechnername>.local:8765/
 
+## Ein Turnier einstellen
+
+Drei oder mehr Engines, jeder gegen jeden (ohne `--round-robin`: deine gegen jede andere):
+
+    cd ~/enginetests
+    python3 ~/benchlab/sprt/sprt.py start --new engine-a --opponent engine-b --opponent engine-c \
+        --round-robin --games 600 --tc 10+0.1 --name turnier1
+    python3 ~/benchlab/watch/server.py --root .   # http://<Rechner>:8765/tournament
+
+Ersetze `engine-a` bis `engine-c` durch die Pfade deiner Programme. Schritt für Schritt:
+[Turnierseite](help_de.md#turnierseite).
+
 ## Funktionen
 
 **SPRT-Matches** (`sprt/sprt.py`): Zwei Fassungen einer Engine spielen mit fastchess

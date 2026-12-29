@@ -471,19 +471,47 @@ Benutzernamen des Bots setzen, damit die Seite seine Farbe kennt.
 
 ## Turnierseite
 
-`http://<Rechner>:8765/tournament` (Knopf „Turniere“ auf der Zuschauerseite) zeigt jedes Match mit
-drei oder mehr Engines, Gauntlet oder Rundenturnier, während es läuft und danach:
+Ein Turnier ist ein Match mit drei oder mehr Engines: ein **Rundenturnier** (jeder gegen jeden) oder
+ein **Gauntlet** (deine Engine spielt gegen jede andere, diese nicht untereinander).
 
-    sprt.py start --new build/engine --opponent /opt/a/a --opponent /opt/b/b --round-robin --games 600
+### Ein Turnier einstellen
 
-`--games` ist die Zahl aller Partien; jede Paarung bekommt gleich viele, jede Eröffnung mit beiden
-Farben. Die Seite zeigt den Fortschritt, die laufenden Partien, die Tabelle (Punkte, Siege, Remis,
-Niederlagen, Prozent und Sonneborn-Berger) und die Kreuztabelle mit den letzten Ergebnissen jeder
-Paarung. Zeigt man auf ein Feld, erscheinen die Punkte mit Weiß und mit Schwarz. Ein Rundenturnier
-ist nach Punkten geordnet, dann nach Sonneborn-Berger, Siegen und Name. Beim Gauntlet steht die
-geprüfte Engine oben, die anderen folgen nach ihren Punkten in Prozent. `sprt.py status` gibt die
-Tabelle eines Rundenturniers auch aus. Die Zahlen auf der Testkarte und im Dashboard bleiben die von
-`--new` gegen die anderen.
+1. Du brauchst [fastchess](INSTALL_de.md) und mindestens drei Engines als Programme, die UCI sprechen.
+2. Gehe in deinen Testordner und starte das Turnier. Jede weitere Engine bekommt ein eigenes
+   `--opponent`:
+
+```sh
+cd ~/enginetests
+python3 ~/benchlab/sprt/sprt.py start \
+  --new /Pfad/zu/deiner-engine \
+  --opponent /Pfad/zu/engine-b \
+  --opponent /Pfad/zu/engine-c \
+  --round-robin \
+  --games 600 \
+  --tc 10+0.1 \
+  --name turnier1 --title "Mein Turnier"
+```
+
+3. Starte die Zuschauerseite, falls sie nicht läuft (nach einem Update von BenchLab einmal neu):
+   `python3 ~/benchlab/watch/server.py --root ~/enginetests`
+4. Öffne `http://<Rechner>:8765/tournament` (Knopf „Turniere“ auf der Zuschauerseite).
+
+- `--games` ist die Zahl aller Partien; jede Paarung bekommt gleich viele, jede Eröffnung mit beiden
+  Farben. Bei 3 Engines sind es 3 Paarungen, bei 4 Engines 6, bei 5 Engines 10.
+- `--tc 10+0.1` sind 10 Sekunden je Partie plus 0,1 Sekunden je Zug.
+- Ohne `--round-robin` ist derselbe Befehl ein Gauntlet.
+- `--concurrency` legt die gleichzeitigen Partien fest; lass es nicht neben einem anderen Test laufen.
+- `sprt.py status` zeigt die Tabelle im Terminal, `sprt.py stop` und `resume` halten das Turnier an
+  und setzen es fort.
+
+### Was die Seite zeigt
+
+Den Fortschritt, die laufenden Partien, die Tabelle (Punkte, Siege, Remis, Niederlagen, Prozent und
+Sonneborn-Berger) und die Kreuztabelle mit den letzten Ergebnissen jeder Paarung. Zeigt man auf ein
+Feld, erscheinen die Punkte mit Weiß und mit Schwarz. Ein Rundenturnier ist nach Punkten geordnet,
+dann nach Sonneborn-Berger, Siegen und Name. Beim Gauntlet steht die geprüfte Engine oben, die
+anderen folgen nach ihren Punkten in Prozent. Die Zahlen auf der Testkarte und im Dashboard bleiben
+die von `--new` gegen die anderen.
 
 ## Dashboards
 

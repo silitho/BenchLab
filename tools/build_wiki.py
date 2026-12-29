@@ -29,6 +29,7 @@ LANG = {
                       ("Engine-check", ["Engine check"]),
                       ("Test-positions", ["Test positions"]),
                       ("Spectator-page", ["Spectator page", "Dashboards", "The token", "Queue file"]),
+                      ("Tournaments", ["Tournament page"]),
                       ("Parameter-tuning", ["Parameter tuning"]),
                       ("Versions", ["Versions"]),
                       ("AI-assistants", ["AI assistants (MCP)"]),
@@ -42,6 +43,7 @@ LANG = {
                       ("Engine-Prüflauf", ["Engine-Prüflauf"]),
                       ("Teststellungen", ["Teststellungen"]),
                       ("Zuschauerseite", ["Zuschauerseite", "Dashboards", "Das Token", "Warteschlangendatei"]),
+                      ("Turniere", ["Turnierseite"]),
                       ("Abstimmung", ["Parameter-Abstimmung"]),
                       ("Versionen", ["Versionen"]),
                       ("KI-Assistenten", ["KI-Assistenten (MCP)"]),
@@ -97,7 +99,7 @@ readme = sections(read("README.md"))
 home = """Tools to test UCI chess engines: SPRT matches, a spectator page, parameter tuning and speed
 measurement. macOS and Linux. [Deutsch](Startseite)
 
-""" + links("Home", "README.md", "".join(readme[k] + "\n" for k in ("What it is for", "Quick start", "Functions", "Limits")))
+""" + links("Home", "README.md", "".join(readme[k] + "\n" for k in ("What it is for", "Quick start", "Setting up a tournament", "Functions", "Limits")))
 readme_de = sections(read("README_de.md"))
 start = read("README_de.md").split("\n## ")[0].split("\n", 1)[1]
 start = "\n".join(l for l in start.split("\n") if not l.startswith("[")).strip()
