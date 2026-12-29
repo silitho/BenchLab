@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.17.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.17.1. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -186,7 +186,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-17 | **Opening balance:** start positions of all stored games that are almost only drawn (at least 75 %) or one-sided (score 25 points or more from 50 %), from 4 games, with small boards. | Four draws from one position and four White wins from another appear in the right list; a full row of boards fills the width, with room between them. |
 | WATCH-18 | **Names of start positions:** the nearest position of `[paths] opening_names` (at most three pieces elsewhere), else what the pawns show. | A position of the file gets its name, in TSV and in C++ form; without a file the pawn structure. |
 | WATCH-19 | **Move times:** the replay shows the time of the move and a chart of all, White upwards, Black downwards. | The chart appears with the replayed game. |
-| WATCH-20 | **Version:** the spectator page names the version of BenchLab at the bottom. | The page shows the version of README and CHANGELOG. |
+| WATCH-20 | **Version:** every page (spectator page, dashboard, tournament page) names the version of BenchLab at the bottom. | Each page shows the version of README and CHANGELOG. |
 
 ## Dashboards (DASH)
 

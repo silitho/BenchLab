@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.1 (2026-12-29)
+
+- Dashboard and tournament page name the version of BenchLab at the bottom, as the spectator page already did (ME-745).
+
 ## 0.17.0 (2026-12-29)
 
 - Dashboard and spectator page: the current Elo of the engine under test with its 95 % range and date, from its newest match against engines of known rating (`sprt.py --levels`, or the new section `[reference]` in benchlab.ini) (ME-744).

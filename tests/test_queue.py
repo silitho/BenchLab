@@ -151,15 +151,15 @@ for name in list(vars(test_tools.Control)):
         setattr(Queue, name, None)
 
 class Version(test_tools.Control):
-    def test_watch20_the_page_names_the_version(self):
+    def test_watch20_every_page_names_the_version(self):
         self.serve()
-        with self.opener.open(self.url + "/", timeout=20) as r:
-            page = r.read().decode()
         with open(os.path.join(test_tools.ROOT, "docs", "CHANGELOG.md"), encoding="utf-8") as f:
             version = re.search(r"(?m)^## (\d+\.\d+\.\d+)", f.read()).group(1)
         with open(os.path.join(test_tools.ROOT, "README.md"), encoding="utf-8") as f:
             self.assertIn("Version %s." % version, f.read())
-        self.assertIn(">BenchLab %s<" % version, page)
+        for path in ("/", "/dashboard", "/tournament"):
+            with self.opener.open(self.url + path, timeout=20) as r:
+                self.assertIn(">BenchLab %s<" % version, r.read().decode(), path)
 
 
 for name in list(vars(test_tools.Control)):

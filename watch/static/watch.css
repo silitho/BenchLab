@@ -60,7 +60,6 @@ h3{margin:18px 0 6px}
 .queue summary::before{content:"▸";width:14px}.queue details[open]>summary::before{content:"▾"}.queue summary::-webkit-details-marker{display:none}
 .queue summary .count{font-size:13px;background:var(--line);border-radius:99px;padding:1px 9px}.queue summary small{margin-left:auto;font-size:14px;font-weight:400;color:var(--dim)}
 .queue article{background:var(--bg);border-radius:10px;margin:8px 0 0 20px;padding:12px 16px;scroll-margin-top:70px}.queue article.marked{outline:3px solid var(--accent)}
-.version{margin:0;padding:16px;text-align:center;font-size:12px;opacity:.6}
 #queuecontrol{margin-top:14px}#tokenform{align-items:center;flex-wrap:wrap}#tokenform input{font:inherit;min-height:32px;margin-left:6px;max-width:14em}.queue h3{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:0;font-size:17px}.queue h3 .badge{margin:0}.queue .up{margin-left:auto}.queue article .nums div{background:var(--soft)}
 @media(max-width:560px){.queue article{margin-left:0}}
 @media(max-width:820px){.live{grid-template-columns:minmax(0,1fr);gap:20px}}
