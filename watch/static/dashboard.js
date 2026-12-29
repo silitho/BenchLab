@@ -113,17 +113,20 @@ function overview(s){
     return el('li','',el('span','sign'+(good?'':' down'),good?'↑':'↓'),el('div','',el('b','',testName(r)),
       el('small','',`${day(r.date)} · ${good?T('angenommen','accepted'):T('abgelehnt','rejected')} · ${signed(r.elo)} Elo · ${num(r.games,0)} ${T('Partien','games')}`)));
   });
-  const open=(s.queue?.items??[]).filter(q=>!q.state.includes('erledigt')&&q.state!=='läuft').slice(0,6);
   return[tiles,el('div','cols',
     el('section','card wide',el('h2','',measured?T('Elo je Version','Elo per version'):T('Summe der angenommenen Änderungen','Sum of accepted changes')),
       chart(curve,{rules:[[0,'']],dots:true,digits:0,height:280,from:curve[0]?.name,to:curve[curve.length-1]?.name,label:'Elo'}),
       measured&&table(T(['Version','Elo zur vorigen','± (95 %)','Summe'],['Version','Elo to the one before','± (95 %)','Sum']),[...s.versions].reverse().map(v=>[v.label,v.games?signed(v.elo,0):'–',v.games?num(v.error,0):'–',signed(v.total,0)]))),
     el('section','card narrow',el('h2','',T('Gewinne und Rückschritte','Gains and setbacks')),events.length?el('ol','events',...events):el('p','dim',T('Noch kein entschiedener Test.','No decided test yet.')))),
     machineCard(s.machine),
-    card(T('Als Nächstes in der Warteschlange','Next in the queue'),null,open.length?el('div','queue',...open.map(q=>el('div','',el('b','',q.title),el('p','dim',q.end?T('fertig etwa ','done about ')+clock(q.end):''))))
-      :el('p','dim',T('Die Warteschlange ist leer.','The queue is empty.')))];
+    queueCard(s)];
 }
 
+function queueCard(s){
+  const open=(s.queue?.items??[]).filter(q=>!q.state.includes('erledigt')&&q.state!=='läuft').slice(0,6);
+  return card(T('Als Nächstes in der Warteschlange','Next in the queue'),null,open.length?el('div','queue',...open.map(q=>el('div','',el('b','',q.title),el('p','dim',q.end?T('fertig etwa ','done about ')+clock(q.end):''))))
+    :el('p','dim',T('Die Warteschlange ist leer.','The queue is empty.')));
+}
 // A test folder with Go matches only: none of the chess figures
 function goOverview(s){
   const live=s.go.filter(r=>r.running),r=live[0],count=v=>s.go_week.filter(x=>x===v).length;
@@ -132,7 +135,7 @@ function goOverview(s){
           `${num(r.played,0)}${r.total?' / '+num(r.total,0):''} ${T('Partien','games')}${r.duel?` · ${signed(r.duel.elo)} ± ${num(r.duel.margin)} Elo`:''}${live.length>1?T(` · dazu ${live.length-1} weitere`,` · and ${live.length-1} more`):''}`)
        :tile(T('Läuft gerade','Running now'),T('Nichts','Nothing'),T('Kein Match aktiv.','No match is active.')),
       tile(T('Tests in 7 Tagen','Tests in 7 days'),num(s.go_week.length,0),T(`${count('H1')} angenommen · ${count('H0')} abgelehnt · ${s.go_week.length-count('H1')-count('H0')} ohne Entscheidung`,`${count('H1')} accepted · ${count('H0')} rejected · ${s.go_week.length-count('H1')-count('H0')} undecided`))),
-    machineCard(s.machine)];
+    machineCard(s.machine),...(s.queue?[queueCard(s)]:[])];
 }
 
 function sprtBoard(s){

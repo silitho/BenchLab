@@ -122,16 +122,20 @@ class Watch:
                            if "spsa" not in r["id"].lower() and "fehlstart" not in r["id"].lower()]
                 rated = self.ratings.state(folders, host["measuring"])
                 balanced = self.balance.state(folders, host["measuring"])
-                queue = queueplan.plan(self.read_queue(), self.matches.root, runs, history, host["measuring"],
-                                       self.matches.waiting, tunings, optimizing)
+                go_runs = self.go.plan_rows({r["id"] for r in go if r["running"]}, host["measuring"])
+                queue = queueplan.plan(self.read_queue(), self.matches.root, runs, history + go_runs,
+                                       host["measuring"], self.matches.waiting, tunings, optimizing)
                 if queue and self.queue:
                     self.automatic_start(queue)
                 tests = sources.epd_history(self.matches.root)
                 versions = sources.version_history(self.matches.root)
                 has_bot = os.path.isfile(self.bot.tail.path) or bool(games)
-                chess = (runs or history or self.matches.waiting or has_bot or tunings or bayes or tests or versions
-                         or (queue or {}).get("items"))
-                go_only = bool(self.go.find()) and not chess
+                prepared = {w["id"] for w in self.matches.waiting if w.get("go")}
+                gos = prepared | set(self.go.find())
+                chess = (runs or [r for r in history if r["id"] not in prepared] or has_bot or tunings or bayes
+                         or tests or versions or [w for w in self.matches.waiting if not w.get("go")]
+                         or [i for i in (queue or {}).get("items", []) if i.get("folder") and i["folder"] not in gos])
+                go_only = bool(gos) and not chess
                 self.data = {"time": time.time(), "bot": self.bot.state_json(), "machine": host,
                                         "has_bot": has_bot, "go_only": go_only,
                                         "go_week": self.go.week(go, host["measuring"]) if go_only else [],
@@ -141,7 +145,7 @@ class Watch:
                                                                    for k in sorted(self.go.find())]),
                                         "lichess": finished,
                                         "sources": [{"id": r["id"], "title": r.get("title") or r["id"]}
-                                                    for r in history if not r.get("pending")],
+                                                    for r in history if not r.get("pending") and r["id"] not in prepared],
                                         "queue": queue, "tuning": tunings,
                                         "progress": progress, "ratings": rated, "epd": tests,
                                         "balance": balanced, "events": self.events.messages(),

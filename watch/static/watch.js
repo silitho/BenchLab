@@ -594,7 +594,7 @@ function summary(){
     pairs.push([T('Stand','So far'),`${first.played??s.games}${first.total?' / '+first.total:''} ${T('Partien','games')}${llr!=null?' · LLR '+num(llr,2):s.elo!=null?' · Elo '+signed(s.elo):''}`],
       [first.sprt?T('Ende spätestens','End at the latest'):T('Voraussichtliches Ende','Expected end'),end?when(end):'–']);
   }
-  if(!state.go_only)pairs.push([T('Als Nächstes','Next'),next?next.title+(next.start?' · '+when(next.start):''):'–']);
+  if(!state.go_only||q)pairs.push([T('Als Nächstes','Next'),next?next.title+(next.start?' · '+when(next.start):''):'–']);
   const e=state.strength;
   if(e)pairs.push([T('Aktuelle Elo','Current Elo'),`${num(e.elo,0)} ± ${num(e.error,0)} · ${e.version??''} · ${new Date(e.date*1000).toLocaleDateString(LOCALE,{day:'2-digit',month:'2-digit'})}`]);
   if(m)pairs.push([T('Testrechner','Test computer'),T(`Last ${num(m.load[0])} bei ${m.cores.all??m.cores.fast+m.cores.slow} Kernen`,`load ${num(m.load[0])} on ${m.cores.all??m.cores.fast+m.cores.slow} cores`)]);
@@ -611,7 +611,7 @@ function summary(){
 // One view at a time, named in the address
 const VIEWS=['now','queue','results','games'];
 // A test folder with Go matches only has no queue, no replay and no archive: these are chess only
-const hidden=v=>!!state?.go_only&&v==='queue';
+const hidden=v=>!!state?.go_only&&v==='queue'&&!state.queue;
 function view(){
   const name=VIEWS.find(v=>'#'+v===location.hash&&!hidden(v))??'now';
   for(const v of VIEWS)$('v-'+v).hidden=v!==name;

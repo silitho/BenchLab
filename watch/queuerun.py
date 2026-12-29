@@ -3,7 +3,8 @@
 
     python3 watch/queuerun.py --root <test folder> --queue queue.json
 
-It only starts runs that are prepared with "sprt.py start --dry-run", only when nothing else is
+It only starts runs that are prepared with "sprt.py start --dry-run" or
+"gomatch.py prepare" (Go), only when nothing else is
 testing or measuring on this computer, and never stops or restarts anything. Start it without
 "nice": the matches inherit its priority. The spectator page (server.py --allow-control) reorders
 the queue and pauses the automatic start; both are kept in the queue file.
@@ -20,10 +21,11 @@ import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [HERE, os.path.dirname(HERE)]
+sys.path[:0] = [HERE, os.path.dirname(HERE), os.path.join(os.path.dirname(HERE), "sprt")]
 
 import benchlab_config  # noqa: E402
 import control  # noqa: E402
+import gomatch  # noqa: E402
 import machine  # noqa: E402
 import queueplan  # noqa: E402
 import sources  # noqa: E402
@@ -33,7 +35,7 @@ TOOLS = ("spsa.py", "bayes.py", "datagen.py", "speed.py", "parallel.py", "quiet.
          "history.py")
 # These only name a program in their arguments; what they start shows up as a process of its own.
 ONLOOKERS = ("sh", "bash", "zsh", "dash", "grep", "pgrep", "tail", "less", "vim", "nano", "man", "ssh")
-MATCH = re.compile(r"(^|[\s/])(fastchess|cutechess-cli)(\s|$)")
+MATCH = re.compile(r"(^|[\s/])(fastchess|cutechess-cli|sigo-match)(\s|$)")
 
 
 def read(path):
@@ -67,9 +69,9 @@ def startable(root, folder):
         return False
     root = os.path.realpath(root)
     path = os.path.realpath(os.path.join(root, folder))
-    return path.startswith(root + os.sep) and all(os.path.isfile(os.path.join(path, n))
-                                                  for n in ("run.json", "state.json")) \
-        and not os.path.exists(os.path.join(path, "output.txt"))
+    needed = ("run.json",) if gomatch.read(path) else ("run.json", "state.json")
+    return path.startswith(root + os.sep) and all(os.path.isfile(os.path.join(path, n)) for n in needed) \
+        and not any(os.path.exists(os.path.join(path, n)) for n in ("output.txt", "events.ndjson"))
 
 
 def following(entries, root):
@@ -114,9 +116,8 @@ def busy(root, found=None):
 
 
 def start(root, folder, config=None):
-    """(done, message) of "sprt.py resume" for a prepared run."""
-    command = [sys.executable, control.SPRT] + (["--config", config] if config else []) + \
-        ["resume", os.path.join(os.path.realpath(root), folder)]
+    """(done, message) of "resume" for a prepared run."""
+    command = control.Control.command(os.path.join(os.path.realpath(root), folder), "resume", config)
     p = subprocess.run(command, cwd=root, stdin=subprocess.DEVNULL, capture_output=True, text=True)
     return p.returncode != 2, (p.stdout + p.stderr).strip()[-2000:]
 

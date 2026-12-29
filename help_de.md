@@ -552,12 +552,11 @@ Der Ordnername ist der Titel; eine Datei `run.json` mit `{"title": "..."}` daneb
 
 Der Punktabstand zählt nur ausgezählte Partien, keine Aufgaben, Zeitüberschreitungen oder Ausfälle.
 Ab `sigo-match` 0.6.1 zeigen die Seiten auch die geplante Partienzahl, die Bedenkzeit, die
-SPRT-Grenzen und ein Gauntlet. Liegen im Testordner nur Go-Läufe, lassen die Seiten weg, was für Schach ist: die Ansicht
-„Warteschlange“, das Archiv, „Als Nächstes“ und auf dem Dashboard die Kacheln zu Elo,
-Tempo, Diagrammen und Warteschlange sowie die Partienliste. In der Ansicht
+SPRT-Grenzen und ein Gauntlet. Liegen im Testordner nur Go-Läufe, lassen die Seiten weg, was für Schach ist: das Archiv
+und auf dem Dashboard die Kacheln zu Elo, Tempo und Diagrammen sowie die Partienliste. Die Ansicht
+„Warteschlange“, „Als Nächstes“ und die Warteschlangen-Kachel erscheinen, wenn ein Go-Lauf wartet. In der Ansicht
 „Partien“ lassen sich die beendeten Partien eines Go-Laufs auf dem Go-Brett Zug für Zug nachspielen,
-mit gefangenen Steinen und Zugzeit (SGF gibt es dort nicht; das schreibt `sigo-match --sgf`). Go-Läufe stehen nicht in der
-Warteschlange, im Archiv oder in den Meldungen.
+mit gefangenen Steinen und Zugzeit (SGF gibt es dort nicht; das schreibt `sigo-match --sgf`). Go-Läufe stehen [in der Warteschlange](#go-läufe-in-der-warteschlange), aber nicht im Archiv oder in den Meldungen.
 
 ## Dashboards
 
@@ -682,6 +681,29 @@ Die Reihenfolge bestimmt auch, welcher Test als Nächstes startet, wenn neben de
 - Der Knopf „Automatischen Start anhalten“ auf der Seite oder `"paused": true` in der Datei hält ihn an.
   Wird `queuerun.py` beendet, ist er aus; laufende Partien laufen weiter.
 - Ohne `nice` starten: Die Partien übernehmen seine Priorität.
+
+### Go-Läufe in der Warteschlange
+
+Ein Lauf von `sigo-match` steht in der Warteschlange, nachdem er vorbereitet wurde; gestartet wird dabei
+noch nichts:
+
+    python3 ~/benchlab/sprt/gomatch.py prepare --name aenderung -- /pfad/zu/sigo-match --new "/pfad/zu/sigo-neu" \
+        --base "/pfad/zu/sigo-alt" --rounds 100
+
+`--state` und `--events` lässt du weg: sie werden beim Start gesetzt. `queuerun.py` und die Startknöpfe
+des Dashboards starten ihn dann wie einen Schachlauf, und ein angehaltener Lauf macht dort weiter, wo er
+war. Von Hand: `gomatch.py resume runs/aenderung_…` und `gomatch.py stop runs/aenderung_…`.
+
+| Option | Vorgabe | Bedeutung |
+| :-- | :-- | :-- |
+| `--name` | `go` | Name des Laufordners |
+| `--title` | der Name | auf den Seiten gezeigt |
+| `--text` | | was getestet wird |
+| `--runs` | `runs` | Ordner der Läufe |
+| `--settle` (resume) | 2 | Sekunden Wartezeit auf einen Fehler beim Start |
+
+Wie lange ein Go-Lauf dauert, ist vorab nicht bekannt; mit `"plan": {"minutes": 90}` in der
+Warteschlangendatei erscheint er im Zeitbalken.
 
 ## Parameter-Abstimmung
 

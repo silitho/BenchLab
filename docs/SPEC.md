@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.21.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.22.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -110,13 +110,18 @@ distributing games over several computers.
   board too. A file that does not name the size shows the move numbers only. *(the drawing checked by
   hand)*
 - GO-8 A test folder with Go matches and nothing of chess (no run, bot, tuning, queue entry, test
-  position or version) shows no chess-only parts: no queue view, no archive, no "Next" on
-  the spectator page; on the dashboard no list of games, and an overview of the running match, the
+  position or version) shows no chess-only parts: no archive, and no queue view or "Next" on
+  the spectator page unless a Go match is waiting (GO-10); on the dashboard no list of games, and an overview of the running match, the
   matches of the last 7 days and the test computer. *(the hiding checked by hand)*
 - GO-9 The finished games of a Go match can be replayed in the view "Games": on a Go board, move by
   move from the empty board through the opening, with the captured stones, the last move and the time
   of each move; while no game has finished, an empty Go board of the size of the match. *(the drawing
   checked by hand)*
+- GO-10 `gomatch.py prepare` sets up a run of `sigo-match` without starting it (`--state` and
+  `--events` are refused, they are set at the start). It waits in the queue like a prepared chess run;
+  `queuerun.py` and the control page start it, stop it and continue it from its state file, and nothing
+  else is started while it plays. A program that ends at once with an error is reported. Its duration
+  is not guessed before it runs; then from the games since the start.
 
 ## Queue order (QUEUE)
 - QUEUE-1 With `--allow-control` a waiting test can be moved one place earlier or later; the order is

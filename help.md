@@ -535,10 +535,10 @@ The folder name is the title; a file `run.json` with `{"title": "..."}` next to 
 
 The lead in points counts only games scored to the end, not resignations, time forfeits or failures.
 With `sigo-match` 0.6.1 or newer the pages also show the games planned, the time control, the SPRT
-bounds and a gauntlet. If the test folder holds Go matches only, the pages leave out what is for chess: the queue view,
-the archive, "Next", and on the dashboard the Elo, speed, chart and queue cards and the list
-of games. In the view "Games" the finished games of a Go match are replayed on a Go board, move by move, with
-captured stones and the time per move (no SGF download there; `sigo-match --sgf` writes those). Go matches are not in the queue, the
+bounds and a gauntlet. If the test folder holds Go matches only, the pages leave out what is for chess:
+the archive, and on the dashboard the Elo, speed and chart cards and the list of games. The queue view,
+"Next" and the queue card are shown when a Go match is waiting. In the view "Games" the finished games of a Go match are replayed on a Go board, move by move, with
+captured stones and the time per move (no SGF download there; `sigo-match --sgf` writes those). Go matches are [in the queue](#go-matches-in-the-queue), but not in the
 archive or the messages.
 
 ## Dashboards
@@ -660,6 +660,28 @@ The order also decides which test starts next once this runs beside the server:
 - The button "Pause the automatic start" on the page, or `"paused": true` in the queue file, holds it.
   Ending `queuerun.py` ends it; running matches go on.
 - Start it without `nice`: the matches inherit its priority.
+
+### Go matches in the queue
+
+A match of `sigo-match` waits in the queue after it has been prepared; nothing is started yet:
+
+    python3 ~/benchlab/sprt/gomatch.py prepare --name change -- /path/to/sigo-match --new "/path/to/sigo-new" \
+        --base "/path/to/sigo-old" --rounds 100
+
+Leave out `--state` and `--events`: they are set when the run starts. `queuerun.py` and the dashboard's
+start buttons then start it like a chess run, and a stopped match goes on where it was. By hand:
+`gomatch.py resume runs/change_…` and `gomatch.py stop runs/change_…`.
+
+| Option | Default | Meaning |
+| :-- | :-- | :-- |
+| `--name` | `go` | name of the run folder |
+| `--title` | the name | shown on the pages |
+| `--text` | | what is being tested |
+| `--runs` | `runs` | folder of the runs |
+| `--settle` (resume) | 2 | seconds to wait for an error at the start |
+
+The duration of a Go match is not known beforehand; give `"plan": {"minutes": 90}` in the queue file
+if you want it in the timeline.
 
 ## Parameter tuning
 
