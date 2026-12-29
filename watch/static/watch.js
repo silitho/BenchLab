@@ -567,6 +567,11 @@ function entry(item,i){
   card.append(head,el('p',item.text));
   const games=item.total_games?(item.games!=null?T(`${item.games} von ${late?'höchstens ':''}${item.total_games} Partien`,`${item.games} of ${late?'at most ':''}${item.total_games} games`):T(`${late?'höchstens ':''}${item.total_games} Partien`,`${late?'at most ':''}${item.total_games} games`)):null;
   if(games)card.append(el('p',games,'tiny'));
+  if(item.state==='läuft'&&item.total_games&&item.games!=null){
+    const done=Math.min(100,item.games/item.total_games*100),box=el('div',null,'done-bar'),track=el('span'),fill=el('i');
+    fill.style.width=done+'%';track.append(fill);track.setAttribute('role','progressbar');track.setAttribute('aria-valuenow',Math.round(done));track.setAttribute('aria-label',T('Fortschritt','Progress'));
+    box.append(track,el('b',num(done)+' %'));card.append(box);
+  }
   if(state.queue.editable&&item.movable){
     const waiting=state.queue.items.filter(x=>x.movable),at=waiting.indexOf(item),tools=el('div',null,'grouptools');
     for(const [word,action,end] of [[T('▲ früher','▲ earlier'),'up',0],[T('▼ später','▼ later'),'down',waiting.length-1]]){
