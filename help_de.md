@@ -807,10 +807,22 @@ oder, für Programme, die eine JSON-Datei lesen:
   "args": ["/pfad/zu/benchlab/mcp/benchlab_mcp.py", "--root", "/pfad/zum/testordner"]}}}
 ```
 
+Werkzeuge zum Lesen:
+
+- `current_tests`: alles, was gerade läuft (Matches, Bayes- und SPSA-Optimierungen, Go-Matches), und ob
+  eine Tempomessung läuft.
+- `list_runs`, `run_status`: alle Matches bis vier Ebenen unter dem Testordner und der Stand eines Matches.
+- `tuning_status`: die Optimierungen; mit Namen Fortschritt und bisher beste Werte. Bestätigen kann sie nur
+  ein SPRT.
+- `queue`: die Tests der Warteschlangendatei (braucht `--queue`) mit Stand und geschätzten Zeiten.
+- `results`, `preview_sprt`: Zahlen über alle Tests und wie lange ein SPRT dauern würde.
+
 Optionen:
 
 - `--root <Ordner>`: der Testordner (Vorgabe: der aktuelle).
 - `--config <Datei>`: Einstellungsdatei statt `benchlab.ini` im Testordner.
+- `--queue <Datei>`: die Warteschlangendatei des Testordners (wie bei `watch/server.py --queue`), für das
+  Werkzeug `queue`. Ein relativer Name gilt ab dem Testordner.
 - `--allow-control`: auch Matches starten, anhalten und fortsetzen. Ohne die Option liest die KI nur.
 - `--engines <Ordner>`: auch Programme aus diesem Ordner dürfen getestet werden; mehrfach möglich. Ohne
   die Option lassen sich nur Programme aus dem Testordner starten.

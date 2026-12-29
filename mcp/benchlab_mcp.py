@@ -11,14 +11,21 @@ import os
 import re
 import subprocess
 import sys
+import time
 from types import SimpleNamespace
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOP = os.path.dirname(HERE)
 sys.path[:0] = [TOP, os.path.join(TOP, "watch")]
+import bayesview  # noqa: E402
 import benchlab_config  # noqa: E402
+import gorun  # noqa: E402
+import machine  # noqa: E402
+import queueplan  # noqa: E402
+import queuerun  # noqa: E402
 import server  # noqa: E402
 import sources  # noqa: E402
+import tuning  # noqa: E402
 
 SPRT = os.path.join(TOP, "sprt", "sprt.py")
 CURRENT = "2026-07-28"
@@ -27,6 +34,12 @@ INFO = {"name": "benchlab", "version": benchlab_config.VERSION}
 INSTRUCTIONS = ("Tests of UCI chess engines. An SPRT decides whether a change gains strength; only its verdict "
                 "counts, not the Elo of a few games. Matches run for hours: start one, then ask later.")
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*\Z")
+PGN = ("games.pgn", "match.pgn")
+# The page speaks German inside; its "en" has no words for these keys of the queue.
+STATES = {"läuft": "running", "geplant": "planned", "angehalten": "stopped", "erledigt": "done",
+          "vermutlich erledigt": "probably done", "running": "running", "planned": "planned",
+          "stopped": "stopped", "done": "done", "probably done": "probably done"}
+CONFIRM = "An optimization only proposes values; confirm them with an SPRT."
 VERDICTS = {0: "passed or complete", 1: "failed", 2: "not usable or error", 3: "no decision yet"}
 
 
@@ -38,7 +51,7 @@ def text(kind="string", note="", **more):
     return dict(type=kind, description=note, **more)
 
 
-RUN = {"run": text(note="name of the run folder as given by list_runs")}
+RUN = {"run": text(note="name of the match as given by list_runs")}
 
 
 def tool(name, description, properties, required=(), writes=False, destroys=False):
@@ -49,8 +62,13 @@ def tool(name, description, properties, required=(), writes=False, destroys=Fals
 
 
 READING = [
+    tool("current_tests", "Everything that is running now: matches, Bayesian and SPSA optimizations, Go "
+         "matches, with their progress. Ask this first when the question is what runs.", {}),
     tool("list_runs", "All stored matches, newest first, and whether each one is running.", {}),
     tool("run_status", "Games, LLR, verdict and warnings of one match.", RUN, ["run"]),
+    tool("tuning_status", "Without a name: all optimizations (Bayes and SPSA). With a name: progress and the "
+         "best values so far of that one.", {"name": text(note="name as given by tuning_status or current_tests")}),
+    tool("queue", "The queued tests in order, with state and estimated times; what comes next.", {}),
     tool("results", "Figures over all tests: verdicts and Elo of the SPRTs, speed, depth and failures per test, "
          "results against other engines, SPSA tuning, test suites and versions.",
          {"part": text(note="which figures", enum=["progress", "health", "opponents", "tuning", "epd", "versions"])},
@@ -83,7 +101,9 @@ class BenchLab:
         self.config = benchlab_config.load(a.config, self.root)
         self.runs = self.config.get("paths", "runs") or os.path.join(self.root, "runs")
         self.config_file = a.config and os.path.abspath(a.config)
+        self.queue_file = a.queue and os.path.join(self.root, a.queue)
         self.watch = None
+        machine.Patterns.measure = self.config.get("engine", "measure_pattern")
 
     def tools(self):
         return READING + (CONTROL if self.control else [])
@@ -95,12 +115,54 @@ class BenchLab:
         return done.returncode, (done.stdout + done.stderr).strip()
 
     def folder(self, run):
-        if not isinstance(run, str) or not NAME.match(run):
-            raise Refused("run must be a folder name from list_runs")
-        out = os.path.join(self.runs, run)
-        if not os.path.isfile(os.path.join(out, "run.json")):
-            raise Refused("no run called " + run)
+        """The folder of a match: a name in the runs folder, or a path from the test folder."""
+        if not isinstance(run, str) or not all(NAME.match(part) for part in run.split("/")):
+            raise Refused("run must be a name from list_runs")
+        for base in (self.runs, self.root):
+            out = os.path.join(base, run)
+            # A path may not lead out through a link; a single folder of the runs folder may be one.
+            if base == self.runs and "/" not in run or \
+                    os.path.realpath(out).startswith(os.path.realpath(base) + os.sep):
+                if any(os.path.isfile(os.path.join(out, n)) for n in ("run.json", *PGN)):
+                    return out
+        raise Refused("no run called " + run)
+
+    def own(self, run):
+        """A match that may be stopped and resumed: only one of the runs folder."""
+        out = self.folder(run)
+        if "/" in run or os.path.dirname(out) != self.runs:
+            raise Refused("only matches in the runs folder can be stopped or resumed")
         return out
+
+    def matches(self):
+        """{name: folder} of every match in the runs folder and below the test folder."""
+        found = {}
+
+        def add(folder, name):
+            if os.path.realpath(folder) not in seen:
+                seen.add(os.path.realpath(folder))
+                found[name] = folder
+
+        def walk(folder, depth):
+            try:
+                entries = list(os.scandir(folder))
+            except OSError:
+                return
+            names = {e.name for e in entries}
+            if folder != self.root and names & {"run.json", *PGN}:
+                add(folder, os.path.relpath(folder, self.root))
+            for e in entries:
+                if depth and e.is_dir(follow_symlinks=False) and not e.name.startswith(".") \
+                        and e.name not in sources.SKIP:
+                    walk(e.path, depth - 1)
+
+        seen = set()
+        for name in os.listdir(self.runs) if os.path.isdir(self.runs) else []:
+            folder = os.path.join(self.runs, name)
+            if any(os.path.isfile(os.path.join(folder, n)) for n in ("run.json", *PGN)):
+                add(folder, name)
+        walk(self.root, 4)
+        return found
 
     def program(self, path):
         if not isinstance(path, str) or not path:
@@ -112,33 +174,143 @@ class BenchLab:
             raise Refused("%s is not a program" % path)
         return real
 
+    def processes(self):
+        return subprocess.run(["ps", "-axww", "-o", "etime=,command="], capture_output=True, text=True).stdout
+
+    def current_tests(self):
+        processes = self.processes()
+        out = []
+        for folder, age in sources.fastchess_processes(processes).items():
+            if not folder.startswith(self.root + os.sep) and not folder.startswith(os.path.realpath(self.runs) + os.sep):
+                continue
+            runs = os.path.realpath(self.runs)
+            name = os.path.relpath(folder, runs if os.path.dirname(folder) == runs else self.root)
+            entry = {"kind": "match", "name": name, "running_minutes": round(age / 60)}
+            match = sources.Matches(self.root).make(folder, True)
+            if match:  # none before fastchess has created the game file
+                match.update()
+                data = match.summary(age)
+                entry.update(figures(data), title=data.get("title"),
+                             remaining_minutes=data["pace"].get("remaining_minutes"))
+            out.append(entry)
+        views = bayesview.Views(self.root)
+        views.scan()
+        for b in views.runs(processes):
+            if b["running"]:
+                left = b["elapsed"] / b["iteration"] * max(0, b["total"] - b["iteration"]) if b["iteration"] else None
+                out.append({"kind": "bayes", "name": b["id"], "iteration": b["iteration"],
+                            "of_iterations": b["total"], "games": b["games"], "of_games": b["total_games"],
+                            "running_minutes": round(b["elapsed"] / 60),
+                            "remaining_minutes": None if left is None else round(left / 60)})
+        for t in tuning.Tunings(self.root).state():
+            if t["running"]:
+                out.append({"kind": "spsa", "name": t["id"], "iteration": t["iteration"],
+                            "of_iterations": t["total"], "remaining_minutes": t["remaining_minutes"]})
+        go = gorun.GoMatches(self.root)
+        for key in sorted(go.running(processes)):
+            data = go.get(key).summary(True)
+            out.append({"kind": "go", "name": key, "title": data["title"], "games": data["played"],
+                        "of_games": data.get("total"), "llr": (data.get("duel") or {}).get("llr")})
+        return json.dumps({"running": out, "speed_measurement": machine.measuring(machine.processes())})
+
     def list_runs(self):
-        found = subprocess.run(["ps", "-axww", "-o", "etime=,command="], capture_output=True, text=True).stdout
-        running = sources.fastchess_processes(found)
+        running = sources.fastchess_processes(self.processes())
         rows = []
-        for name in os.listdir(self.runs) if os.path.isdir(self.runs) else []:
-            path = os.path.join(self.runs, name, "run.json")
+        for name, folder in self.matches().items():
             try:
-                with open(path, encoding="utf-8") as f:
+                with open(os.path.join(folder, "run.json"), encoding="utf-8") as f:
                     info = json.load(f)
             except (OSError, ValueError):
-                continue
-            rows.append((os.path.getmtime(path), {
+                info = {}
+            stamps = [os.path.getmtime(p) for p in (os.path.join(folder, n) for n in ("run.json", *PGN))
+                      if os.path.isfile(p)]
+            rows.append((max(stamps), {
                 "run": name, "title": info.get("title"), "new": info.get("new"), "base": info.get("base"),
-                "tc": info.get("tc"), "running": os.path.realpath(os.path.dirname(path)) in running}))
+                "tc": info.get("tc"), "running": os.path.realpath(folder) in running}))
         return json.dumps([row for _, row in sorted(rows, key=lambda r: -r[0])])
 
     def run_status(self, run):
-        code, out = self.sprt("status", self.folder(run))
-        return "%s\nResult: %s" % (out, VERDICTS.get(code, code))
+        folder = self.folder(run)
+        if all(os.path.isfile(os.path.join(folder, n)) for n in ("run.json", "state.json")):
+            code, out = self.sprt("status", folder)
+            return "%s\nResult: %s" % (out, VERDICTS.get(code, code))
+        match = sources.Matches(self.root).make(folder, True)  # a match not set up by sprt.py
+        if not match:
+            raise Refused("no games yet in " + run)
+        match.update()
+        age = sources.fastchess_processes(self.processes()).get(os.path.realpath(folder))
+        data = match.summary(age)
+        return json.dumps({"run": run, "running": data["running"], "engines": data["engines"], **figures(data),
+                           "warnings": data["problems"]["list"]})
+
+    def tuning_status(self, name=None):
+        views = bayesview.Views(self.root)
+        views.scan()
+        optimizing = views.runs(self.processes())
+        spsa = tuning.Tunings(self.root).state()
+        if name is None:
+            return json.dumps([{"name": b["id"], "kind": "bayes", "running": b["running"], "games": b["games"]}
+                               for b in optimizing] +
+                              [{"name": t["id"], "kind": "spsa", "running": t["running"],
+                                "iteration": t["iteration"], "of_iterations": t["total"]} for t in spsa])
+        for t in spsa:
+            if t["id"] == name:
+                return json.dumps({"name": name, "kind": "spsa", "running": t["running"],
+                                   "iteration": t["iteration"], "of_iterations": t["total"],
+                                   "remaining_minutes": t["remaining_minutes"], "note": CONFIRM,
+                                   "params": [{k: p[k] for k in ("name", "start", "now")} for p in t["params"]]})
+        for b in optimizing:
+            if b["id"] != name:
+                continue
+            # The name is one that was found, so it cannot lead anywhere else.
+            data = bayesview.read(os.path.join(self.root, name))
+            if not data:
+                raise Refused("no iteration has finished yet")
+            view = bayesview.view(*data)
+            out = {"name": name, "kind": "bayes", "running": b["running"], "iterations": view["iterations"],
+                   "games": b["games"], "note": CONFIRM,
+                   "params": [{k: p[k] for k in ("name", "start", "best", "share")} for p in view["params"]]}
+            if b["running"]:
+                out["of_iterations"] = b["total"]
+                out["remaining_minutes"] = round(b["elapsed"] / b["iteration"] *
+                                                 max(0, b["total"] - b["iteration"]) / 60)
+            return json.dumps(out)
+        raise Refused("no optimization called " + name)
+
+    def page(self):
+        if not self.watch:
+            args = SimpleNamespace(root=self.root, cache=None, ordo=None, bot_log=None, bot_pgn=None,
+                                   queue=self.queue_file)
+            self.watch = server.Watch(args, self.config)
+        return json.loads(self.watch.state("en"))
+
+    def queue(self):
+        if not self.queue_file:
+            raise Refused("the server was started without --queue <file>")
+        queuerun.read(self.queue_file)  # a broken file is an error, not an empty queue
+        data = self.page()["queue"] or {"items": []}
+        items = []
+        for item in data["items"]:
+            entry = {k: item[k] for k in ("title", "text", "folder", "note", "remaining_minutes", "basis")
+                     if item.get(k) is not None}
+            if "remaining_minutes" not in entry:
+                entry.pop("basis", None)  # nothing measured yet
+            entry["state"] = STATES.get(item["state"], item["state"])
+            for key in ("start", "end"):
+                if item.get(key):
+                    entry[key] = time.strftime("%Y-%m-%d %H:%M", time.localtime(item[key]))
+            if item.get("next"):
+                entry["starts_next"] = True
+            items.append(entry)
+        auto = data.get("auto") or {}
+        return json.dumps({"items": items, "automatic_start": bool(auto.get("active")),
+                           "paused": bool(auto.get("paused"))})
 
     def results(self, part):
-        if part not in READING[2]["inputSchema"]["properties"]["part"]["enum"]:
+        spec = next(t for t in READING if t["name"] == "results")
+        if part not in spec["inputSchema"]["properties"]["part"]["enum"]:
             raise Refused("unknown part")
-        if not self.watch:
-            args = SimpleNamespace(root=self.root, cache=None, ordo=None, bot_log=None, bot_pgn=None, queue=None)
-            self.watch = server.Watch(args, self.config)
-        return json.dumps(json.loads(self.watch.state("en"))[part])
+        return json.dumps(self.page()[part])
 
     def preview_sprt(self, test="gain", tc="6+0.06", concurrency=None):
         args = ["preview", "--test=%s" % test, "--tc=%s" % tc]
@@ -177,10 +349,10 @@ class BenchLab:
         return self.checked(*args, timeout=900)
 
     def stop_test(self, run):
-        return self.checked("stop", self.folder(run)) or "stopped"
+        return self.checked("stop", self.own(run)) or "stopped"
 
     def resume_test(self, run):
-        return self.checked("resume", self.folder(run))
+        return self.checked("resume", self.own(run))
 
     def call(self, name, arguments):
         spec = next((t for t in self.tools() if t["name"] == name), None)
@@ -202,6 +374,16 @@ class BenchLab:
             return str(e), True
         except (OSError, ValueError, subprocess.TimeoutExpired) as e:
             return "%s: %s" % (type(e).__name__, e), True
+
+
+def figures(data):
+    """The numbers of a match summary that an assistant needs."""
+    stats, sprt = data["stats"], data.get("sprt")
+    out = {"games": stats["games"], "of_games": data.get("total"),
+           **{k: stats[k] for k in ("wins", "draws", "losses", "elo", "error") if k in stats}}
+    if sprt:
+        out["sprt"] = {k: sprt[k] for k in ("llr", "lower", "upper", "elo0", "elo1")}
+    return out
 
 
 def error(number, message, data=None):
@@ -257,6 +439,7 @@ def main():
     p = argparse.ArgumentParser(description="MCP server of BenchLab.")
     p.add_argument("--root", default=".", help="test folder (default: the current one)")
     p.add_argument("--config", help="default: benchlab.ini in the test folder")
+    p.add_argument("--queue", metavar="FILE", help="queue file of the test folder, for the tool queue")
     p.add_argument("--allow-control", action="store_true", help="also offer to start, stop and resume matches")
     p.add_argument("--engines", action="append", default=[], metavar="FOLDER",
                    help="further folder whose programs may be tested; may be repeated")

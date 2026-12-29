@@ -781,10 +781,22 @@ or, for programs that read a JSON file:
   "args": ["/path/to/benchlab/mcp/benchlab_mcp.py", "--root", "/path/to/testfolder"]}}}
 ```
 
+Tools for reading:
+
+- `current_tests`: everything that runs now (matches, Bayesian and SPSA optimizations, Go matches) and
+  whether a speed measurement is running.
+- `list_runs`, `run_status`: all matches up to four levels below the test folder, and the state of one.
+- `tuning_status`: the optimizations; with a name, progress and the best values so far. Only an SPRT
+  confirms them.
+- `queue`: the tests of the queue file (needs `--queue`), with state and estimated times.
+- `results`, `preview_sprt`: figures over all tests, and how long an SPRT would take.
+
 Options:
 
 - `--root <folder>`: the test folder (default: the current one).
 - `--config <file>`: settings file instead of `benchlab.ini` in the test folder.
+- `--queue <file>`: the queue file of the test folder (as for `watch/server.py --queue`), for the tool
+  `queue`. A relative name is meant from the test folder.
 - `--allow-control`: also offer to start, stop and resume matches. Without it the assistant only reads.
 - `--engines <folder>`: programs in this folder may be tested too; may be repeated. Without it only
   programs inside the test folder can be started.
