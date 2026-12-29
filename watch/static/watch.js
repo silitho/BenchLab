@@ -463,8 +463,9 @@ function goBoard(svg,rows,last){
   let s='<rect width="800" height="800" fill="#dcb35c"/>';
   for(let i=0;i<n;i++)s+=`<path d="M${at(0)} ${at(i)}h${line}M${at(i)} ${at(0)}v${line}" stroke="#4a3a1a" stroke-width="1.5" fill="none"/>`
     +`<g fill="#4a3a1a" font-size="${size}" text-anchor="middle" dominant-baseline="central"><text x="${at(i)}" y="22">${COLUMNS[i]}</text><text x="22" y="${at(i)}">${n-i}</text></g>`;
-  const e=n>11?3:2,stars=n<7?[]:[e,n-1-e,...n%2&&n>11?[(n-1)/2]:[]];
-  const dots=stars.flatMap(x=>stars.map(y=>[x,y]));if(n%2&&n>=7&&n<=11)dots.push([(n-1)/2,(n-1)/2]);
+  // Star points as on real boards: four corners and the middle (9×9, 13×13), from 19×19 the sides too
+  const e=n>11?3:2,m=(n-1)/2,stars=n<7?[]:[e,n-1-e,...n%2&&n>=19?[m]:[]];
+  const dots=stars.flatMap(x=>stars.map(y=>[x,y]));if(n%2&&n>=7&&n<19)dots.push([m,m]);
   for(const [x,y] of dots)s+=`<circle cx="${at(x)}" cy="${at(y)}" r="${step*.1}" fill="#4a3a1a"/>`;
   rows.forEach((row,y)=>[...row].forEach((c,x)=>{if(c!=='.')s+=`<circle class="stone ${c}" cx="${at(x)}" cy="${at(y)}" r="${step*.47}" fill="${c==='b'?'#20282d':'#fff'}" stroke="#20282d" stroke-width="1.5"/>`}));
   if(last?.point&&rows[last.point[1]][last.point[0]]!=='.')s+=`<circle class="lastmove" cx="${at(last.point[0])}" cy="${at(last.point[1])}" r="${step*.22}" fill="none" stroke="#3ecf78" stroke-width="${step*.1}"/>`;
@@ -479,9 +480,10 @@ function goGame(g){
     const turn=(g.last?g.last.color!==colour[0]:colour==='black');
     player(node,colour,name,turn?T('am Zug','to move'):null,null,turn);return node;
   };
-  const head=el('p',`${T('Partie','Game')} ${g.number} · ${T('Zug','move')} ${g.moves}`,'strong');
-  if(g.last)head.append(' · ',kp(`${g.last.color==='b'?T('Schwarz','Black'):T('Weiß','White')} ${g.last.move==='pass'?T('passt','passes'):g.last.move}`));
-  card.append(head,bar('black',g.black),svg,bar('white',g.white),el('p',T(`Gefangene Steine: Schwarz ${g.captured.b}, Weiß ${g.captured.w}`,`Stones captured: Black ${g.captured.b}, White ${g.captured.w}`),'tiny'));return card;
+  // Every line above the board is one line high, so that the boards of a row stay level
+  const head=el('p',`${T('Partie','Game')} ${g.number}`,'strong'),move=el('p',`${T('Zug','Move')} ${g.moves}`,'move');
+  if(g.last)move.append(' · ',kp(`${g.last.color==='b'?T('Schwarz','Black'):T('Weiß','White')} ${g.last.move==='pass'?T('passt','passes'):g.last.move}`));
+  card.classList.add('go');card.append(head,move,bar('black',g.black),svg,bar('white',g.white),el('p',T(`Gefangene Steine: Schwarz ${g.captured.b}, Weiß ${g.captured.w}`,`Stones captured: Black ${g.captured.b}, White ${g.captured.w}`),'tiny'));return card;
 }
 const goName=r=>`Go ${r.size??'?'}×${r.size??'?'}`;
 const goDuel=r=>r.engines.length===2;
@@ -532,6 +534,8 @@ function goCard(r){
   if(r.running){
     d.append(el('p',`${T('Laufende Partien','Games in progress')} (${r.live.length}):`));
     const ul=el('ul',null,'boards'),grid=el('div',null,'games');
+    // Larger boards get wider columns, so that their points stay readable
+    grid.style.gridTemplateColumns=`repeat(auto-fill,minmax(min(${r.size>13?360:r.size>9?300:260}px,100%),1fr))`;
     for(const g of r.live){
       if(g.board){grid.append(goGame(g));continue}  // no board: the size of the board is not known
       const li=el('li',`${T('Partie','Game')} ${g.number}, ${T('Zug','move')} ${g.moves}: `);li.append(kp(`${g.black} (${T('Schwarz','Black')}) – ${g.white} (${T('Weiß','White')})`));ul.append(li)}

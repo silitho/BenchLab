@@ -5,6 +5,7 @@
 .live .w:not(polyline),.game .w:not(polyline){fill:#fff;stroke:#20282d;--eye:#20282d}.live .b:not(polyline),.game .b:not(polyline){fill:#20282d;stroke:#dfe5e8;--eye:#dfe5e8}
 .live use,.game use{stroke-width:2.5;stroke-linejoin:round}
 .games{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:24px;margin:8px 0}
+.game.go p.strong,.game.go p.move,.game.go .pl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.game.go p{margin:0}.game.go p.move{font-variant-numeric:tabular-nums;margin-bottom:4px}.game.go .pl span{margin-right:auto;min-width:0}.game.go .pl b{flex:0 1 auto;min-width:0}
 .game{min-width:0}.game .board{display:block;width:100%;aspect-ratio:1;border-radius:6px}.game .curve{height:100px;margin-top:8px}
 .game .pl b{font-size:17px}.game .pl time{background:var(--bg);font-size:19px}.game .pl.turn time{background:var(--accent)}
 .game p.line{margin:6px 0 0;font-size:14px;line-height:1.4;font-variant-numeric:tabular-nums}.game p.pv{margin:2px 0 0;font-size:13px;color:var(--dim)}.e{fill:var(--eye)}
