@@ -425,7 +425,7 @@ one (`#now`, `#queue`, `#results`, `#games`).
 | Now | Running tests | the running matches, each as a card; button "Big screen" |
 | Now | Current game on Lichess | current or last game of your bot: board, clocks, score, depth, nodes, expected line, score curve. Hidden without bot files |
 | Now | The test computer | load, cores, memory, and bars for the CPU time of test games, bot, page and everything else |
-| Queue | Queue | planned, running and finished tests with times; a click on an entry at the top leads to its details, grouped into Running, Planned and Finished, each of which can be closed |
+| Queue | Queue | planned, running and finished tests with times; a click on an entry at the top leads to its details, grouped into Running, Planned and Finished, each of which can be closed. A running test with a known number of games has its own progress bar with the percentage, a Bayesian optimization included |
 | Results | Finished tests | tests that ended in the last 3 days, one line each with verdict and Elo; click for the card |
 | Results | Progress of … | all stored SPRT tests with Elo and result, sum of accepted changes, rating list |
 | Results | Versions, Test positions | measured versions and test suites, if there are any |

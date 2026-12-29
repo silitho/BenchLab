@@ -2,6 +2,7 @@
 
 ## No new version (2026-12-29)
 
+- Docs: the help describes the progress bar of a running test in the queue.
 - Releases: the release notes come from `docs/releases/<tag>.md` if there is one (ME-741).
 
 ## 0.16.4 (2026-12-29)
