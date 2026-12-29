@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.15.5. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.16.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -37,6 +37,9 @@ distributing games over several computers.
   Elo per opponent and exits with 0 once all games are played.
 - SPRT-9 With `--opponent` other engines play instead of `--base` (several: gauntlet), started in
   their folder without the engine arguments of the configuration; `--games` is required.
+- SPRT-16 With `--round-robin` everyone plays everyone: `--new` and two or more `--opponent`, with
+  `--games` as the number of all games (equal for every pairing, each opening with both colours).
+  `status` shows the standings and exits with 0 once all games are played.
 - SPRT-10 `--nodes` or `--depth` limit each move (without `--tc` there is no clock), `--openings`
   takes EPD or PGN, `--tb` ends games by Syzygy tables.
 - SPRT-11 With `--ltc` a passed SPRT is repeated at that time control in a new run folder.
@@ -58,6 +61,22 @@ distributing games over several computers.
   requests from private networks only.
 - PAGE-4 Without a bot log and bot games the bot section is hidden.
 - PAGE-5 A queue entry finds its run by folder name or by ticket number.
+
+## Tournament page (TOURN)
+- TOURN-1 `/tournament` shows every match with three or more engines (round robin or gauntlet), a
+  running one first; the address keeps a chosen tournament.
+- TOURN-2 The standings give every participant's games, wins, draws, losses, points, score in percent
+  and Sonneborn-Berger, also before its first game. A round robin is ordered by points, then
+  Sonneborn-Berger, wins and name; in a gauntlet the engine under test comes first and the others
+  follow by their score.
+- TOURN-3 The crosstable shows for every pairing the points, the single results and, on pointing at a
+  cell, the points by colour; it follows the games while the tournament runs.
+- TOURN-4 Games played and planned, whether it runs, the expected end and the games being played are
+  shown.
+- TOURN-5 The page takes everything from `/api/tournament`: players and results, with no figure that
+  only chess has. *(no test)*
+- TOURN-6 The figures of the engine under test (test card, dashboard) count its own games only, also
+  in a round robin.
 
 ## Queue order (QUEUE)
 - QUEUE-1 With `--allow-control` a waiting test can be moved one place earlier or later; the order is

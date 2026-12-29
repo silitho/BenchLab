@@ -4,7 +4,7 @@ Test tools for UCI chess engines: find out whether a change makes your engine st
 tests live in your home network, tune search constants and measure speed on a quiet machine.
 Python 3.9 or newer, standard library only (tuning also needs `python-chess`). macOS and Linux. On Windows only through
 [WSL2](INSTALL.md#windows-with-wsl2-untested), which is untested.
-Version 0.15.5.
+Version 0.16.0.
 
 [Website](https://silitho.github.io/BenchLab/) · [Deutsch](README_de.md) · [Installation](INSTALL.md) · [Help](help.md) · [Requirements](docs/SPEC.md) · [Changelog](docs/CHANGELOG.md)
 
@@ -67,6 +67,9 @@ regression.
 **Tuning positions** (`tune/positions.py`): quiet positions with results from played games.
 
 **Speed measurement** (`bench/quiet.py`): pauses other computing, measures, restores it.
+
+**Tournaments** (`/tournament`): round robin (`sprt.py start --round-robin`) and gauntlet with
+standings and a live crosstable.
 
 **Dashboards** (`/dashboard` of the spectator page): overview, running SPRT, SPSA parameters, engine
 health, results against other engines, game list with filters and crosstable, rating list with error

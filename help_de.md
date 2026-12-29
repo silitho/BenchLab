@@ -9,6 +9,7 @@
 - [Engine-Prüflauf](#engine-prüflauf)
 - [Teststellungen](#teststellungen)
 - [Zuschauerseite](#zuschauerseite)
+- [Turnierseite](#turnierseite)
 - [Dashboards](#dashboards)
 - [Das Token](#das-token)
 - [Warteschlangendatei](#warteschlangendatei)
@@ -106,6 +107,7 @@ nach Änderungen ausführen:
 | Datei | Was sie prüft |
 | :-- | :-- |
 | `test_benchlab.py` | Einstellungsdatei, Vorbereiten von SPRT-Läufen, Bench-Prüfung und Rückgabewerte, Grundlagen der Seite, Dashboards, Tempomessung, Abstimmung, Engine-Prüflauf, Teststellungen, gleichzeitige Partien, Versionen, Bayes-Optimierung, Tuning-Stellungen, Ereignisse, KI-Anbindung, Doku |
+| `test_tournament.py` | Rundenturnier, Tabelle, Kreuztabelle, Turnierseite |
 | `test_watch_page.py` | die Zuschauerseite an einem nachgestellten Testordner: Zahlen, Warnungen, Nachspielen, Live-Bretter, Warteschlange, Rangliste, Bot; auch im Browser |
 | `fake_engine.py` | eine winzige Engine mit Zufallszügen für die Tests |
 
@@ -141,6 +143,7 @@ Ohne Laufordner ist der neueste Lauf gemeint. `--config` steht vor dem Befehl.
 | `--new` | Pflicht | Programm mit Änderung |
 | `--base` | | Programm ohne Änderung; genau eines von `--base` und `--opponent` |
 | `--opponent PROGRAMM` | | andere Engine; mehrfach für ein Gauntlet, braucht `--games` |
+| `--round-robin` | aus | jeder gegen jeden: `--new` und zwei oder mehr `--opponent`, braucht `--games` |
 | `--games N` | | feste Partienzahl statt SPRT |
 | `--name` | `sprt` | Name des Laufordners: Buchstaben, Ziffern, `.`, `_`, `-` |
 | `--test` | `gain` | `gain` = [0, 10], `small` = [0, 5], `noloss` = [-10, 0] |
@@ -465,6 +468,22 @@ Bedenkzeiten machen den Vergleich grob.
 **Lichess-Bot:** nutzt das Debug-Protokoll von
 [lichess-bot](https://github.com/lichess-bot-devs/lichess-bot). `[bot] account` auf den
 Benutzernamen des Bots setzen, damit die Seite seine Farbe kennt.
+
+## Turnierseite
+
+`http://<Rechner>:8765/tournament` (Knopf „Turniere“ auf der Zuschauerseite) zeigt jedes Match mit
+drei oder mehr Engines, Gauntlet oder Rundenturnier, während es läuft und danach:
+
+    sprt.py start --new build/engine --opponent /opt/a/a --opponent /opt/b/b --round-robin --games 600
+
+`--games` ist die Zahl aller Partien; jede Paarung bekommt gleich viele, jede Eröffnung mit beiden
+Farben. Die Seite zeigt den Fortschritt, die laufenden Partien, die Tabelle (Punkte, Siege, Remis,
+Niederlagen, Prozent und Sonneborn-Berger) und die Kreuztabelle mit den letzten Ergebnissen jeder
+Paarung. Zeigt man auf ein Feld, erscheinen die Punkte mit Weiß und mit Schwarz. Ein Rundenturnier
+ist nach Punkten geordnet, dann nach Sonneborn-Berger, Siegen und Name. Beim Gauntlet steht die
+geprüfte Engine oben, die anderen folgen nach ihren Punkten in Prozent. `sprt.py status` gibt die
+Tabelle eines Rundenturniers auch aus. Die Zahlen auf der Testkarte und im Dashboard bleiben die von
+`--new` gegen die anderen.
 
 ## Dashboards
 

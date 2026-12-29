@@ -5,6 +5,7 @@ import os
 import re
 import time
 
+import analysis
 from i18n import Dec, Msg
 
 MOVES = 70  # a typical game, for comparing time controls
@@ -49,7 +50,7 @@ def prepared(root, folder):
     cfg = best[1]
     tc = cfg["engines"][0].get("limit", {}).get("tc", {})
     sprt = cfg.get("sprt") or {}
-    out = {"games": 2 * cfg["rounds"], "concurrency": cfg.get("concurrency"),
+    out = {"games": analysis.planned_games(cfg), "concurrency": cfg.get("concurrency"),
            "adjudication": bool((cfg.get("draw") or {}).get("enabled")), "sprt": bool(sprt.get("enabled"))}
     if tc.get("time"):
         out["tc"] = "%g+%g" % (tc["time"] / 1000, tc.get("increment", 0) / 1000)
@@ -86,11 +87,15 @@ def belongs(run_id, folder):
     return bool(folder) and (run_id == folder or run_id.startswith(folder + "/")) and "fehlstart" not in run_id
 
 
+def played(run):
+    return run.get("played", run["stats"]["games"])
+
+
 def decided(run):
     s = run.get("sprt")
     if s and s.get("llr") is not None and (s["llr"] >= s["upper"] or s["llr"] <= s["lower"]):
         return True
-    return bool(run.get("total")) and run["stats"]["games"] >= run["total"]
+    return bool(run.get("total")) and played(run) >= run["total"]
 
 
 TICKET = r"(?<![a-z])[a-z]{2,5}-\d{2,5}"
@@ -166,21 +171,21 @@ def plan(queue, root, live, history, measuring, waiting=(), tunings=()):
         matched.append(own[-1] if own else None)
     for i, (entry, run) in enumerate(zip(entries, matched)):
         item = {k: entry.get(k) for k in ("title", "text", "folder", "code", "note", "source")}
-        later = any(m and (m.get("running") or m["stats"]["games"]) for m in matched[i + 1:])
+        later = any(m and (m.get("running") or played(m)) for m in matched[i + 1:])
         spec = dict(entry.get("plan") or {})
         if entry.get("folder"):
             spec.update({k: v for k, v in prepared(root, entry["folder"]).items() if v is not None})
-        if run and run["stats"]["games"] or run and run.get("running"):
+        if run and played(run) or run and run.get("running"):
             t = run.get("timing") or {}
-            item.update(games=run["stats"]["games"], total_games=run.get("total"), start=t.get("started"),
+            item.update(games=played(run), total_games=run.get("total"), start=t.get("started"),
                         at_latest=bool(run.get("sprt")))
             if run.get("running") or not (decided(run) or later):
                 item["state"] = "läuft" if run.get("running") else "angehalten"
                 pace = run.get("pace") or {}
                 left = pace.get("remaining_minutes")
                 # A rate from the first few games swings widely; until then earlier runs are the better guide.
-                if (left is None or run["stats"]["games"] < 100) and run.get("total"):
-                    minutes, _, basis = estimate(dict(spec, games=run["total"] - run["stats"]["games"]), references)
+                if (left is None or played(run) < 100) and run.get("total"):
+                    minutes, _, basis = estimate(dict(spec, games=run["total"] - played(run)), references)
                     left, item["estimate"], item["basis"] = minutes, True, basis
                 else:
                     item["basis"] = Msg("gemessenes Tempo: %s Partien je Minute (%s)",

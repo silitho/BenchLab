@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en" data-default="{{language}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{name}} – Tournaments</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="dashboard.css">
+<link rel="stylesheet" href="tournament.css">
+<link rel="stylesheet" href="header.css">
+</head>
+<body data-name="{{name}}">
+<header class="top">
+<div class="id"><img src="logo.svg" alt="" width="48" height="48"><div><span class="brand" translate="no">BenchLab</span><h1><span translate="no">{{name}}</span> – <span id="heading">Tournaments</span></h1></div></div>
+<p><a href="./" id="live">Spectator page</a><a href="dashboard" id="dash">Dashboard</a><button id="lang" type="button" translate="no">Deutsch</button></p>
+</header>
+<p id="offline" hidden></p>
+<main>
+<p id="pick" class="filters" hidden><label><span class="label" id="picklabel">Tournament</span><select id="choice"></select></label></p>
+<div id="main"></div>
+</main>
+<script src="tournament.js"></script>
+</body>
+</html>

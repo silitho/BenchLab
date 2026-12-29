@@ -34,6 +34,7 @@ from i18n import LANGUAGES, translate
 import queueplan
 import queuerun
 import ratings
+import tournament
 import tuning
 import analysis
 import balance
@@ -74,6 +75,7 @@ class Watch:
         self.at, self.data, self.bodies = 0, None, {}
         self.language = config.get("project", "language")
         self.games = {}
+        self.history = []
         pieces = {}
         with open(os.path.join(HERE, "pieces.py"), encoding="utf-8") as f:
             exec(f.read(), pieces)
@@ -106,6 +108,7 @@ class Watch:
                                            text=True).stdout
                 runs = self.matches.state(processes, host["measuring"])
                 history = self.matches.archive(host["measuring"])  # also finds the prepared runs
+                self.history = history
                 tunings = self.tunings.state()
                 progress = self.progress(history)
                 folders = [os.path.join(self.matches.root, r["id"]) for r in history
@@ -224,6 +227,55 @@ class Watch:
             self.titles(rows)
             return encode({"runs": rows}, lang)
 
+    def tournaments(self, key="", lang="de"):
+        """The matches with three or more engines, newest first, and one of them (default: a running
+        one, else the newest) with standings and crosstable."""
+        self.state(lang)
+        with self.lock:
+            running = {r["id"]: r for r in self.data["runs"]}
+            found = {r["id"]: r for r in self.history if len(r.get("players") or ()) > 2}
+            for ident, run in self.matches.runs.items():  # also before the first game has ended
+                if ident in running and len(run.players()) > 2:
+                    found[ident] = running[ident]
+            rows = self.titles([{"id": i, "title": r.get("title"), "changed": r.get("changed"),
+                                 "running": bool(running.get(i, {}).get("running"))}
+                                for i, r in found.items() if "fehlstart" not in i.lower()])
+            rows.sort(key=lambda r: (not r["running"], -(r["changed"] or 0)))
+            if key not in found:
+                key = rows[0]["id"] if rows else None
+            run = key and self.matches.get(key)
+            one = None
+            if run:
+                run.update()
+                one = self.tournament(run, running.get(key), next(r for r in rows if r["id"] == key))
+            return encode({"list": rows, "tournament": one}, lang)
+
+    def tournament(self, run, now, row):
+        """What the tournament page shows. Independent of the game: names, results, figures."""
+        info = run.load_json("run.json") or {}
+        cfg = run.load_json("state.json") or run.load_json("config.json") or {}
+        names = dict(info.get("opponents") or {})
+        if names:
+            names["new"] = info.get("new") or "new"
+        gauntlet = cfg.get("type") == 1
+        seed = "new" if info else run.first
+        games = [(g["tags"].get("White"), g["tags"].get("Black"), g["tags"].get("Result")) for g in run.pgn.games]
+        out = tournament.table(games, run.players(), seed if gauntlet else None)
+        seen = {}
+        for ident in run.players():  # two settings of one engine carry the same name
+            name = names.get(ident, ident)
+            seen[name] = seen.get(name, 0) + 1
+            names[ident] = name if seen[name] == 1 else "%s (%d)" % (name, seen[name])
+        for player in out["players"]:
+            player["name"] = names[player["id"]]
+        data = now or run.summary(None)
+        out.update(id=row["id"], title=row["title"], game="chess", kind="gauntlet" if gauntlet else "roundrobin",
+                   running=row["running"], played=data["played"], total=data["total"], tc=info.get("tc"),
+                   end=data["pace"].get("end"),
+                   now=[[names.get(g["white"], g["white"]), names.get(g["black"], g["black"])]
+                        for g in data["live"]])
+        return out
+
     def pgn(self, key, n=None):
         """(file name, bytes) of a match's PGN, or of one game of it."""
         with self.lock:
@@ -300,6 +352,9 @@ class Handler(BaseHTTPRequestHandler):
     FILES = {"/": (HERE, "static/index.html", "text/html"),
              "/watch.js": (HERE, "static/watch.js", "text/javascript"),
              "/dashboard": (HERE, "static/dashboard.html", "text/html"),
+             "/tournament": (HERE, "static/tournament.html", "text/html"),
+             "/tournament.js": (HERE, "static/tournament.js", "text/javascript"),
+             "/tournament.css": (HERE, "static/tournament.css", "text/css"),
              "/dashboard.js": (HERE, "static/dashboard.js", "text/javascript"),
              "/dashboard.css": (HERE, "static/dashboard.css", "text/css"),
              "/watch.css": (HERE, "static/watch.css", "text/css"),
@@ -317,6 +372,8 @@ class Handler(BaseHTTPRequestHandler):
         lang = lang if lang in LANGUAGES else "en"
         if url.path == "/api/state":
             return self.reply(watch.state(lang), "application/json")
+        if url.path == "/api/tournament":
+            return self.reply(watch.tournaments(parse_qs(url.query).get("id", [""])[0], lang), "application/json")
         if url.path == "/api/archive":
             return self.reply(watch.archive(lang), "application/json")
         if url.path == "/api/run":
@@ -343,7 +400,7 @@ class Handler(BaseHTTPRequestHandler):
             folder, name, kind = self.FILES[url.path]
             with open(os.path.join(folder, name), "rb") as f:
                 body = f.read()
-            if url.path in ("/", "/dashboard"):
+            if url.path in ("/", "/dashboard", "/tournament"):
                 body = body.replace(b"{{language}}", watch.language.encode())
                 body = body.replace(b"{{name}}", escape(watch.name).encode())
                 body = body.replace(b"{{repository}}", escape(watch.repository).encode())

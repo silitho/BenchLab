@@ -217,7 +217,7 @@ class Run:
 
     def pace(self, age, sprt):
         """Games per minute and the time left, from whatever the run has stored."""
-        t, games = self.tally, sum(self.tally.wdl)
+        t, games = self.tally, self.tally.played
         rate = basis = None
         if len(t.ends) > 1 and t.ends[-1] > t.ends[0]:
             rate, basis = 60 * (len(t.ends) - 1) / (t.ends[-1] - t.ends[0]), Msg("Endzeiten der letzten Partien")
@@ -336,6 +336,12 @@ class Run:
             return []
         return [[names.get(other, other), *wdl] for other, wdl in sorted(self.tally.versus.items())]
 
+    def players(self):
+        """Names in the match: those in the finished games and, set up by sprt.py, the other engines."""
+        opponents = (self.load_json("run.json") or {}).get("opponents") or {}
+        names = {g["tags"].get(c) for g in self.pgn.games for c in ("White", "Black")} - {None}
+        return sorted(names | (set(opponents) | {"new"} if opponents else set()))
+
     def summary(self, age):
         """age: seconds fastchess has been running, None if it is not."""
         running = age is not None
@@ -347,7 +353,7 @@ class Run:
             names += [g["tags"].get(c) for c in ("White", "Black") if g["tags"].get(c) not in names]
         sprt = (cfg or {}).get("sprt") or {}
         out = {"id": self.key, "running": running, "engines": names, "total": self.total,
-               "stats": self.tally.statistics(), "sprt": None,
+               "stats": self.tally.statistics(), "played": self.tally.played, "sprt": None,
                "live": []}
         if running:
             self.engine_log.update()
@@ -364,8 +370,8 @@ class Run:
             a, b = sprt["alpha"], sprt["beta"]
             out["sprt"] = {"elo0": sprt["elo0"], "elo1": sprt["elo1"], "llr": self.llr,
                            "lower": round(math.log(b / (1 - a)), 2), "upper": round(math.log((1 - b) / a), 2)}
-            if out["total"] is None and cfg.get("rounds"):
-                out["total"] = 2 * cfg["rounds"]
+        if out["total"] is None and (cfg or {}).get("rounds"):  # before fastchess names it
+            out["total"] = analysis.planned_games(cfg)
         out["pace"] = self.pace(age, out["sprt"])
         out["problems"] = {"checked": self.lines > 0,
                            "list": [{"kind": k, "engine": e, "count": n}
@@ -553,7 +559,7 @@ class Matches:
         for folder, stamp in sorted(self.find().items(), key=lambda kv: -kv[1]):
             key = os.path.relpath(folder, self.root)
             entry = self.cache.get(key)
-            if not entry or entry.get("changed") != stamp or "timing" not in entry or "health" not in entry:
+            if not entry or entry.get("changed") != stamp or "timing" not in entry or "players" not in entry:
                 if now_measuring:
                     out.append({"id": key, "changed": stamp, "pending": True})
                     continue
@@ -566,7 +572,7 @@ class Matches:
                          "title": data.get("title"), "timing": data["timing"], "total": data["total"],
                          "base": data.get("base"), "sprt": data["sprt"],
                          "stats": {k: v for k, v in data["stats"].items() if k != "penta"},
-                         "health": run.health(data), "versus": run.versus()}
+                         "health": run.health(data), "versus": run.versus(), "players": run.players()}
                 self.cache[key], changed = entry, True
             out.append(entry)
         if changed and self.cache_file:
