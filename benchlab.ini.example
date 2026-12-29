@@ -40,3 +40,8 @@ process_pattern = /lichess-bot/
 idle_command =
 quiet_command =
 restore_command =
+
+# Engines whose rating you know: a match against them gives the "current Elo" on the dashboard.
+# The name is the one the engine reports (id name). sprt.py --levels needs no entry here.
+[reference]
+# Stockfish 19 = 3000

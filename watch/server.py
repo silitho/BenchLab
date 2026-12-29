@@ -34,6 +34,7 @@ from i18n import LANGUAGES, translate
 import queueplan
 import queuerun
 import ratings
+import strength
 import tournament
 import tuning
 import analysis
@@ -65,6 +66,7 @@ class Watch:
             config.get("bot", "account"))
         self.lichess = sources.PgnFile(a.bot_pgn or config.get("bot", "pgn") or os.path.join(a.root, "lichess", "games.pgn"))
         self.queue = a.queue
+        self.reference = config.ratings()
         openings.use(config.get("paths", "opening_names") or None)
         self.balance = balance.Balance()
         beside = os.path.dirname(os.path.abspath(a.cache)) if a.cache else None
@@ -134,6 +136,7 @@ class Watch:
                                         "balance": balanced, "events": self.events.messages(),
                                         "versions": versions, "health": self.engine_history(history),
                                         "opponents": self.opponent_history(history),
+                                        "strength": self.strength(history, runs),
                                         "bayes": bayes,
                                         "optimizing": [o for o in optimizing if o["running"]],
                                         "control": bool(self.control)}
@@ -224,6 +227,25 @@ class Watch:
                             "games": games, "wins": wins, "draws": draws, "losses": losses,
                             "score": round(100 * score, 1), "elo": elo, "error": error})
         return out
+
+    def strength(self, history, runs):
+        """The current rating of the engine under test; running matches do not count yet."""
+        running = {r["id"] for r in runs if r["running"]}
+        matches = []
+        for r in history:
+            if not r.get("versus") or r["id"] in running or "fehlstart" in r["id"].lower():
+                continue
+            try:
+                with open(os.path.join(self.matches.root, r["id"], "run.json"), encoding="utf-8") as f:
+                    info = json.load(f)
+                names = info.get("opponents") or {}
+                levels = {names[k]: v for k, v in (info.get("levels") or {}).items() if k in names}
+                tc = info.get("tc")
+            except (OSError, ValueError, AttributeError):
+                continue
+            matches.append({"version": r.get("new"), "date": r["changed"], "tc": tc, "versus": r["versus"],
+                            "levels": levels})
+        return strength.current(matches, self.reference)
 
     def archive(self, lang="de"):
         with self.lock:
