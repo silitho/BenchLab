@@ -28,6 +28,7 @@ from html import escape
 
 import bayesview
 import control
+import gorun
 import link
 import machine
 from i18n import LANGUAGES, translate
@@ -51,6 +52,7 @@ import benchlab_config  # noqa: E402
 class Watch:
     def __init__(self, a, config):
         self.matches = sources.Matches(a.root, a.cache)
+        self.go = gorun.GoMatches(a.root)
         self.tunings = tuning.Tunings(self.matches.root)
         self.bayes = bayesview.Views(self.matches.root)
         self.control = control.Control(a.root, a.config and os.path.abspath(a.config), getattr(a, "token", None)) \
@@ -109,6 +111,7 @@ class Watch:
                 processes = subprocess.run(["ps", "-axww", "-o", "etime=,command="], capture_output=True,
                                            text=True).stdout
                 runs = self.matches.state(processes, host["measuring"])
+                go = self.titles(self.go.state(processes, host["measuring"]))
                 history = self.matches.archive(host["measuring"])  # also finds the prepared runs
                 self.history = history
                 tunings = self.tunings.state()
@@ -128,6 +131,7 @@ class Watch:
                 self.data = {"time": time.time(), "bot": self.bot.state_json(), "machine": host,
                                         "has_bot": os.path.isfile(self.bot.tail.path) or bool(games),
                                         "runs": runs,
+                                        "go": go,
                                         "lichess": finished,
                                         "sources": [{"id": r["id"], "title": r.get("title") or r["id"]}
                                                     for r in history if not r.get("pending")],
@@ -254,8 +258,8 @@ class Watch:
             return encode({"runs": rows}, lang)
 
     def tournaments(self, key="", lang="de"):
-        """The matches with three or more engines, newest first, and one of them (default: a running
-        one, else the newest) with standings and crosstable."""
+        """The matches with three or more engines, chess and Go, newest first, and one of them (default: a
+        running one, else the newest) with standings and crosstable."""
         self.state(lang)
         with self.lock:
             running = {r["id"]: r for r in self.data["runs"]}
@@ -266,15 +270,38 @@ class Watch:
             rows = self.titles([{"id": i, "title": r.get("title"), "changed": r.get("changed"),
                                  "running": bool(running.get(i, {}).get("running"))}
                                 for i, r in found.items() if "fehlstart" not in i.lower()])
+            running_go = {r["id"] for r in self.data["go"] if r["running"]}
+            go = {i: v for i, v in self.go.find().items()
+                  if len(v[1]["engines"]) > 2 and "fehlstart" not in i.lower() and i not in found}
+            rows += self.titles([{"id": i, "title": self.go_title(i), "changed": v[2], "running": i in running_go}
+                                 for i, v in go.items()])
             rows.sort(key=lambda r: (not r["running"], -(r["changed"] or 0)))
-            if key not in found:
+            if key not in found and key not in go:
                 key = rows[0]["id"] if rows else None
-            run = key and self.matches.get(key)
             one = None
+            run = None
+            if key in go:
+                one = self.go_tournament(self.go.get(key), next(r for r in rows if r["id"] == key))
+            elif key:
+                run = self.matches.get(key)
             if run:
                 run.update()
                 one = self.tournament(run, running.get(key), next(r for r in rows if r["id"] == key))
             return encode({"list": rows, "tournament": one}, lang)
+
+    def go_title(self, key):
+        run = self.go.runs.get(key) or gorun.GoRun(key, self.go.find()[key][0])
+        return run.title()
+
+    def go_tournament(self, run, row):
+        """The same page for a Go match of sigo-match. Black moves first. Its events name neither the
+        number of games planned nor the time control."""
+        out = run.standings()
+        data = run.summary(row["running"])
+        out.update(id=row["id"], title=row["title"], game="go", kind="tournament", running=row["running"],
+                   played=data["played"], total=None, tc=None, end=None, size=data["size"], komi=data["komi"],
+                   rules=data["rules"], now=[[g["black"], g["white"]] for g in data["live"]])
+        return out
 
     def tournament(self, run, now, row):
         """What the tournament page shows. Independent of the game: names, results, figures."""

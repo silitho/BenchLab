@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.18.0 (2026-12-29)
+
+- Go matches of `sigo-match` (SiGo) show on the spectator page: results, Elo, LLR and the games being played, read from the event file (`--events`). No Go board yet (ME-752).
+- Tournament page: Go tournaments with points by colour and the average lead in Go points, without the chess figures (ME-753).
+
 ## 0.17.3 (2026-12-29)
 
 - Header: the version number is written thinner and finer than the name BenchLab before it (ME-750).

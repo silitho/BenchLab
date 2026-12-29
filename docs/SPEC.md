@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.17.3. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.18.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -84,6 +84,21 @@ distributing games over several computers.
   only chess has. *(no test)*
 - TOURN-6 The figures of the engine under test (test card, dashboard) count its own games only, also
   in a round robin.
+
+## Go matches (GO)
+- GO-1 A folder of the test folder with an `events.ndjson` of `sigo-match` (`--events`, first line a
+  `start` event) is a Go match. It is read only, only file growth is read, and it is never listed as a
+  chess run that waits to be started. A chess run's event file is not taken for one.
+- GO-2 It runs while a `sigo-match` process writes to that file and no `finished` event has come.
+- GO-3 The spectator page shows running and recent Go matches: board size, komi, rules, games played,
+  for two engines wins, losses, jigo, Elo with its 95 % range, LOS, LLR, its course and the SPRT
+  verdict, and the games being played with their move number. No board.
+- GO-4 A game reported again (after resuming) counts once; a new match in the same file starts from
+  zero.
+- GO-5 A Go match of three or more engines is on the tournament page: points, games, wins, losses,
+  score, points as Black and as White, the average lead in Go points over the games counted to the end
+  (not resignations, time forfeits or failures) and the crosstable. No chess figures (no
+  Sonneborn-Berger, no draws column unless there is a jigo). Order: score, then points.
 
 ## Queue order (QUEUE)
 - QUEUE-1 With `--allow-control` a waiting test can be moved one place earlier or later; the order is
