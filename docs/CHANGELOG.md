@@ -1,5 +1,9 @@
 # Changelog
 
+## No new version (2026-12-29)
+
+- Wiki: `tools/build_wiki.py` knows the new help section on Go matches and builds again.
+
 ## 0.18.0 (2026-12-29)
 
 - Go matches of `sigo-match` (SiGo) show on the spectator page: results, Elo, LLR and the games being played, read from the event file (`--events`). No Go board yet (ME-752).
