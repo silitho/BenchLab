@@ -143,6 +143,7 @@ EN = {
     "ein späterer Test läuft schon; hier liegt kein Testordner vor":
         "a later test is already running; there is no test folder for this one",
     "Dauer nicht festgelegt, von Hand angesetzt": "duration not fixed, set by hand",
+    "Bayes-Optimierung %s": "Bayesian optimization %s",
     "Parameter-Abstimmung (SPSA) %s": "Parameter tuning (SPSA) %s",
     "Iteration %d von %d.": "Iteration %d of %d.",
     "bisheriges Tempo der Abstimmung": "speed of the tuning so far",

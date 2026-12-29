@@ -458,7 +458,7 @@ function runs(){
   const box=$('runs'),y=scrollY,live=state.runs.filter(r=>r.running),done=state.runs.filter(r=>!r.running);
   box.replaceChildren(...live.map(runCard));
   // Parameter tunings play no match, so they get a short card of their own here.
-  for(const t of working())box.append(el('section','card',el('h2','',t.title),el('p',t.text)));
+  for(const t of working()){const card=el('section',null,'card');card.append(el('h2',t.title),el('p',t.text));box.append(card)}
   if(!live.length){const past=T('Beendete Tests stehen unter „Ergebnisse“.','Finished tests are under "Results".');
     box.append(el('p',working().length?past:state.runs.length?T('Gerade läuft kein Test. ','No test is running right now. ')+past:T('Zurzeit keine Testpartien der letzten drei Tage gefunden.','No test games from the last three days found at the moment.')));}
   $('finished').replaceChildren(...done.map(doneRow));

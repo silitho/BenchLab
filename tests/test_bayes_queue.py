@@ -2,12 +2,19 @@
 
 import json
 import os
+import subprocess
 import sys
+import threading
 import time
 import unittest
+from types import SimpleNamespace
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from test_benchlab import Folder, put  # noqa: E402  (also sets up sys.path)
+from test_watch_page import playwright  # noqa: E402
+
+import benchlab_config  # noqa: E402
+import server  # noqa: E402
 
 import bayesview  # noqa: E402
 import queueplan  # noqa: E402
@@ -53,6 +60,28 @@ class Optimization(Folder):
         self.assertEqual(self.item("")[0]["state"], "angehalten")
         self.state_file(130)
         self.assertEqual(self.item("")[0]["state"], "erledigt")
+
+    @unittest.skipUnless(playwright(), "Node with Playwright is not installed")
+    def test_page6_now_view_in_the_browser(self):
+        put(self.dir, "bayes.py", "import time\ntime.sleep(300)\n")
+        process = subprocess.Popen([sys.executable, "bayes.py", "--iterations", "3", "--pairs", "2"], cwd=self.dir)
+        self.addCleanup(process.wait)
+        self.addCleanup(process.kill)
+        args = SimpleNamespace(root=self.dir, config=None, cache=None, ordo=None, bot_log=None, bot_pgn=None,
+                               queue=None)
+        httpd = server.Server(("127.0.0.1", 0), server.Handler)
+        httpd.watch = server.Watch(args, benchlab_config.load(folder=self.dir))
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        self.addCleanup(httpd.server_close)
+        self.addCleanup(httpd.shutdown)
+        done = subprocess.run(["node", os.path.join(os.path.dirname(os.path.abspath(__file__)), "bayes_browser.js"),
+                               "http://127.0.0.1:%d/" % httpd.server_address[1]],
+                              capture_output=True, text=True, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        seen = json.loads(done.stdout)
+        self.assertEqual(seen["errors"], [])
+        self.assertIn("Bayesian optimization", seen["title"])
+        self.assertEqual(seen["text"], "0 of 12 games")
 
 
 if __name__ == "__main__":
