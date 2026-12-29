@@ -713,6 +713,14 @@ its settings, for example
 claude mcp add benchlab -- python3 /path/to/benchlab/mcp/benchlab_mcp.py --root /path/to/testfolder
 ```
 
+for Mistral Vibe (write `--arg=--root` with the equals sign, a separate `--root` is refused; checked with Vibe 3.2.9)
+
+```
+vibe mcp add benchlab --transport stdio --command python3 --arg=/path/to/benchlab/mcp/benchlab_mcp.py --arg=--root --arg=/path/to/testfolder
+```
+
+Vibe saves this in `~/.vibe/config.toml`; `/mcp benchlab` in a Vibe session lists the tools.
+
 or, for programs that read a JSON file:
 
 ```
