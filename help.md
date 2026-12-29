@@ -124,8 +124,8 @@ fixed number of games. It decides between two hypotheses in normalized Elo: H0 "
 upper one accepts the change, reaching the lower one rejects it.
 
     sprt.py [--config FILE] start --new PROGRAM --base PROGRAM [options]
-    sprt.py status [run folder]
-    sprt.py stop   [run folder]
+    sprt.py tournament ENGINE ENGINE ENGINE [ENGINE ...] [options]
+    sprt.py status    sprt.py stop   [run folder]
     sprt.py resume [run folder] [--max-games N] [--concurrency N] [--wait]
     sprt.py preview [--test gain] [--tc 10+0.1] [--concurrency N] [--nelo X [X ...]]
 
@@ -461,31 +461,37 @@ A tournament is a match with three or more engines: a **round robin** (everyone 
 ### Setting up a tournament
 
 1. You need [fastchess](INSTALL.md) and at least three engines as programs that speak UCI.
-2. Go to your test folder and start the tournament. Each further engine gets its own `--opponent`:
+2. Go to your test folder and name the engines. The first one is yours (the engine under test):
 
 ```sh
 cd ~/enginetests
-python3 ~/benchlab/sprt/sprt.py start \
-  --new /path/to/your-engine \
-  --opponent /path/to/engine-b \
-  --opponent /path/to/engine-c \
-  --round-robin \
-  --games 600 \
-  --tc 10+0.1 \
-  --name tournament1 --title "My tournament"
+python3 ~/benchlab/sprt/sprt.py tournament /path/to/your-engine /path/to/engine-b /path/to/engine-c
 ```
 
 3. Start the spectator page if it is not running (after an update of BenchLab restart it):
    `python3 ~/benchlab/watch/server.py --root ~/enginetests`
 4. Open `http://<computer>:8765/tournament` (button "Tournaments" on the spectator page).
 
-- `--games` is the number of all games; every pairing gets the same share, each opening with both
-  colours. With 3 engines there are 3 pairings, with 4 engines 6, with 5 engines 10.
-- `--tc 10+0.1` means 10 seconds per game plus 0.1 seconds per move.
-- Without `--round-robin` the same command is a gauntlet.
-- `--concurrency` sets the games at the same time; do not run it beside another test.
-- `sprt.py status` shows the standings in the terminal, `sprt.py stop` and `resume` stop and
-  continue the tournament.
+That plays a **round robin** with 100 games per pairing at `6+0.06` (6 seconds per game plus 0.06
+per move). A program on the `PATH` can be given by its name alone. Only what you want different has
+to be added:
+
+| Option of `tournament` | Default | Meaning |
+| :-- | :-- | :-- |
+| `--games N` | 100 per pairing | number of all games; every pairing gets the same share, each opening with both colours |
+| `--tc TC` | `6+0.06` | seconds per game + increment per move |
+| `--gauntlet` | off | your engine plays each of the others, they do not meet |
+| `--title TEXT` | | name shown on the page |
+| `--name NAME` | `tournament` | name of the run folder |
+| `--concurrency N` | fast cores | games at the same time; do not run it beside another test |
+
+For example `tournament a b c --games 60 --tc 10+0.1 --title "Cup"`. With 3 engines there are 3
+pairings, with 4 engines 6, with 5 engines 10, so the default is 300, 600 and 1000 games. The other
+match options of `start` (`--option`, `--openings`, `--tb`, `--dry-run`, ...) work too.
+
+`sprt.py status` shows the standings in the terminal, `sprt.py stop` and `resume` stop and continue
+the tournament. `sprt.py start --new … --opponent … --opponent … --round-robin --games N` is the
+same match written out in full.
 
 ### What the page shows
 

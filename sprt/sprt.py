@@ -11,7 +11,7 @@ its configuration, keeps the match running in the background and reads the resul
     python3 sprt/sprt.py resume
     python3 sprt/sprt.py start --new build/engine --opponent /opt/other --games 400    # match, gauntlet
     python3 sprt/sprt.py preview --test small --tc 10+0.1                             # how long will it take?
-    python3 sprt/sprt.py start --new build/engine --opponent /opt/a --opponent /opt/b --round-robin --games 600
+    python3 sprt/sprt.py tournament build/engine /opt/a /opt/b                       # everyone against everyone
     python3 sprt/sprt.py start --new build/engine --base build-old/engine --chess960   # Chess960
     python3 sprt/sprt.py nps --engine build/engine                                    # speed of this computer
 
@@ -58,6 +58,7 @@ def runs_folder():
 # Bounds in normalized Elo: H0 "the difference is elo0", H1 "the difference is elo1".
 TESTS = {"gain": (0.0, 10.0), "small": (0.0, 5.0), "noloss": (-10.0, 0.0)}
 BAD_ENDINGS = ("disconnect", "stall", "illegal")
+GAMES_PER_PAIRING = 100  # of "tournament" without --games
 
 FINISHED = re.compile(r"^Finished game \d+ \((\S+) vs (\S+)\): \S+ \{(.*)\}")
 LLR = re.compile(r"^LLR: (\S+) \((\S+)%\)")
@@ -727,6 +728,17 @@ def prepare_arguments(a):
         parse_tc(a.ltc)
 
 
+def tournament_match(a):
+    """"start" for a tournament: only the engines have to be named."""
+    if len(a.engines) < 3:
+        fail("a tournament needs three or more engines; for two use start")
+    engines = [e if os.path.isfile(e) else shutil.which(e) or e for e in a.engines]
+    a.new, a.opponent, a.round_robin = engines[0], engines[1:], not a.gauntlet
+    if a.games is None:
+        a.games = GAMES_PER_PAIRING * pairings(len(engines), a.round_robin)
+    return start(a)
+
+
 def limit_text(a):
     parts = ([a.tc] if a.tc else []) + (["nodes=%d" % a.nodes] if a.nodes else [])
     return " ".join(parts + (["depth=%d" % a.depth] if a.depth else []))
@@ -844,6 +856,37 @@ def preview(a):
     return 0
 
 
+def match_options(s):
+    """The options that "start" and "tournament" share."""
+    s.add_argument("--games", type=int, help="play this many games instead of an SPRT")
+    s.add_argument("--name", default="sprt", help="name of the run folder")
+    s.add_argument("--tc", help="seconds per game + increment (default 6+0.06)")
+    s.add_argument("--reference-nps", type=int, metavar="NPS",
+                   help="scale the time control to the speed of this computer (default: benchlab.ini)")
+    s.add_argument("--no-scale", action="store_true", help="use the time control as given")
+    s.add_argument("--speed-nodes", type=int, default=1000000, help="nodes per position of the speed measurement")
+    s.add_argument("--nodes", type=int, help="fixed nodes per move; says nothing about speed")
+    s.add_argument("--depth", type=int, help="fixed depth per move")
+    s.add_argument("--concurrency", type=int, default=fast_cores(), help="default: number of fast cores")
+    s.add_argument("--hash", type=int, default=16)
+    s.add_argument("--threads", type=int, default=1)
+    s.add_argument("--option", action="append", default=[], metavar="NAME=VALUE", help="UCI option for both")
+    s.add_argument("--openings", help="EPD or PGN file; default: sprt/openings.epd")
+    s.add_argument("--chess960", action="store_true",
+                   help="play Chess960; default openings: the 960 start positions in sprt/chess960.epd")
+    s.add_argument("--plies", type=int, default=-1, help="moves of a PGN opening, in half moves (default: all)")
+    s.add_argument("--tb", metavar="FOLDER", help="Syzygy tables: end games by their result")
+    s.add_argument("--tb-pieces", type=int, default=0, help="only up to this many pieces (0: all found)")
+    s.add_argument("--no-adjudication", action="store_true", help="play every game to its end")
+    s.add_argument("--title", help="name of the test on the spectator page")
+    s.add_argument("--text", help="what is tested, for the spectator page")
+    s.add_argument("--no-load-check", action="store_true", help="do not watch what else uses the processor")
+    s.add_argument("--no-live", action="store_true", help="do not log the engines for the spectator page")
+    s.add_argument("--fastchess", help="default: benchlab.ini, then PATH")
+    s.add_argument("--wait", action="store_true", help="stay in the foreground until the end")
+    s.add_argument("--dry-run", action="store_true", help="only prepare the run folder")
+
+
 def main():
     p = argparse.ArgumentParser(description="SPRT matches between two builds of a UCI engine.")
     p.add_argument("--config", help="default: benchlab.ini in the current folder")
@@ -855,53 +898,35 @@ def main():
                    help="other engine instead of --base; repeat for a gauntlet")
     s.add_argument("--round-robin", action="store_true",
                    help="everyone plays everyone: --new and two or more --opponent, needs --games")
-    s.add_argument("--games", type=int, help="play this many games instead of an SPRT")
     s.add_argument("--calibrate", action="store_true",
                    help="--new against itself (default 1000 games); the result must be about zero")
     s.add_argument("--levels", metavar="ELO,ELO",
                    help="play --opponent limited to these UCI_Elo ratings and estimate the rating")
-    s.add_argument("--name", default="sprt", help="name of the run folder")
     s.add_argument("--test", choices=sorted(TESTS), default="gain",
                    help="gain = [0, 10] (default), small = [0, 5], noloss = [-10, 0]")
     s.add_argument("--elo0", type=float, help="own lower bound (normalized Elo)")
     s.add_argument("--elo1", type=float, help="own upper bound (normalized Elo)")
     s.add_argument("--alpha", type=float, default=0.05, help="risk of accepting a useless change")
     s.add_argument("--beta", type=float, default=0.05, help="risk of rejecting a good change")
-    s.add_argument("--tc", help="seconds per game + increment (default 6+0.06)")
-    s.add_argument("--reference-nps", type=int, metavar="NPS",
-                   help="scale the time control to the speed of this computer (default: benchlab.ini)")
-    s.add_argument("--no-scale", action="store_true", help="use the time control as given")
-    s.add_argument("--speed-nodes", type=int, default=1000000, help="nodes per position of the speed measurement")
-    s.add_argument("--nodes", type=int, help="fixed nodes per move; says nothing about speed")
-    s.add_argument("--depth", type=int, help="fixed depth per move")
     s.add_argument("--ltc", metavar="TC", help="if the test passes, repeat it at this time control")
     s.add_argument("--max-games", type=int, default=20000)
-    s.add_argument("--concurrency", type=int, default=fast_cores(), help="default: number of fast cores")
-    s.add_argument("--hash", type=int, default=16)
-    s.add_argument("--threads", type=int, default=1)
-    s.add_argument("--option", action="append", default=[], metavar="NAME=VALUE", help="UCI option for both")
     s.add_argument("--new-option", action="append", default=[], metavar="NAME=VALUE")
     s.add_argument("--base-option", action="append", default=[], metavar="NAME=VALUE")
-    s.add_argument("--openings", help="EPD or PGN file; default: sprt/openings.epd")
-    s.add_argument("--chess960", action="store_true",
-                   help="play Chess960; default openings: the 960 start positions in sprt/chess960.epd")
-    s.add_argument("--plies", type=int, default=-1, help="moves of a PGN opening, in half moves (default: all)")
-    s.add_argument("--tb", metavar="FOLDER", help="Syzygy tables: end games by their result")
-    s.add_argument("--tb-pieces", type=int, default=0, help="only up to this many pieces (0: all found)")
-    s.add_argument("--no-adjudication", action="store_true", help="play every game to its end")
-    s.add_argument("--title", help="name of the test on the spectator page")
-    s.add_argument("--text", help="what is tested, for the spectator page")
     s.add_argument("--new-bench", type=int, metavar="NODES", help="stop unless 'bench' of --new prints this")
     s.add_argument("--base-bench", type=int, metavar="NODES", help="stop unless 'bench' of --base prints this")
     s.add_argument("--no-bench", action="store_true", help="do not run 'bench' before the match")
     s.add_argument("--new-rev", help="commit of --new (default: the checkout it was built in)")
     s.add_argument("--base-rev", help="commit of --base")
-    s.add_argument("--no-load-check", action="store_true", help="do not watch what else uses the processor")
-    s.add_argument("--no-live", action="store_true", help="do not log the engines for the spectator page")
-    s.add_argument("--fastchess", help="default: benchlab.ini, then PATH")
-    s.add_argument("--wait", action="store_true", help="stay in the foreground until the end")
-    s.add_argument("--dry-run", action="store_true", help="only prepare the run folder")
+    match_options(s)
     s.set_defaults(run_command=start)
+    t = sub.add_parser("tournament", help="three or more engines, everyone against everyone")
+    t.add_argument("engines", nargs="+", metavar="ENGINE", help="the first one is the engine under test")
+    t.add_argument("--gauntlet", action="store_true", help="the first engine plays each other one")
+    match_options(t)
+    t.set_defaults(run_command=tournament_match, name="tournament", base=None, calibrate=False, levels=None,
+                   test="gain", elo0=None, elo1=None, alpha=0.05, beta=0.05, ltc=None, max_games=20000,
+                   new_option=[], base_option=[], new_bench=None, base_bench=None, new_rev=None, base_rev=None,
+                   no_bench=True)
     r = sub.add_parser("resume", help="continue a stopped match")
     r.add_argument("run", nargs="?", help="run folder (default: the latest)")
     r.add_argument("--max-games", type=int)
@@ -939,7 +964,7 @@ def main():
     a = p.parse_args()
     global CONFIG
     CONFIG = benchlab_config.load(a.config, os.getcwd())
-    if a.command == "start":
+    if a.command in ("start", "tournament"):
         # [paths] openings holds standard positions, so Chess960 does not use it
         default = (os.path.join(HERE, "chess960.epd") if a.chess960
                    else CONFIG.get("paths", "openings") or os.path.join(HERE, "openings.epd"))

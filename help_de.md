@@ -131,6 +131,7 @@ Unterschied ist `elo1`“. Der LLR wandert auf eine von zwei Grenzen zu; die obe
 an, die untere lehnt sie ab.
 
     sprt.py [--config DATEI] start --new PROGRAMM --base PROGRAMM [Optionen]
+    sprt.py tournament ENGINE ENGINE ENGINE [ENGINE ...] [options]
     sprt.py status [Laufordner]
     sprt.py stop   [Laufordner]
     sprt.py resume [Laufordner] [--max-games N] [--concurrency N] [--wait]
@@ -477,32 +478,37 @@ ein **Gauntlet** (deine Engine spielt gegen jede andere, diese nicht untereinand
 ### Ein Turnier einstellen
 
 1. Du brauchst [fastchess](INSTALL_de.md) und mindestens drei Engines als Programme, die UCI sprechen.
-2. Gehe in deinen Testordner und starte das Turnier. Jede weitere Engine bekommt ein eigenes
-   `--opponent`:
+2. Gehe in deinen Testordner und nenne die Engines. Die erste ist deine (die geprüfte Engine):
 
 ```sh
 cd ~/enginetests
-python3 ~/benchlab/sprt/sprt.py start \
-  --new /Pfad/zu/deiner-engine \
-  --opponent /Pfad/zu/engine-b \
-  --opponent /Pfad/zu/engine-c \
-  --round-robin \
-  --games 600 \
-  --tc 10+0.1 \
-  --name turnier1 --title "Mein Turnier"
+python3 ~/benchlab/sprt/sprt.py tournament /Pfad/zu/deiner-engine /Pfad/zu/engine-b /Pfad/zu/engine-c
 ```
 
 3. Starte die Zuschauerseite, falls sie nicht läuft (nach einem Update von BenchLab einmal neu):
    `python3 ~/benchlab/watch/server.py --root ~/enginetests`
 4. Öffne `http://<Rechner>:8765/tournament` (Knopf „Turniere“ auf der Zuschauerseite).
 
-- `--games` ist die Zahl aller Partien; jede Paarung bekommt gleich viele, jede Eröffnung mit beiden
-  Farben. Bei 3 Engines sind es 3 Paarungen, bei 4 Engines 6, bei 5 Engines 10.
-- `--tc 10+0.1` sind 10 Sekunden je Partie plus 0,1 Sekunden je Zug.
-- Ohne `--round-robin` ist derselbe Befehl ein Gauntlet.
-- `--concurrency` legt die gleichzeitigen Partien fest; lass es nicht neben einem anderen Test laufen.
-- `sprt.py status` zeigt die Tabelle im Terminal, `sprt.py stop` und `resume` halten das Turnier an
-  und setzen es fort.
+Das spielt ein **Rundenturnier** mit 100 Partien je Paarung bei `6+0.06` (6 Sekunden je Partie plus
+0,06 je Zug). Ein Programm im `PATH` genügt mit seinem Namen. Ergänzen musst du nur, was anders sein
+soll:
+
+| Option von `tournament` | Vorgabe | Bedeutung |
+| :-- | :-- | :-- |
+| `--games N` | 100 je Paarung | Zahl aller Partien; jede Paarung bekommt gleich viele, jede Eröffnung mit beiden Farben |
+| `--tc TC` | `6+0.06` | Sekunden je Partie + Zuschlag je Zug |
+| `--gauntlet` | aus | deine Engine spielt gegen jede andere, diese nicht untereinander |
+| `--title TEXT` | | Name auf der Seite |
+| `--name NAME` | `tournament` | Name des Laufordners |
+| `--concurrency N` | schnelle Kerne | gleichzeitige Partien; nicht neben einem anderen Test laufen lassen |
+
+Zum Beispiel `tournament a b c --games 60 --tc 10+0.1 --title "Pokal"`. Bei 3 Engines sind es 3
+Paarungen, bei 4 Engines 6, bei 5 Engines 10, die Vorgabe also 300, 600 und 1000 Partien. Die
+übrigen Match-Optionen von `start` (`--option`, `--openings`, `--tb`, `--dry-run`, …) gehen auch.
+
+`sprt.py status` zeigt die Tabelle im Terminal, `sprt.py stop` und `resume` halten das Turnier an und
+setzen es fort. `sprt.py start --new … --opponent … --opponent … --round-robin --games N` ist dasselbe
+Match ausgeschrieben.
 
 ### Was die Seite zeigt
 

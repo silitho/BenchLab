@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.16.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.16.1. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -40,6 +40,10 @@ distributing games over several computers.
 - SPRT-16 With `--round-robin` everyone plays everyone: `--new` and two or more `--opponent`, with
   `--games` as the number of all games (equal for every pairing, each opening with both colours).
   `status` shows the standings and exits with 0 once all games are played.
+- SPRT-17 `tournament ENGINE ENGINE ENGINE …` starts a round robin of three or more engines without
+  further options: the first is the engine under test, 100 games per pairing, no `bench`.
+  `--games` changes the number of all games, `--gauntlet` lets the first engine play each other one,
+  and the match options of `start` apply. A program may be given by its name on the `PATH`.
 - SPRT-10 `--nodes` or `--depth` limit each move (without `--tc` there is no clock), `--openings`
   takes EPD or PGN, `--tb` ends games by Syzygy tables.
 - SPRT-11 With `--ltc` a passed SPRT is repeated at that time control in a new run folder.
