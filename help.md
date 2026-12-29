@@ -680,7 +680,7 @@ The order also decides which test starts next once this runs beside the server:
 A match of `sigo-match` waits in the queue after it has been prepared; nothing is started yet:
 
     python3 ~/benchlab/sprt/gomatch.py prepare --name change -- /path/to/sigo-match --new "/path/to/sigo-new" \
-        --base "/path/to/sigo-old" --rounds 100
+        --base "/path/to/sigo-old" --games 200
 
 Leave out `--state` and `--events`: they are set when the run starts. `queuerun.py` and the dashboard's
 start buttons then start it like a chess run, and a stopped match goes on where it was. By hand:
@@ -694,8 +694,10 @@ start buttons then start it like a chess run, and a stopped match goes on where 
 | `--runs` | `runs` | folder of the runs |
 | `--settle` (resume) | 2 | seconds to wait for an error at the start |
 
-The duration of a Go match is not known beforehand; give `"plan": {"minutes": 90}` in the queue file
-if you want it in the timeline.
+The duration is estimated from the number of games (`--games`, with an SPRT the most that can be
+played; in a tournament from `--rounds`), the games at once and the time per move measured in earlier Go
+matches, on the same board first. Without one, the time control (`--time`) gives an upper limit; with
+neither it stays open until the first game is under way, or give `"plan": {"minutes": 90}` in the queue file.
 
 ## Parameter tuning
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Go matches of sigo-match (the program of SiGo) for the queue: prepare them, start and stop them.
 
-    python3 sprt/gomatch.py prepare --name change -- /path/sigo-match --new ./new --base ./base --rounds 100
+    python3 sprt/gomatch.py prepare --name change -- /path/sigo-match --new ./new --base ./base --games 200
     python3 sprt/gomatch.py resume runs/change_20261229_120000
     python3 sprt/gomatch.py stop runs/change_20261229_120000
 
@@ -23,6 +23,40 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import jsonout  # noqa: E402
 
 OWN = ("--state", "--events")  # "resume" sets these itself
+
+
+def plan(command):
+    """What the options of a sigo-match command say beforehand, with the defaults of sigo-match:
+    {games (the most that can be played), concurrency, size, sprt, time: (main, period, stones) or None}."""
+    value, engines = {}, 0
+    for i, word in enumerate(command[1:], 1):
+        if word == "--engine":
+            engines += 1
+        elif word == "--no-sprt":
+            value[word] = True
+        elif word.startswith("--") and i + 1 < len(command):
+            value[word] = command[i + 1]
+
+    def number(name, default):
+        try:
+            return max(1, int(value.get(name, default)))
+        except ValueError:
+            return default
+    kind = value.get("--tournament") or ("roundrobin" if engines > 2 else None)
+    if kind:
+        n = max(engines, 2)
+        seeds = min(number("--seeds", 1), n - 1)
+        pairings = seeds * (n - seeds) if kind == "gauntlet" else n * (n - 1) // 2
+        games = 2 * number("--rounds", 10) * pairings
+    else:
+        games = number("--games", 40000)
+    try:
+        clock = tuple(int(x) for x in value["--time"].split(","))
+        clock = clock if len(clock) == 3 else None
+    except (KeyError, ValueError):
+        clock = None
+    return {"games": games, "concurrency": number("--concurrency", max(1, (os.cpu_count() or 2) // 2)),
+            "size": number("--size", 9), "sprt": not kind and "--no-sprt" not in value, "time": clock}
 
 
 def read(folder):

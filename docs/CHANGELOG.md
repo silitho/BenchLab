@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.1 (2026-12-29)
+
+- Go matches in the queue now have a duration and their part of the timeline: estimated from the number of games and the measured time per move, without one from the time control; a running match from its pace after 10 games, before that the same way (ME-768).
+
 ## 0.24.0 (2026-12-29)
 
 - Tuning for Go: `spsa/gotune.py` tunes the settings of SiGo (`sigo --set`) by SPSA or Bayesian optimization, with `sigo-match` playing the games; the dashboard views SPSA and Bayes show them in their part "Go" (ME-767).

@@ -136,7 +136,10 @@ EN = {
     # queue
     "Automatisch aus dem Testordner erkannt.": "Found in the test folder.",
     "seit dem Start": "since the start",
-    "Dauer eines Go-Laufs ist vorab nicht bekannt": "the duration of a Go match is not known beforehand",
+    "noch kein Go-Lauf mit gemessenen Zugzeiten": "no Go match with measured move times yet",
+    "Partienzahl nicht bekannt": "number of games not known",
+    "%d Partien, %d gleichzeitig; %s s je Partie, gemessen in „%s“": "%d games, %d at once; %s s per game, measured in \"%s\"",
+    "%d Partien, %d gleichzeitig; höchstens, was die Bedenkzeit erlaubt": "%d games, %d at once; at most what the time control allows",
     "gemessenes Tempo: %s Partien je Minute (%s)": "measured speed: %s games per minute (%s)",
     "tatsächlich, aus dem Testordner": "actual, from the test folder",
     "Dauer nicht erkennbar (unterbrochen oder ohne Zeitstempel)":

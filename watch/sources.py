@@ -13,6 +13,9 @@ import analysis
 import chessmini
 from i18n import Msg
 
+sys.path.append(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "sprt"))
+import gomatch  # noqa: E402
+
 STARTED = re.compile(r"^Started game (\d+) of (\d+) \((.+?) vs (.+?)\)")
 FINISHED = re.compile(r"^Finished game (\d+) \((.+?) vs (.+?)\): (\S+) \{(.*)\}")
 LLR = re.compile(r"^LLR: (\S+) .*?(?:\((-?[\d.]+), (-?[\d.]+)\))?")
@@ -503,7 +506,10 @@ class Matches:
             created = os.path.getmtime(os.path.join(folder, "run.json"))
         except (OSError, ValueError):
             info, created = {}, 0
-        return {"id": os.path.relpath(folder, self.root), "created": created, "go": "sigo" in info,
+        go = None
+        if isinstance(info.get("sigo"), list) and all(isinstance(w, str) for w in info["sigo"]):
+            go = gomatch.plan(info["sigo"])
+        return {"id": os.path.relpath(folder, self.root), "created": created, "go": go,
                 "title": info.get("title"), "text": info.get("text")}
 
     def state(self, processes, now_measuring):

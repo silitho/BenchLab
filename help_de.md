@@ -703,7 +703,7 @@ Ein Lauf von `sigo-match` steht in der Warteschlange, nachdem er vorbereitet wur
 noch nichts:
 
     python3 ~/benchlab/sprt/gomatch.py prepare --name aenderung -- /pfad/zu/sigo-match --new "/pfad/zu/sigo-neu" \
-        --base "/pfad/zu/sigo-alt" --rounds 100
+        --base "/pfad/zu/sigo-alt" --games 200
 
 `--state` und `--events` lässt du weg: sie werden beim Start gesetzt. `queuerun.py` und die Startknöpfe
 des Dashboards starten ihn dann wie einen Schachlauf, und ein angehaltener Lauf macht dort weiter, wo er
@@ -717,8 +717,11 @@ war. Von Hand: `gomatch.py resume runs/aenderung_…` und `gomatch.py stop runs/
 | `--runs` | `runs` | Ordner der Läufe |
 | `--settle` (resume) | 2 | Sekunden Wartezeit auf einen Fehler beim Start |
 
-Wie lange ein Go-Lauf dauert, ist vorab nicht bekannt; mit `"plan": {"minutes": 90}` in der
-Warteschlangendatei erscheint er im Zeitbalken.
+Die Dauer wird geschätzt aus der Partienzahl (`--games`, mit SPRT die Höchstzahl; im Turnier aus
+`--rounds`), den gleichzeitigen Partien und der Zeit je Zug, die in früheren Go-Läufen gemessen wurde,
+zuerst auf demselben Brett. Gibt es keinen, liefert die Bedenkzeit (`--time`) eine Obergrenze; fehlt auch
+die, bleibt die Dauer offen, bis die erste Partie läuft, oder du gibst `"plan": {"minutes": 90}` in der
+Warteschlangendatei an.
 
 ## Parameter-Abstimmung
 

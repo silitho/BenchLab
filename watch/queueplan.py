@@ -83,6 +83,30 @@ def estimate(spec, references):
     return games * seconds / conc / 60, True, basis
 
 
+def estimate_go(spec, games, references):
+    """estimate() for a Go match: from the time per move measured in other Go matches, those on the
+    same board first; without any, the most the time control allows."""
+    size, conc = spec.get("size"), spec.get("concurrency") or 1
+    if not games:
+        return None, True, Msg("Partienzahl nicht bekannt")
+    usable = [r for r in references if r.get("go") and r.get("per_game")]
+    if usable:
+        ref = min(usable, key=lambda r: (r.get("size") != size, -r["changed"]))
+        seconds = ref["per_game"]
+        if size and ref.get("size") and ref["size"] != size:
+            seconds *= (size / ref["size"]) ** 2  # longer games on a larger board
+        basis = Msg("%d Partien, %d gleichzeitig; %s s je Partie, gemessen in „%s“", games, conc,
+                    Dec("%.1f", seconds), ref.get("title") or ref["id"].split("/")[-1])
+    elif spec.get("time"):
+        main, period, stones = spec["time"]
+        half = (size or 9) ** 2 / 2  # moves of one side
+        seconds = 2 * (main + (half * period / stones if stones else 0))
+        basis = Msg("%d Partien, %d gleichzeitig; höchstens, was die Bedenkzeit erlaubt", games, conc)
+    else:
+        return None, True, Msg("noch kein Go-Lauf mit gemessenen Zugzeiten")
+    return games * seconds / conc / 60, True, basis
+
+
 def belongs(run_id, folder):
     return bool(folder) and (run_id == folder or run_id.startswith(folder + "/")) and "fehlstart" not in run_id
 
@@ -206,13 +230,18 @@ def plan(queue, root, live, history, measuring, waiting=(), tunings=(), optimizi
         if run and played(run) or run and run.get("running"):
             t = run.get("timing") or {}
             item.update(games=played(run), total_games=run.get("total"), start=t.get("started"),
-                        at_latest=bool(run.get("sprt")))
+                        at_latest=bool(run.get("sprt") or run.get("sprt_on")))
             if run.get("running") or not (decided(run) or later):
                 item["state"] = "läuft" if run.get("running") else "angehalten"
                 pace = run.get("pace") or {}
                 left = pace.get("remaining_minutes")
                 # A rate from the first few games swings widely; until then earlier runs are the better guide.
-                if (left is None or played(run) < 100) and run.get("total"):
+                if run.get("go") and run.get("total") and (left is None or played(run) < 10):
+                    own = run if run.get("per_game") else None
+                    minutes, _, basis = estimate_go({"size": run.get("size"), "concurrency": run.get("concurrency")},
+                                                    run["total"] - played(run), [own] if own else references)
+                    left, item["estimate"], item["basis"] = minutes, True, basis
+                elif not run.get("go") and (left is None or played(run) < 100) and run.get("total"):
                     minutes, _, basis = estimate(dict(spec, games=run["total"] - played(run)), references)
                     left, item["estimate"], item["basis"] = minutes, True, basis
                 else:
@@ -237,13 +266,14 @@ def plan(queue, root, live, history, measuring, waiting=(), tunings=(), optimizi
                         basis=Msg("ein späterer Test läuft schon; hier liegt kein Testordner vor"))
         else:
             item["state"] = "läuft" if measuring and spec.get("kind") == "bench" else "geplant"
-            item["at_latest"] = bool(spec.get("sprt"))
+            go = next((w["go"] for w in waiting if w["id"] == folder and w.get("go")), None)
+            item["at_latest"] = bool(go["sprt"] if go else spec.get("sprt"))
             item["earliest"] = bool(entry.get("not_before"))
-            item["total_games"] = spec.get("games")
+            item["total_games"] = go["games"] if go else spec.get("games")
             if spec.get("minutes"):
                 minutes, guess, basis = spec["minutes"], True, Msg("Dauer nicht festgelegt, von Hand angesetzt")
-            elif any(w["id"] == folder and w.get("go") for w in waiting):
-                minutes, guess, basis = None, True, Msg("Dauer eines Go-Laufs ist vorab nicht bekannt")
+            elif go:
+                minutes, guess, basis = estimate_go(go, go["games"], references)
             else:
                 minutes, guess, basis = estimate(spec, references)
             item.update(total_minutes=minutes, remaining_minutes=minutes, estimate=guess,
@@ -281,6 +311,11 @@ def plan(queue, root, live, history, measuring, waiting=(), tunings=(), optimizi
         item["end"] = None if unknown else round(cursor)
         if item["state"] != "geplant" and item.get("start"):
             item["total_minutes"] = (cursor - item["start"]) / 60
+        elif item["state"] != "geplant" and item.get("total_minutes") is None and item.get("total_games"):
+            # no time of the start (a Go match by hand, or stopped): the whole from the share left
+            share = 1 - (item.get("games") or 0) / item["total_games"]
+            if share > 0:
+                item["total_minutes"] = left / share
     for item in items:
         for key in ("total_minutes", "remaining_minutes"):
             if item.get(key) is not None:

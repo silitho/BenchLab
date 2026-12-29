@@ -178,7 +178,8 @@ class GoRun:
         elif kind == "game_end":
             self.open.pop(event["game"], None)
             self.games[event["game"]] = {"number": event["game"], "black": event["black"], "white": event["white"],
-                                         "result": event["result"], "winner": event["winner"]}
+                                         "result": event["result"], "winner": event["winner"],
+                                         "moves": event.get("moves")}
         elif kind == "stats":
             self.stats[(event["first"], event["second"])] = event
             if len(self.start.get("engines", ())) == 2:
@@ -197,6 +198,17 @@ class GoRun:
                 colour, vertex = game["played"][-1]
                 out["last"] = {"color": colour, "move": vertex, "point": point(size, vertex)}
         return out
+
+    def pace_of_games(self):
+        """Seconds one game takes, both sides together, from the measured moves; None before the first
+        move. Without a finished game a game is taken to have as many moves as the board has points."""
+        timed = sum(c[0] for c in self.clock.values())
+        if not timed:
+            return None
+        lengths = [g["moves"] for g in self.games.values() if g.get("moves")]
+        size = self.start.get("size")
+        moves = sum(lengths) / len(lengths) if lengths else (size if isinstance(size, int) else 9) ** 2
+        return sum(c[1] for c in self.clock.values()) / timed * moves
 
     def rows(self):
         """The finished games for the list of the replay."""
@@ -437,7 +449,9 @@ class GoMatches:
             out.append({"id": key, "title": info.get("title") or summary["title"], "text": info.get("text"),
                         "running": key in running, "changed": changed, "played": played, "total": total,
                         "stats": {"games": played}, "verdict": run.verdict, "pace": pace, "timing": timing,
-                        "go": True})
+                        "go": True, "size": run.start.get("size"), "per_game": run.pace_of_games(),
+                        "concurrency": gomatch.plan(info["sigo"])["concurrency"] if info.get("sigo") else None,
+                        "sprt_on": bool(run.start.get("sprt"))})
         return out
 
     def every(self, measuring):
