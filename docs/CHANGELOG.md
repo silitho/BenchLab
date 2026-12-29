@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.25.0 (2026-12-29)
+
+- Dashboard engine view, for chess and Go apart: time per move, game length, how often White or Black wins, draws, and the share of games adjudicated or resigned, in tiles and per test (ME-772).
+
 ## 0.24.4 (2026-12-29)
 
 - Dashboard: the view "Games" is back in Go folders and lists the finished Go games, below those of chess in a mixed folder; a number opens the replay (ME-771).

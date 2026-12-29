@@ -165,6 +165,25 @@ function goSprt(s){
         from:curve.length>1?T('Partie ','Game ')+curve[0].x:'',to:curve.length?T('Partie ','Game ')+curve[curve.length-1].x:'',label:'LLR'}));
   });
 }
+// Figures that both games have. rows: one per test or match, newest last; win is the first mover's share
+// (White in chess, Black in Go), cut the games ended early.
+function bothGames(rows,words){
+  if(!rows.length)return[];
+  const mean=key=>{const part=rows.filter(r=>r[key]!=null),n=part.reduce((a,r)=>a+r.games,0);return n?part.reduce((a,r)=>a+r[key]*r.games,0)/n:null};
+  const percent=v=>v==null?'–':num(v)+' %',draws=mean('draws');
+  return[el('div','tiles',tile(T('Zeit je Zug','Time per move'),mean('seconds')==null?'–':num(mean('seconds'),2)+' s',words.timed),
+      tile(T('Partielänge','Game length'),mean('length')==null?'–':num(mean('length'),0),T('Züge im Mittel','moves on average')),
+      tile(words.win,percent(mean('win')),T(`Remis ${percent(draws)}`,`draws ${percent(draws)}`)),
+      tile(words.cut,percent(mean('cut')),words.how)),
+    card(words.title,null,table([T('Datum','Date'),words.name,T('Partien','Games'),T('s je Zug','s per move'),T('Züge','Moves'),words.win,T('Remis','Draws'),words.cut],
+      [...rows].reverse().map(r=>[day(r.date),kp(r.title),num(r.games,0),num(r.seconds,2),num(r.length,0),percent(r.win),percent(r.draws),percent(r.cut)])))];
+}
+const goBoth=s=>bothGames((s.go_board?.matches??[]).map(r=>({...r,win:r.black,cut:r.resigned})),{timed:T('beide Engines, alle Go-Läufe','both engines, all Go matches'),
+  win:T('Schwarz gewinnt','Black wins'),cut:T('Aufgegeben','Resigned'),how:T('Anteil der Partien','share of the games'),title:T('Partien je Lauf','Games per match'),name:T('Lauf','Match')});
+const chessBoth=rows=>bothGames(rows.filter(r=>r.games&&r.length!=null).map(r=>({...r,title:testName(r),win:r.white,cut:r.adjudicated})),
+  {timed:T('nur die geprüfte Fassung','the version under test only'),win:T('Weiß gewinnt','White wins'),cut:T('Vorzeitig gewertet','Adjudicated'),
+    how:T('Anteil der Partien','share of the games'),title:T('Partien je Test','Games per test'),name:'Test'});
+
 function goEngine(s){
   const rows=s.go_board?.engines??[];
   if(!rows.length)return[];
@@ -173,7 +192,8 @@ function goEngine(s){
       tile(T('Ausfälle','Failures'),num(total('failure'),0),T('Absturz, kein oder unerlaubter Zug','crash, no move or illegal move'),total('failure')?'down':'')),
     card(T('Je Lauf und Engine','Per match and engine'),T('Zeit je Zug wie von sigo-match gemessen.','Time per move as sigo-match measured it.'),
       table(T(['Datum','Lauf','Engine','Partien','s je Zug','längster Zug (s)','Zeit','Ausfall'],['Date','Match','Engine','Games','s per move','longest move (s)','Time','Failure']),
-        [...rows].reverse().map(r=>[day(r.date),kp(r.title),kp(r.engine),num(r.games,0),num(r.seconds,2),num(r.longest,2),r.time,r.failure])))];
+        [...rows].reverse().map(r=>[day(r.date),kp(r.title),kp(r.engine),num(r.games,0),num(r.seconds,2),num(r.longest,2),r.time,r.failure]))),
+    ...goBoth(s)];
 }
 function goOpponents(s){
   const rows=s.go_board?.opponents??[];
@@ -366,7 +386,8 @@ function engineBoard(s){
     el('div','tiles',series('nps',T('Knoten je Sekunde (Millionen)','Nodes per second (millions)'),2,1e6),series('depth',T('Suchtiefe je Zug','Search depth per move'),1)),
     card(T('Je Test','Per test'),T('Tempo und Tiefe sind nur bei gleicher Bedenkzeit, gleichem Rechner und gleicher Zahl gleichzeitiger Partien vergleichbar.','Speed and depth compare only with the same time control, computer and number of games at once.'),
       table(T(['Datum','Test','Version','Knoten/s','Tiefe','Zeit','Absturz','Hänger','Illegal'],['Date','Test','Version','Nodes/s','Depth','Time','Crash','Hang','Illegal']),
-        [...rows].reverse().map(r=>[day(r.date),testName(r),kp(r.version),nps(r.nps),num(r.depth),r.time,r.crash,r.stall,r.illegal])))];
+        [...rows].reverse().map(r=>[day(r.date),testName(r),kp(r.version),nps(r.nps),num(r.depth),r.time,r.crash,r.stall,r.illegal]))),
+    ...chessBoth(rows)];
 }
 
 function opponentBoard(s){

@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.24.4. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.25.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -115,6 +115,9 @@ distributing games over several computers.
   matches of the last 7 days and the test computer. *(the hiding checked by hand)*
 - GO-15 The dashboard view "Games" is always there; under "Go" it lists the finished games of every Go
   match (black, white, result), and a number opens its replay. *(page checked by hand)*
+- GO-16 The dashboard view "Engine" shows for chess and for Go, apart: time per move, game length, the
+  share of wins of the first mover (White in chess, Black in Go), draws, and games ended early (adjudicated
+  in chess, resigned in Go); weighted by games, and per test or match. No lead in points.
 - GO-9 The finished games of a Go match can be replayed in the view "Games": on a Go board, move by
   move from the empty board through the opening, with the captured stones, the last move and the time
   of each move; while no game has finished, an empty Go board of the size of the match. *(the drawing

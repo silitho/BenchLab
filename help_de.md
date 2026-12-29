@@ -588,6 +588,8 @@ Diagramme:
 - **SPSA:** wie weit sich jeder Parameter bewegt hat, in Schrittweiten (`c_end` aus der Zustandsdatei
   im selben Ordner), Knöpfe zum Kopieren der Werte oder eines SPRT-Befehls, eine Kurve je Parameter.
 - **Engine:** Knoten je Sekunde, Tiefe, Zeitverluste, Abstürze, Hänger und illegale Züge je Test.
+  Außerdem Zeit je Zug, Partielänge, Siege von Weiß, Remisquote und vorzeitig gewertete Partien; für Go
+  dasselbe mit den Siegen von Schwarz und den aufgegebenen Partien.
 - **Gegner:** Ergebnisse und Elo gegen fremde Engines (`sprt.py start --opponent`) über die Versionen.
 - **Partien:** alle Partien eines Tests, gefiltert nach Seite, Ergebnis und Ende; die Nummer öffnet die
   Nachspielansicht. Bei mehreren Engines auch Kreuztabelle und Punkteverlauf.

@@ -145,6 +145,7 @@ class Watch:
                 # Go has its own figures: nothing of it is added to those of chess.
                 go_board, go_rated = self.go.board(host["measuring"])
                 self.titles(go_board["engines"])
+                self.titles(go_board["matches"])
                 self.titles(go_board["opponents"])
                 go_board["ratings"] = self.go_ratings.state(go_rated, host["measuring"])
                 self.data = {"time": time.time(), "bot": self.bot.state_json(), "machine": host,
