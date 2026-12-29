@@ -553,7 +553,8 @@ figures of both, a switch "Chess | Go" at the top chooses the game; your choice 
   LOS and the game pairs.
 - **Engine:** per match and engine the games, losses on time, failures and the mean and longest time per move.
 - **Opponents:** the results of the matches between engines named with `--engine`. Tests with `--new`
-  and `--base` are under SPRT.
+  and `--base` are under SPRT. Each pairing has a tile with its latest Elo and the course over its
+  matches, above the table.
 - **Ratings:** the Ordo list over the finished games of engines with their own names; "neu" and "alt" do
   not count, because they do not say which program played.
 

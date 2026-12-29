@@ -196,10 +196,28 @@ function goEngine(s){
         [...rows].reverse().map(r=>[day(r.date),kp(r.title),kp(r.engine),num(r.games,0),num(r.seconds,2),num(r.longest,2),r.time,r.failure]))),
     ...goBoth(s)];
 }
+// One card per pairing, seen from the engine named first in its oldest match
+function goPairs(rows){
+  const pairs=new Map();
+  for(const o of rows){
+    const key=JSON.stringify([o.engine,o.opponent].sort());
+    if(!pairs.has(key))pairs.set(key,[]);
+    const list=pairs.get(key),same=!list.length||list[0].engine===o.engine;
+    list.push(same?o:{...o,engine:o.opponent,opponent:o.engine,wins:o.losses,losses:o.wins,score:100-o.score,elo:o.elo==null?null:-o.elo});
+  }
+  return[...pairs.values()].sort((a,b)=>(a[0].engine+a[0].opponent).localeCompare(b[0].engine+b[0].opponent));
+}
 function goOpponents(s){
   const rows=s.go_board?.opponents??[];
   if(!rows.length)return[];
-  return[card(T('Alle Ergebnisse','All results'),T('Aus Sicht der Engine gegen den Gegner. Tests von „neu“ gegen „alt“ stehen unter SPRT.','Seen from the engine against the opponent. Tests of "neu" against "alt" are in the SPRT view.'),
+  return[el('div','tiles',...goPairs(rows).map(list=>{
+      const first=list[0],last=list[list.length-1],name=`${first.engine} – ${first.opponent}`;
+      const points=list.map((r,i)=>({x:i,y:r.elo,error:r.error,cls:tone(r.elo)})).filter(p=>p.y!=null);
+      return el('section','card',el('h2','',kp(name)),el('span','big '+tone(last.elo),last.elo==null?num(last.score)+' %':signed(last.elo,0)+' Elo'),
+        el('p','dim',`${last.title} · ${last.wins} / ${last.draws} / ${last.losses}`),
+        chart(points,{rules:[[0,'']],dots:true,digits:0,height:150,from:day(first.date),to:day(last.date),label:name}));
+    })),
+    card(T('Alle Ergebnisse','All results'),T('Aus Sicht der Engine gegen den Gegner. Tests von „neu“ gegen „alt“ stehen unter SPRT.','Seen from the engine against the opponent. Tests of "neu" against "alt" are in the SPRT view.'),
     table(T(['Datum','Lauf','Engine','Gegner','Partien','S / R / N','Punkte','Elo','± (95 %)'],['Date','Match','Engine','Opponent','Games','W / D / L','Score','Elo','± (95 %)']),
       [...rows].reverse().map(o=>[day(o.date),kp(o.title),kp(o.engine),kp(o.opponent),num(o.games,0),`${o.wins} / ${o.draws} / ${o.losses}`,num(o.score)+' %',signed(o.elo,0),num(o.error,0)])))];
 }
