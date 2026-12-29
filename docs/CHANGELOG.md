@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.1 (2026-12-29)
+
+- Go matches of `sigo-match` 0.6.1: games planned with progress, time control, LLR with the SPRT bounds, and gauntlets with the seeds on top (ME-756).
+
 ## No new version (2026-12-29)
 
 - Wiki: `tools/build_wiki.py` knows the new help section on Go matches and builds again.

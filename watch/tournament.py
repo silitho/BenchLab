@@ -6,7 +6,8 @@ POINTS = {"1-0": (1.0, 0.0), "0-1": (0.0, 1.0), "1/2-1/2": (0.5, 0.5)}
 
 def table(games, players=(), seed=None, by_score=False):
     """games: [(first mover, second mover, "1-0" | "0-1" | "1/2-1/2")] in the order they ended.
-    players: who takes part, also without a finished game. seed: the engine under test of a gauntlet.
+    players: who takes part, also without a finished game. seed: the engine under test of a gauntlet,
+    or a list of seeded engines.
 
     Returns {"players": [standing, best first], "cells": [[{"points", "games": [[points, colour]]}
     or None]]}, rows and columns in the order of the players. Colour "w" moved first, "b" second.
@@ -33,8 +34,9 @@ def table(games, players=(), seed=None, by_score=False):
     for name, row in rows.items():
         # Each opponent's points, times what was scored against that opponent.
         row["sb"] = sum(sum(p for p, _ in played) * rows[other]["points"] for other, played in met[name].items())
-    if seed in rows:
-        key = lambda r: (r["id"] != seed, -(r["score"] if r["score"] is not None else -1), -r["points"], r["id"])
+    seeds = [seed] if isinstance(seed, str) else list(seed or ())
+    if any(s in rows for s in seeds):
+        key = lambda r: (r["id"] not in seeds, -(r["score"] if r["score"] is not None else -1), -r["points"], r["id"])
     elif by_score:
         key = lambda r: (-(r["score"] if r["score"] is not None else -1), -r["points"], r["id"])
     else:

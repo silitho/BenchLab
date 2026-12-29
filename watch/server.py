@@ -294,12 +294,12 @@ class Watch:
         return run.title()
 
     def go_tournament(self, run, row):
-        """The same page for a Go match of sigo-match. Black moves first. Its events name neither the
-        number of games planned nor the time control."""
+        """The same page for a Go match of sigo-match. Black moves first. No expected end."""
         out = run.standings()
         data = run.summary(row["running"])
-        out.update(id=row["id"], title=row["title"], game="go", kind="tournament", running=row["running"],
-                   played=data["played"], total=None, tc=None, end=None, size=data["size"], komi=data["komi"],
+        out.update(id=row["id"], title=row["title"], game="go", kind=data["kind"] or "tournament",
+                   running=row["running"], played=data["played"], total=data["total"], tc=None,
+                   time=data["time"], end=None, size=data["size"], komi=data["komi"],
                    rules=data["rules"], now=[[g["black"], g["white"]] for g in data["live"]])
         return out
 

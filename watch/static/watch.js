@@ -457,8 +457,15 @@ function doneRow(run){
 // Go matches of sigo-match: figures only, no board yet. Black moves first.
 const goName=r=>`Go ${r.size??'?'}×${r.size??'?'}`;
 const goDuel=r=>r.engines.length===2;
+// Time per engine as sigo-match gives it: main time, then period seconds for so many stones
+const goTime=t=>!t?T('ohne Uhr','no clock'):!t.period?`${t.main} s`:(t.main?`${t.main} s + `:'')+(t.stones===1?T(`${t.period} s je Zug`,`${t.period} s per move`):T(`${t.period} s je ${t.stones} Steine`,`${t.period} s per ${t.stones} stones`));
+function goClock(r){
+  if(!r.time)return null;
+  const each=r.time.map(goTime);
+  return new Set(each).size===1?each[0]:each.map((t,i)=>`${r.engines[i]}: ${t}`).join(', ');
+}
 const goScore=r=>r.duel?`+${r.duel.wins} −${r.duel.losses} =${r.duel.draws}`:r.players.map(p=>`${p.name} ${p.points.toLocaleString(LOCALE)}/${p.games}`).join(' · ');
-const goWord=r=>r.verdict==='H1'?T('angenommen','accepted'):r.verdict==='H0'?T('abgelehnt','rejected'):goDuel(r)?T('ohne Entscheidung','no decision'):T('Turnier','tournament');
+const goWord=r=>r.verdict==='H1'?T('angenommen','accepted'):r.verdict==='H0'?T('abgelehnt','rejected'):goDuel(r)?r.no_sprt?T('kein SPRT','no SPRT'):T('ohne Entscheidung','no decision'):r.kind==='gauntlet'?'Gauntlet':T('Turnier','tournament');
 function goVerdict(r){
   const a=r.engines[0];
   if(r.verdict==='H1')return T(`Entschieden: angenommen, „${a}“ ist stärker.`,`Decided: accepted, "${a}" is stronger.`);
@@ -469,22 +476,31 @@ function goVerdict(r){
 function goCard(r){
   const d=el('article',null,'run'),h=el('h3',r.title),a=r.engines[0];
   h.append(el('span',r.running?T('läuft','running'):T('beendet/angehalten','ended/stopped'),'badge'+(r.running?'':' off')));
-  const what=el('p',`${goName(r)} · Komi ${r.komi??'–'} · ${r.rules??'–'} · `);what.append(kp(r.engines.join(' – ')));
+  const clock=goClock(r),what=el('p',`${goName(r)} · Komi ${r.komi??'–'} · ${r.rules??'–'}${clock?' · '+clock:''} · `);what.append(kp(r.engines.join(' – ')));
   d.append(h,what,el('p',goVerdict(r),'strong'));
   const dl=el('dl',null,'nums'),s=r.duel,figure=(k,v)=>{const c=el('div'),dt=el('dt');dt.append(...[k].flat());c.append(dt,el('dd',v));dl.append(c)};
-  figure(T('Partien','Games'),r.played);
+  figure(T('Partien','Games'),r.played+(r.total?' / '+r.total:''));
   if(s){
     figure([T('Siege „','Wins "'),kp(a),T('“','"')],s.wins);figure(T('Niederlagen','Losses'),s.losses);
     if(s.draws)figure('Jigo',s.draws);
-    figure('Elo (95 %)',`${signed(s.elo)} ± ${num(s.margin)}`);figure('LOS',num(100*s.los)+' %');figure('LLR',num(s.llr,2));
+    figure('Elo (95 %)',`${signed(s.elo)} ± ${num(s.margin)}`);figure('LOS',num(100*s.los)+' %');if(!r.no_sprt)figure('LLR',num(s.llr,2));
   }
   d.append(dl);
+  const p=goDuel(r)&&r.sprt;
+  if(p){
+    const bar=el('div',null,'llr'),fill=el('i'),v=s?.llr??0,share=Math.max(-1,Math.min(1,v/(v<0?-p.lower:p.upper)))*50;
+    fill.style.left=(share<0?50+share:50)+'%';fill.style.width=Math.abs(share)+'%';bar.append(fill,el('b'));
+    const ends=el('div',null,'ends');ends.append(el('span',T('abgelehnt ','rejected ')+num(p.lower,2)),el('span','LLR '+(s?num(s.llr,2):T('noch keiner','none yet'))),el('span',T('angenommen ','accepted ')+num(p.upper,2)));
+    d.append(bar,ends,el('p',T(`SPRT: ${signed(p.elo0,0)} gegen ${signed(p.elo1,0)} normalisierte Elo, höchstens ${r.total} Partien.`,`SPRT: ${signed(p.elo0,0)} against ${signed(p.elo1,0)} normalized Elo, at most ${r.total} games.`),'tiny'));
+  }else if(r.total){
+    const bar=el('div',null,'llr'),fill=el('i');fill.style.left='0';fill.style.width=Math.min(100,100*r.played/r.total)+'%';bar.append(fill);d.append(bar);
+  }
   const part=([points,games])=>`${points.toLocaleString(LOCALE)} / ${games}`;
   d.append(table([T('Engine','Engine'),T('Punkte','Points'),T('Partien','Games'),T('mit Schwarz','as Black'),T('mit Weiß','as White'),T('Ø Punktabstand','Avg. margin')],
     r.players.map(p=>[kp(p.name),p.points.toLocaleString(LOCALE),p.games,part(p.first),part(p.second),p.margin==null?'–':signed(p.margin)])));
   if(r.players.length>2){const p=el('p'),link=el('a',T('Turnierseite mit Kreuztabelle','Tournament page with crosstable'));link.href=`tournament?lang=${LANG}#${encodeURIComponent(r.id)}`;p.append(link);d.append(p)}
   for(const x of r.problems){const q=el('p',`⚠ ${x.kind==='T'?T('Zeitüberschreitungen','Time forfeits'):T('Ausfälle oder illegale Züge','Failures or illegal moves')}: ${x.count}× `,'warn');q.append(kp(x.engine));d.append(q)}
-  if(s&&r.curve.length>1)d.append(chart(T('Verlauf des LLR','Course of the LLR'),r.curve,[[0,T('Null','zero')]]));
+  if(s&&!r.no_sprt&&r.curve.length>1)d.append(chart(T('Verlauf des LLR','Course of the LLR'),r.curve,p?[[p.lower,T('abgelehnt','rejected')],[p.upper,T('angenommen','accepted')]]:[[0,T('Null','zero')]]));
   if(r.running){
     d.append(el('p',`${T('Laufende Partien','Games in progress')} (${r.live.length}):`));
     const ul=el('ul',null,'boards');
@@ -538,7 +554,7 @@ function summary(){
   const next=(startsAuto(q)&&q.items.find(i=>i.next))||q?.items?.find(i=>i.state==='geplant');
   const pairs=[[T('Läuft gerade','Running now'),[...live.map(r=>explain(r).title),...state.go.filter(r=>r.running).map(r=>r.title),...working().map(t=>t.title)].join(', ')||T('kein Test','no test')]];
   const go=!first&&state.go.find(r=>r.running);
-  if(go)pairs.push([T('Stand','So far'),`${go.played} ${T('Partien','games')} · ${go.duel?'LLR '+num(go.duel.llr,2):goName(go)}`]);
+  if(go)pairs.push([T('Stand','So far'),`${go.played}${go.total?' / '+go.total:''} ${T('Partien','games')} · ${go.duel&&!go.no_sprt?'LLR '+num(go.duel.llr,2):goName(go)}`]);
   if(first){
     const s=first.stats,llr=first.sprt?.llr,end=first.pace?.end;
     pairs.push([T('Stand','So far'),`${first.played??s.games}${first.total?' / '+first.total:''} ${T('Partien','games')}${llr!=null?' · LLR '+num(llr,2):s.elo!=null?' · Elo '+signed(s.elo):''}`],

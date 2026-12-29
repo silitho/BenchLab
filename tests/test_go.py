@@ -112,6 +112,25 @@ class GoMatch(Folder):
         self.assertEqual((a["margin"], b["margin"], c["margin"]), (5.0, -4.2, -1.2))
         self.assertEqual(t["cells"][0][1]["margin"], 7.5)
 
+    def test_go6_what_the_start_event_says(self):
+        start_061 = ('{"type":"start","engines":["A","B","C"],"size":9,"komi":7.5,"rules":"chinese",'
+                     '"resumed_pairs":0,"tournament":"gauntlet","seeds":1,"rounds":2,"games":8,'
+                     '"time":[{"main":0,"period":1,"stones":1},null,null],"sprt":null}')
+        self.events(start_061, game(1, "A", "B", "W+1.5"), folder="cup")
+        data = json.loads(self.watch().tournaments("", "en"))["tournament"]
+        self.assertEqual((data["kind"], data["total"], data["time"][0]["period"]), ("gauntlet", 8, 1))
+        self.assertEqual([p["name"] for p in data["players"]], ["A", "B", "C"])  # the seed first, also behind
+        self.events('{"type":"start","engines":["new","old"],"size":9,"komi":7.5,"rules":"chinese",'
+                    '"resumed_pairs":0,"tournament":"duel","seeds":null,"rounds":null,"games":100,'
+                    '"time":[null,null],"sprt":{"elo0":0,"elo1":10,"alpha":0.05,"beta":0.05,'
+                    '"lower":-2.9444,"upper":2.9444}}')
+        go = gorun.GoMatches(self.dir)
+        run = go.get("runs/change").summary(False)
+        self.assertEqual((run["total"], run["sprt"]["upper"], run["no_sprt"]), (100, 2.9444, False))
+        self.events(start(["new", "old"]), folder="old")
+        run = gorun.GoMatches(self.dir).get("runs/old").summary(False)
+        self.assertEqual((run["total"], run["sprt"], run["no_sprt"], run["time"]), (None, None, False, None))
+
     def test_go5_two_engines_are_no_tournament(self):
         self.events(start(["new", "old"]), game(1, "new", "old", "B+1.5"))
         self.assertEqual(json.loads(self.watch().tournaments())["list"], [])
