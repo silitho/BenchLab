@@ -1,8 +1,9 @@
 # Feature Requests für BenchLab
 
 Stand: 27.12.2026. Abgeleitet aus [COMPETITORS.md](COMPETITORS.md). Das sind Vorschläge: Umgesetzt wird
-erst, was Michael freigibt; dann bekommt jeder Punkt ein Linear-Issue. **Stand 0.15.2:
-FR-1 bis FR-41 sind umgesetzt**, offen ist nur das Verteilen auf mehrere Rechner (zurückgestellt). Aufwand ist eine grobe
+erst, was Michael freigibt; dann bekommt jeder Punkt ein Linear-Issue. **Stand 0.16.1:
+FR-1 bis FR-41 sind umgesetzt**, offen ist nur das Verteilen auf mehrere Rechner (zurückgestellt). Dazu
+kamen die Turnierseite, das Rundenturnier (0.16.0) und `sprt.py tournament` (0.16.1). Aufwand ist eine grobe
 Schätzung (klein, mittel, groß).
 
 ## Zuerst (großer Nutzen für SiCE)

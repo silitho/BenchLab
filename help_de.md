@@ -108,6 +108,9 @@ nach Änderungen ausführen:
 | :-- | :-- |
 | `test_benchlab.py` | Einstellungsdatei, Vorbereiten von SPRT-Läufen, Bench-Prüfung und Rückgabewerte, Grundlagen der Seite, Dashboards, Tempomessung, Abstimmung, Engine-Prüflauf, Teststellungen, gleichzeitige Partien, Versionen, Bayes-Optimierung, Tuning-Stellungen, Ereignisse, KI-Anbindung, Doku |
 | `test_tournament.py` | Rundenturnier, Tabelle, Kreuztabelle, Turnierseite |
+| `test_tools.py` | Eichlauf, Elo-Stufen, Bedenkzeit nach Rechnertempo, Chess960 und die weiteren Werkzeuge, Ansichten des Dashboards |
+| `test_queue.py` | Reihenfolge der Warteschlange, Start des nächsten Tests, Version auf der Seite |
+| `test_token.py` | das Token der Seite und die Links, die es eintragen |
 | `test_watch_page.py` | die Zuschauerseite an einem nachgestellten Testordner: Zahlen, Warnungen, Nachspielen, Live-Bretter, Warteschlange, Rangliste, Bot; auch im Browser |
 | `fake_engine.py` | eine winzige Engine mit Zufallszügen für die Tests |
 
@@ -131,7 +134,7 @@ Unterschied ist `elo1`“. Der LLR wandert auf eine von zwei Grenzen zu; die obe
 an, die untere lehnt sie ab.
 
     sprt.py [--config DATEI] start --new PROGRAMM --base PROGRAMM [Optionen]
-    sprt.py tournament ENGINE ENGINE ENGINE [ENGINE ...] [options]
+    sprt.py tournament ENGINE ENGINE ENGINE [ENGINE ...] [Optionen]
     sprt.py status [Laufordner]
     sprt.py stop   [Laufordner]
     sprt.py resume [Laufordner] [--max-games N] [--concurrency N] [--wait]
