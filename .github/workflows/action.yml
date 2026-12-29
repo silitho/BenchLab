@@ -1,0 +1,70 @@
+name: Action
+
+# Tries action.yml with a real engine (SiCE) and with a broken one (SPEC TOOL-10).
+on:
+  pull_request:
+    paths: [action.yml, 'check/**', 'sprt/**', .github/workflows/action.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Engine check only
+            sprt: false
+          - name: Engine check and SPRT
+            sprt: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: silitho/SiCE
+          ref: v0.3.77
+          path: engine
+      - name: Build the engine
+        run: |
+          cmake -S engine -B engine/build -DSICE_ARCH=x86-64-avx2 -DCMAKE_BUILD_TYPE=Release
+          cmake --build engine/build -j4 --target sice
+          cp engine/build/sice base-sice
+      - uses: ./
+        with:
+          engine: engine/build/sice
+          base: ${{ matrix.sprt && 'base-sice' || '' }}
+
+  broken:
+    name: A broken engine fails
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Write an engine that moves illegally
+        run: |
+          cat > broken <<'ENGINE'
+          #!/bin/sh
+          while read -r command rest; do
+            case $command in
+              uci) echo "id name broken"; echo "uciok" ;;
+              isready) echo "readyok" ;;
+              go) echo "bestmove a1a1" ;;
+              quit) exit 0 ;;
+            esac
+          done
+          ENGINE
+          chmod +x broken
+      - uses: ./
+        id: action
+        continue-on-error: true
+        with:
+          engine: broken
+      - name: The action must have failed
+        env:
+          OUTCOME: ${{ steps.action.outcome }}
+        run: '[ "$OUTCOME" = failure ]'
