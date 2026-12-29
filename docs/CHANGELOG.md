@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.5 (2026-12-29)
+
+- Spectator page: under "Now" a running tuning or Bayesian optimization showed only the word "card" instead of its name and progress; with a Bayesian optimization that is not in the queue file, the English page did not load (ME-736).
+
 ## No new version (2026-12-29)
 
 - Releases: the release notes come from `docs/releases/<tag>.md` if there is one (ME-741).
