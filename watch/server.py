@@ -137,6 +137,8 @@ class Watch:
                                         "go_week": self.go.week(go, host["measuring"]) if go_only else [],
                                         "runs": runs,
                                         "go": go,
+                                        "go_sources": self.titles([{"id": k, "title": self.go_title(k)}
+                                                                   for k in sorted(self.go.find())]),
                                         "lichess": finished,
                                         "sources": [{"id": r["id"], "title": r.get("title") or r["id"]}
                                                     for r in history if not r.get("pending")],
@@ -372,6 +374,9 @@ class Watch:
 
     def game_rows(self, key, lang="de"):
         with self.lock:
+            if key in self.go.find():
+                run = self.go.get(key)
+                return encode({"go": True, "size": run.start.get("size"), "games": run.rows()}, lang)
             run = self.matches.get(key)
             if not run:
                 return None
@@ -379,6 +384,9 @@ class Watch:
 
     def game(self, run, n, lang="de"):
         with self.lock:
+            if run in self.go.find():
+                data = self.go.get(run).replay(n)
+                return encode(data, lang) if data else None
             if run == "lichess":
                 games = self.lichess.games
             else:

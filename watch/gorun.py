@@ -20,10 +20,21 @@ MARGIN = re.compile(r"^([BW])\+(\d+(?:\.\d+)?)$")
 
 
 def position(size, moves):
-    """The board after moves [(colour "b" or "w", vertex such as "C3" or "pass")]: its rows from the top
-    ("." empty, "b", "w") and how many stones each colour has captured. A group without liberties is
-    taken off, first the other side's, then the mover's own (suicide, where the rules allow it)."""
+    """The last of positions(): the board after all moves."""
+    for out in positions(size, moves):
+        pass
+    return out
+
+
+def positions(size, moves):
+    """The empty board and the board after each of the moves [(colour "b" or "w", vertex such as "C3" or
+    "pass")]: its rows from the top ("." empty, "b", "w") and how many stones each colour has captured.
+    A group without liberties is taken off, first the other side's, then the mover's own (suicide,
+    where the rules allow it)."""
     stones, captured = {}, {"b": 0, "w": 0}
+
+    def board():
+        return ["".join(stones.get((x, y), ".") for x in range(size)) for y in range(size)], dict(captured)
 
     def around(x, y):
         return [(a, b) for a, b in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1))
@@ -41,10 +52,12 @@ def position(size, moves):
                     open_.append(n)
         return group
 
+    yield board()
     for colour, vertex in moves:
         at = point(size, vertex)
         if not at:
-            continue  # a pass
+            yield board()  # a pass
+            continue
         stones[at] = colour
         for n in around(*at):
             if stones.get(n) not in (None, colour):
@@ -56,7 +69,7 @@ def position(size, moves):
         captured["w" if colour == "b" else "b"] += len(taken)
         for p in taken:
             del stones[p]
-    return ["".join(stones.get((x, y), ".") for x in range(size)) for y in range(size)], captured
+        yield board()
 
 
 def point(size, vertex):
@@ -171,6 +184,48 @@ class GoRun:
                 colour, vertex = game["played"][-1]
                 out["last"] = {"color": colour, "move": vertex, "point": point(size, vertex)}
         return out
+
+    def rows(self):
+        """The finished games for the list of the replay."""
+        return [{"n": n, "white": g["white"], "black": g["black"], "result": g["result"]}
+                for n, g in sorted(self.games.items())]
+
+    def replay(self, number):
+        """A finished game move by move, read from the file again; None if there is no such game."""
+        size = self.start.get("size")
+        if number not in self.games or not (isinstance(size, int) and 2 <= size <= len(COLUMNS)):
+            return None
+        moves, played = [], False
+        mark = re.compile(r'^\{"type":"(?:game_start|move|game_end)","game":%d,' % number)
+        try:
+            with open(self.path, encoding="utf-8", errors="replace") as f:
+                for line in f:
+                    if not mark.match(line):
+                        continue
+                    try:
+                        event = json.loads(line)
+                        if event["type"] == "game_start":  # again after a resume: from the start
+                            moves = [("bw"[i % 2], str(v), None) for i, v in enumerate(event.get("opening") or [])]
+                        elif event["type"] == "move":
+                            moves.append((event["color"], str(event["move"]), event.get("seconds")))
+                        else:
+                            played = True
+                    except (ValueError, KeyError, TypeError):
+                        pass
+        except OSError:
+            return None
+        if not played:
+            return None
+        game = self.games[number]
+        plies = []
+        for i, (rows, captured) in enumerate(positions(size, [m[:2] for m in moves])):
+            ply = {"board": rows, "captured": captured}
+            if i:
+                colour, vertex, seconds = moves[i - 1]
+                ply.update(last={"color": colour, "move": vertex, "point": point(size, vertex)}, time=seconds)
+            plies.append(ply)
+        return {"go": True, "size": size, "plies": plies,
+                "tags": {"White": game["white"], "Black": game["black"], "Result": game["result"]}}
 
     def title(self):
         try:

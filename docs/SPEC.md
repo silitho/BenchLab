@@ -110,9 +110,13 @@ distributing games over several computers.
   board too. A file that does not name the size shows the move numbers only. *(the drawing checked by
   hand)*
 - GO-8 A test folder with Go matches and nothing of chess (no run, bot, tuning, queue entry, test
-  position or version) shows no chess-only parts: no queue and replay view, no archive, no "Next" on
+  position or version) shows no chess-only parts: no queue view, no archive, no "Next" on
   the spectator page; on the dashboard no list of games, and an overview of the running match, the
   matches of the last 7 days and the test computer. *(the hiding checked by hand)*
+- GO-9 The finished games of a Go match can be replayed in the view "Games": on a Go board, move by
+  move from the empty board through the opening, with the captured stones, the last move and the time
+  of each move; while no game has finished, an empty Go board of the size of the match. *(the drawing
+  checked by hand)*
 
 ## Queue order (QUEUE)
 - QUEUE-1 With `--allow-control` a waiting test can be moved one place earlier or later; the order is
