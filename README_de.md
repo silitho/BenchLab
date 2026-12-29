@@ -4,7 +4,7 @@ Testwerkzeuge für UCI-Schachengines: herausfinden, ob eine Änderung die Engine
 Tests live im Heimnetz verfolgen, Suchkonstanten abstimmen und das Tempo auf einem ruhigen Rechner
 messen. Python 3.9 oder neuer, nur Standardbibliothek (die Abstimmung braucht zusätzlich
 `python-chess`). macOS und Linux. Unter Windows
-nur über [WSL2](INSTALL_de.md#windows-mit-wsl2-ungetestet), das ist ungetestet. Version 0.18.1.
+nur über [WSL2](INSTALL_de.md#windows-mit-wsl2-ungetestet), das ist ungetestet. Version 0.19.0.
 
 [Webseite](https://silitho.github.io/BenchLab/de/) · [English](README.md) · [Installation](INSTALL_de.md) · [Hilfe](help_de.md) · [Anforderungen](docs/SPEC.md) · [Änderungen](docs/CHANGELOG.md)
 
@@ -82,7 +82,7 @@ Rückschritts.
 Tabelle und live geführter Kreuztabelle.
 
 **Go-Läufe** von [SiGo](https://github.com/silitho/SiGo) (`sigo-match --events`): Ergebnisse und
-laufende Partien auf der Zuschauerseite, Turniere auf der Turnierseite
+laufende Partien auf dem Brett auf der Zuschauerseite, Turniere auf der Turnierseite
 ([Hilfe](help_de.md#go-läufe-sigo)).
 
 **Aktuelle Elo** deiner Engine mit Unsicherheit und Datum auf Zuschauerseite und Dashboard, aus dem neuesten Match gegen Engines mit bekannter Wertung.

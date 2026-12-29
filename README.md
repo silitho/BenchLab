@@ -4,7 +4,7 @@ Test tools for UCI chess engines: find out whether a change makes your engine st
 tests live in your home network, tune search constants and measure speed on a quiet machine.
 Python 3.9 or newer, standard library only (tuning also needs `python-chess`). macOS and Linux. On Windows only through
 [WSL2](INSTALL.md#windows-with-wsl2-untested), which is untested.
-Version 0.18.1.
+Version 0.19.0.
 
 [Website](https://silitho.github.io/BenchLab/) · [Deutsch](README_de.md) · [Installation](INSTALL.md) · [Help](help.md) · [Requirements](docs/SPEC.md) · [Changelog](docs/CHANGELOG.md)
 
@@ -83,8 +83,8 @@ regression.
 **Tournaments** (`/tournament`): round robin (`sprt.py tournament`) and gauntlet with
 standings and a live crosstable.
 
-**Go matches** of [SiGo](https://github.com/silitho/SiGo) (`sigo-match --events`): results and games
-under way on the spectator page, tournaments on the tournament page
+**Go matches** of [SiGo](https://github.com/silitho/SiGo) (`sigo-match --events`): results, and the games
+under way on their boards on the spectator page, tournaments on the tournament page
 ([help](help.md#go-matches-sigo)).
 
 **Current Elo** of your engine, with range and date, on the spectator page and the dashboard, from the latest match against engines whose rating you know.

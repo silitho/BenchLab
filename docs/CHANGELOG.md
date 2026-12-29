@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.0 (2026-12-29)
+
+- Go board: the games of a running Go match are followed move by move on the spectator page and the big screen, with the last move, who is to move and the captured stones (ME-757).
+
 ## 0.18.1 (2026-12-29)
 
 - Go matches of `sigo-match` 0.6.1: games planned with progress, time control, LLR with the SPRT bounds, and gauntlets with the seeds on top (ME-756).

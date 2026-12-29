@@ -528,12 +528,13 @@ The folder name is the title; a file `run.json` with `{"title": "..."}` next to 
 
 - **Spectator page:** board size, komi, rules, games, and for two engines wins, losses, Elo, LOS,
   LLR with its course and the verdict of the SPRT, points by colour, the average lead in Go points and
-  the games being played with their move number.
+  the games being played on their boards: move number, last move (ring), who is to move and the
+  stones captured. The big screen shows these boards too.
 - **Tournament page:** matches of three or more engines, with standings and crosstable.
 
 The lead in points counts only games scored to the end, not resignations, time forfeits or failures.
 With `sigo-match` 0.6.1 or newer the pages also show the games planned, the time control, the SPRT
-bounds and a gauntlet. There is no Go board yet. Go matches are not in the queue, the
+bounds and a gauntlet. Finished games cannot be replayed move by move. Go matches are not in the queue, the
 archive or the messages.
 
 ## Dashboards
