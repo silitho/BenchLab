@@ -13,6 +13,27 @@ import bayes  # noqa: E402
 POINTS = 25
 
 
+def arguments(command):
+    """{option: value} of a command line that runs bayes.py, or None. Wrappers such as caffeinate,
+    which only name the program in their arguments, do not count."""
+    words = command.split()
+    if not words or not os.path.basename(words[0]).lower().startswith("python") \
+            or "bayes.py" not in [os.path.basename(w) for w in words[1:]]:
+        return None
+    found = {"--state": "bayes_state.json", "--iterations": "40", "--pairs": "16"}  # as in bayes.py
+    for i, word in enumerate(words):
+        name, sign, value = word.partition("=")
+        if name in found and (sign or i + 1 < len(words)):
+            found[name] = value if sign else words[i + 1]
+    return found
+
+
+def seconds(etime):
+    """Seconds of the elapsed time of ps, [[days-]hours:]minutes:seconds."""
+    parts = [int(x) for x in etime.replace("-", ":").split(":")]
+    return sum(v * f for v, f in zip(reversed(parts), (1, 60, 3600, 86400)))
+
+
 def read(path):
     """(params, observations) of a state file, or None if it is something else."""
     try:
@@ -94,3 +115,34 @@ class Views:
             if self.cache[path][1]:
                 out.append({"id": os.path.relpath(path, self.root), "changed": changed, **self.cache[path][1]})
         return sorted(out, key=lambda v: -v["changed"])[:3]
+
+    def runs(self, processes):
+        """Every optimization for the queue: the running ones from the output of
+        "ps -o etime=,command=", the others from their state files."""
+        out = {}
+        for line in processes.splitlines():
+            etime, _, command = line.strip().partition(" ")
+            found = arguments(command.strip())
+            if not found:
+                continue
+            path = found["--state"]
+            if not os.path.isabs(path):  # ps does not tell the working directory
+                same = [f for f in self.found if os.path.basename(f) == os.path.basename(path)]
+                path = same[0] if len(same) == 1 else None
+            try:
+                total, pairs, elapsed = int(found["--iterations"]), int(found["--pairs"]), seconds(etime)
+            except ValueError:
+                continue
+            data = read(path) if path else None  # not written before the first iteration ends
+            observations = data[1] if data else []
+            name = os.path.relpath(path, self.root) if path else found["--state"]
+            out[name] = {"id": name, "folder": os.path.dirname(name), "running": True, "elapsed": elapsed,
+                         "iteration": len(observations), "total": total,
+                         "games": sum(n for _, _, n in observations), "total_games": total * pairs * 2}
+        for path in self.found:
+            name = os.path.relpath(path, self.root)
+            data = None if name in out else read(path)
+            if data:
+                out[name] = {"id": name, "folder": os.path.dirname(name), "running": False,
+                             "games": sum(n for _, _, n in data[1])}
+        return list(out.values())

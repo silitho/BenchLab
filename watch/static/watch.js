@@ -457,7 +457,10 @@ function doneRow(run){
 function runs(){
   const box=$('runs'),y=scrollY,live=state.runs.filter(r=>r.running),done=state.runs.filter(r=>!r.running);
   box.replaceChildren(...live.map(runCard));
-  if(!live.length)box.append(el('p',state.runs.length?T('Gerade läuft kein Test. Beendete Tests stehen unter „Ergebnisse“.','No test is running right now. Finished tests are under "Results".'):T('Zurzeit keine Testpartien der letzten drei Tage gefunden.','No test games from the last three days found at the moment.')));
+  // Parameter tunings play no match, so they get a short card of their own here.
+  for(const t of working())box.append(el('section','card',el('h2','',t.title),el('p',t.text)));
+  if(!live.length){const past=T('Beendete Tests stehen unter „Ergebnisse“.','Finished tests are under "Results".');
+    box.append(el('p',working().length?past:state.runs.length?T('Gerade läuft kein Test. ','No test is running right now. ')+past:T('Zurzeit keine Testpartien der letzten drei Tage gefunden.','No test games from the last three days found at the moment.')));}
   $('finished').replaceChildren(...done.map(doneRow));
   if(!done.length)$('finished').append(el('p',T('In den letzten drei Tagen ist kein Test zu Ende gegangen. Ältere stehen im Archiv.','No test ended in the last three days. Older ones are in the archive.')));
   if(scrollY!==y)scrollTo(0,y);
@@ -471,11 +474,14 @@ function machine(){
   if(m.cpu)box.append(el('p',T(`Mittel der letzten ${m.cpu_seconds} Sekunden.`,`Mean of the last ${m.cpu_seconds} seconds.`),'tiny'));
 }
 const startsAuto=q=>q?.auto?.active&&!q.auto.paused;
+// Running tunings, which are not among the matches: title and progress
+const working=()=>[...(state.tuning??[]).filter(t=>t.running).map(t=>({title:T('Parameter-Abstimmung (SPSA)','Parameter tuning (SPSA)'),text:T(`Iteration ${t.iteration} von ${t.total}`,`Iteration ${t.iteration} of ${t.total}`)})),
+  ...(state.optimizing??[]).map(o=>({title:(state.queue?.items??[]).find(i=>i.folder&&(o.folder===i.folder||o.folder.startsWith(i.folder+'/')))?.title??T('Bayes-Optimierung','Bayesian optimization'),text:T(`${o.games} von ${o.total_games} Partien`,`${o.games} of ${o.total_games} games`)}))];
 // The short overview above the views
 function summary(){
   const live=state.runs.filter(r=>r.running),first=live[0],m=state.machine,q=state.queue;
   const next=(startsAuto(q)&&q.items.find(i=>i.next))||q?.items?.find(i=>i.state==='geplant');
-  const pairs=[[T('Läuft gerade','Running now'),live.length?live.map(r=>explain(r).title).join(', '):T('kein Test','no test')]];
+  const pairs=[[T('Läuft gerade','Running now'),[...live.map(r=>explain(r).title),...working().map(t=>t.title)].join(', ')||T('kein Test','no test')]];
   if(first){
     const s=first.stats,llr=first.sprt?.llr,end=first.pace?.end;
     pairs.push([T('Stand','So far'),`${first.played??s.games}${first.total?' / '+first.total:''} ${T('Partien','games')}${llr!=null?' · LLR '+num(llr,2):s.elo!=null?' · Elo '+signed(s.elo):''}`],
@@ -490,6 +496,7 @@ function summary(){
   for(const r of state.runs.filter(problems))note(T(`⚠ ${explain(r).title}: Partien sind nicht sauber zu Ende gegangen`,`⚠ ${explain(r).title}: games did not end properly`),r.running?'#now':'#results');
   if(m?.measuring)note(T('Gerade läuft eine Tempomessung.','A speed measurement is running.'),'dashboard?lang='+LANG+'#overview');
   for(const t of (state.tuning??[]).filter(t=>t.running))note(T(`Abstimmung läuft: Iteration ${t.iteration} von ${t.total}`,`Tuning is running: iteration ${t.iteration} of ${t.total}`),'dashboard?lang='+LANG+'#spsa');
+  for(const o of state.optimizing??[])note(T(`Bayes-Optimierung läuft: ${o.iteration} von ${o.total} Runden fertig`,`Bayesian optimization is running: ${o.iteration} of ${o.total} iterations done`),'dashboard?lang='+LANG+'#bayes');
   if(state.bot&&!state.bot.over)note(T(`${NAME} spielt gerade auf Lichess`,`${NAME} is playing on Lichess`),'#now',$('botsec'));
 }
 // One view at a time, named in the address

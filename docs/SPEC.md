@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.16.1. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.16.2. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -65,6 +65,8 @@ distributing games over several computers.
   requests from private networks only.
 - PAGE-4 Without a bot log and bot games the bot section is hidden.
 - PAGE-5 A queue entry finds its run by folder name or by ticket number.
+- PAGE-6 A running Bayesian optimization (`spsa/bayes.py`) is shown as running, with its games so far, and
+  never as planned; stopped before its last game it is "stopped", after it "done".
 
 ## Tournament page (TOURN)
 - TOURN-1 `/tournament` shows every match with three or more engines (round robin or gauntlet), a

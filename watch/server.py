@@ -110,13 +110,15 @@ class Watch:
                 history = self.matches.archive(host["measuring"])  # also finds the prepared runs
                 self.history = history
                 tunings = self.tunings.state()
+                bayes = self.bayes.state(time.time())
+                optimizing = self.bayes.runs(processes)
                 progress = self.progress(history)
                 folders = [os.path.join(self.matches.root, r["id"]) for r in history
                            if "spsa" not in r["id"].lower() and "fehlstart" not in r["id"].lower()]
                 rated = self.ratings.state(folders, host["measuring"])
                 balanced = self.balance.state(folders, host["measuring"])
                 queue = queueplan.plan(self.read_queue(), self.matches.root, runs, history, host["measuring"],
-                                       self.matches.waiting, tunings)
+                                       self.matches.waiting, tunings, optimizing)
                 if queue and self.queue:
                     self.automatic_start(queue)
                 tests = sources.epd_history(self.matches.root)
@@ -132,7 +134,9 @@ class Watch:
                                         "balance": balanced, "events": self.events.messages(),
                                         "versions": versions, "health": self.engine_history(history),
                                         "opponents": self.opponent_history(history),
-                                        "bayes": self.bayes.state(time.time()), "control": bool(self.control)}
+                                        "bayes": bayes,
+                                        "optimizing": [o for o in optimizing if o["running"]],
+                                        "control": bool(self.control)}
                 self.bodies = {}
                 self.at = time.time()
             if lang not in self.bodies:

@@ -100,6 +100,7 @@ changing something:
 
 | File | What it checks |
 | :-- | :-- |
+| `test_bayes_queue.py` | a Bayesian optimization in the queue |
 | `test_benchlab.py` | settings file, preparing SPRT runs, bench check and exit codes, page basics, dashboards, speed measurement, tuning, engine check, test positions, games at once, versions, Bayesian optimization, tuning positions, events, AI access, documentation |
 | `test_tournament.py` | round robin, standings, crosstable, tournament page |
 | `test_tools.py` | calibration, rating levels, time control by speed, Chess960 and the other tools, dashboard views |
