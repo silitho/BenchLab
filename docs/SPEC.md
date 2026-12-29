@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.25.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.25.1. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -113,7 +113,7 @@ distributing games over several computers.
   position or version) shows no chess-only parts: no archive, and no queue view or "Next" on
   the spectator page unless a Go match is waiting (GO-10); on the dashboard an overview of the running match, the
   matches of the last 7 days and the test computer. *(the hiding checked by hand)*
-- GO-15 The dashboard view "Games" is always there; under "Go" it lists the finished games of every Go
+- GO-15 The dashboard view "Games" is always there; for Go it lists the finished games of every Go
   match (black, white, result), and a number opens its replay. *(page checked by hand)*
 - GO-16 The dashboard view "Engine" shows for chess and for Go, apart: time per move, game length, the
   share of wins of the first mover (White in chess, Black in Go), draws, and games ended early (adjudicated
@@ -129,8 +129,8 @@ distributing games over several computers.
   is estimated from the number of games, the games at once and the time per move measured in other Go
   matches (same board first), without any from `--time` as an upper limit, else it stays open. A running
   match uses its pace after 10 games.
-- GO-11 The dashboard shows Go apart from chess, under its own heading; no sum, Elo or rating list
-  joins the two. SPRT: per match with bounds LLR and its course, games, wins and losses, Elo and the
+- GO-11 The dashboard shows Go apart from chess, one game at a time: a switch "Chess | Go" at the top of
+  a view, only if that view has figures of both; no sum, Elo or rating list joins the two. SPRT: per match with bounds LLR and its course, games, wins and losses, Elo and the
   game pairs. Engine: per match and engine the games, losses on time (`+T`), failures (`+F`), mean
   and longest time per move. Opponents: the pairings of engines from the `stats` events, without
   "neu" against "alt", which are SPRT tests; no Elo if every point went one way. Ratings: with Ordo
