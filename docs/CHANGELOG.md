@@ -5,6 +5,10 @@
 - Go matches of `sigo-match` (SiGo) show on the spectator page: results, Elo, LLR and the games being played, read from the event file (`--events`). No Go board yet (ME-752).
 - Tournament page: Go tournaments with points by colour and the average lead in Go points, without the chess figures (ME-753).
 
+## No new version (2026-12-29)
+
+- Docs and website: the current Elo among the features, `test_strength.py` in the list of self-tests, feature requests brought up to 0.17.3.
+
 ## 0.17.3 (2026-12-29)
 
 - Header: the version number is written thinner and finer than the name BenchLab before it (ME-750).

@@ -113,6 +113,7 @@ nach Änderungen ausführen:
 | `test_go.py` | Go-Läufe von sigo-match, ihre Seiten |
 | `test_tools.py` | Eichlauf, Elo-Stufen, Bedenkzeit nach Rechnertempo, Chess960 und die weiteren Werkzeuge, Ansichten des Dashboards |
 | `test_icons.py` | die Symbole der Seiten für Tab und Home-Bildschirm |
+| `test_strength.py` | die aktuelle Elo aus einem Match gegen Engines mit bekannter Wertung |
 | `test_queue.py` | Reihenfolge der Warteschlange, Start des nächsten Tests, Version auf der Seite |
 | `test_token.py` | das Token der Seite und die Links, die es eintragen |
 | `test_watch_page.py` | die Zuschauerseite an einem nachgestellten Testordner: Zahlen, Warnungen, Nachspielen, Live-Bretter, Warteschlange, Rangliste, Bot; auch im Browser |
