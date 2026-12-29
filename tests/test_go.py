@@ -181,6 +181,66 @@ class GoMatch(Folder):
         self.assertEqual(data["plies"][3]["board"][2], "......b..")
         self.assertIsNone(watch.game("runs/change", 2))
 
+    def fake_match(self, seconds=60):
+        """A stand-in for sigo-match: writes the start event and a state file, then waits."""
+        path = os.path.join(self.dir, "sigo-match")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("#!%s\n" % sys.executable + """import sys, time
+args = sys.argv[1:]
+value = lambda name: args[args.index(name) + 1]
+if "--broken" in args:
+    sys.exit("no such engine")
+open(value("--state"), "a").write("settings\\n")
+open(value("--events"), "a").write('{"type":"start","engines":["new","old"],"size":9,"komi":7.5,'
+                                  '"rules":"chinese","resumed_pairs":0,"games":10}\\n'
+                                  '{"type":"game_end","game":1,"black":"new","white":"old","result":"B+1.5",'
+                                  '"winner":"b","moves":1}\\n')
+time.sleep(%d)
+""" % seconds)
+        os.chmod(path, 0o755)
+        return path
+
+    def prepare(self, *args):
+        done = self.run_tool(os.path.join(ROOT, "sprt", "gomatch.py"), "prepare", "--name", "change", "--",
+                             self.fake_match(), *args)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return "runs/" + os.listdir(os.path.join(self.dir, "runs"))[0]
+
+    def test_go10_a_prepared_match_waits_in_the_queue_and_is_started(self):
+        folder = self.prepare()
+        state = json.loads(self.watch().state("en"))
+        item, = state["queue"]["items"]
+        self.assertEqual((item["folder"], item["state"], item["title"]), (folder, "geplant", "change"))
+        self.assertEqual((state["go_only"], state["sources"], state["go"]), (True, [], []))
+        queue = put(self.dir, "queue.json", '{"items": []}')
+        done = self.run_tool(os.path.join(ROOT, "watch", "queuerun.py"), "--root", self.dir, "--queue", queue,
+                             "--once")
+        path = os.path.join(self.dir, folder)
+        self.addCleanup(self.run_tool, os.path.join(ROOT, "sprt", "gomatch.py"), "stop", path)
+        self.assertEqual(done.stdout.strip(), "started " + folder, done.stderr)
+        watch = self.watch()
+        item, = json.loads(watch.state("en"))["queue"]["items"]
+        self.assertEqual((item["state"], item["total_games"]), ("läuft", 10))
+        runs = watch.control = server.control.Control(self.dir)
+        self.assertEqual([r["state"] for r in runs.runs()], ["running"])
+        # While it runs, nothing else is started; it can be stopped and continued.
+        self.assertIn("running", server.queuerun.busy(self.dir))
+        self.assertTrue(runs.act("stop", folder)[0])
+        self.assertEqual([r["state"] for r in runs.runs()], ["stopped"])
+        item, = json.loads(self.watch().state("en"))["queue"]["items"]
+        self.assertEqual(item["state"], "angehalten")
+        self.assertTrue(runs.act("resume", folder)[0])
+        self.assertEqual([r["state"] for r in runs.runs()], ["running"])
+
+    def test_go10_a_match_that_cannot_start_and_wrong_commands(self):
+        folder = self.prepare("--broken")
+        done = self.run_tool(os.path.join(ROOT, "sprt", "gomatch.py"), "resume", folder)
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("no such engine", done.stderr)
+        for args in (["--", "sigo-match-is-missing"], ["--", self.fake_match(), "--events", "x"], []):
+            done = self.run_tool(os.path.join(ROOT, "sprt", "gomatch.py"), "prepare", *args)
+            self.assertEqual(done.returncode, 2, args)
+
     def test_go5_two_engines_are_no_tournament(self):
         self.events(start(["new", "old"]), game(1, "new", "old", "B+1.5"))
         self.assertEqual(json.loads(self.watch().tournaments())["list"], [])

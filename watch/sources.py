@@ -503,7 +503,7 @@ class Matches:
             created = os.path.getmtime(os.path.join(folder, "run.json"))
         except (OSError, ValueError):
             info, created = {}, 0
-        return {"id": os.path.relpath(folder, self.root), "created": created,
+        return {"id": os.path.relpath(folder, self.root), "created": created, "go": "sigo" in info,
                 "title": info.get("title"), "text": info.get("text")}
 
     def state(self, processes, now_measuring):

@@ -92,6 +92,8 @@ def played(run):
 
 
 def decided(run):
+    if run.get("verdict") is not None:  # a Go match that sigo-match has ended
+        return True
     s = run.get("sprt")
     if s and s.get("llr") is not None and (s["llr"] >= s["upper"] or s["llr"] <= s["lower"]):
         return True
@@ -240,6 +242,8 @@ def plan(queue, root, live, history, measuring, waiting=(), tunings=(), optimizi
             item["total_games"] = spec.get("games")
             if spec.get("minutes"):
                 minutes, guess, basis = spec["minutes"], True, Msg("Dauer nicht festgelegt, von Hand angesetzt")
+            elif any(w["id"] == folder and w.get("go") for w in waiting):
+                minutes, guess, basis = None, True, Msg("Dauer eines Go-Laufs ist vorab nicht bekannt")
             else:
                 minutes, guess, basis = estimate(spec, references)
             item.update(total_minutes=minutes, remaining_minutes=minutes, estimate=guess,

@@ -135,6 +135,8 @@ EN = {
         "%d games, %s s + %s s, %d at the same time; %s s per game scaled from \"%s\" (%s s + %s s)",
     # queue
     "Automatisch aus dem Testordner erkannt.": "Found in the test folder.",
+    "seit dem Start": "since the start",
+    "Dauer eines Go-Laufs ist vorab nicht bekannt": "the duration of a Go match is not known beforehand",
     "gemessenes Tempo: %s Partien je Minute (%s)": "measured speed: %s games per minute (%s)",
     "tatsächlich, aus dem Testordner": "actual, from the test folder",
     "Dauer nicht erkennbar (unterbrochen oder ohne Zeitstempel)":

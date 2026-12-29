@@ -1,8 +1,8 @@
 """Stopping and continuing tests from the web page. Off unless the server runs with --allow-control.
 
 Only runs that already exist below the test folder can be touched (prepared with "sprt.py start
---dry-run", or stopped ones), and only with "sprt.py resume" and "sprt.py stop". The page cannot start
-other programs. Every request needs the token that the server printed when it started."""
+--dry-run" or "gomatch.py prepare", or stopped ones), and only with "resume" and "stop" of the tool
+that made them. The page cannot start other programs. Every request needs the token that the server printed when it started."""
 
 import hmac
 import os
@@ -11,6 +11,7 @@ import subprocess
 import sys
 
 SPRT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "sprt", "sprt.py")
+GOMATCH = os.path.join(os.path.dirname(SPRT), "gomatch.py")
 ACTIONS = ("resume", "stop")
 
 
@@ -43,11 +44,22 @@ class Control:
 
     def describe(self, folder):
         sys.path.append(os.path.dirname(SPRT))
+        import gomatch
         import sprt
-        state = "running" if sprt.running_pid(folder) else \
+        running = gomatch.running_pid(folder) if gomatch.read(folder) else sprt.running_pid(folder)
+        state = "running" if running else \
             "stopped" if os.path.isfile(os.path.join(folder, "output.txt")) else "prepared"
         return {"id": os.path.relpath(folder, self.root), "state": state,
                 "changed": os.path.getmtime(os.path.join(folder, "run.json"))}
+
+    @staticmethod
+    def command(folder, action, config=None):
+        """The call of the tool that made the run."""
+        sys.path.append(os.path.dirname(SPRT))
+        import gomatch
+        if gomatch.read(folder):
+            return [sys.executable, GOMATCH, action, folder]
+        return [sys.executable, SPRT] + (["--config", config] if config else []) + [action, folder]
 
     def act(self, action, key):
         """(done, message)"""
@@ -56,7 +68,7 @@ class Control:
             return False, "unknown action"
         if not folder.startswith(self.root + os.sep) or not os.path.isfile(os.path.join(folder, "run.json")):
             return False, "no such run"
-        command = [sys.executable, SPRT] + (["--config", self.config] if self.config else []) + [action, folder]
+        command = self.command(folder, action, self.config)
         try:
             p = subprocess.run(command, cwd=self.root, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                                timeout=90)

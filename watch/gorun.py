@@ -6,11 +6,16 @@ read only, and only file growth. A file that is appended to again (resume with -
 import json
 import os
 import re
+import sys
 import time
 
 import analysis
 import sources
 import tournament
+from i18n import Msg
+
+sys.path.append(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "sprt"))
+import gomatch  # noqa: E402
 
 FILE = "events.ndjson"
 # Moves are most of the file; they are picked out by a pattern, not parsed as JSON.
@@ -347,17 +352,45 @@ class GoMatches:
 
     def running(self, found_processes):
         arguments, out = processes(found_processes), set()
-        if arguments:
-            for key, (folder, _, _) in self.find().items():
-                path = os.path.join(folder, FILE)
-                try:
-                    age = time.time() - os.path.getmtime(path)
-                except OSError:
-                    continue
-                if writes(arguments, path, age):
-                    run = self.get(key)
-                    if run.verdict is None:
-                        out.add(key)
+        for key, (folder, _, _) in self.find().items():
+            path = os.path.join(folder, FILE)
+            try:
+                age = time.time() - os.path.getmtime(path)
+            except OSError:
+                continue
+            # Started by gomatch.py (its pid file), or by hand with --events on the command line.
+            if writes(arguments, path, age) or os.path.isfile(os.path.join(folder, "pid")) \
+                    and gomatch.running_pid(folder):
+                run = self.get(key)
+                if run.verdict is None:
+                    out.add(key)
+        return out
+
+    def plan_rows(self, running, measuring):
+        """The matches as the queue (queueplan.plan) knows runs: progress, and the pace since the start."""
+        out = []
+        for key, (folder, _, changed) in self.find().items():
+            run = self.runs.get(key) if measuring and key not in running else self.get(key)
+            if not run or "fehlstart" in key.lower():
+                continue
+            summary = run.summary(key in running)
+            played, total = summary["played"], summary["total"]
+            try:
+                with open(os.path.join(folder, "run.json"), encoding="utf-8") as f:
+                    info = json.load(f)
+                started, before = info.get("started"), info.get("games_before", 0)
+            except (OSError, ValueError, AttributeError):
+                info, started, before = {}, None, 0
+            pace, timing = {}, {"started": started, "ended": changed, "resumed": bool(before)}
+            new = played - before
+            if key in running and started and new > 0 and time.time() > started:
+                rate = new / (time.time() - started) * 60
+                pace = {"per_minute": round(rate, 2), "basis": Msg("seit dem Start"),
+                        "remaining_minutes": max(0, total - played) / rate if total else None}
+            out.append({"id": key, "title": info.get("title") or summary["title"], "text": info.get("text"),
+                        "running": key in running, "changed": changed, "played": played, "total": total,
+                        "stats": {"games": played}, "verdict": run.verdict, "pace": pace, "timing": timing,
+                        "go": True})
         return out
 
     def week(self, current, measuring, days=7):

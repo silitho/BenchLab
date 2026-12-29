@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.22.0 (2026-12-29)
+
+- Go matches in the queue: `sprt/gomatch.py prepare` sets up a `sigo-match` run; `queuerun.py` and the start buttons start, stop and continue it; the queue view shows its progress (ME-765).
+
 ## 0.21.0 (2026-12-29)
 
 - MCP server: `current_tests` names everything that is running, also Bayesian optimizations, SPSA tunings and Go matches (ME-760).
