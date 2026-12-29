@@ -154,9 +154,34 @@ def reorder(items, entries, key, step):
         [entries[i["source"]] if i["source"] is not None else {"folder": i["folder"]} for i in waiting]
 
 
-def plan(queue, root, live, history, measuring, waiting=(), tunings=()):
+def optimization(b, spec, references, now):
+    """The part of a queue item that comes from a Bayesian optimization. It plays no match and leaves
+    no PGN, only its process and its state file."""
+    total = b.get("total_games") or spec.get("games")
+    item = {"games": b["games"], "total_games": total, "at_latest": False}
+    if not b["running"]:
+        if total and b["games"] < total:
+            left, guess, basis = estimate(dict(spec, games=total - b["games"]), references)
+            item.update(state="angehalten", remaining_minutes=left, estimate=guess, basis=basis)
+        else:
+            item.update(state="erledigt", remaining_minutes=0, basis=Msg("tatsächlich, aus dem Testordner"))
+        return item
+    item.update(state="läuft", start=now - b["elapsed"], estimate=True)
+    if spec.get("minutes"):
+        left = spec["minutes"] * max(0, 1 - b["games"] / total)
+        basis = Msg("Dauer nicht festgelegt, von Hand angesetzt")
+    elif b["iteration"]:
+        left = b["elapsed"] / b["iteration"] * max(0, b["total"] - b["iteration"]) / 60
+        basis = Msg("bisheriges Tempo der Abstimmung")
+    else:
+        left, _, basis = estimate(dict(spec, games=total), references)
+    item.update(remaining_minutes=left, basis=basis)
+    return item
+
+
+def plan(queue, root, live, history, measuring, waiting=(), tunings=(), optimizing=()):
     """queue: the hand-written file or None; live: summaries of the shown runs; history: those of
-    all runs; waiting: runs set up but not started; tunings: SPSA runs."""
+    all runs; waiting: runs set up but not started; tunings: SPSA runs; optimizing: Bayesian ones."""
     now = time.time()
     queue = queue or {"items": [], "changed": None}
     runs = {r["id"]: r for r in history if not r.get("pending")}
@@ -198,6 +223,9 @@ def plan(queue, root, live, history, measuring, waiting=(), tunings=()):
                     item["basis"] = Msg("tatsächlich, aus dem Testordner")
                 else:
                     item["basis"] = Msg("Dauer nicht erkennbar (unterbrochen oder ohne Zeitstempel)")
+        elif not entry.get("done") and any(belongs(b["folder"], folder) for b in optimizing):
+            own = [b for b in optimizing if belongs(b["folder"], folder)]
+            item.update(optimization(max(own, key=lambda b: b["running"]), spec, references, now))
         elif entry.get("done"):
             item.update(state="erledigt", remaining_minutes=0, total_minutes=entry.get("actual_minutes"),
                         basis=Msg("von Hand als erledigt eingetragen"))
@@ -224,6 +252,13 @@ def plan(queue, root, live, history, measuring, waiting=(), tunings=()):
                              "text": Msg("Iteration %d von %d.", t["iteration"], t["total"]),
                              "remaining_minutes": t["remaining_minutes"], "estimate": True,
                              "basis": Msg("bisheriges Tempo der Abstimmung")})
+    for b in optimizing:
+        if b["running"] and not any(belongs(b["folder"], e.get("folder")) for e in entries):
+            item = {"title": Msg("Bayes-Optimierung %s", b["id"].split("/")[-1]),
+                    "text": Msg("Iteration %d von %d.", b["iteration"], b["total"])}
+            item.update(optimization(b, {}, references, now))
+            item.update(key=item["title"], movable=False)
+            items.insert(0, item)
     if not items:
         return None
 

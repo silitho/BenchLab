@@ -106,6 +106,7 @@ nach Änderungen ausführen:
 
 | Datei | Was sie prüft |
 | :-- | :-- |
+| `test_bayes_queue.py` | eine Bayes-Optimierung in der Warteschlange |
 | `test_benchlab.py` | Einstellungsdatei, Vorbereiten von SPRT-Läufen, Bench-Prüfung und Rückgabewerte, Grundlagen der Seite, Dashboards, Tempomessung, Abstimmung, Engine-Prüflauf, Teststellungen, gleichzeitige Partien, Versionen, Bayes-Optimierung, Tuning-Stellungen, Ereignisse, KI-Anbindung, Doku |
 | `test_tournament.py` | Rundenturnier, Tabelle, Kreuztabelle, Turnierseite |
 | `test_tools.py` | Eichlauf, Elo-Stufen, Bedenkzeit nach Rechnertempo, Chess960 und die weiteren Werkzeuge, Ansichten des Dashboards |

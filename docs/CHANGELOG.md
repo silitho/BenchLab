@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.2 (2026-12-29)
+
+- Spectator page: a running Bayesian optimization (`spsa/bayes.py`) is shown as running, in the queue, in the overview and under "Now", instead of "planned" and "no test" (ME-736).
+
 ## No new version (2026-12-29)
 
 - Docs: fixed the command list of the SPRT matches in the help, listed all self-test files and brought the feature list up to 0.16.1.
