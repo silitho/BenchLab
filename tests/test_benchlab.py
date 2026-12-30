@@ -648,6 +648,28 @@ class Watching(Folder):
                           '"My search" has ended: all 3 iterations done.'])
         self.assertEqual(watch.check(""), [])
 
+    def test_watch21_kept_messages_get_titles_and_a_decimal_comma(self):
+        import events, sources, tuning
+        state = put(self.dir, "events.json", json.dumps({"messages": [
+            {"time": 1, "text": "„me-1/tool/sprt/run_1“ ist beendet: angenommen. 10 Partien, +1.5 ± 2.0 Elo.",
+             "en": '"me-1/tool/sprt/run_1" has ended: accepted. 10 games, +1.5 ± 2.0 Elo.'}]}))
+        watch = events.Events(sources.Matches(self.dir), tuning.Tunings(self.dir), state)
+        watch.names = lambda: {"me-1": "My test"}
+        text = watch.messages()[0]["text"]
+        self.assertEqual(text, "„My test“ ist beendet: angenommen. 10 Partien, +1,5 ± 2,0 Elo.")
+        self.assertEqual(text.english(), '"My test" has ended: accepted. 10 games, +1.5 ± 2.0 Elo.')
+
+    def test_watch26_a_search_just_begun_keeps_the_last_figures(self):
+        import livelog
+        log = livelog.LiveLog(os.path.join(self.dir, "match.log"))
+        game = log.games[1] = livelog.Game(1, "new", "base")
+        game.clock, game.go = {"w": 1, "b": 1}, ("00:00:00", "new", 0)
+        game.last["new"] = {"depth": 20, "score": 10}
+        game.info["new"] = "info depth 1 score cp 99"
+        self.assertEqual(log.state(1)["search"]["w"]["depth"], 20)
+        game.info["new"] = "info depth 9 score cp 99"
+        self.assertEqual(log.state(1)["search"]["w"]["depth"], 9)
+
     def test_watch17_opening_balance(self):
         import balance
         game = '[FEN "%s"]\n[Result "%s"]\n\n*\n\n'

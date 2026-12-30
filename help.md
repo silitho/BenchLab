@@ -395,6 +395,8 @@ For live boards of your own script add
 
 ### Messages, opening balance, move times
 
+**Queue:** the check box "Show finished tests" leaves finished tests out. Estimated times more than a day ahead name only the part of the day. On a phone the overview figures show on "Now" only.
+
 **Messages:** when a test, a parameter tuning or a Bayesian optimization ends, or a running test reports time forfeits, crashes,
 hangs or illegal moves, this appears at the top of the page and, on macOS, as a notification. For this
 the server looks once a minute, also when nobody has the page open.

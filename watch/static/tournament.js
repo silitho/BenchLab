@@ -24,11 +24,12 @@ const sign=p=>p===1?'1':p===0?'0':'½';
 
 // Go: Black moves first; results by colour and the lead in points instead of the chess figures
 const go=t=>t.game==='go';
+const cell=(c,label)=>{const e=el('td',label===T('Name','Name')?'wide':'',c);e.dataset.label=label;return e};
 function goStandings(t){
   const jigo=t.players.some(p=>p.draws),part=([p,n])=>`${points(p)} / ${n}`;
   const head=[T('Platz','Rank'),T('Name','Name'),T('Punkte','Points'),T('Partien','Games'),T('Siege','Wins'),...jigo?['Jigo']:[],T('Niederlagen','Losses'),'%',T('mit Schwarz','as Black'),T('mit Weiß','as White'),T('Ø Punktabstand','Avg. margin')];
-  return el('section','card',el('h2','',T('Tabelle','Standings')),el('div','scroll',el('table','standings',el('tr','',...head.map(h=>el('th','',h))),
-    ...t.players.map((p,i)=>el('tr','',...[i+1,asis(el('span','',p.name)),points(p.points),p.games,p.wins,...jigo?[p.draws]:[],p.losses,p.score==null?'–':num(p.score),part(p.first),part(p.second),margin(p.margin)].map(c=>el('td','',c)))))),
+  return el('section','card',el('h2','',T('Tabelle','Standings')),el('div','scroll',el('table','standings stack',el('tr','',...head.map(h=>el('th','',h))),
+    ...t.players.map((p,i)=>el('tr','',...[i+1,asis(el('span','',p.name)),points(p.points),p.games,p.wins,...jigo?[p.draws]:[],p.losses,p.score==null?'–':num(p.score),part(p.first),part(p.second),margin(p.margin)].map((c,n)=>cell(c,head[n])))))),
     el('p','dim',(t.kind==='gauntlet'?T('Gauntlet: gesetzte Engines stehen oben. ','Gauntlet: the seeded engines are on top. '):'')+T('Reihenfolge: Punktquote, dann Punkte. Punktabstand: Vorsprung in Go-Punkten über die ausgezählten Partien, ohne Aufgabe, Zeit und Ausfälle.','Order: score in percent, then points. Margin: lead in Go points over the games counted to the end, without resignations, time forfeits and failures.')));
 }
 const margin=v=>v==null?'–':(v>0?'+':'')+num(v);
@@ -41,8 +42,8 @@ function goClock(t){
 function standings(t){
   if(go(t))return goStandings(t);
   const head=[T('Platz','Rank'),T('Name','Name'),T('Punkte','Points'),T('Partien','Games'),T('Siege','Wins'),T('Remis','Draws'),T('Niederlagen','Losses'),'%','SB'];
-  return el('section','card',el('h2','',T('Tabelle','Standings')),el('div','scroll',el('table','standings',el('tr','',...head.map(h=>el('th','',h))),
-    ...t.players.map((p,i)=>el('tr','',...[i+1,asis(el('span','',p.name)),points(p.points),p.games,p.wins,p.draws,p.losses,p.score==null?'–':num(p.score),points(p.sb)].map(c=>el('td','',c)))))),
+  return el('section','card',el('h2','',T('Tabelle','Standings')),el('div','scroll',el('table','standings stack',el('tr','',...head.map(h=>el('th','',h))),
+    ...t.players.map((p,i)=>el('tr','',...[i+1,asis(el('span','',p.name)),points(p.points),p.games,p.wins,p.draws,p.losses,p.score==null?'–':num(p.score),points(p.sb)].map((c,n)=>cell(c,head[n])))))),
     el('p','dim',t.kind==='gauntlet'?T('Gauntlet: die geprüfte Engine steht oben, die Gegner folgen nach ihren Punkten in Prozent.','Gauntlet: the engine under test is on top, the others follow by their score in percent.')
       :T('Reihenfolge: Punkte, dann Sonneborn-Berger (SB), dann Siege.','Order: points, then Sonneborn-Berger (SB), then wins.')));
 }
@@ -64,7 +65,7 @@ function status(t){
   const share=t.total?Math.min(100,100*t.played/t.total):0,bar=el('div','bar'),fill=el('i');fill.style.left='0';fill.style.width=share+'%';bar.append(fill);
   const end=t.running&&t.end?new Date(t.end*1000).toLocaleString(LOCALE,{weekday:'short',hour:'2-digit',minute:'2-digit'}):null;
   return el('section','card',el('h2','',asis(el('span','',t.title||t.id))),
-    el('p','dim',[go(t)?`Go ${t.size??'?'}×${t.size??'?'} · Komi ${t.komi??'–'} · ${t.rules??'–'}`:null,t.kind==='gauntlet'?'Gauntlet':go(t)&&t.kind!=='roundrobin'?null:T('Rundenturnier','Round robin'),go(t)&&goClock(t),t.running?T('läuft','running'):T('beendet oder angehalten','ended or stopped'),t.tc,end&&T('Ende etwa ','ends about ')+end].filter(Boolean).join(' · ')),
+    el('p','dim',[go(t)?`Go ${t.size??'?'}×${t.size??'?'} · Komi ${t.komi??'–'} · ${t.rules??'–'}`:null,t.kind==='gauntlet'?'Gauntlet':go(t)&&t.kind!=='roundrobin'?null:T('Rundenturnier','Round robin'),go(t)&&goClock(t),t.running?T('läuft','running'):t.total&&t.played>=t.total?T('beendet','finished'):T('beendet oder angehalten','ended or stopped'),t.tc,end&&T('Ende etwa ','ends about ')+end].filter(Boolean).join(' · ')),
     el('p','',t.total==null&&go(t)?T(`${t.played} Partien gespielt`,`${t.played} games played`):T(`${t.played} von ${t.total??'?'} Partien gespielt`,`${t.played} of ${t.total??'?'} games played`)),t.total==null&&go(t)?null:bar,
     t.now.length?el('p','dim',T('Am Brett: ','Being played: '),asis(el('span','',t.now.map(g=>`${g[0]} – ${g[1]}`).join(' · ')))):null);
 }

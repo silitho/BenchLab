@@ -61,7 +61,7 @@ function warnings(run){
 }
 
 // series: [[x,value,error?]]; rules: horizontal lines [value,label]
-function chart(title,series,rules,unit=T('Partie','Game')){
+function chart(title,series,rules,unit=T('Partie','Game'),names){
   const box=el('div'),h=el('h4',title);box.append(h);
   if(series.length<2){box.append(el('p',T('Noch nicht verfügbar (zu wenige Zwischenstände).','Not available yet (too few intermediate results).'),'tiny'));return box}
   const all=series.map(s=>s[1]).concat(rules.map(r=>r[0]));
@@ -75,7 +75,7 @@ function chart(title,series,rules,unit=T('Partie','Game')){
   for(const [v] of rules)s+=`<line class="rule" x1="0" x2="600" y1="${y(v)}" y2="${y(v)}"/>`;
   s+=`<polyline points="${series.map(p=>`${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ')}"/>`;
   svg.innerHTML=s;box.append(svg);
-  const end=el('div',null,'ends');end.append(el('span',`${unit} ${first}`),el('span',rules.map(r=>r[1]+' '+num(r[0],2)).join(' · ')),el('span',`${unit} ${last}: ${num(series[series.length-1][1],2)}`));
+  const end=el('div',null,'ends');end.append(el('span',names?names[0]:`${unit} ${first}`),el('span',rules.map(r=>r[1]+' '+num(r[0],2)).join(' · ')),el('span',`${names?names[1]:unit+' '+last}: ${num(series[series.length-1][1],2)}`));
   box.append(end);return box;
 }
 
@@ -109,7 +109,7 @@ function more(run){
     const dl=el('dl',null,'nums');
     const left=pace.remaining_minutes!=null?(pace.at_latest?T('spätestens ','at the latest '):'')+duration(pace.remaining_minutes):null;
     for(const [k,v] of [[T('Partien je Minute','Games per minute'),pace.per_minute==null?T('nicht verfügbar','not available'):num(pace.per_minute)],
-      [run.sprt?T('Ende spätestens (Partiegrenze)','End at the latest (game limit)'):T('Voraussichtliches Ende','Expected end'),pace.end?new Date(pace.end*1000).toLocaleString(LOCALE,{weekday:'short',hour:'2-digit',minute:'2-digit'}):run.running?T('nicht verfügbar','not available'):'–'],
+      [run.sprt?T('Ende spätestens (Partiegrenze)','End at the latest (game limit)'):T('Voraussichtliches Ende','Expected end'),pace.end?when(pace.end):run.running?T('nicht verfügbar','not available'):'–'],
       [T('Restzeit','Time left'),left??(run.running?T('nicht verfügbar','not available'):'–')],
       [T('LOS (Wahrsch. besser)','LOS (likely better)'),s.los==null?'–':num(s.los)+' %'],[T('Remisquote','Draw ratio'),s.draw_ratio==null?'–':num(s.draw_ratio)+' %']]){const c=el('div');c.append(el('dt',k),el('dd',v));dl.append(c)}
     d.append(dl);
@@ -215,6 +215,7 @@ function clocks(){
 function bot(){
   const g=state.bot,s=$('botstate');
   $('botsec').hidden=!state.has_bot;
+  $('bothead').textContent=g&&!g.over?T('Laufende Partie auf Lichess','Current game on Lichess'):T('Letzte Partie auf Lichess','Last game on Lichess');
   if(!g){s.textContent=T('Zurzeit ist keine Partie im Protokoll des Bots.','There is no game in the log of the bot at the moment.');s.classList.remove('on');board($('lboard'),START);return}
   const last=g.plies[g.plies.length-1];
   board($('lboard'),last.fen,last.lm,g.own==='black');clocks();$('lmaterial').textContent=material(last.fen);
@@ -345,12 +346,14 @@ function progress(){
   const rows=state.progress??[];$('progresssec').hidden=!rows.length&&!state.ratings;
   const key=JSON.stringify([rows,state.ratings]);if(key===progressed)return;progressed=key;
   let sum=0;const curve=[[0,0]];
+  const label=r=>r&&`${r.title??r.id.split('/').pop()}, ${new Date(r.date*1000).toLocaleDateString(LOCALE,{day:'2-digit',month:'2-digit'})}`;
+  const passed=rows.filter(r=>r.verdict==='angenommen');
   for(const r of rows)if(r.verdict==='angenommen'){sum+=r.elo;curve.push([curve.length,Math.round(sum*10)/10])}
   const word=r=>r.verdict==='angenommen'?T('angenommen','accepted'):r.verdict==='abgelehnt'?T('abgelehnt','rejected'):T('ohne Entscheidung','no decision');
   $('progress').replaceChildren(
     el('p',T(`${rows.length} SPRT-Tests gespeichert, ${curve.length-1} davon angenommen. Zusammengezählt: etwa ${signed(sum,0)} Elo.`,`${rows.length} SPRT tests stored, ${curve.length-1} of them accepted. Added up: about ${signed(sum,0)} Elo.`),'strong'),
-    ...(curve.length>1?[chart(T('Summe der angenommenen Änderungen (Elo)','Sum of accepted changes (Elo)'),curve,[[0,T('Null','Zero')]],T('Änderung','Change'))]:[]),
-    table(T(['Letzte Partie','Test','Partien','Elo (95 %)','Ergebnis'],['Latest game','Test','Games','Elo (95 %)','Result']),[...rows].reverse().map(r=>[new Date(r.date*1000).toLocaleDateString(LOCALE),r.title??r.id,String(r.games),`${signed(r.elo)} ± ${num(r.error)}`,word(r)])),
+    ...(curve.length>1?[chart(T('Summe der angenommenen Änderungen (Elo)','Sum of accepted changes (Elo)'),curve,[[0,T('Null','Zero')]],T('Änderung','Change'),['Start',label(passed[passed.length-1])])]:[]),
+    table(T(['Letzte Partie','Test','Partien','Elo (95 %)','Ergebnis'],['Latest game','Test','Games','Elo (95 %)','Result']),[...rows].reverse().map(r=>[new Date(r.date*1000).toLocaleDateString(LOCALE),r.title??r.id.split('/').pop(),String(r.games),`${signed(r.elo)} ± ${num(r.error)}`,word(r)])),
     el('p',T('Die Summe ist eine Obergrenze: Ein bestandener SPRT überschätzt den Gewinn meist, und gegen die eigene Vorversion fallen die Werte höher aus als gegen fremde Programme. Gezählt sind nur Tests, deren Ordner noch da sind.','The sum is an upper limit: a passed SPRT usually overstates the gain, and against the previous version the figures are higher than against other programs. Only tests whose folders are still there are counted.'),'tiny'),...rating());
 }
 let versioned='';
@@ -615,13 +618,17 @@ const hidden=v=>!!state?.go_only&&v==='queue'&&!state.queue;
 function view(){
   const name=VIEWS.find(v=>'#'+v===location.hash&&!hidden(v))??'now';
   for(const v of VIEWS)$('v-'+v).hidden=v!==name;
+  document.body.dataset.view=name;
   for(const a of $('views').children){a.hidden=hidden(a.hash.slice(1));a.setAttribute('aria-current',a.hash==='#'+name?'page':'false')}
   $('loadarchive').closest('section').hidden=!!state?.go_only;
 }
 function goView(name,target){
   history.replaceState(null,'','#'+name);view();target.scrollIntoView();
 }
-const when=t=>t==null?null:new Date(t*1000).toLocaleString(LOCALE,{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+T(' Uhr','');
+// More than a day ahead an estimate moves by hours from one look to the next: only the part of the day then
+const partOfDay=d=>T(['nachts','vormittags','nachmittags','abends'],['night','morning','afternoon','evening'])[Math.floor(d.getHours()/6)];
+const when=t=>{if(t==null)return null;const d=new Date(t*1000),day={weekday:'short',day:'2-digit',month:'2-digit'};
+  return t*1000-Date.now()>864e5?`${d.toLocaleDateString(LOCALE,day)}, ${partOfDay(d)}`:d.toLocaleString(LOCALE,{...day,hour:'2-digit',minute:'2-digit'})+T(' Uhr','')};
 const span=m=>{if(m==null)return null;if(m<90)return m+T(' Min.',' min');const h=Math.floor(m/60),r=m%60;return h<48?T(`${h} Std. ${r} Min.`,`${h} h ${r} min`):T(`${Math.floor(h/24)} Tage ${h%24} Std.`,`${Math.floor(h/24)} days ${h%24} h`)};
 function facts(pairs){
   const dl=el('dl',null,'nums');
@@ -650,7 +657,7 @@ function showEntry(i){
   card.scrollIntoView();
 }
 function timeline(q){
-  const parts=q.items.map((item,i)=>({item,i,min:item.total_minutes})).filter(p=>p.min>0);
+  const parts=q.items.map((item,i)=>({item,i,min:item.total_minutes})).filter(p=>p.min>0&&inQueue(p.item));
   const sum=parts.reduce((a,p)=>a+p.min,0),bar=el('div',null,'timeline'),key=el('ul',null,'timekey'),late=q.total.at_latest;
   const share=min=>{const v=min/sum*100;return v<1?T('unter 1 %','under 1 %'):Math.round(v)+' %'};
   for(const p of parts){
@@ -660,6 +667,7 @@ function timeline(q){
     bar.append(seg);
   }
   q.items.forEach((item,i)=>{
+    if(!inQueue(item))return;
     const li=el('li');
     li.append(chip(item,i),link(el('span',item.title),'entry'+i,()=>showEntry(i)),el('b',item.total_minutes>0?`${span(item.total_minutes)} · ${share(item.total_minutes)}`:T('Dauer offen','duration open')),el('span','↓','go'));
     key.append(li);
@@ -668,7 +676,7 @@ function timeline(q){
   const ends=el('div',null,'timeends');
   ends.append(el('span',parts[0].item.start?T('Beginn ','Start ')+when(parts[0].item.start):''),
     el('span',q.total.end?T(`Ende ${late?'spätestens ':''}${when(q.total.end)}`,`End ${late?'at the latest ':''}${when(q.total.end)}`):T('Ende offen','End open')));
-  const missing=q.items.length-parts.length;
+  const missing=q.items.filter(inQueue).length-parts.length;
   return[bar,ends,key,el('p',T(`Die Breite zeigt den Anteil an der gesamten Dauer${late?', bei SPRT-Tests bis zur Partiegrenze':''}. Beim laufenden Test ist der erledigte Teil abgedunkelt.${missing?` Ohne belegbare Dauer und deshalb nicht im Balken: ${missing}.`:''} Ein Klick auf einen Eintrag führt zu seinen Details.`,`The width shows the share of the total duration${late?', for SPRT tests up to the game limit':''}. In the running test the finished part is darkened.${missing?` Without a known duration and therefore not in the bar: ${missing}.`:''} A click on an entry leads to its details.`),'tiny')];
 }
 function entry(item,i){
@@ -715,7 +723,7 @@ function groups(q){
     tools.append(b);
   }
   for(const [key,name,member] of GROUPS){
-    const rows=q.items.map((item,i)=>[item,i]).filter(([item])=>member(item));
+    const rows=q.items.map((item,i)=>[item,i]).filter(([item])=>member(item)&&inQueue(item));
     if(!rows.length)continue;
     const d=el('details'),s=el('summary');d.dataset.group=key;d.open=opened[key];
     s.append(el('span',T(...name)),el('span',rows.length,'count'),el('small',groupNote(key,rows.map(r=>r[0]))));
@@ -755,7 +763,13 @@ function automaticStart(q){
   $('tokenform').hidden=!q.editable;
   $('pause').textContent=a.paused?T('Automatischen Start fortsetzen','Continue the automatic start'):T('Automatischen Start anhalten','Pause the automatic start');
 }
+// Finished tests can be left out of the queue; the browser keeps the choice
+let showDone=true;try{showDone=localStorage.getItem('showdone')!=='no'}catch(e){}
+$('showdone').checked=showDone;
+$('showdone').onchange=()=>{showDone=$('showdone').checked;try{localStorage.setItem('showdone',showDone?'yes':'no')}catch(e){}if(state)queue()};
+const inQueue=item=>showDone||!isDone(item);
 function queue(){
+  $('showdonebox').hidden=!state.queue?.items.some(isDone);
   const q=state.queue,box=$('queue'),sum=$('queuesum');box.replaceChildren();sum.replaceChildren();
   automaticStart(q);
   if(!q){box.append(el('p',T('Keine Warteschlange hinterlegt.','No queue stored.')));return}

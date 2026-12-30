@@ -410,6 +410,8 @@ Für Live-Bretter eines eigenen Skripts fastchess mit
 
 ### Meldungen, Eröffnungsbilanz, Zugzeiten
 
+**Warteschlange:** Das Häkchen „Fertige Tests anzeigen“ blendet fertige Tests aus. Geschätzte Zeiten, die mehr als einen Tag entfernt sind, nennen nur die Tageszeit. Am Handy stehen die Übersichtszahlen nur unter „Jetzt“.
+
 **Meldungen:** Endet ein Test, eine Parameter-Abstimmung oder eine Bayes-Optimierung, oder meldet ein laufender Test
 Zeitüberschreitungen, Abstürze, Hänger oder illegale Züge, erscheint das oben auf der Seite und unter
 macOS als Mitteilung. Dafür sieht der Server einmal je Minute nach, auch wenn niemand die Seite offen

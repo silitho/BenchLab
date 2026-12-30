@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.26.1 (2026-12-30)
+
+- Queue: a check box leaves out the finished tests, also in the bar; the browser keeps the choice (ME-820).
+- Phones: the header buttons stand in one row, the figures of the overview are compact and show on "Now" only (warnings everywhere), and the tables of the dashboard and the standings become one block per row (ME-821).
+- Estimated ends more than a day ahead name the part of the day; the dashboard adds the date (ME-822).
+- Older messages show test titles and, in German, a decimal comma; the Lichess part and finished tests are named correctly; live boards keep the figures of the last move while a search has only just begun; the progress curve names its ends (ME-822).
+
 ## 0.26.0 (2026-12-30)
 
 - Spectator page, view Results: where the lost games of the Lichess bot turned, by phase and time left, with openings, a list that opens each game and the positions as EPD; also on the command line with `watch/losses.py` (ME-823).

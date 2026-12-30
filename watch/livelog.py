@@ -13,6 +13,7 @@ TRACE = re.compile(r"^\[TRACE ?\] \[([\d:.]+)\] <\s*(\w*)> fastchess --- Game (\
 ENGINE = re.compile(r"^\[Engine\] \[([\d:.]+)\] <\s*(\w+)>\s+(.+?) (<---|--->) (.*)$")
 POSITION = re.compile(r"^position (?:startpos|fen (.+?))(?: moves (.*))?$")
 GO = re.compile(r"\b([wb]time) (-?\d+)")
+SETTLED = 8  # from this depth on a running search is shown
 
 
 def seconds_since(clock):
@@ -139,8 +140,11 @@ class LiveLog:
         for colour, name in (("w", g.white), ("b", g.black)):
             thinking = g.go and g.go[1] == name
             info = parse_info(g.info.get(name, "")) if thinking else None
+            last = g.last.get(name)
+            if info and last and info.get("depth", 0) < min(last.get("depth", 0), SETTLED):
+                info = None  # only just begun: depth 1 says nothing
             fresh = info is not None
-            info = info or g.last.get(name)
+            info = info or last
             if not info:
                 continue
             out = {k: info.get(k) for k in ("depth", "nodes", "nps", "score", "mate")}
