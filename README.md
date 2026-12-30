@@ -4,7 +4,7 @@ Test tools for UCI chess engines: find out whether a change makes your engine st
 tests live in your home network, tune search constants and measure speed on a quiet machine.
 Python 3.9 or newer, standard library only (tuning also needs `python-chess`). macOS and Linux. On Windows only through
 [WSL2](INSTALL.md#windows-with-wsl2-untested), which is untested.
-Version 0.26.1.
+Version 0.27.0.
 
 [Website](https://silitho.github.io/BenchLab/) · [Deutsch](README_de.md) · [Installation](INSTALL.md) · [Help](help.md) · [Requirements](docs/SPEC.md) · [Changelog](docs/CHANGELOG.md)
 
@@ -68,6 +68,8 @@ browser's translation):
 - queue with estimated durations, tuning curves, load of the computer, big screen mode
 - optionally the current game of your Lichess bot, and where its lost games turned (phase, time left, openings,
   positions as EPD)
+- every match with its Elo, the openings of your engine against other engines, the scores of your bot and, on the
+  dashboard, the influence of the values of a Bayesian optimization
 
 **Parameter tuning** (`spsa/spsa.py`): SPSA over the search constants your engine offers,
 from the openings of an EPD file; time losses, crashes and illegal moves are counted.

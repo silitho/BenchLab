@@ -1,0 +1,7 @@
+.forest{width:100%;max-width:760px;height:auto;display:block}
+.forest line{stroke:currentColor;stroke-width:1.5}
+.forest line.axis{stroke-width:1;opacity:.35}
+.forest circle{fill:currentColor}
+.forest .accepted{color:#1f9d5c}
+.forest .rejected{color:#c4453c}
+.forest text{fill:currentColor;font-size:12px}

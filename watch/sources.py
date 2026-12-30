@@ -22,7 +22,7 @@ LLR = re.compile(r"^LLR: (\S+) .*?(?:\((-?[\d.]+), (-?[\d.]+)\))?")
 TAG = re.compile(r'^\[(\w+) "(.*)"\]$')
 RESULTS = ("1-0", "0-1", "1/2-1/2", "*")
 KEPT = {"PlyCount", "GameEndTime", "White", "Black", "Result", "Round", "ECO", "Opening", "Termination", "Date", "TimeControl", "FEN",
-        "GameId", "GameStartTime"}
+        "GameId", "GameStartTime", "WhiteElo", "BlackElo"}
 
 
 class Tail:

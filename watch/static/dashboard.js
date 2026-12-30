@@ -36,9 +36,9 @@ const SVG='http://www.w3.org/2000/svg';
 const node=(name,attrs)=>{const e=document.createElementNS(SVG,name);for(const k in attrs)e.setAttribute(k,attrs[k]);return e};
 
 // A line chart. points: [{x, y, error?, cls?}], rules: [[y, label]] horizontal lines. dots: mark every point.
-function chart(points,{rules=[],dots=false,digits=1,height=220,from,to,label,second=[],names,band=false}={}){
+function chart(points,{rules=[],dots=false,digits=1,height=220,from,to,label,second=[],names,band=false,scatter=[]}={}){
   if(!points.length)return el('p','dim',T('Noch keine Werte.','No values yet.'));
-  const ys=points.flatMap(p=>[p.y-(p.error??0),p.y+(p.error??0)]).concat(second.map(p=>p.y),rules.map(r=>r[0]));
+  const ys=points.flatMap(p=>[p.y-(p.error??0),p.y+(p.error??0)]).concat(second.map(p=>p.y),scatter.map(p=>p.y),rules.map(r=>r[0]));
   let lo=Math.min(...ys),hi=Math.max(...ys);const pad=(hi-lo||1)*.12;lo-=pad;hi+=pad;
   const x0=Math.min(points[0].x,second[0]?.x??Infinity),x1=Math.max(points[points.length-1].x,second[second.length-1]?.x??-Infinity),x=v=>x1===x0?50:(v-x0)/(x1-x0)*100,y=v=>100-(v-lo)/(hi-lo)*100;
   const box=el('div','chart'),svg=node('svg',{viewBox:'0 0 100 100',preserveAspectRatio:'none','aria-hidden':'true'});
@@ -53,6 +53,7 @@ function chart(points,{rules=[],dots=false,digits=1,height=220,from,to,label,sec
   if(points.length>1)svg.append(node('polyline',{points:path(points)}));
   if(second.length>1)svg.append(node('polyline',{points:path(second),class:'second'}));
   box.append(svg);
+  for(const p of scatter){const d=el('i','tried');d.style.left=x(p.x)+'%';d.style.top=y(p.y)+'%';box.append(d)}
   for(const [v,text] of rules)if(text){const s=el('span','',text);s.style.top=y(v)+'%';box.append(s)}
   for(const p of dots?points:[last]){const d=el('i',p.cls??'');d.style.left=x(p.x)+'%';d.style.top=y(p.y)+'%';box.append(d)}
   const wrap=el('div','',box);
@@ -437,12 +438,23 @@ function bayesBoard(s){
   if(!list.length)return[none(T('Bayes-Optimierung','Bayesian optimization'),T('Keine Zustandsdatei gefunden. spsa/bayes.py im Testordner mit --state bayes_….json starten.','No state file found. Run spsa/bayes.py in the test folder with --state bayes_….json.'))];
   return bayesCards(list);
 }
+// ME-827: how much each parameter moves the estimate, next to how uncertain the estimate is
+function influence(b){
+  const effects=b.params.map(p=>p.effect??0),top=Math.max(...effects,.01),doubt=Math.max(...b.params.flatMap(p=>p.line.map(l=>l[2])));
+  return el('div','',el('h3','',T('Einfluss der Werte','Influence of the values')),
+    el('div','moves',...[...b.params].sort((x,y)=>(y.effect??0)-(x.effect??0)).flatMap(p=>{const bar=el('i','range');bar.style.left='0';bar.style.width=(p.effect??0)/top*100+'%';
+      return[asis(el('span','',p.name)),el('span','track',bar),el('span','',num(p.effect??0,1)+' %'+(p.share==null?'':` (${p.share} %)`))]})),
+    el('p','dim',T(`Unterschied zwischen bestem und schlechtestem Wert in Punkteprozent, in Klammern der Anteil. Unsicherheit der Schätzung: bis ± ${num(doubt,1)} %.`,`Difference between the best and the worst value in score percent, in brackets the share. Uncertainty of the estimate: up to ± ${num(doubt,1)} %.`)+
+      (Math.max(...effects)<doubt?T(' Kein Unterschied ist größer als die Unsicherheit.',' No difference is larger than the uncertainty.'):'')));
+}
 function bayesCards(list){
   return list.map(b=>el('section','card',el('h2','',b.title?b.title:kp(b.id)),el('p','dim',T(`${b.iterations} Runden`,`${b.iterations} iterations`)),
+    influence(b),
     el('div','tiles',...b.params.map(p=>el('section','card',asis(el('span','label',p.name)),el('span','big',b.go?fine(p.best):num(p.best,0)),
       el('p','dim',`${T('Start','Start')} ${b.go?fine(p.start):num(p.start,0)} · ${T('Wichtigkeit','importance')} ${p.share==null?'–':p.share+' %'}`),
-      chart(p.line.map(([x,y,error])=>({x,y,error})),{band:true,rules:[[50,'50 %']],digits:1,height:160,from:fine(p.line[0][0]),to:fine(p.line[p.line.length-1][0]),label:p.name})))),
+      chart(p.line.map(([x,y,error])=>({x,y,error})),{scatter:(p.tried??[]).map(([x,y])=>({x,y})),band:true,rules:[[50,'50 %']],digits:1,height:160,from:fine(p.line[0][0]),to:fine(p.line[p.line.length-1][0]),label:p.name})))),
     el('p','dim',T('Geschätzte Punkte in % gegen die Startwerte, mit 95-%-Bereich. Jede Kurve ist ein Schnitt durch die besten Werte der anderen Parameter.','Estimated score in % against the start values, with the 95 % range. Each curve is a cut through the best values of the other parameters.')),
+    el('p','dim',T('Die Punkte sind die gemessenen Runden. Sie streuen stark, weil jede nur wenige Partien hat.','The dots are the measured iterations. They scatter widely because each has only a few games.')),
     el('h3','',T('Verlauf der Suche','Course of the search')),
     chart(b.course.map(([x,y])=>({x,y})),{second:b.course.map(([x,,y])=>({x,y})),names:[T('Runde','Iteration'),T('bisher beste','best so far')],digits:1,height:160,rules:[[50,'']],label:T('Punkte','Score')})));
 }

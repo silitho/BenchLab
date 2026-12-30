@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.27.0 (2026-12-30)
+
+- Spectator page, Results: the Lichess bot's score by colour, time class, opponent rating and book (ME-824).
+- Spectator page, Results: every finished match with its Elo and 95 % range, rejected changes included (ME-825).
+- Spectator page, Results: the engine's score per opening in games against other engines, each game counted once (ME-826).
+- Dashboard, Bayes: the parameters side by side by their influence, and the measured iterations in the curves (ME-827).
+
 ## 0.26.1 (2026-12-30)
 
 - Queue: a check box leaves out the finished tests, also in the bar; the browser keeps the choice (ME-820).
