@@ -686,20 +686,36 @@ for(const b of $('restabs').children)b.onclick=()=>resultTab(b.dataset.tab);
 resultTab('strength');
 const shortDay=t=>new Date(t*1000).toLocaleDateString(LOCALE,{day:'2-digit',month:'2-digit'});
 let opposed='',healthy='';
+// The version may carry the engine's own settings ("Name 1.2 UCI_LimitStrength=true UCI_Elo=1200"):
+// [version, what the settings mean]
+function ownSettings(text){
+  const words=String(text??'').split(/\s+/),set=words.filter(x=>/^[^=]+=/.test(x)),base=words.filter(x=>!set.includes(x)).join(' ');
+  const options=Object.fromEntries(set.map(x=>[x.slice(0,x.indexOf('=')),x.slice(x.indexOf('=')+1)]));
+  const limited=options.UCI_LimitStrength==='true'&&options.UCI_Elo;
+  if(limited){delete options.UCI_LimitStrength;delete options.UCI_Elo}
+  const rest=Object.entries(options).map(([name,value])=>`${name} ${value}`).join(', ');
+  return[base,[limited?T(`selbst auf UCI_Elo ${limited} begrenzt`,`limited itself to UCI_Elo ${limited}`):'',rest].filter(x=>x).join(' · ')];
+}
 function opponents(){
   const list=state.opponents??[],key=JSON.stringify(list);if(key===opposed)return;opposed=key;
   const box=$('opponentbox');
   if(!list.length){box.replaceChildren(el('p',T('Noch kein Match gegen fremde Engines.','No match against other engines yet.')));return}
-  const grid=el('div',null,'params');
-  for(const name of [...new Set(list.map(o=>o.opponent))].sort()){
-    const rows=list.filter(o=>o.opponent===name),last=rows[rows.length-1],part=el('div');
-    part.append(asis(el('h3',name)),el('p',`${last.elo==null?num(last.score)+' %':signed(last.elo,0)+' Elo'} · ${last.wins} / ${last.draws} / ${last.losses} · ${last.version??last.title??''}`,'strong'));
+  const grid=el('div',null,'oppcards');
+  for(const name of [...new Set(list.map(o=>o.opponent))].sort((a,b)=>a.localeCompare(b,LOCALE,{numeric:true}))){
+    const rows=list.filter(o=>o.opponent===name),last=rows[rows.length-1],part=el('div',null,'oppcard');
+    const [version,note]=ownSettings(last.version??last.title);
+    const result=el('p',null,'oppelo '+(last.elo>0?'plus':last.elo<0?'minus':''));
+    result.append(el('b',last.elo==null?num(last.score)+' %':signed(last.elo,0)+' Elo'),el('span',last.error==null?'':'± '+num(last.error,0)));
+    const counts=el('dl',null,'wdl');
+    for(const [label,value] of [[T('Siege','Wins'),last.wins],[T('Remis','Draws'),last.draws],[T('Niederl.','Losses'),last.losses]]){const cell=el('div');cell.append(el('dt',label),el('dd',String(value)));counts.append(cell)}
+    part.append(asis(el('h3',name)),result,counts,asis(el('p',version,'oppversion')));
+    if(note)part.append(el('p',note,'oppnote'));
     const points=rows.map((r,i)=>[i+1,r.elo,r.error??0]).filter(p=>p[1]!=null);
     if(points.length>1)part.append(chart(T('Elo gegen diesen Gegner (95 %)','Elo against this opponent (95 %)'),points,[[0,T('Null','Zero')]],'',[shortDay(rows[0].date),shortDay(last.date)]));
     grid.append(part);
   }
   box.replaceChildren(grid,table(T(['Datum','Gegner','Version','Partien','S / R / N','Punkte','Elo','± (95 %)'],['Date','Opponent','Version','Games','W / D / L','Score','Elo','± (95 %)']),
-    [...list].reverse().map(o=>[shortDay(o.date),kp(o.opponent),kp(o.version),num(o.games,0),`${o.wins} / ${o.draws} / ${o.losses}`,num(o.score)+' %',o.elo==null?null:signed(o.elo,0),o.error==null?null:num(o.error,0)])));
+    [...list].reverse().map(o=>[shortDay(o.date),kp(o.opponent),kp(ownSettings(o.version).filter(x=>x).join(' · ')),num(o.games,0),`${o.wins} / ${o.draws} / ${o.losses}`,num(o.score)+' %',o.elo==null?null:signed(o.elo,0),o.error==null?null:num(o.error,0)])));
 }
 function health(){
   const rows=state.health??[],key=JSON.stringify(rows);if(key===healthy)return;healthy=key;
