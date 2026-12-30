@@ -18,3 +18,5 @@ for(const choice of menu.querySelectorAll('[data-lang]')){
 document.addEventListener('click',e=>{if(!e.target.closest('.langsel'))show(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){show(false);button.focus()}});
 })();
+// ME-862: logo and name lead to the start page, in the chosen language
+{const home=document.querySelector('header.top a.id');if(home)home.href='./?lang='+document.documentElement.lang+'#now'}

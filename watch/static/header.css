@@ -26,3 +26,4 @@ header.top nav.views a{flex:1 1 auto;min-width:0;padding:0 2px;font-size:12px}
 .spectator{padding-bottom:64px}}
 /* Every button is flat, on every page: the browser's own raised look is replaced. Rules of a class win over this one. */
 :where(button,input[type=button],input[type=submit],::file-selector-button){-webkit-appearance:none;appearance:none;border:1px solid #9aa5ab80;border-radius:8px;box-shadow:none;background-color:transparent;color:inherit;font:inherit;min-height:40px;padding:0 14px}
+header.top a.id{justify-content:flex-start;width:auto;min-width:0;min-height:0;padding:0;border:0;border-radius:6px;color:inherit;font-weight:inherit;text-align:left}header.top a.id>div{display:block}
