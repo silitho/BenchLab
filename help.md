@@ -411,7 +411,7 @@ For live boards of your own script add
 
 ### Messages, opening balance, move times
 
-**Queue:** the switch "Show finished tests" beside the heading leaves finished tests out. Estimated times more than a day ahead name only the part of the day. On a phone the overview figures show on "Now" only.
+**Queue:** the switch "Show finished tests" beside the heading leaves finished tests out. Estimated times more than a day ahead name only the part of the day.
 
 **Messages:** when a test, a parameter tuning or a Bayesian optimization ends, or a running test reports time forfeits, crashes,
 hangs or illegal moves, this appears at the top of the page and, on macOS, as a notification. For this
@@ -476,15 +476,16 @@ translation services of the browser receive the text of the page.
 
 ### Layout of the page
 
-On top a short overview stays visible: what is running, how far it is, when it ends, what comes
-next, the load of the computer, and warnings. Below it are four views; the address keeps the chosen
-one (`#now`, `#queue`, `#results`, `#games`).
+The bar at the top holds the menu (on a phone it stands at the bottom); the address keeps the chosen
+view (`#now`, `#queue`, `#results`, `#games`). "Tournaments" opens the tournament page. Warnings and
+notes stand above every view.
 
 | View | Heading | Content |
 | :-- | :-- | :-- |
-| Now | Running tests | the running matches, each as a card; button "Big screen" |
-| Now | Current game on Lichess | current or last game of your bot: board, clocks, score, depth, nodes, expected line, score curve. Hidden without bot files |
-| Now | The test computer | load, cores, memory, and bars for the CPU time of test games, bot, page and everything else |
+| Now | Running now | the running matches, each as a card with the latest expected end; button "Big screen" |
+| Now | Current game on Lichess | current or last game of your bot: board, clocks, score, depth, nodes, expected line, score curve. Open while a game runs, else folded. Hidden without bot files |
+| Now | Next, Finished last, Strength, Lichess, Messages | beside the running test, short: the next three planned tests, the last three results, your engine's Elo, what the bot is doing, the messages |
+| Now | The test computer | load and cores in one line; open it for memory and the CPU time of test games, bot, page and everything else |
 | Queue | Queue | planned, running and finished tests with times; a click on an entry at the top leads to its details, grouped into Running, Planned and Finished, each of which can be closed. A running test with a known number of games has its own progress bar with the percentage, a Bayesian optimization included |
 | Results | Finished tests | tests that ended in the last 3 days, one line each with verdict and Elo; click for the card |
 | Results | Progress of … | all stored SPRT tests with Elo and result, sum of accepted changes, rating list |

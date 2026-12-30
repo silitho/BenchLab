@@ -213,9 +213,12 @@ function clocks(){
     player(node,colour,(p.title?p.title+' ':'')+(p.name??'?'),p.rating,t,!g.over&&turn===c);
   }
 }
+let played;
 function bot(){
   const g=state.bot,s=$('botstate');
   $('botsec').hidden=!state.has_bot;
+  const playing=!!state.bot&&!state.bot.over;
+  if(playing!==played){played=playing;$('botfold').open=playing}
   $('bothead').textContent=g&&!g.over?T('Laufende Partie auf Lichess','Current game on Lichess'):T('Letzte Partie auf Lichess','Last game on Lichess');
   if(!g){s.textContent=T('Zurzeit ist keine Partie im Protokoll des Bots.','There is no game in the log of the bot at the moment.');s.classList.remove('on');board($('lboard'),START);return}
   const last=g.plies[g.plies.length-1];
@@ -309,6 +312,7 @@ function runCard(run){
     const e=explain(run),s=run.stats,d=el('article',null,'run'),h=el('h3',e.title);
     h.append(el('span',run.running?T('läuft','running'):T('beendet/angehalten','ended/stopped'),'badge'+(run.running?'':' off')));
     d.append(h,el('p',e.text),el('p',verdict(run),'strong'));
+    if(run.running&&run.pace?.end)d.append(el('p',`${run.sprt?T('Ende spätestens','End at the latest'):T('Voraussichtliches Ende','Expected end')}: ${when(run.pace.end)}`,'dim'));
     const dl=el('dl',null,'nums'),a=run.engines[0]??'?';
     for(const [k,v] of [[T('Partien','Games'),(run.played??s.games)+(run.total?' / '+run.total:'')],[[T('Siege „','Wins "'),kp(a),T('“','"')],s.wins],[T('Remis','Draws'),s.draws],[T('Niederlagen','Losses'),s.losses],['Elo (95 %)',s.elo==null?'–':`${signed(s.elo)} ± ${num(s.error)}`],['nElo (95 %)',s.nelo==null?'–':`${signed(s.nelo)} ± ${num(s.nelo_error)}`]]){const c=el('div'),dt=el('dt');dt.append(...[k].flat());c.append(dt,el('dd',v));dl.append(c)}
     d.append(dl);
@@ -586,6 +590,7 @@ function runs(){
 // Load of the test computer: figures and one bar per program group
 function machine(){
   const m=state.machine,box=$('machine');if(!m)return;
+  $('machinehead').textContent=T(`Testrechner · Last ${num(m.load[0])} bei ${m.cores.all??m.cores.fast+m.cores.slow} Kernen`,`Test computer · load ${num(m.load[0])} on ${m.cores.all??m.cores.fast+m.cores.slow} cores`);
   const gb=v=>num(v/2**30),cores=m.cores.fast?T(`${m.cores.fast} schnelle + ${m.cores.slow} sparsame`,`${m.cores.fast} fast + ${m.cores.slow} efficient`):m.cores.all;
   box.replaceChildren(facts([[T('Auslastung (1 / 5 / 15 min)','Load (1 / 5 / 15 min)'),m.load.map(x=>num(x)).join(' / ')],[T('Kerne','Cores'),cores],[T('Arbeitsspeicher','Memory'),m.memory.used?`${gb(m.memory.used)} ${T('von','of')} ${gb(m.memory.total)} GB`:T('nicht verfügbar','not available')]]),
     el('h4',T('Rechenzeit (100 % = ein Kern)','CPU time (100 % = one core)')),m.cpu?bars(m.cpu.map(c=>[c.what,c.percent])):el('p',T('Wird in einigen Sekunden gemessen.','Measured in a few seconds.'),'tiny'));
@@ -595,31 +600,51 @@ const startsAuto=q=>q?.auto?.active&&!q.auto.paused;
 // Running tunings, which are not among the matches: title and progress
 const working=()=>[...(state.tuning??[]).filter(t=>t.running).map(t=>({title:T('Parameter-Abstimmung (SPSA)','Parameter tuning (SPSA)'),text:T(`Iteration ${t.iteration} von ${t.total}`,`Iteration ${t.iteration} of ${t.total}`)})),
   ...(state.optimizing??[]).map(o=>({title:(state.queue?.items??[]).find(i=>i.folder&&(o.folder===i.folder||o.folder.startsWith(i.folder+'/')))?.title??T('Bayes-Optimierung','Bayesian optimization'),text:T(`${o.games} von ${o.total_games} Partien`,`${o.games} of ${o.total_games} games`)}))];
-// The short overview above the views
+// Warnings and notes above the views; the figures of the running test stand on "Now"
 function summary(){
-  const live=state.runs.filter(r=>r.running),first=live[0],m=state.machine,q=state.queue;
-  const next=(startsAuto(q)&&q.items.find(i=>i.next))||q?.items?.find(i=>i.state==='geplant');
-  const pairs=[[T('Läuft gerade','Running now'),[...live.map(r=>explain(r).title),...state.go.filter(r=>r.running).map(r=>r.title),...working().map(t=>t.title)].join(', ')||T('kein Test','no test')]];
-  const go=!first&&state.go.find(r=>r.running);
-  if(go)pairs.push([T('Stand','So far'),`${go.played}${go.total?' / '+go.total:''} ${T('Partien','games')} · ${go.duel&&!go.no_sprt?'LLR '+num(go.duel.llr,2):goName(go)}`]);
-  if(first){
-    const s=first.stats,llr=first.sprt?.llr,end=first.pace?.end;
-    pairs.push([T('Stand','So far'),`${first.played??s.games}${first.total?' / '+first.total:''} ${T('Partien','games')}${llr!=null?' · LLR '+num(llr,2):s.elo!=null?' · Elo '+signed(s.elo):''}`],
-      [first.sprt?T('Ende spätestens','End at the latest'):T('Voraussichtliches Ende','Expected end'),end?when(end):'–']);
-  }
-  if(!state.go_only||q)pairs.push([T('Als Nächstes','Next'),next?next.title+(next.start?' · '+when(next.start):''):'–']);
-  const e=state.strength;
-  if(e)pairs.push([T('Aktuelle Elo','Current Elo'),`${num(e.elo,0)} ± ${num(e.error,0)} · ${e.version??''} · ${new Date(e.date*1000).toLocaleDateString(LOCALE,{day:'2-digit',month:'2-digit'})}`]);
-  if(m)pairs.push([T('Testrechner','Test computer'),T(`Last ${num(m.load[0])} bei ${m.cores.all??m.cores.fast+m.cores.slow} Kernen`,`load ${num(m.load[0])} on ${m.cores.all??m.cores.fast+m.cores.slow} cores`)]);
-  const box=$('summary');box.replaceChildren(facts(pairs));
+  const m=state.machine;
+  const box=$('summary');box.replaceChildren();
   // A link to a view of this page scrolls there, also when that view is already the current one.
   const note=(text,href,target)=>{const p=el('p',null,'notice'),a=el('a',text);a.href=href;p.append(a);box.append(p);
-    if(href.startsWith('#'))a.onclick=e=>{e.preventDefault();goView(href.slice(1),target??$('views'))}};
+    if(href.startsWith('#'))a.onclick=e=>{e.preventDefault();goView(href.slice(1),target??document.body)}};
   for(const r of state.runs.filter(problems))note(T(`⚠ ${explain(r).title}: Partien sind nicht sauber zu Ende gegangen`,`⚠ ${explain(r).title}: games did not end properly`),r.running?'#now':'#results');
   if(m?.measuring)note(T('Gerade läuft eine Tempomessung.','A speed measurement is running.'),'dashboard?lang='+LANG+'#overview');
   for(const t of (state.tuning??[]).filter(t=>t.running))note(T(`Abstimmung läuft: Iteration ${t.iteration} von ${t.total}`,`Tuning is running: iteration ${t.iteration} of ${t.total}`),'dashboard?lang='+LANG+'#spsa');
   for(const o of state.optimizing??[])note(T(`Bayes-Optimierung läuft: ${o.iteration} von ${o.total} Runden fertig`,`Bayesian optimization is running: ${o.iteration} of ${o.total} iterations done`),'dashboard?lang='+LANG+'#bayes');
   if(state.bot&&!state.bot.over)note(T(`${NAME} spielt gerade auf Lichess`,`${NAME} is playing on Lichess`),'#now',$('botsec'));
+}
+// A short row of a list on "Now": the name, and on the right what says most about it
+function brief(name,right,handler){
+  const row=el(handler?'button':'div',null,'brief'),side=el('span',null,'side');
+  if(handler){row.type='button';row.onclick=handler}
+  side.append(...right);row.append(el('span',name),side);return row;
+}
+const toView=name=>()=>goView(name,document.body);
+const more_=(text,name)=>{const b=el('button',text,'link');b.type='button';b.onclick=toView(name);return b};
+// The column beside the running test: what comes, what came out, how strong the engine is
+function home(){
+  const q=state.queue;
+  const planned=q?.items?.filter(i=>i.state==='geplant')??[],first=startsAuto(q)&&planned.find(i=>i.next);
+  const next=(first?[first,...planned.filter(i=>i!==first)]:planned).slice(0,3);
+  $('nextsec').hidden=!next.length;
+  $('nextlist').replaceChildren(...next.map(i=>brief(i.title,i.start?[el('span',when(i.start),'dim')]:[])),more_(T('Ganze Warteschlange','Whole queue'),'queue'));
+  const elo=s=>s?.elo==null?[]:[el('b',signed(s.elo))];
+  let last=[...state.runs.filter(r=>!r.running).map(r=>brief(explain(r).title,[el('span',shortVerdict(r),'badge off'),...elo(r.stats)],toView('results'))),
+    ...state.go.filter(r=>!r.running).map(r=>brief(r.title,[],toView('results')))];
+  // Nothing in the last three days: the latest stored SPRT tests
+  if(!last.length)last=[...state.progress??[]].reverse().map(r=>brief(r.title??r.id.split('/').pop(),[el('span',T(r.verdict,{angenommen:'accepted',abgelehnt:'rejected'}[r.verdict]??'no decision'),'badge off'),...elo(r)],toView('results')));
+  $('lastsec').hidden=!last.length;
+  $('lastlist').replaceChildren(...last.slice(0,3),more_(T('Alle Ergebnisse','All results'),'results'));
+  const e=state.strength;$('strengthsec').hidden=!e;
+  if(e)$('strength').replaceChildren(el('p',`${num(e.elo,0)} ± ${num(e.error,0)}`,'figure'),
+    el('p',`Elo · ${e.version??''} · ${new Date(e.date*1000).toLocaleDateString(LOCALE,{day:'2-digit',month:'2-digit'})}`,'dim'));
+  const g=state.bot;$('lichessec').hidden=!state.has_bot;
+  if(state.has_bot){
+    const open_=()=>{$('botfold').open=true;$('botsec').scrollIntoView()};
+    const result=g?.winner?(g.winner==='white'?'1-0':'0-1'):g&&g.status!=='aborted'?'½-½':'';
+    $('lichessnow').replaceChildren(el('p',!g?T('Zurzeit keine Partie.','No game at the moment.'):g.over?`${T('Letzte Partie','Last game')}: ${result}`:T(`${NAME} spielt gerade`,`${NAME} is playing`),'strong'),
+      ...g?[(()=>{const b=el('button',T('Partie ansehen','Show the game'),'link');b.type='button';b.onclick=open_;return b})()]:[]);
+  }
 }
 // One view at a time, named in the address
 const VIEWS=['now','queue','results','games'];
@@ -900,12 +925,12 @@ async function refresh(){
   if(!document.hidden)try{
     const r=await fetch(api('state'),{cache:'no-store'});if(!r.ok)throw 0;
     state=await r.json();got=Date.now();$('offline').hidden=true;
-    summary();bot();runs();progress();testsuites();versions();events();balance();machine();queue();sources();big();linked();view();
+    summary();home();bot();runs();progress();testsuites();versions();events();balance();machine();queue();sources();big();linked();view();
   }catch(e){$('offline').hidden=false}
   setTimeout(refresh,3000);
 }
 board($('rboard'),START);
-addEventListener('hashchange',()=>{linkToken();view();$('views').scrollIntoView()});linkToken();view();
+addEventListener('hashchange',()=>{linkToken();view();scrollTo(0,0)});linkToken();view();
 refresh();setInterval(clocks,500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-got>5000)fetch(api('state')).then(r=>r.json()).then(s=>{state=s;got=Date.now();bot()}).catch(()=>{})});
 })();

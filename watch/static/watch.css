@@ -82,10 +82,7 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 .soft .curve{background:var(--bg)}
 button.link{border:0;background:none;padding:6px 0;text-align:left;text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:4px;color:inherit}
 .overview{padding-top:20px;padding-bottom:20px}.overview .nums{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.overview .nums dd{font-size:18px;overflow-wrap:break-word;hyphens:auto;min-width:0}.notice{margin-top:8px;font-weight:700}
-.views{position:sticky;top:0;z-index:5;display:flex;flex-wrap:nowrap;gap:4px;overflow-x:auto;background:var(--bg);border-bottom:1px solid var(--line);padding:8px max(8px,calc((100vw - 1180px)/2),2vw)}
-.views a{flex:1 0 auto;justify-content:center;padding:0 10px;border-radius:6px;font-weight:700}.views a[aria-current=page]{background:var(--accent);color:#20282d;text-decoration:none}
-@media(max-width:460px){.views{gap:2px}.views a{padding:0 5px;font-size:15px}}
-.view .band{scroll-margin-top:64px}
+.view .band,.box{scroll-margin-top:96px}
 .done{border-bottom:1px solid var(--line)}.done>summary{gap:6px 12px;flex-wrap:wrap;margin:0;padding:8px 0}.done>summary::before{content:"▸";color:var(--dim)}.done[open]>summary::before{content:"▾"}
 .done .name{flex:1 1 200px;overflow-wrap:anywhere}.done .elo{font-weight:400;font-variant-numeric:tabular-nums}.done .bad{color:#d5402b}.done .run{border:0;padding-top:0}.done .run>h3{display:none}
 #machine .nums{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
@@ -99,12 +96,34 @@ button.link{border:0;background:none;padding:6px 0;text-align:left;text-decorati
 .toggle>summary{width:fit-content;max-width:100%;gap:10px;padding:6px 16px;border:2px solid var(--accent);border-radius:8px}
 .toggle>summary::before{content:"▸";flex:none}.toggle[open]>summary::before{content:"▾"}.toggle[open]>summary{margin-bottom:14px}.toggle>summary::-webkit-details-marker{display:none}
 .toggle>summary:hover,.toggle[open]>summary{background:var(--accent);color:#20282d}
-/* phones: two compact columns, and the figures only on "Now" so that the other views start at the top */
-@media(max-width:600px){.overview{padding-top:12px;padding-bottom:12px}.overview .nums{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.overview .nums div{padding:6px 10px}.overview .nums dt{font-size:12px}.overview .nums dd{font-size:14px;line-height:1.35}
-body:not([data-view=now]) .overview .nums{display:none}body:not([data-view=now]) .overview:not(:has(.notice)){display:none}}
+.overview:not(:has(.notice)){display:none}
 .titlebar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 24px;margin-bottom:14px}.titlebar h2{margin:0}
 .switch{display:inline-flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;font-size:15px;color:var(--dim)}.switch[hidden]{display:none}
 .switch input{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:46px;height:26px;margin:0;border:1px solid var(--dim);border-radius:13px;background:var(--bg);cursor:pointer;transition:background .15s,border-color .15s}
 .switch input::before{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--dim);transition:transform .15s,background .15s}
 .switch input:checked{background:var(--accent);border-color:var(--accent)}.switch input:checked::before{transform:translateX(20px);background:#20282d}
 @media(prefers-reduced-motion:reduce){.switch input,.switch input::before{transition:none}}
+/* the menu in the bar at the top; on phones it stands at the bottom (ME-845) */
+header.top nav.views{display:flex;gap:4px;margin:0 auto;padding:0}
+header.top nav.views a{width:auto;border:0;padding:0 14px;font-weight:700;justify-content:center}
+header.top nav.views a[aria-current=page]{background:var(--accent);color:#20282d}
+@media(min-width:821px){.spectator header.top{position:sticky;top:0;z-index:15}}
+@media(max-width:600px){header.top nav.views{position:fixed;left:0;right:0;bottom:0;z-index:15;margin:0;gap:2px;background:#23453a;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+header.top nav.views a{flex:1 1 auto;min-width:0;padding:0 2px;font-size:12px}
+.spectator{padding-bottom:64px}}
+/* "Now": the running test on the left, the rest in a narrow column (ME-845) */
+.home{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:16px;align-items:start;padding:16px max(12px,calc((100vw - 1180px)/2),2vw) 40px}
+.home .col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.box{background:var(--soft);border-radius:12px;padding:16px 18px}
+.box h2{font-size:24px;margin:0}.box>h3{margin:0 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--dim)}
+.box .run{border-top:0;padding:0 0 8px}.box .run+.run{border-top:4px solid var(--accent);padding-top:14px}
+.box .nums div{background:var(--bg)}.box .curve{background:var(--bg)}
+.btn.small{min-height:36px;padding:0 14px;margin:0;font-size:14px}
+.brief{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:8px 0;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;font-size:15px;text-align:left;min-width:0}
+button.brief{cursor:pointer}.brief>span:first-child{overflow-wrap:anywhere}.brief .side{display:flex;gap:8px;align-items:center;flex:none;font-variant-numeric:tabular-nums}.brief .badge{margin:0}.brief .badge:empty{display:none}.brief .dim{font-size:13px}
+.box button.link{font-size:14px;margin-top:4px}
+.figure{font-size:30px;font-weight:800;line-height:1.1}
+#events{max-height:220px;overflow-y:auto;font-size:14px}
+.box summary{margin:0}#botfold>summary{gap:10px}#botfold>summary::before{content:"▸"}#botfold[open]>summary::before{content:"▾"}#botfold>summary::-webkit-details-marker{display:none}
+#machine .nums dd{font-size:18px}
+@media(max-width:900px){.home{grid-template-columns:minmax(0,1fr)}}

@@ -12,23 +12,21 @@
 <link rel="stylesheet" href="header.css">
 <link rel="stylesheet" href="trends.css">
 </head>
-<body data-name="{{name}}" data-repository="{{repository}}">
+<body class="spectator" data-name="{{name}}" data-repository="{{repository}}">
 <header class="top">
 <div class="id"><img src="logo.svg" alt="" width="48" height="48"><div><span class="brand" translate="no">BenchLab <span class="ver">{{version}}</span></span><h1><span translate="no">{{name}}</span> – Tests live</h1></div></div>
-<p><a href="tournament"><span lang="de">Turniere</span><span lang="en">Tournaments</span></a><a href="dashboard">Dashboard</a><span class="langsel"><button id="lang" type="button" translate="no" aria-haspopup="true" aria-expanded="false">DE ▾</button><span id="langmenu" class="langmenu" hidden translate="no"><button type="button" data-lang="en">EN</button><button type="button" data-lang="de">DE</button></span></span></p>
+<nav class="views" id="views"><a href="#now"><span lang="de">Jetzt</span><span lang="en">Now</span></a><a href="#queue"><span lang="de">Warteschlange</span><span lang="en">Queue</span></a><a href="tournament"><span lang="de">Turniere</span><span lang="en">Tournaments</span></a><a href="#results"><span lang="de">Ergebnisse</span><span lang="en">Results</span></a><a href="#games"><span lang="de">Partien</span><span lang="en">Games</span></a></nav>
+<p><a href="dashboard">Dashboard</a><span class="langsel"><button id="lang" type="button" translate="no" aria-haspopup="true" aria-expanded="false">DE ▾</button><span id="langmenu" class="langmenu" hidden translate="no"><button type="button" data-lang="en">EN</button><button type="button" data-lang="de">DE</button></span></span></p>
 </header>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">{{symbols}}</svg>
 <main>
 <p id="offline" class="note" hidden><span lang="de">Keine Verbindung zum Testrechner. Die Anzeige steht.</span><span lang="en">No connection to the test computer. The page has stopped updating.</span></p>
 <section class="band overview"><div id="summary"><p><span lang="de">Lade …</span><span lang="en">Loading …</span></p></div></section>
-<nav class="views" id="views"><a href="#now"><span lang="de">Jetzt</span><span lang="en">Now</span></a><a href="#queue"><span lang="de">Warteschlange</span><span lang="en">Queue</span></a><a href="#results"><span lang="de">Ergebnisse</span><span lang="en">Results</span></a><a href="#games"><span lang="de">Partien</span><span lang="en">Games</span></a></nav>
 <div class="view" id="v-now">
-
-<section class="band soft" id="eventsec" hidden><h2><span lang="de">Meldungen</span><span lang="en">Messages</span></h2><ul id="events" class="strikes"></ul></section>
-
-<section class="band soft"><h2><span lang="de">Laufende Tests</span><span lang="en">Running tests</span></h2><p><button id="bigopen" type="button" class="btn"><span lang="de">Großbild</span><span lang="en">Big screen</span></button></p><div id="runs"><p><span lang="de">Lade …</span><span lang="en">Loading …</span></p></div></section>
-
-<section class="band" id="botsec"><h2 id="bothead"><span lang="de">Laufende Partie auf Lichess</span><span lang="en">Current game on Lichess</span></h2>
+<div class="home">
+<div class="col">
+<section class="box"><div class="titlebar"><h2><span lang="de">Läuft gerade</span><span lang="en">Running now</span></h2><button id="bigopen" type="button" class="btn small"><span lang="de">Großbild</span><span lang="en">Big screen</span></button></div><div id="runs"><p><span lang="de">Lade …</span><span lang="en">Loading …</span></p></div></section>
+<section class="box" id="botsec"><details id="botfold"><summary><h2 id="bothead"><span lang="de">Laufende Partie auf Lichess</span><span lang="en">Current game on Lichess</span></h2></summary>
 <div class="live"><div class="side1">
 <div class="pl" id="top"><b></b><span></span><time></time></div>
 <svg id="lboard" viewBox="0 0 800 800" role="img" aria-label="Chessboard"></svg>
@@ -42,10 +40,18 @@
 <h3><span lang="de">Bewertungskurve</span><span lang="en">Score curve</span> <small class="dim"><span lang="de">(oben gut für Weiß)</span><span lang="en">(up is good for White)</span></small></h3>
 <svg class="curve" id="botcurve" viewBox="0 0 600 160" preserveAspectRatio="none"></svg>
 <ol class="moves" id="botmoves" translate="no"></ol>
-</div></div></section>
+</div></div></details></section>
 
-<section class="band soft"><h2><span lang="de">Der Testrechner</span><span lang="en">The test computer</span></h2><div id="machine"><p><span lang="de">Lade …</span><span lang="en">Loading …</span></p></div></section>
-
+</div>
+<div class="col">
+<section class="box" id="nextsec" hidden><h3><span lang="de">Als Nächstes</span><span lang="en">Next</span></h3><div id="nextlist"></div></section>
+<section class="box" id="lastsec" hidden><h3><span lang="de">Zuletzt beendet</span><span lang="en">Finished last</span></h3><div id="lastlist"></div></section>
+<section class="box" id="strengthsec" hidden><h3><span lang="de">Spielstärke</span><span lang="en">Strength</span></h3><div id="strength"></div></section>
+<section class="box" id="lichessec" hidden><h3>Lichess</h3><div id="lichessnow"></div></section>
+<section class="box" id="eventsec" hidden><h3><span lang="de">Meldungen</span><span lang="en">Messages</span></h3><ul id="events" class="strikes"></ul></section>
+<section class="box"><details id="machinefold"><summary id="machinehead"><span lang="de">Der Testrechner</span><span lang="en">The test computer</span></summary><div id="machine"><p><span lang="de">Lade …</span><span lang="en">Loading …</span></p></div></details></section>
+</div>
+</div>
 </div>
 <div class="view" id="v-queue" hidden>
 

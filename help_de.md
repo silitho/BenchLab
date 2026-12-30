@@ -428,7 +428,7 @@ Für Live-Bretter eines eigenen Skripts fastchess mit
 
 ### Meldungen, Eröffnungsbilanz, Zugzeiten
 
-**Warteschlange:** Der Schalter „Fertige Tests anzeigen“ neben der Überschrift blendet fertige Tests aus. Geschätzte Zeiten, die mehr als einen Tag entfernt sind, nennen nur die Tageszeit. Am Handy stehen die Übersichtszahlen nur unter „Jetzt“.
+**Warteschlange:** Der Schalter „Fertige Tests anzeigen“ neben der Überschrift blendet fertige Tests aus. Geschätzte Zeiten, die mehr als einen Tag entfernt sind, nennen nur die Tageszeit.
 
 **Meldungen:** Endet ein Test, eine Parameter-Abstimmung oder eine Bayes-Optimierung, oder meldet ein laufender Test
 Zeitüberschreitungen, Abstürze, Hänger oder illegale Züge, erscheint das oben auf der Seite und unter
@@ -499,15 +499,16 @@ mitübersetzt werden. Onlinedienste zur Übersetzung im Browser bekommen dabei d
 
 ### Aufbau der Seite
 
-Oben bleibt eine Kurzübersicht sichtbar: was läuft, wie weit es ist, wann es endet, was als Nächstes
-kommt, die Last des Rechners und Warnungen. Darunter liegen vier Reiter; die Adresse merkt sich den
-gewählten (`#now`, `#queue`, `#results`, `#games`).
+Die Leiste oben enthält das Menü (am Handy steht es unten); die Adresse merkt sich die gewählte
+Ansicht (`#now`, `#queue`, `#results`, `#games`). „Turniere“ öffnet die Turnierseite. Warnungen und
+Hinweise stehen über jeder Ansicht.
 
 | Reiter | Überschrift | Inhalt |
 | :-- | :-- | :-- |
-| Jetzt | Laufende Tests | die laufenden Matches, je als Karte; Knopf „Großbild“ |
-| Jetzt | Laufende Partie auf Lichess | laufende oder letzte Partie deines Bots: Brett, Uhren, Bewertung, Tiefe, Knoten, erwartete Zugfolge, Bewertungskurve. Ohne Bot-Dateien ausgeblendet |
-| Jetzt | Der Testrechner | Last, Kerne, Arbeitsspeicher und Balken für die Rechenzeit von Testpartien, Bot, Seite und allem anderen |
+| Jetzt | Läuft gerade | die laufenden Matches, je als Karte mit dem spätesten erwarteten Ende; Knopf „Großbild“ |
+| Jetzt | Laufende Partie auf Lichess | laufende oder letzte Partie deines Bots: Brett, Uhren, Bewertung, Tiefe, Knoten, erwartete Zugfolge, Bewertungskurve. Während einer Partie offen, sonst zugeklappt. Ohne Bot-Dateien ausgeblendet |
+| Jetzt | Als Nächstes, Zuletzt beendet, Spielstärke, Lichess, Meldungen | kurz neben dem laufenden Test: die nächsten drei geplanten Tests, die letzten drei Ergebnisse, die Elo deiner Engine, was der Bot tut, die Meldungen |
+| Jetzt | Der Testrechner | Last und Kerne in einer Zeile; aufgeklappt Arbeitsspeicher und Rechenzeit von Testpartien, Bot, Seite und allem anderen |
 | Warteschlange | Warteschlange | geplante, laufende und beendete Tests mit Zeiten; ein Klick auf einen Eintrag oben führt zu seinen Details, gruppiert nach Läuft, Geplant und Erledigt, jede Gruppe einklappbar. Ein laufender Test mit bekannter Partienzahl hat einen eigenen Fortschrittsbalken mit Prozentangabe, auch eine Bayes-Optimierung |
 | Ergebnisse | Beendete Tests | in den letzten 3 Tagen beendete Tests, je eine Zeile mit Urteil und Elo; Klick öffnet die Karte |
 | Ergebnisse | Fortschritt von … | alle gespeicherten SPRT-Tests mit Elo und Ergebnis, Summe der angenommenen Änderungen, Rangliste |

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.30.0 (2026-12-30)
+
+- Spectator page, new layout, part 1: the menu is in the bar at the top (on phones at the bottom); "Now" shows the running test beside next tests, last results, strength, the bot and messages; the overview figures above the views are gone (ME-845).
+
 ## 0.29.0 (2026-12-30)
 
 - Lost games of the Lichess bot can be analysed again with qapla-engine-tester, from the last move back; the page shows this turning move and the better move beside the one from the bot's score (ME-838).
