@@ -22,7 +22,29 @@ LLR = re.compile(r"^LLR: (\S+) .*?(?:\((-?[\d.]+), (-?[\d.]+)\))?")
 TAG = re.compile(r'^\[(\w+) "(.*)"\]$')
 RESULTS = ("1-0", "0-1", "1/2-1/2", "*")
 KEPT = {"PlyCount", "GameEndTime", "White", "Black", "Result", "Round", "ECO", "Opening", "Termination", "Date", "TimeControl", "FEN",
-        "GameId", "GameStartTime", "WhiteElo", "BlackElo"}
+        "GameId", "GameStartTime", "WhiteElo", "BlackElo", "Variant", "BenchLabKey"}
+
+
+def clock_text(tc):
+    """The time control of one engine of a fastchess run, or "" for a fixed limit without a clock."""
+    if tc.get("fixed_time"):
+        return Msg("%s s je Zug", "%g" % (tc["fixed_time"] / 1000))
+    return "%g s + %g s" % (tc["time"] / 1000, tc.get("increment", 0) / 1000) if tc.get("time") else ""
+
+
+def adjudication_text(resign, draw):
+    """How games of a run are ended early, from the two rules of its fastchess configuration."""
+    given_up = resign.get("enabled") and (resign.get("move_count", 3), resign.get("score", 600))
+    drawn = draw.get("enabled") and (draw.get("move_number", 40), draw.get("move_count", 8), draw.get("score", 10))
+    if not given_up and not drawn:
+        return Msg("aus")
+    if given_up == (3, 600) and drawn == (40, 8, 10):
+        return Msg("Remis und Aufgabe durch fastchess")
+    one = Msg("Aufgabe nach %d Zügen jenseits von %s Bauern", given_up[0], "%g" % (given_up[1] / 100)) \
+        if given_up else Msg("keine Aufgabe")
+    two = Msg("Remis ab Zug %d nach %d Zügen innerhalb von %s Bauern", drawn[0], drawn[1], "%g" % (drawn[2] / 100)) \
+        if drawn else Msg("kein Remis")
+    return Msg("%s; %s", one, two)
 
 
 class Tail:
@@ -273,7 +295,9 @@ class Run:
             per_minute = 60 * (len(ends) - 1) / (ends[-1] - ends[0])
         elif not resumed and first and last and last - first > 300 and age is None:
             per_minute = 60 * len(games) / (last - first)
-        return {"base": tc["time"] / 1000 if tc.get("time") else None, "inc": tc.get("increment", 0) / 1000,
+        # Sides with different clocks are no measure for another test.
+        same = len({json.dumps(e.get("limit", {}).get("tc"), sort_keys=True) for e in engines}) == 1
+        return {"base": tc["time"] / 1000 if same and tc.get("time") else None, "inc": tc.get("increment", 0) / 1000,
                 "concurrency": conc, "adjudication": bool(((cfg or {}).get("draw") or {}).get("enabled")),
                 "started": first, "ended": last if age is None else None, "resumed": resumed,
                 "seconds_per_game": conc * 60 / per_minute if conc and per_minute else None}
@@ -301,9 +325,14 @@ class Run:
                 rows.append([Msg("Feste Grenze"), Msg("%d Knoten je Zug (sagt nichts über das Tempo)", limit["nodes"])])
             if limit.get("plies"):
                 rows.append([Msg("Feste Grenze"), Msg("Tiefe %d je Zug (sagt nichts über das Tempo)", limit["plies"])])
-            tc = engines[0].get("limit", {}).get("tc", {})
-            if tc.get("time"):
-                rows.append([Msg("Bedenkzeit"), "%g s + %g s" % (tc["time"] / 1000, tc.get("increment", 0) / 1000)])
+            clocks = [clock_text(e.get("limit", {}).get("tc", {})) for e in engines]
+            if any(clocks):
+                shown = clocks[0]
+                if len(set(map(str, clocks))) > 1:  # the first engine has its own clock
+                    other = next(i for i, c in enumerate(clocks) if str(c) != str(clocks[0]))
+                    shown = Msg("%s: %s, %s: %s", engines[0].get("name"), clocks[0],
+                                engines[other].get("name"), clocks[other])
+                rows.append([Msg("Bedenkzeit"), shown])
             options = [{k: os.path.basename(v) for k, v in e.get("options", [])} for e in engines]
             for name in sorted(set().union(*options)):
                 values = [o.get(name, "–") for o in options]
@@ -317,8 +346,7 @@ class Run:
             if (cfg.get("tb_adjudication") or {}).get("enabled"):
                 rows.append([Msg("Tablebases"), Msg("Partien werden nach Syzygy gewertet")])
             if "draw" in cfg:
-                rows.append([Msg("Vorzeitige Wertung"), Msg("Remis und Aufgabe durch fastchess")
-                             if cfg["draw"].get("enabled") or cfg.get("resign", {}).get("enabled") else Msg("aus")])
+                rows.append([Msg("Vorzeitige Wertung"), adjudication_text(cfg.get("resign") or {}, cfg["draw"])])
             sprt = cfg.get("sprt") or {}
             if sprt.get("enabled"):
                 rows.append([Msg("SPRT"), Msg("[%g, %g] normalisierte Elo, alpha %g, beta %g",

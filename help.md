@@ -153,7 +153,8 @@ Without a run folder the latest run is meant. `--config` stands before the comma
 | `--elo0`, `--elo1` | from `--test` | own bounds; give both, `elo0` smaller |
 | `--alpha` | 0.05 | risk of accepting a useless change (between 0 and 0.5) |
 | `--beta` | 0.05 | risk of rejecting a good change (between 0 and 0.5) |
-| `--tc` | `6+0.06` | seconds per game + increment per move |
+| `--tc` | `6+0.06` | seconds per game + increment per move, or `st=0.5` for a fixed time per move |
+| `--new-tc`, `--base-tc` | `--tc` | own time control for one side (time odds); not with `--ltc` |
 | `--nodes N`, `--depth N` | | fixed nodes or depth per move; without `--tc` there is no clock then |
 | `--ltc TC` | | if the SPRT passes, the same test runs again at this time control |
 | `--max-games` | 20000 | stop without a decision after this many games |
@@ -168,6 +169,8 @@ Without a run folder the latest run is meant. `--config` stands before the comma
 | `--tb FOLDER` | | Syzygy tables: end games by their result; leave out when endgames are tested |
 | `--tb-pieces N` | all found | only up to this many pieces |
 | `--no-adjudication` | off | play every game to its end |
+| `--resign MOVES,SCORE` | `3,600` | lost when both engines agree on SCORE centipawns or more for MOVES moves; `off` switches it off |
+| `--draw FROM,MOVES,SCORE` | `40,8,10` | draw from move FROM when the score stays within SCORE centipawns for MOVES moves; `off` switches it off |
 | `--title`, `--text` | | name and description shown on the page |
 | `--new-rev`, `--base-rev` | git checkout of the program | commit of each version, for the "compare code" link |
 | `--no-live` | off | do not log the engines; the page then shows no live boards |
@@ -210,6 +213,19 @@ Each opening is played twice with colours swapped. Unless switched off, a game i
 lost when both engines agree on 6 pawns or more for 3 moves, and as drawn after move 40 when the
 score stays within 0.10 pawns for 8 moves. `openings.epd` holds 5000 positions;
 `--openings ~/benchlab/sprt/rook_endgames.epd` tests rook endings with 1079 positions.
+
+**Time per side.** `--tc 6+0.06 --new-tc 12+0.12` gives the new version twice the time, which shows
+what more time is worth; `--tc st=0.5` gives every move half a second (50 ms margin, so that an
+engine is not forfeited for answering a moment late).
+
+**Are the rules safe?** Play a match to the end, then ask what a rule would have done with it:
+
+    sprt.py start --new engine --base engine-old --games 1000 --no-adjudication --name full
+    sprt.py adjudication runs/full_... --resign 3,400 --draw 30,6,15
+
+It reports how many games the rules would have ended, how many of them with another result than the
+game really had (exit code 1 if any), and how many moves that would have saved. It takes a run folder
+or a PGN file with scores in fastchess's form; without `--resign` and `--draw` it checks the defaults.
 
 The match runs detached and survives closing the terminal. On macOS the computer does not fall
 asleep while it runs. `stop` lets fastchess save its results; `resume` continues.
@@ -431,6 +447,18 @@ Counted by phase and by time left, with the openings and a list that opens each 
 before the turning moves can be downloaded as EPD (`sm` is the move played, not a solution). It needs
 `[bot] account` and the games lichess-bot saves (`[bot] pgn`). On the command line:
 `python3 watch/losses.py games.pgn --account mybot --epd losses.epd`.
+
+**Analysing the lost games again.** The bot's score only shows what it saw during the game. With
+[qapla-engine-tester](https://github.com/Mangar2/qapla-engine-tester) 0.7.0 or later an engine computes
+each lost game from the last move back to the first, so that it already knows the end when it reaches
+the move that decided it:
+
+    python3 ~/benchlab/watch/losses.py games.pgn --account mybot --analyse engine --movetime 500
+
+The page then has a column “Analysed again” with the turning move found this way and, where it differs,
+the better move. The figures are kept beside the games (`games.pgn.analysis.json`); a later call only
+computes the new losses. `--concurrency` (1) games run at the same time, `--qapla` names the program
+(default: `[paths] qapla`, then `PATH`). The analysis uses the processor: do not run it during a test.
 
 ### Language
 

@@ -4,7 +4,7 @@ Test tools for UCI chess engines: find out whether a change makes your engine st
 tests live in your home network, tune search constants and measure speed on a quiet machine.
 Python 3.9 or newer, standard library only (tuning also needs `python-chess`). macOS and Linux. On Windows only through
 [WSL2](INSTALL.md#windows-with-wsl2-untested), which is untested.
-Version 0.28.0.
+Version 0.29.0.
 
 [Website](https://silitho.github.io/BenchLab/) · [Deutsch](README_de.md) · [Installation](INSTALL.md) · [Help](help.md) · [Requirements](docs/SPEC.md) · [Changelog](docs/CHANGELOG.md)
 
@@ -42,7 +42,7 @@ fastchess until a sequential probability ratio test accepts or rejects the chang
 background, can be stopped and resumed, and keeps copies of both programs.
 
 It also plays matches with a fixed number of games, also as a gauntlet against other engines, at
-fixed nodes or depth, repeats a passed test at a long time control and estimates beforehand how long a
+fixed nodes or depth, with a fixed time per move or an own clock per side, repeats a passed test at a long time control and estimates beforehand how long a
 test takes. Before a match it runs `bench` on both programs, so that a wrong or unchanged build is noticed.
 
 **Engine check** (`check/check.py`): protocol, options and time handling, with
@@ -67,7 +67,7 @@ browser's translation):
 - progress across all tests, rating list (with Ordo), archive, replay and PGN download
 - queue with estimated durations, tuning curves, load of the computer, big screen mode
 - optionally the current game of your Lichess bot, and where its lost games turned and which won positions it let slip (phase, time left, openings,
-  positions as EPD)
+  positions as EPD, lost games analysed again with qapla if you like)
 - every match with its Elo, the openings of your engine against other engines, the scores of your bot and, on the
   dashboard, the influence of the values of a Bayesian optimization
 

@@ -160,7 +160,8 @@ Ohne Laufordner ist der neueste Lauf gemeint. `--config` steht vor dem Befehl.
 | `--elo0`, `--elo1` | aus `--test` | eigene Grenzen; beide angeben, `elo0` kleiner |
 | `--alpha` | 0,05 (`0.05`) | Risiko, eine nutzlose Änderung anzunehmen (zwischen 0 und 0,5) |
 | `--beta` | 0,05 (`0.05`) | Risiko, eine gute Änderung abzulehnen (zwischen 0 und 0,5) |
-| `--tc` | `6+0.06` | Sekunden je Partie + Zuschlag je Zug |
+| `--tc` | `6+0.06` | Sekunden je Partie + Zuschlag je Zug, oder `st=0.5` für eine feste Zeit je Zug |
+| `--new-tc`, `--base-tc` | `--tc` | eigene Bedenkzeit für eine Seite (Zeitvorgabe); nicht mit `--ltc` |
 | `--nodes N`, `--depth N` | | feste Knotenzahl oder Tiefe je Zug; ohne `--tc` läuft dann keine Uhr |
 | `--ltc TC` | | besteht der SPRT, läuft derselbe Test mit dieser Bedenkzeit noch einmal |
 | `--max-games` | 20000 | ohne Entscheidung aufhören nach so vielen Partien |
@@ -175,6 +176,8 @@ Ohne Laufordner ist der neueste Lauf gemeint. `--config` steht vor dem Befehl.
 | `--tb ORDNER` | | Syzygy-Tabellen: Partien nach Tabelle werten; weglassen, wenn Endspiele getestet werden |
 | `--tb-pieces N` | alle gefundenen | nur bis zu so vielen Steinen |
 | `--no-adjudication` | aus | jede Partie zu Ende spielen |
+| `--resign ZÜGE,WERT` | `3,600` | verloren, wenn beide Engines ZÜGE Züge lang WERT Hundertstelbauern oder mehr sehen; `off` schaltet ab |
+| `--draw AB,ZÜGE,WERT` | `40,8,10` | Remis ab Zug AB, wenn die Bewertung ZÜGE Züge lang höchstens WERT abweicht; `off` schaltet ab |
 | `--title`, `--text` | | Name und Beschreibung auf der Seite |
 | `--new-rev`, `--base-rev` | Git-Stand beim Programm | Commit je Fassung, für den Vergleichslink |
 | `--no-live` | aus | Engines nicht mitprotokollieren; dann keine Live-Bretter |
@@ -218,6 +221,21 @@ Partie als verloren gewertet, wenn beide Engines 3 Züge lang 6 Bauern oder mehr
 Remis nach Zug 40, wenn die Bewertung 8 Züge lang höchstens 0,10 Bauern abweicht. `openings.epd`
 enthält 5000 Stellungen; `--openings ~/benchlab/sprt/rook_endgames.epd` prüft
 Turmendspiele mit 1079 Stellungen.
+
+**Zeit je Seite.** `--tc 6+0.06 --new-tc 12+0.12` gibt der neuen Fassung die doppelte Zeit und zeigt so,
+was mehr Zeit bringt; `--tc st=0.5` gibt jedem Zug eine halbe Sekunde (mit 50 ms Spielraum, damit eine
+Engine nicht für eine knapp verspätete Antwort verliert).
+
+**Sind die Schwellen sicher?** Ein Match zu Ende spielen und dann fragen, was eine Regel damit gemacht
+hätte:
+
+    sprt.py start --new engine --base engine-alt --games 1000 --no-adjudication --name voll
+    sprt.py adjudication runs/voll_... --resign 3,400 --draw 30,6,15
+
+Die Ausgabe nennt, wie viele Partien die Regeln beendet hätten, wie viele davon mit einem anderen
+Ergebnis als dem wirklichen (dann Rückgabewert 1) und wie viele Züge das gespart hätte. Möglich sind ein
+Laufordner oder eine PGN-Datei mit Bewertungen wie von fastchess; ohne `--resign` und `--draw` werden die
+Voreinstellungen geprüft.
 
 Das Match läuft abgekoppelt weiter, auch wenn das Terminal zugeht. Unter macOS schläft der Rechner
 solange nicht ein. `stop` lässt fastchess die Ergebnisse speichern, `resume` macht weiter.
@@ -451,6 +469,19 @@ eine Liste, die jede Partie öffnet. Die Stellungen vor den Kippzügen gibt es a
 (`sm` ist der gespielte Zug, keine Lösung). Nötig sind `[bot] account` und die Partien, die lichess-bot
 speichert (`[bot] pgn`). Auf der Kommandozeile:
 `python3 watch/losses.py games.pgn --account meinbot --epd losses.epd`.
+
+**Verlorene Partien nachrechnen.** Die Bewertung des Bots zeigt nur, was er während der Partie sah. Mit
+[qapla-engine-tester](https://github.com/Mangar2/qapla-engine-tester) ab 0.7.0 rechnet eine Engine jede
+verlorene Partie vom letzten Zug rückwärts nach und kennt so das Ende schon, wenn sie beim entscheidenden
+Zug ankommt:
+
+    python3 ~/benchlab/watch/losses.py games.pgn --account meinbot --analyse engine --movetime 500
+
+Die Seite hat dann eine Spalte „Nachgerechnet“ mit dem so gefundenen Kippzug und, wo er abweicht, dem
+besseren Zug. Die Zahlen liegen neben den Partien (`games.pgn.analysis.json`); ein späterer Aufruf rechnet
+nur die neuen Verluste. `--concurrency` (1) Partien laufen gleichzeitig, `--qapla` nennt das Programm
+(Voreinstellung: `[paths] qapla`, dann `PATH`). Die Analyse belegt den Prozessor: nicht während eines
+Tests starten.
 
 ### Sprache
 

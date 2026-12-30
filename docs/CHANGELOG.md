@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.29.0 (2026-12-30)
+
+- Lost games of the Lichess bot can be analysed again with qapla-engine-tester, from the last move back; the page shows this turning move and the better move beside the one from the bot's score (ME-838).
+- SPRT and matches: `--new-tc` and `--base-tc` give one side its own time control, `st=SECONDS` is a fixed time per move (ME-839).
+- `--resign` and `--draw` set the rules that end games early; `sprt.py adjudication` says what a rule would have done with games played to the end (ME-840).
+
 ## 0.28.0 (2026-12-30)
 
 - Results on Lichess: thrown advantages, i.e. draws and losses after an own score of +1.5 pawns or more, with phase, time left, openings and a list to replay, with the games won from there as comparison (ME-832).

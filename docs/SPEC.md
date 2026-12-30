@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.28.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.29.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -21,7 +21,7 @@ distributing games over several computers.
 
 ## SPRT matches (SPRT)
 - SPRT-1 `start` creates its own run folder with copies of both programs.
-- SPRT-2 `start` refuses a time control that is not `seconds+increment`, bounds that are not ordered,
+- SPRT-2 `start` refuses a time control that is not `seconds+increment` or `st=seconds`, bounds that are not ordered,
   and missing files.
 - SPRT-3 The engine arguments of the configuration are used for both engines.
 - SPRT-4 Exit code of `status`: 0 passed, 1 failed, 2 not usable (crash, hang, illegal move),
@@ -47,6 +47,13 @@ distributing games over several computers.
 - SPRT-10 `--nodes` or `--depth` limit each move (without `--tc` there is no clock), `--openings`
   takes EPD or PGN, `--tb` ends games by Syzygy tables.
 - SPRT-11 With `--ltc` a passed SPRT is repeated at that time control in a new run folder.
+- SPRT-18 `--new-tc` and `--base-tc` give one side its own time control; `st=SECONDS`, in any time
+  control, is a fixed time per move (with 50 ms margin). `--ltc` excludes a time control per side.
+- SPRT-19 `--resign MOVES,SCORE` and `--draw FROM,MOVES,SCORE` (score in centipawns, or `off`) set
+  the rules that end a game early; without them 3,600 and 40,8,10. `adjudication [run|PGN]` applies
+  such rules to games played to their end and reports how many they would have ended, how many of
+  these with another result, and the moves saved (exit code 1 if any result differs, 0 if none,
+  2 without a usable game). Games already ended early are left out.
 - SPRT-12 `preview` gives chance to pass, expected games and hours per assumed difference.
 - SPRT-13 Latency and the smallest time left per program are reported.
 - SPRT-15 With `--chess960` the match is a Fischer Random match: variant and `UCI_Chess960` for every
@@ -266,6 +273,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-34 | **Evaluation of start positions:** with `[paths] evaluation_engine` every position shown in the opening balance carries the engine\'s evaluation seen from White (depth 18, one thread, lowest priority, kept in `evaluations.json` beside the cache, none while a speed measurement runs). Without it none is shown. | An engine reporting +30 with Black to move gives −30; a second start asks no engine. |
 | WATCH-35 | **Lichess in one section:** scores and losses of the bot stand in one section of the Results view, key figures first, then blocks with the same three columns (name, bar, value); five openings show, the others are folded. | At 375 px the page does not scroll sideways and no block is cut off. |
 | WATCH-36 | **Thrown advantages of the Lichess bot:** beside the losses the Results view counts the games in which the bot's own score reached +1.5 pawns, split into won, drawn and lost. For the drawn and lost ones it shows the phase and time left at the last move with such a score, the openings (games with the advantage, not won) and a list that opens each game; how often the bot still saw the advantage at its last move is named. The openings of the losses name won, drawn and lost games. | A draw after scores 0.2, 2.5, 0.1, 0.0 counts as thrown at the second move; a won game with such a score counts only for comparison; a game that never reached +1.5 does not count. |
+| WATCH-37 | **Lost games analysed again:** `watch/losses.py … --analyse ENGINE` has qapla-engine-tester compute the lost games from the last move back to the first, keeps the figures in `games.pgn.analysis.json` and computes only games that are missing there. The turning move of the analysis is the last own move before the computed score stayed at or below −1.5 pawns; the page shows it beside the one from the bot's score, with the better move. | With computed scores that stay lost after the bot's second move, that move is named with the engine's choice; a second call computes nothing; without qapla the command ends with exit code 2. |
 
 ## Dashboards (DASH)
 

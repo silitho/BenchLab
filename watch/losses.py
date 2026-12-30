@@ -1,20 +1,37 @@
 """When and where the Lichess bot loses and lets won games slip, from the games it saved (ME-823, ME-832).
 
     python3 watch/losses.py games.pgn --account NAME [--epd positions.epd]
+    python3 watch/losses.py games.pgn --account NAME --analyse ENGINE [--movetime 500]
 
 The turning point of a lost game is the first own move from which on the bot's own score stays at or
 below -LOST pawns. The position to look at is the one before the own move before that: there the score
 was still better. This is where the score fell, not proof that this move was the mistake.
 A game the bot did not win although its own score reached +WON pawns is a thrown advantage; the move
-looked at is its last one with such a score."""
+looked at is its last one with such a score.
+
+With --analyse the lost games are computed again by an engine, from the last move back to the first
+(qapla-engine-tester --analysis), so that it already knows how the game ended when it reaches the
+earlier positions. The figures are kept in games.pgn.analysis.json; a later call only adds the games
+that are missing, and the page shows them beside the turning moves (ME-838)."""
 
 import argparse
+import hashlib
+import json
+import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 
+import analysis
 import chessmini
 import sources
 from i18n import Msg
+
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import benchlab_config  # noqa: E402
+import load as machine_load  # noqa: E402
 
 LOST = 1.5  # pawns, from the bot's view
 WON = 1.5  # an own score from here on counts as a won position
@@ -124,8 +141,154 @@ def clocks_of_all(games, account):
     return counts
 
 
-def report(games, account):
-    """The figures of the lost games of `account`, or None without finished games of it."""
+BEST = re.compile(r"\(([a-h][1-8][a-h][1-8][qrbn]?)")
+BATCH = 10  # games per call of qapla; what is done is saved after each
+
+
+def analysis_file(pgn):
+    return pgn + ".analysis.json"
+
+
+def game_key(game):
+    tags = game["tags"]
+    moves = " ".join(san for san, _, _ in sources.movetext(game["text"]))
+    text = "|".join([tags.get("GameId", ""), tags.get("White", ""), tags.get("Black", ""), tags.get("Date", ""),
+                     tags.get("FEN", ""), moves])
+    return hashlib.sha1(text.encode()).hexdigest()[:16]
+
+
+def load_analysis(path):
+    """{game key: figures} of an earlier analysis; empty without one or if it cannot be read."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def searched(comments):
+    """(score in pawns for the side to move, best move as UCI or None) of a comment of the analysis."""
+    for comment in comments:
+        m = analysis.EVAL.match(comment)
+        if m:
+            value = 100.0 if m.group(2) else float(m.group(3))
+            best = BEST.search(comment)
+            return -value if m.group(1) == "-" else value, best.group(1) if best else None
+    return None, None
+
+
+def tipping(values, own):
+    """(index of the own move after which the position stayed lost, early), or None. values[i] is the
+    score before half move i from the bot's view or None, own[i] says whether the bot made it."""
+    scored = [i for i, v in enumerate(values) if v is not None]
+    first = len(scored)
+    while first and values[scored[first - 1]] <= -LOST:
+        first -= 1
+    if first == len(scored):
+        return None
+    before = [i for i in range(scored[first]) if own[i] and values[i] is not None]
+    if before:
+        return before[-1], False
+    later = [i for i in scored[first:] if own[i]]
+    return (later[0], True) if later else None
+
+
+def figures(game, analysed, account):
+    """What the analysis says about one lost game; `analysed` is the game as the engine wrote it."""
+    white = colour(game["tags"], account)
+    plies = sources.replay(game)["plies"]
+    moves = sources.movetext(analysed["text"])
+    values, own, best = [], [], []
+    side = game["tags"].get("FEN", "x w").split()[1] == "w"
+    for i, (_, comments, _) in enumerate(moves[:len(plies) - 1]):
+        value, move = searched(comments)
+        own.append(side == white)
+        values.append(None if value is None else value if side == white else -value)
+        best.append(move)
+        side = not side
+    found = tipping(values, own)
+    if not found:
+        return {"ply": None}
+    i, early = found
+    after = next((v for v in values[i + 1:] if v is not None), None)
+    board = chessmini.Board(plies[i]["fen"])
+    try:
+        better = board.san(board.from_uci(best[i])) if best[i] else None
+    except (ValueError, IndexError):
+        better = None
+    shown = lambda v: None if v is None or abs(v) == 100 else v
+    return {"ply": i + 1, "early": early, "eval": shown(values[i]), "after": shown(after), "best": better}
+
+
+def plain_pgn(game, key):
+    """The game without comments and variations, marked with its key."""
+    tags = dict(game["tags"], BenchLabKey=key)
+    head = ["White", "Black", "Result", "FEN", "Variant", "BenchLabKey"]
+    lines = ['[%s "%s"]' % (name, tags[name].replace('"', "'")) for name in head if name in tags]
+    if "FEN" in tags:
+        lines.append('[SetUp "1"]')
+    fields = tags.get("FEN", "x w - - 0 1").split()
+    number, white = int(fields[5]) if len(fields) > 5 else 1, fields[1] == "w"
+    text = []
+    for i, (san, _, _) in enumerate(sources.movetext(game["text"])):
+        if white:
+            text.append("%d. %s" % (number, san))
+        else:
+            text.append("%d... %s" % (number, san) if not i else san)
+            number += 1
+        white = not white
+    return "\n".join(lines) + "\n\n" + " ".join(text + [tags["Result"]]) + "\n\n"
+
+
+def analyse(games, account, engine, path, qapla, movetime=500, concurrency=1, args=None, say=print):
+    """Computes the lost games that `path` does not have yet; returns how many were added."""
+    account = account.lower()
+    done = load_analysis(path)
+    todo = []
+    for game in games:
+        white = colour(game["tags"], account)
+        if white is None or game["tags"].get("Result") != ("0-1" if white else "1-0"):
+            continue
+        key = game_key(game)
+        if key not in done:
+            todo.append((key, game))
+    say("%d lost games to analyse" % len(todo))
+    added = 0
+    for start in range(0, len(todo), BATCH):
+        batch = dict(todo[start:start + BATCH])
+        with tempfile.TemporaryDirectory() as folder:
+            source, target = os.path.join(folder, "lost.pgn"), os.path.join(folder, "analysed.pgn")
+            with open(source, "w", encoding="utf-8") as f:
+                f.write("".join(plain_pgn(game, key) for key, game in batch.items()))
+            command = [qapla, "--concurrency=%d" % concurrency, "--logging", "path=" + folder,
+                       "--analysis", "pgn=" + source, "--engine", "cmd=" + os.path.abspath(engine), "name=analysis",
+                       "proto=uci", "tc=movetime(ms):%d" % movetime]
+            if args:
+                command.append("args=" + args)
+            command += ["--pgnoutput", "file=" + target, "append=false", "pv=true"]
+            p = subprocess.run(command, cwd=folder, stdin=subprocess.DEVNULL, capture_output=True,
+                               text=True, errors="replace")
+            result = sources.PgnFile(target)
+            result.update()
+        if p.returncode != 0 or not result.games:
+            raise OSError("qapla-engine-tester ended with exit code %d: %s"
+                          % (p.returncode, (p.stdout + p.stderr).strip()[-1000:]))
+        for analysed in result.games:
+            key = analysed["tags"].get("BenchLabKey")
+            if key in batch:
+                done[key] = dict(figures(batch[key], analysed, account), movetime=movetime)
+                added += 1
+        with open(path + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(done, f)
+        os.replace(path + ".tmp", path)
+        say("%d of %d done" % (min(start + BATCH, len(todo)), len(todo)))
+    return added
+
+
+def report(games, account, deep=None):
+    """The figures of the lost games of `account`, or None without finished games of it. `deep` is
+    the result of analyse()."""
     account = account.lower()
     total, lost, rows, openings = 0, 0, [], {}
     results = [0, 0, 0]  # won, drawn, lost
@@ -169,6 +332,14 @@ def report(games, account):
             continue
         lost += 1
         rows.append(row)
+        entry = (deep or {}).get(game_key(game))
+        if entry:
+            i = entry.get("ply")
+            if i and i < len(plies):
+                row["deep"] = dict(entry, move=int(plies[i - 1]["fen"].split()[5]), san=plies[i]["san"],
+                                   fen=plies[i - 1]["fen"], white=plies[i - 1]["fen"].split()[1] == "w")
+            else:
+                row["deep"] = {"ply": None}
         found = turning(plies, white)
         if not found:
             sudden += 1
@@ -182,7 +353,9 @@ def report(games, account):
     if not total:
         return None
     every = clocks_of_all(games, account)
-    return {"games": total, "wins": results[0], "draws": results[1], "losses": lost, "turned": sum(phases),
+    analysed = [row for row in rows if "deep" in row]
+    agree = sum(1 for row in analysed if row["deep"]["ply"] and row["deep"]["ply"] == row.get("ply"))
+    return {"analysed": len(analysed), "agree": agree, "games": total, "wins": results[0], "draws": results[1], "losses": lost, "turned": sum(phases),
             "sudden": sudden, "early": early, "lost_from": LOST,
             "phases": [[PHASES[i], k] for i, k in enumerate(phases)],
             "clocks": timed(clocks, every),
@@ -216,10 +389,34 @@ def main():
     p.add_argument("pgn", help="the games saved by lichess-bot")
     p.add_argument("--account", required=True, help="name of the bot")
     p.add_argument("--epd", help="write the positions of the turning points to this file")
+    p.add_argument("--analyse", metavar="ENGINE", help="compute the lost games again with this UCI engine")
+    p.add_argument("--movetime", type=int, default=500, help="milliseconds per position (default 500)")
+    p.add_argument("--concurrency", type=int, default=1, help="games analysed at the same time (default 1)")
+    p.add_argument("--qapla", help="qapla-engine-tester; default: benchlab.ini, then PATH")
+    p.add_argument("--config", help="default: benchlab.ini in the current folder")
     a = p.parse_args()
     source = sources.PgnFile(a.pgn)
     source.update()
-    data = report(source.games, a.account)
+    if a.analyse:
+        config = benchlab_config.load(a.config, os.getcwd())
+        qapla = a.qapla or config.get("paths", "qapla") or shutil.which("qapla-engine-tester")
+        if not qapla or not os.access(qapla, os.X_OK):
+            print("ERROR: qapla-engine-tester not found (%s); use --qapla" % qapla, file=sys.stderr)
+            return 2
+        if not os.access(a.analyse, os.X_OK) or a.movetime < 1 or a.concurrency < 1:
+            print("ERROR: --analyse needs a program, --movetime and --concurrency at least 1", file=sys.stderr)
+            return 2
+        total, used = machine_load.sample(2)
+        if total >= machine_load.LIMIT:
+            print("WARNING: other programs use %d %% of a core (%s); the analysis disturbs a running test"
+                  % (total, machine_load.describe(used)))
+        try:
+            analyse(source.games, a.account, a.analyse, analysis_file(a.pgn), os.path.abspath(qapla),
+                    a.movetime, a.concurrency)
+        except OSError as e:
+            print("ERROR: %s" % e, file=sys.stderr)
+            return 2
+    data = report(source.games, a.account, load_analysis(analysis_file(a.pgn)))
     if not data:
         print("No finished games of %s in %s." % (a.account, a.pgn), file=sys.stderr)
         return 2
@@ -235,6 +432,15 @@ def main():
         print("\n" + title)
         for row in rows:
             print("  " + "  ".join(str(x.english() if isinstance(x, Msg) else x) for x in row))
+    if data["analysed"]:
+        print("\nAnalysed again: %(analysed)d lost games; in %(agree)d the same turning move as the bot's "
+              "own score" % data)
+        for row in data["rows"]:
+            deep = row.get("deep")
+            if deep and deep["ply"]:
+                print("  %s  %s  %d%s %s%s" % (row["date"], row["opponent"], deep["move"],
+                      "." if deep["white"] else "...", deep["san"],
+                      "  better: " + deep["best"] if deep["best"] and deep["best"] != deep["san"] else ""))
     if a.epd:
         with open(a.epd, "w", encoding="utf-8") as f:
             f.write(epd(data))
