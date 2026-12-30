@@ -38,10 +38,6 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
     check('WATCH-11 back to the start', /Anfangsstellung/.test(await page.textContent('#rinfo')));
     check('WATCH-19 chart of the time per move', await page.locator('#rtimes line').count() === 1);
     await page.click('#views a[href="#now"]');
-    await page.click('#bigopen');
-    check('WATCH-11 big screen opens', await page.isVisible('#big'));
-    await page.click('#bigclose');
-    check('WATCH-11 big screen closes', await page.isHidden('#big'));
     check('WATCH-01 the page asks only its own server', [...hosts].join() === '127.0.0.1', [...hosts]);
     check('WATCH-11 no script errors', errors.length === 0, errors);
     const en = await (await browser.newContext({ locale: 'en-US', viewport: { width: 1200, height: 900 } })).newPage();

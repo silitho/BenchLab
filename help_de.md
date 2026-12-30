@@ -506,7 +506,7 @@ Hinweise stehen über jeder Ansicht.
 
 | Reiter | Überschrift | Inhalt |
 | :-- | :-- | :-- |
-| Jetzt | Läuft gerade | die laufenden Matches, je als Karte mit dem spätesten erwarteten Ende; Knopf „Großbild“ |
+| Jetzt | Läuft gerade | die laufenden Matches, je als Karte mit dem spätesten erwarteten Ende |
 | Jetzt | Laufende Partie auf Lichess | laufende oder letzte Partie deines Bots: Brett, Uhren, Bewertung, Tiefe, Knoten, erwartete Zugfolge, Bewertungskurve. Während einer Partie offen, sonst zugeklappt. Ohne Bot-Dateien ausgeblendet |
 | Jetzt | Als Nächstes, Zuletzt beendet, Spielstärke, Lichess, Meldungen | kurz neben dem laufenden Test: die nächsten drei geplanten Tests, die letzten drei Ergebnisse, die Elo deiner Engine, was der Bot tut, die Meldungen |
 | Jetzt | Laufende Partie auf OGS | laufende oder letzte Partie von SiGo auf OGS aus dem Ordner seiner Partien (`[ogs] games` in `benchlab.ini`, sonst `ogs/games`): Go-Brett, Spieler, Uhren, letzte Suche, Gewinnchance. Beendete Partien stehen unter „Partien“ (Quelle „OGS“), Siege und Niederlagen unter „Ergebnisse“. Ohne Partien ausgeblendet |
@@ -530,9 +530,6 @@ nennt sehenswerte Partien (klarer Vorteil nicht gewonnen, oder ein Bewertungsspr
 spielt sie ab diesem Zug nach. „Mehr Zahlen“ ergänzt Partien je Minute, voraussichtliches Ende,
 LOS, Remisquote, Partiepaare, Elo- und LLR-Verlauf, Tiefe und Tempo je Fassung, Testbedingungen,
 den Vergleichslink, Ergebnisse nach Farbe und Eröffnung, wie Partien endeten und die Partielänge.
-
-**Großbild** zeigt eine laufende Partie groß und wechselt alle 20 Sekunden. „Partie festhalten“
-behält die aktuelle, „Nächste“ schaltet weiter, Escape schließt.
 
 **Rangliste:** höchstens alle 10 Minuten neu berechnet und nicht während einer Tempomessung. Das
 älteste Programm steht auf 0. Ein Programm, das gegen den Rest nur gewonnen oder nur verloren hat,
@@ -618,7 +615,7 @@ Der Ordnername ist der Titel; eine Datei `run.json` mit `{"title": "..."}` daneb
 - **Zuschauerseite:** Brettgröße, Komi, Regeln, Partien, bei zwei Engines Siege, Niederlagen, Elo,
   LOS, LLR mit Verlauf und das Urteil des SPRT, Punkte je Farbe, der mittlere Punktabstand und die
   laufenden Partien auf dem Brett: Zugnummer, letzter Zug (Ring), wer am Zug ist und die gefangenen
-  Steine. Das Großbild zeigt diese Bretter ebenfalls.
+  Steine. 
 - **Turnierseite:** Läufe mit drei oder mehr Engines, mit Tabelle und Kreuztabelle.
 
 Der Punktabstand zählt nur ausgezählte Partien, keine Aufgaben, Zeitüberschreitungen oder Ausfälle.

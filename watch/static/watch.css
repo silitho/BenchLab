@@ -43,16 +43,12 @@ h3{margin:18px 0 6px}
 .done-bar span{flex:1;height:14px;background:var(--bg);border:1px solid var(--line);border-radius:4px;overflow:hidden}
 .done-bar i{display:block;height:100%;background:var(--accent)}
 .timeline{display:flex;gap:2px;height:36px;margin:18px 0 6px;border-radius:6px;overflow:hidden}
-.timeline button{position:relative;flex:1 1 0;min-width:4px;padding:0;border:0;display:flex;align-items:center;justify-content:center;color:#fff;font:800 16px system-ui,sans-serif;text-shadow:0 0 3px #000;cursor:pointer}
+.timeline button{position:relative;flex:1 1 0;min-width:4px;min-height:0;padding:0;border:0;border-radius:0;display:flex;align-items:center;justify-content:center;color:#fff;font:800 16px system-ui,sans-serif;text-shadow:0 0 3px #000;cursor:pointer}
 .timeline button span{position:absolute;left:0;top:0;bottom:0;background:rgba(0,0,0,.4)}
 .timeends{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}.timeends span{color:var(--dim);font-size:14px}.timeends span:last-child{margin-left:auto}
 .timekey{list-style:none;padding:4px 14px;margin:12px 0 6px;background:var(--bg);border-radius:10px}.timekey li{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto;gap:0 10px;align-items:center;margin:0;padding:8px 0;border-bottom:1px solid var(--line)}.timekey li:last-child{border:0}
 .timekey a{color:inherit;overflow-wrap:anywhere;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px}.timekey .go{font-weight:800}@media(max-width:560px){.timekey li b{grid-column:2;grid-row:2}.timekey li .go{grid-column:3;grid-row:1}}
 .chip{flex:none;width:22px;height:22px;border-radius:4px;color:#fff;font:800 13px/22px system-ui,sans-serif;text-align:center;text-shadow:0 0 3px #000}.timekey b{font-variant-numeric:tabular-nums}
-#big{position:fixed;inset:0;z-index:10;background:var(--bg);overflow:auto;padding:12px}
-#big[hidden]{display:none}.bigbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.bigbar span{margin-right:auto}
-#bigbox{display:flex;justify-content:center}#bigbox .game{width:min(96vw,max(320px,calc(100vh - 390px)));max-width:none}
-#bigbox .pl b{font-size:24px}#bigbox .pl time{font-size:30px}
 .strikes{padding-left:18px}.strikes li{margin:4px 0}
 .params{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px}.params h4{margin:8px 0 4px;font-size:15px;overflow-wrap:anywhere}.params .curve{height:80px}
 .queue p{color:var(--dim);margin:6px 0}.queue .nums dd,#queuesum .nums dd{font-size:18px}
@@ -122,7 +118,7 @@ button.brief{cursor:pointer}.brief>span:first-child{overflow-wrap:anywhere}.brie
 @media(max-width:900px){.home{grid-template-columns:minmax(0,1fr)}}
 
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
-.chips button{min-height:40px;padding:0 16px;border-radius:999px;font-weight:600;cursor:pointer}
+.chips button{min-height:44px;padding:0 16px;border-radius:8px;font-weight:600;cursor:pointer}
 .chips button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#1f282d}
 .curve .tried{stroke:var(--ink);stroke-width:5;stroke-linecap:round;opacity:.35;vector-effect:non-scaling-stroke}
 .curves .params{margin:8px 0}
@@ -133,3 +129,5 @@ button.brief{cursor:pointer}.brief>span:first-child{overflow-wrap:anywhere}.brie
 #allgames table button.link{padding:0}
 #machinehead{margin:0 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--dim)}
 .ogsgame{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px}.ogsgame .board{display:block;width:100%;aspect-ratio:1;border-radius:6px}#ogsfold summary{cursor:pointer}#ogsfold summary h2{display:inline}
+.run>p,.run>.games,.run>details{margin-top:16px}.run .nums{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0}.run .nums div{padding:14px 16px}.run .nums dd{white-space:nowrap}.run .nums dd small{display:block;font-size:14px;font-weight:400;color:var(--dim)}.run .llr{margin-top:6px}#queue details[data-group]{scroll-margin-top:12px}
+@media(max-width:560px){.run .nums{grid-template-columns:repeat(2,minmax(0,1fr))}}

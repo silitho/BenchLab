@@ -13,7 +13,7 @@ document.documentElement.lang=LANG;
 for(const e of document.querySelectorAll('body [lang]'))if(e.lang!==LANG)e.remove();
 // Names, moves and program output stay as they are when the browser translates the page
 const asis=e=>(e.setAttribute('translate','no'),e);
-for(const [id,de,en] of [['lboard','Schachbrett','Chessboard'],['rboard','Schachbrett','Chessboard'],['big','Großbild','Big screen'],['first','Zum Anfang','To the start'],['prev','Vorheriger Zug','Previous move'],['next','Nächster Zug','Next move'],['last','Zum Ende','To the end']])$(id).setAttribute('aria-label',T(de,en));
+for(const [id,de,en] of [['lboard','Schachbrett','Chessboard'],['rboard','Schachbrett','Chessboard'],['first','Zum Anfang','To the start'],['prev','Vorheriger Zug','Previous move'],['next','Nächster Zug','Next move'],['last','Zum Ende','To the end']])$(id).setAttribute('aria-label',T(de,en));
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
 let state=null,got=0,game=null,at=0,listed='';
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
@@ -289,7 +289,7 @@ function forecast(run){
   if(run.total&&total>run.total)return el('p',T(`Hochrechnung: Geht es so weiter, fällt bis zur Partiegrenze (${run.total}) keine Entscheidung.`,`Forecast: at this rate there is no decision up to the game limit (${run.total}).`));
   const minutes=rate?Math.round((total-n)/rate):null;
   const games=(Math.round(total/100)*100).toLocaleString(LOCALE);
-  return el('p',T(`Hochrechnung: ${word} nach etwa ${games} Partien${minutes==null?'':`, also in etwa ${duration(minutes)}`}. Grob, kann sich noch stark ändern.`,`Forecast: ${word} after about ${games} games${minutes==null?'':`, that is in about ${duration(minutes)}`}. Rough, may still change a lot.`));
+  return el('p',T(`Hochrechnung: ${word} nach etwa ${games} Partien${minutes==null?'':`, also in etwa ${duration(minutes).replace(/\.$/,'')}`}. Grob, kann sich noch stark ändern.`,`Forecast: ${word} after about ${games} games${minutes==null?'':`, that is in about ${duration(minutes)}`}. Rough, may still change a lot.`));
 }
 function strikes(run){
   if(!run.striking?.length)return null;
@@ -315,9 +315,8 @@ function runCard(run){
     d.append(h,el('p',e.text),el('p',verdict(run),'strong'));
     if(run.running&&run.pace?.end)d.append(el('p',`${run.sprt?T('Ende spätestens','End at the latest'):T('Voraussichtliches Ende','Expected end')}: ${when(run.pace.end)}`,'dim'));
     const dl=el('dl',null,'nums'),a=run.engines[0]??'?';
-    for(const [k,v] of [[T('Partien','Games'),(run.played??s.games)+(run.total?' / '+run.total:'')],[[T('Siege „','Wins "'),kp(a),T('“','"')],s.wins],[T('Remis','Draws'),s.draws],[T('Niederlagen','Losses'),s.losses],['Elo (95 %)',s.elo==null?'–':`${signed(s.elo)} ± ${num(s.error)}`],['nElo (95 %)',s.nelo==null?'–':`${signed(s.nelo)} ± ${num(s.nelo_error)}`]]){const c=el('div'),dt=el('dt');dt.append(...[k].flat());c.append(dt,el('dd',v));dl.append(c)}
+    for(const [k,v,err] of [[T('Partien','Games'),(run.played??s.games)+(run.total?' / '+run.total:'')],[[T('Siege „','Wins "'),kp(a),T('“','"')],s.wins],[T('Remis','Draws'),s.draws],[T('Niederlagen','Losses'),s.losses],['Elo (95 %)',s.elo==null?'–':signed(s.elo),s.elo==null?null:'± '+num(s.error)],['nElo (95 %)',s.nelo==null?'–':signed(s.nelo),s.nelo==null?null:'± '+num(s.nelo_error)]]){const c=el('div'),dt=el('dt'),dd=el('dd',v);dt.append(...[k].flat());if(err)dd.append(el('small',err));c.append(dt,dd);dl.append(c)}
     d.append(dl);
-    const warn=warnings(run);if(warn)d.append(warn);
     const p=run.sprt;
     if(p){
       const bar=el('div',null,'llr'),fill=el('i'),v=p.llr??0,share=Math.max(-1,Math.min(1,v/(v<0?-p.lower:p.upper)))*50;
@@ -326,6 +325,7 @@ function runCard(run){
       d.append(bar,ends);
     }
     const guess=p&&forecast(run);if(guess)d.append(guess);
+    const warn=warnings(run);if(warn)d.append(warn);
     if(run.running){
       d.append(el('p',`${T('Laufende Partien','Games in progress')} (${run.live.length}):`));
       const shown=run.live.filter(g=>g.fen),hidden=run.live.filter(g=>!g.fen);
@@ -425,34 +425,7 @@ function times(svg,plies,mark){
   svg.innerHTML=`<line x1="0" x2="600" y1="80" y2="80"/>`+plies.map((p,i)=>{if(!i||p.time==null)return'';const h=p.time/max*78,up=p.fen.split(' ')[1]==='b';
     return`<rect x="${((i-1)*w).toFixed(1)}" y="${(up?80-h:80).toFixed(1)}" width="${Math.max(1,w-1).toFixed(1)}" height="${h.toFixed(1)}" class="${i===mark?'at':''}"/>`}).join('');
 }
-// Big screen: one game large, the next one every 20 seconds
-let bigAt=0,bigSince=0,bigKey='';
-const bigGames=()=>[...state.runs.filter(r=>r.running).flatMap(r=>r.live.filter(g=>g.fen).map(g=>({run:r,g}))),...state.go.filter(r=>r.running).flatMap(r=>r.live.filter(g=>g.board).map(g=>({go:r,g}))),...(state.bot&&!state.bot.over?[{bot:state.bot}]:[])];
-function big(){
-  if($('big').hidden||!state)return;
-  const list=bigGames(),box=$('bigbox');
-  if(!list.length){$('bigtitle').textContent=T('Zurzeit läuft keine Partie mit Live-Brett.','No game with a live board is running at the moment.');box.replaceChildren();bigKey='';return}
-  const hold=$('bighold').getAttribute('aria-pressed')==='true';
-  if(!hold&&Date.now()-bigSince>20000){bigAt++;bigSince=Date.now()}
-  let item=list[bigAt%list.length];
-  if(hold)item=list.find(x=>keyOf(x)===bigKey)??item;
-  bigKey=keyOf(item);
-  if(item.run){$('bigtitle').textContent=explain(item.run).title;box.replaceChildren(liveGame(item.g));return}
-  if(item.go){$('bigtitle').textContent=item.go.title;box.replaceChildren(goGame(item.g));return}
-  const b=item.bot,last=b.plies[b.plies.length-1],flip=b.own==='black',card=el('div',null,'game'),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-  svg.setAttribute('class','board');svg.setAttribute('viewBox','0 0 800 800');board(svg,last.fen,last.lm,flip);
-  const bar=colour=>{const c=colour[0],node=el('div',null,'pl');node.append(el('b'),el('span'),el('time'));
-    const turn=last.fen.split(' ')[1]===c;let t=b.clock[c];if(turn&&b.plies.length>2)t=Math.max(0,t-b.clock.age-(Date.now()-got)/1000);
-    player(node,colour,b.players[colour].name??'?',b.players[colour].rating,t,turn);return node};
-  const move=el('p',last.san?T('Letzter Zug: ','Last move: '):T('Partie beginnt','Game starting'),'strong');if(last.san)move.append(kp(last.san));
-  card.append(move,bar(flip?'white':'black'),svg,bar(flip?'black':'white'),el('p',material(last.fen),'tiny'));
-  $('bigtitle').textContent=T('Lichess-Bot','Lichess bot');box.replaceChildren(card);
-}
-const keyOf=x=>x.bot?'bot':(x.run??x.go).id+' '+x.g.number;
-function bigShow(on){
-  $('big').hidden=!on;document.body.style.overflow=on?'hidden':'';
-  if(on){bigSince=Date.now();$('big').requestFullscreen?.().catch(()=>{});big()}else if(document.fullscreenElement)document.exitFullscreen();
-}
+
 // Running tests in full, finished ones as one line that opens on a click
 const problems=run=>run.problems?.list?.length>0;
 function shortVerdict(run){
@@ -954,7 +927,7 @@ $('showdone').onchange=()=>{showDone=$('showdone').checked;try{localStorage.setI
 const inQueue=item=>showDone||!isDone(item);
 // Which tests the list shows: all, running, waiting or finished
 let only='all';
-for(const b of $('chips').children)b.onclick=()=>{only=b.dataset.only;if(state)queue()};
+for(const b of $('chips').children)b.onclick=()=>{only=b.dataset.only;if(!state)return;queue();($('queue').querySelector('details[data-group]')??$('queue')).scrollIntoView({behavior:'smooth'})};
 function queue(){
   $('showdonebox').hidden=!state.queue?.items.some(isDone);
   const q=state.queue,box=$('queue'),sum=$('queuesum');box.replaceChildren();sum.replaceChildren();
@@ -1064,10 +1037,6 @@ function show(){
 const go=i=>{if(game){at=Math.max(0,Math.min(game.plies.length-1,i));show()}};
 $('first').onclick=()=>go(0);$('prev').onclick=()=>go(at-1);$('next').onclick=()=>go(at+1);$('last').onclick=()=>go(1e9);
 $('loadarchive').onclick=loadArchive;
-$('bigopen').onclick=()=>bigShow(true);$('bigclose').onclick=()=>bigShow(false);
-$('bignext').onclick=()=>{bigAt++;bigSince=Date.now();$('bighold').setAttribute('aria-pressed','false');big()};
-$('bighold').onclick=()=>{const b=$('bighold'),on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);b.textContent=on?T('Wieder wechseln','Rotate again'):T('Partie festhalten','Keep this game');bigSince=Date.now()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('big').hidden)bigShow(false)});
 $('source').onchange=()=>{games();allGames()};$('pick').onchange=load;
 document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;if(e.key==='ArrowLeft')go(at-1);if(e.key==='ArrowRight')go(at+1)});
 
@@ -1081,7 +1050,7 @@ async function refresh(){
   if(!document.hidden)try{
     const r=await fetch(api('state'),{cache:'no-store'});if(!r.ok)throw 0;
     state=await r.json();got=Date.now();$('offline').hidden=true;
-    summary();home();bot();ogsBot();runs();progress();testsuites();versions();events();balance();machine();queue();sources();opponents();health();allGames();big();linked();view();
+    summary();home();bot();ogsBot();runs();progress();testsuites();versions();events();balance();machine();queue();sources();opponents();health();allGames();linked();view();
   }catch(e){$('offline').hidden=false}
   setTimeout(refresh,3000);
 }

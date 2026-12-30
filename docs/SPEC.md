@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.34.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.34.1. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -117,8 +117,8 @@ distributing games over several computers.
 - GO-7 A game being played is shown on its board and follows it move by move: the opening (played in
   turns, Black first) and the moves, in GTP coordinates (no column "I", row 1 at the bottom), a pass
   leaving the board as it is. Stones without liberties are taken off, the other side's before the
-  mover's own, and counted for the capturing side. The last move is marked; the big screen shows the
-  board too. A file that does not name the size shows the move numbers only. *(the drawing checked by
+  mover's own, and counted for the capturing side. The last move is marked.
+  A file that does not name the size shows the move numbers only. *(the drawing checked by
   hand)*
 - GO-8 A test folder with Go matches and nothing of chess (no run, bot, tuning, queue entry, test
   position or version) shows no chess-only parts: no archive, and no queue view or "Next" on
@@ -247,7 +247,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-08 | **Progress and archive:** all stored SPRT tests with Elo and verdict in time order; the archive holds every match. | LLR above the upper bound is accepted, below the lower one rejected. |
 | WATCH-09 | **Rating list:** with Ordo a list from the stored games; without Ordo only the list is missing. Programs that cannot be rated (only wins or only losses against the rest) are left out, and Ordo does not outlive the server. Opponents of a match or gauntlet appear under their engine names. | A stand-in Ordo gives a list with its figures; one-sided games give no list; stopping ends a hanging Ordo. |
 | WATCH-10 | **Lichess bot:** from the log of lichess-bot the current or last game with position, clocks, side of the own bot and its score from White's view, without any network request. | Bot with Black, +1.00 from its view, shows -1.00 on the curve. |
-| WATCH-11 | **Interface:** matches with figures, warnings, queue, replay and big screen; if the server is gone the page says so. | In the browser: title and game count, replayed game, big screen opens and closes; server stopped gives "Keine Verbindung". |
+| WATCH-11 | **Interface:** matches with figures, warnings, queue, replay; if the server is gone the page says so. | In the browser: title and game count, replayed game; server stopped gives "Keine Verbindung". |
 | WATCH-12 | **Two languages:** the page is German or English. It takes `?lang=de` or `?lang=en`, else the choice made in the menu on the page (remembered), else `[project] language`, else the language of the browser (German for `de`, otherwise English). The API answers in English without `?lang=`. So that the browser can translate the page into other languages, the page holds only one language, is marked with it, and names, moves and program output carry `translate="no"`. Titles, names and notes written by people are not translated by the page. | An English browser shows the page in English without German texts, the button switches to German and the choice stays; `api/state?lang=en` gives the conditions and reasons in English; a French browser gets English. |
 | WATCH-13 | **Layout:** the bar at the top holds the menu Now, Tests, Tournaments, Results, Games (on phones it stands at the bottom); one view shows at a time and the address names it; warnings stand above every view. "Now" shows the running test beside short lists: next planned tests, last results, strength, the bot, messages, and the test computer, always open. Opening a game shows the Games view. | In the browser: five menu entries, the results view is hidden at first, "Show the last finished game" leads to the Games view; at 375 px the menu stands at the bottom and the page does not scroll sideways. |
 | WATCH-14 | **Finished tests** are one line with name, verdict, Elo and a mark for problems; the card opens on a click and stays open across renewals. | The line of a finished test has no card until it is clicked. |
@@ -279,6 +279,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-40 | **Results in tabs:** the results show one of five tabs: strength, opponents, engine health, Lichess, openings. Opponents and engine health carry what the dashboard showed, and below the replay every game of a chess test can be listed and filtered by side, result and ending. | In the browser: five tabs, one kind of section at a time; a click on a game number in the list replays it. |
 | WATCH-41 | **Flat buttons:** buttons on every page are flat, without a raised or 3D look. | In the browser: no button has an outset border or a shadow. |
 | WATCH-42 | **SiGo on OGS:** from the folder of its games (`[ogs] games`, default `ogs/games`) the page shows the running or latest game with board, clocks, last search and win-chance curve, a note while it plays, the finished games to replay (the SGF file decides about the moves) and the wins and losses by colour, speed and ranking, apart from chess. Without the collector a game shows without names; without the folder nothing appears. `gtp2ogs` counts as a bot in the load. | `tests/test_ogs.py`: running game, finished game with record and replay, missing folder. |
+| WATCH-43 | **Calm running test:** the figures of a running match stand in at most three columns and do not wrap; the filter buttons of the queue look like the other buttons and lead to their part of the list; the bar of the queue has straight edges; there is no big screen. The server builds the state about every 30 seconds by itself. | In the browser. |
 
 ## Dashboards (DASH)
 
