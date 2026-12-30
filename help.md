@@ -606,7 +606,7 @@ bounds and a gauntlet. If the test folder holds Go matches only, the pages leave
 the archive, and on the dashboard the Elo, speed and chart cards. The dashboard view "Games" lists the finished
 Go games of every match; a number opens the replay. The queue view,
 "Next" and the queue card are shown when a Go match is waiting. In the view "Games" the finished games of a Go match are replayed on a Go board, move by move, with
-captured stones and the time per move (no SGF download there; `sigo-match --sgf` writes those). Go matches are [in the queue](#go-matches-in-the-queue), but not in the
+captured stones and the time per move, also as a curve (Black upwards). A match records no evaluation, so there is no score curve. No SGF download there; `sigo-match --sgf` writes those. Go matches are [in the queue](#go-matches-in-the-queue), but not in the
 archive or the messages.
 
 The dashboard shows one game at a time and never adds the figures of Go to those of chess. The switch "Chess | Go" of the header chooses the game (see [Chess or Go](#chess-or-go)). For Go:

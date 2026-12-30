@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.36.2 (2026-12-30)
+
+- Replay of a Go game: curve of the time per move, and the move list in number–Black–White blocks as in chess (ME-868).
+
 ## 0.36.1 (2026-12-30)
 
 - "All tests at a glance" lists the Go matches too (ME-867).
