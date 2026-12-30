@@ -1,6 +1,6 @@
 # Testframeworks für Schachengines im Vergleich
 
-Stand: 27.12.2026 (BenchLab 0.14.0). Grundlage sind README, Dokumentation und teils Quelltext der Projekte;
+Stand: 27.12.2026 (BenchLab 0.14.0); qapla-engine-tester am 30.12.2026 neu geprüft (0.7.0, BenchLab 0.27.6, [eigener Abschnitt](#qapla-engine-tester-070-gegen-benchlab-30122026)). Grundlage sind README, Dokumentation und teils Quelltext der Projekte;
 „?“ heißt nicht geprüft.
 Selbst ausprobiert (Linux, SiCE von `main`) wurden nur `fastchess --compliance`,
 `qapla-engine-tester --test` und ein kurzer SPRT mit Banksia. Daraus abgeleitete Wünsche stehen in [FEATURE_Request.md](FEATURE_Request.md).
@@ -83,10 +83,10 @@ bei den Partieverwaltern.
 | Rückschritt auf einen Commit eingrenzen | – | – | – | ✓ | – | – | – | – | ✓ |
 | Bench-Zahl als Fingerabdruck prüfen | ✓ | ✓ | – | – | – | – | – | – | ✓ |
 | Bedenkzeit nach Rechnertempo anpassen | ✓ | ✓ | – | – | – | – | – | – | ✓ |
-| Feste Knotenzahl oder Tiefe | – | ✓ | ✓ (EPD) | ✓ (Knoten) | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Feste Knotenzahl oder Tiefe | – | ✓ | ✓ | ✓ (Knoten) | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Eröffnungen aus PGN (außer EPD) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ | – | ✓ |
 | Abbruch nach Syzygy-Tabellen | – | ✓ | – | – | ✓ | ✓ | ✓ | – | ✓ |
-| Chess960 | ✓ | ✓ | – | – | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Chess960 | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Verhaltensprüfung der Engine (UCI) | – | – | ✓ | – | ✓ | – | – | – | ✓ |
 | EPD-Teststellungen auswerten | – | – | ✓ | – | – | – | – | – | ✓ |
 | Perft | – | – | ✓ | – | – | – | – | – | ✓ |
@@ -195,7 +195,7 @@ Perft, Stabilität bei parallelen Partien, Tempomessung.
 | BenchLab | 25 | 12 |
 | OpenBench | 14 | 3 |
 | Fishtest | 13 | 3 |
-| qapla-engine-tester | 13 | 9 |
+| qapla-engine-tester | 14 | 9 |
 | EngineBattle | 11 | 5 |
 | Crucible | 10 | 5 |
 | Maui | 9 | 4 |
@@ -209,7 +209,7 @@ Perft, Stabilität bei parallelen Partien, Tempomessung.
 - **Größte Featureabdeckung und meiste Testarten:** BenchLab. Es fehlt Verteilen auf mehrere
   Rechner. Aus Git baut es nur beim
   Versionsvergleich.
-- **Unter den anderen:** OpenBench hat die meisten Features, qapla-engine-tester die meisten Testarten.
+- **Unter den anderen:** OpenBench und qapla-engine-tester haben die meisten Features, qapla-engine-tester die meisten Testarten.
 - **Am nächsten an BenchLab von den neu gefundenen:** EngineBattle und Maui (Oberfläche im Browser mit
   Live-Partien). Was sie haben und BenchLab fehlt: Spielen auf mehreren
   Rechnern (Maui), ein neues Match in der Oberfläche zusammenstellen (BenchLab startet dort nur
@@ -239,6 +239,49 @@ Perft, Stabilität bei parallelen Partien, Tempomessung.
     hier nicht nachgeprüft.
   - Folgerung: kein Grund, fastchess in BenchLab zu ersetzen; die Testseite liest die Ausgabe von
     fastchess. Für FR-3 (Gauntlet) wäre Banksia eine Alternative.
+
+## qapla-engine-tester 0.7.0 gegen BenchLab (30.12.2026)
+
+Verglichen: [qapla-engine-tester](https://github.com/Mangar2/qapla-engine-tester) 0.7.0 (Stand `7f9c956`) mit
+BenchLab 0.27.6. Unter Linux selbst gebaut und mit SiCE ausprobiert: `check/check.py` (mit `--test`,
+4 Partien), ein SPRT mit 2 Partien und `--analysis` über diese. Der Rest stammt aus README und
+Parameterliste von qapla, nicht ausprobiert.
+
+- Der Prüflauf von BenchLab läuft mit 0.7.0 unverändert und bestand: 24 Prüfungen (beim früheren Versuch 22).
+  Neu ist die Prüfung der Optionsangaben; bei SiCE 140 Optionen ohne Verstoß.
+- Neu in 0.7.0: Partienachanalyse, Chess960, je Engine eine eigene Bedenkzeitart, CLOP zeigt den
+  Einfluss jedes Werts, Qapla-Bücher.
+
+### Was qapla besser kann
+
+| Punkt | qapla | BenchLab |
+|---|---|---|
+| Systeme und Installation | Windows, Linux, macOS; fertiges Programm ohne weitere Pakete | Linux, macOS; Windows nur über WSL2 (ungetestet); braucht Python und fastchess |
+| Engine-Verhalten prüfen | viele Prüfungen zu Protokoll, Zeit, Ponder, `info`-Zeilen | nutzt dafür qapla, dazu Perft-Vergleich und Stresstest |
+| Partien nachanalysieren | ganze PGN-Dateien mit einer Engine, auch vom letzten Zug rückwärts | Wendepunkt verlorener Bot-Partien nur aus den Bewertungen des Bots selbst |
+| Bedenkzeit | je Engine verschieden; Uhr mit Zugzahl (40/x), feste Zeit je Zug, Knoten, Tiefe | Sekunden+Inkrement, Knoten oder Tiefe, für beide gleich |
+| Vorzeitiges Werten | Schwellen für Aufgabe und Remis einstellbar, mit Probemodus, der nur mitzählt | feste Schwellen, nur ein oder aus |
+| Ponder und XBoard | beides | keins von beiden |
+| Kleine Testläufe ohne Zusatzprogramme | eigene Partiesteuerung | Partien laufen über fastchess |
+| CLOP | vorhanden | Bayes-Optimierung an seiner Stelle |
+
+Nicht bei qapla gefunden: Zuschauerseite, Live-Bretter im Browser, Warteschlange, Tempomessung mit
+Ruhe auf dem Rechner, Elo-Verlauf je Version, Eingrenzen eines Rückschritts, Bench-Prüfung vor dem Test.
+
+### Was BenchLab übernehmen könnte
+
+Vorschläge, noch keiner freigegeben.
+
+| Rang | Vorschlag | Nutzen | Aufwand |
+|---|---|---|---|
+| 1 | Verlorene Bot-Partien mit `qapla-engine-tester --analysis` rückwärts nachrechnen, wenn es installiert ist, und das Ergebnis in der Ansicht „Results“ neben den Wendepunkt stellen | zeigt, wo die Partie wirklich kippte, auch wenn der Bot es damals nicht sah | mittel |
+| 2 | Eigene Bedenkzeit je Seite und feste Zeit je Zug (fastchess kann beides je Engine) | Tests mit Zeitvorgabe, Messen, was mehr Zeit bringt | klein |
+| 3 | Schwellen für Aufgabe und Remis einstellbar, dazu ein Probelauf, der falsch gewertete Partien zählt | prüfen, ob das vorzeitige Werten Ergebnisse verfälscht | klein bis mittel |
+
+Nicht vorgeschlagen: CLOP (Bayes deckt das ab), XBoard (für SiCE nicht nötig), Qapla-Bücher, eigene
+Partiesteuerung statt fastchess. Ponder-Partien wären für den Lichess-Bot interessant, fastchess
+scheint Ponder aber nicht zu unterstützen (im Quelltext nichts gefunden), dafür wäre ein anderer
+Partieverwalter nötig. Windows ohne WSL2 ist ein eigenes, noch nicht entschiedenes Thema.
 
 ## Schon im SiCE-Repository
 
