@@ -138,3 +138,6 @@ button.brief{cursor:pointer}.brief>span:first-child{overflow-wrap:anywhere}.brie
 .drow.passed .dres{background:var(--accent);color:#20282d}.drow.failed .dres{background:#d9534f;color:#fff}.drow.open .dres{background:var(--line)}.drow.running .dres{background:#f2c94c;color:#20282d}
 .dfacts{font-size:13px;line-height:1.45;font-variant-numeric:tabular-nums}.dfacts span{display:block}
 @media(max-width:700px){.drow{grid-template-columns:110px minmax(0,1fr)}.dfacts{grid-column:1/-1}.dfacts span{display:inline;margin-right:10px}}
+/* Wide screens: the figures stand beside the name in columns, one line per test */
+@media(min-width:1150px){.drow{grid-template-columns:150px minmax(0,400px) minmax(0,1fr);gap:18px}.dfacts{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1.5fr);gap:0 12px;font-size:14px}}
+#queuenote{margin-top:22px;line-height:1.6}

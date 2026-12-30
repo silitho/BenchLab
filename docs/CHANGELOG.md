@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.35.2 (2026-12-30)
+
+- On wide screens the figures of the compact test list stand beside the name in columns, and the note about the times has room above it (ME-859).
+
 ## 0.35.1 (2026-12-30)
 
 - On a phone the number of games of a running test stays inside its tile: the limit stands below it (ME-858).
