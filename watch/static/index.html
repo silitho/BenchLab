@@ -15,7 +15,7 @@
 <body class="spectator" data-name="{{name}}" data-repository="{{repository}}">
 <header class="top">
 <div class="id"><img src="logo.svg" alt="" width="48" height="48"><div><span class="brand" translate="no">BenchLab <span class="ver">{{version}}</span></span><h1><span translate="no">{{name}}</span> – Tests live</h1></div></div>
-<nav class="views" id="views"><a href="#now"><span lang="de">Jetzt</span><span lang="en">Now</span></a><a href="#queue"><span lang="de">Warteschlange</span><span lang="en">Queue</span></a><a href="tournament"><span lang="de">Turniere</span><span lang="en">Tournaments</span></a><a href="#results"><span lang="de">Ergebnisse</span><span lang="en">Results</span></a><a href="#games"><span lang="de">Partien</span><span lang="en">Games</span></a></nav>
+<nav class="views" id="views"><a href="#now"><span lang="de">Jetzt</span><span lang="en">Now</span></a><a href="#queue"><span lang="de">Tests</span><span lang="en">Tests</span></a><a href="tournament"><span lang="de">Turniere</span><span lang="en">Tournaments</span></a><a href="#results"><span lang="de">Ergebnisse</span><span lang="en">Results</span></a><a href="#games"><span lang="de">Partien</span><span lang="en">Games</span></a></nav>
 <p><a href="dashboard">Dashboard</a><span class="langsel"><button id="lang" type="button" translate="no" aria-haspopup="true" aria-expanded="false">DE ▾</button><span id="langmenu" class="langmenu" hidden translate="no"><button type="button" data-lang="en">EN</button><button type="button" data-lang="de">DE</button></span></span></p>
 </header>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">{{symbols}}</svg>
@@ -55,7 +55,8 @@
 </div>
 <div class="view" id="v-queue" hidden>
 
-<section class="band soft"><div class="titlebar"><h2><span lang="de">Warteschlange</span><span lang="en">Queue</span></h2><label id="showdonebox" class="switch" hidden><span lang="de">Fertige Tests anzeigen</span><span lang="en">Show finished tests</span><input id="showdone" type="checkbox" role="switch" checked></label></div><div id="queuesum"></div>
+<section class="band soft"><div class="titlebar"><h2><span lang="de">Tests</span><span lang="en">Tests</span></h2><label id="showdonebox" class="switch" hidden><span lang="de">Fertige Tests anzeigen</span><span lang="en">Show finished tests</span><input id="showdone" type="checkbox" role="switch" checked></label></div><div id="chips" class="chips" role="group" aria-label="Filter" hidden><button type="button" data-only="all"><span lang="de">Alle</span><span lang="en">All</span></button><button type="button" data-only="run"><span lang="de">Läuft</span><span lang="en">Running</span></button><button type="button" data-only="plan"><span lang="de">Wartet</span><span lang="en">Waiting</span></button><button type="button" data-only="done"><span lang="de">Fertig</span><span lang="en">Finished</span></button></div>
+<div id="queuesum"></div>
 <div id="queuecontrol" hidden><p id="autostate" role="status"></p>
 <form id="tokenform" class="grouptools" hidden><label>Token <input id="token" type="password" autocomplete="off"></label><button id="pause" type="button"></button></form>
 <p id="queuemessage" class="notice" role="alert" hidden></p></div><div id="queue" class="queue"></div><p class="tiny" id="queuenote"></p></section>

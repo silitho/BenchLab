@@ -61,10 +61,10 @@ function warnings(run){
 }
 
 // series: [[x,value,error?]]; rules: horizontal lines [value,label]
-function chart(title,series,rules,unit=T('Partie','Game'),names){
+function chart(title,series,rules,unit=T('Partie','Game'),names,dots=[]){
   const box=el('div'),h=el('h4',title);box.append(h);
   if(series.length<2){box.append(el('p',T('Noch nicht verfügbar (zu wenige Zwischenstände).','Not available yet (too few intermediate results).'),'tiny'));return box}
-  const all=series.map(s=>s[1]).concat(rules.map(r=>r[0]));
+  const all=series.map(s=>s[1]).concat(rules.map(r=>r[0]),dots.map(d=>d[1]));
   let lo=Math.min(...all),hi=Math.max(...all);const pad=(hi-lo||1)*.1;lo-=pad;hi+=pad;
   const last=series[series.length-1][0],first=series[0][0],x=v=>(v-first)/(last-first||1)*600,y=v=>160-(v-lo)/(hi-lo)*160;
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -72,10 +72,11 @@ function chart(title,series,rules,unit=T('Partie','Game'),names){
   const clip=v=>Math.max(0,Math.min(160,y(v)));
   let s='';
   if(series[0][2]!=null)s+=`<polygon points="${series.map(p=>`${x(p[0])},${clip(p[1]+p[2])}`).concat([...series].reverse().map(p=>`${x(p[0])},${clip(p[1]-p[2])}`)).join(' ')}"/>`;
+  for(const [u,v] of dots)s+=`<line class="tried" x1="${x(u)}" x2="${x(u)}" y1="${y(v)}" y2="${y(v)}"/>`;
   for(const [v] of rules)s+=`<line class="rule" x1="0" x2="600" y1="${y(v)}" y2="${y(v)}"/>`;
   s+=`<polyline points="${series.map(p=>`${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ')}"/>`;
   svg.innerHTML=s;box.append(svg);
-  const end=el('div',null,'ends');end.append(el('span',names?names[0]:`${unit} ${first}`),el('span',rules.map(r=>r[1]+' '+num(r[0],2)).join(' · ')),el('span',`${names?names[1]:unit+' '+last}: ${num(series[series.length-1][1],2)}`));
+  const end=el('div',null,'ends');end.append(el('span',names?names[0]:`${unit} ${first}`),el('span',rules.map(r=>r[1]+' '+num(r[0],2)).join(' · ')),el('span',`${names?names[1]:unit+' '+last}${names?.[2]?'':': '+num(series[series.length-1][1],2)}`));
   box.append(end);return box;
 }
 
@@ -684,7 +685,7 @@ function link(node,target,handler){
   a.onclick=e=>{e.preventDefault();handler()};return a;
 }
 function showEntry(i){
-  const item=state.queue.items[i];marked=entryKey(item);
+  const item=state.queue.items[i];marked=entryKey(item);if(only!=='all'){only='all';queue()}
   const card=$('entry'+i),group=card.closest('details');
   opened[group.dataset.group]=true;group.open=true;
   for(const other of $('queue').querySelectorAll('article'))other.classList.toggle('marked',other===card);
@@ -712,6 +713,43 @@ function timeline(q){
     el('span',q.total.end?T(`Ende ${late?'spätestens ':''}${when(q.total.end)}`,`End ${late?'at the latest ':''}${when(q.total.end)}`):T('Ende offen','End open')));
   const missing=q.items.filter(inQueue).length-parts.length;
   return[bar,ends,key,el('p',T(`Die Breite zeigt den Anteil an der gesamten Dauer${late?', bei SPRT-Tests bis zur Partiegrenze':''}. Beim laufenden Test ist der erledigte Teil abgedunkelt.${missing?` Ohne belegbare Dauer und deshalb nicht im Balken: ${missing}.`:''} Ein Klick auf einen Eintrag führt zu seinen Details.`,`The width shows the share of the total duration${late?', for SPRT tests up to the game limit':''}. In the running test the finished part is darkened.${missing?` Without a known duration and therefore not in the bar: ${missing}.`:''} A click on an entry leads to its details.`),'tiny')];
+}
+// ME-846: the curves of a test open below its entry: LLR and Elo, or the parameter curves of a search
+const fetching=new Set();
+function fullRun(id){
+  const run=state.runs.find(r=>r.id===id)??loaded[id];
+  if(!run&&!fetching.has(id)){fetching.add(id);fetch(api('run','id='+encodeURIComponent(id))).then(r=>r.ok?r.json():null).then(r=>{if(r){loaded[id]=r;queue()}}).catch(()=>fetching.delete(id))}
+  return run;
+}
+const fine=v=>v.toLocaleString(LOCALE,{maximumFractionDigits:3});
+function runCurves(run){
+  if(!run)return[el('p',T('Wird geladen.','Loading.'),'tiny')];
+  const h=run.history??{};
+  return[run.sprt&&chart(T('LLR-Verlauf','LLR over time'),h.llr??[],[[run.sprt.upper,T('angenommen','accepted')],[run.sprt.lower,T('abgelehnt','rejected')]]),
+    chart(T('Elo-Verlauf (mit 95-%-Bereich)','Elo over time (with 95 % range)'),h.elo??[],[[0,T('Null','Zero')]])].filter(Boolean);
+}
+function bayesCurves(b){
+  const grid=el('div',null,'params');
+  for(const p of b.params)grid.append(chart(`${p.name}: Start ${fine(p.start)}, ${T('am besten','best')} ${fine(p.best)}`,p.line,[[50,T('gleich stark','even')]],'',[fine(p.line[0][0]),fine(p.line[p.line.length-1][0]),true],p.tried??[]));
+  return[el('p',T('Geschätzte Punkte in % gegen die Startwerte, mit 95-%-Bereich. Die Punkte sind die gemessenen Runden.','Estimated score in % against the start values, with the 95 % range. The dots are the measured iterations.'),'tiny'),grid,
+    chart(T('Verlauf der Suche: bisher beste Punkte','Course of the search: best score so far'),b.course.map(([x,,y])=>[x,y]),[[50,T('gleich stark','even')]],T('Runde','Iteration'),null,b.course.map(([x,y])=>[x,y]))];
+}
+function spsaCurves(t){
+  const grid=el('div',null,'params');
+  for(const p of t.params)grid.append(chart(`${p.name}: Start ${fine(p.start)}, ${T('jetzt','now')} ${fine(p.now)}`,p.points,[[p.start,'Start']],T('Runde','Iteration')));
+  return[grid];
+}
+function curves(item){
+  if(!item.folder)return null;
+  const own=list=>(list??[]).filter(x=>x.id.startsWith(item.folder+'/'));
+  const runs=[...new Set([...own(state.runs),...own(state.progress)].map(r=>r.id))],bayes=own(state.bayes).filter(b=>b.params.every(p=>p.line?.length)),spsa=own(state.tuning);
+  if(!runs.length&&!bayes.length&&!spsa.length)return null;
+  const d=el('details',null,'toggle curves'),key='curves '+entryKey(item);d.open=open.has(key);
+  d.append(el('summary',T('Diagramme','Charts')));
+  const fill=()=>{if(d.children.length>1)return;d.append(...runs.flatMap(id=>runCurves(fullRun(id))),...bayes.flatMap(bayesCurves),...spsa.flatMap(spsaCurves))};
+  if(d.open)fill();
+  d.ontoggle=()=>{if(d.open){open.add(key);fill()}else open.delete(key)};
+  return d;
 }
 function entry(item,i){
   const card=el('article',null,entryKey(item)===marked?'marked':''),head=el('h3'),done=isDone(item),late=item.at_latest;
@@ -741,6 +779,7 @@ function entry(item,i){
      [late?T('Fertig spätestens','Finished at the latest'):T('Fertig voraussichtlich','Expected finish'),when(item.end)]]));
   if(item.note)card.append(el('p',item.note,'tiny'));
   if(item.basis)card.append(el('p',(item.estimate?T('Schätzung: ','Estimate: '):T('Grundlage: ','Based on: '))+item.basis+'.','tiny'));
+  const more=curves(item);if(more)card.append(more);
   return card;
 }
 function groupNote(key,items){
@@ -753,13 +792,13 @@ function groups(q){
   const tools=el('div',null,'grouptools'),list=[];
   for(const [word,open] of [[T('Alle aufklappen','Open all'),true],[T('Alle einklappen','Close all'),false]]){
     const b=el('button',word);b.type='button';
-    b.onclick=()=>{for(const d of $('queue').querySelectorAll('details')){opened[d.dataset.group]=open;d.open=open}};
+    b.onclick=()=>{for(const d of $('queue').querySelectorAll('details[data-group]')){opened[d.dataset.group]=open;d.open=open}};
     tools.append(b);
   }
   for(const [key,name,member] of GROUPS){
-    const rows=q.items.map((item,i)=>[item,i]).filter(([item])=>member(item)&&inQueue(item));
-    if(!rows.length)continue;
-    const d=el('details'),s=el('summary');d.dataset.group=key;d.open=opened[key];
+    const rows=q.items.map((item,i)=>[item,i]).filter(([item])=>member(item)&&(only==='done'||inQueue(item)));
+    if(!rows.length||(only!=='all'&&only!==key))continue;
+    const d=el('details'),s=el('summary');d.dataset.group=key;d.open=opened[key]||only===key;
     s.append(el('span',T(...name)),el('span',rows.length,'count'),el('small',groupNote(key,rows.map(r=>r[0]))));
     s.onclick=()=>{opened[key]=!d.open};
     d.append(s,...rows.map(([item,i])=>entry(item,i)));list.push(d);
@@ -802,6 +841,9 @@ let showDone=true;try{showDone=localStorage.getItem('showdone')!=='no'}catch(e){
 $('showdone').checked=showDone;
 $('showdone').onchange=()=>{showDone=$('showdone').checked;try{localStorage.setItem('showdone',showDone?'yes':'no')}catch(e){}if(state)queue()};
 const inQueue=item=>showDone||!isDone(item);
+// Which tests the list shows: all, running, waiting or finished
+let only='all';
+for(const b of $('chips').children)b.onclick=()=>{only=b.dataset.only;if(state)queue()};
 function queue(){
   $('showdonebox').hidden=!state.queue?.items.some(isDone);
   const q=state.queue,box=$('queue'),sum=$('queuesum');box.replaceChildren();sum.replaceChildren();
@@ -811,6 +853,8 @@ function queue(){
   sum.append(el('p',T(`Noch offen: ${all.items} ${all.items===1?'Test':'Tests'}${all.unknown?`, davon ${all.unknown} ohne belegbare Dauer (nicht in der Summe)`:''}.`,`Still open: ${all.items} ${all.items===1?'test':'tests'}${all.unknown?`, ${all.unknown} of them without a known duration (not in the sum)`:''}.`),'strong'),
     facts([[T('Restzeit aller offenen Tests','Time left for all open tests'),pre(all.at_latest,T('höchstens','at most'),duration(all.remaining_minutes))],
       [T('Alles fertig','All finished'),pre(all.at_latest,T('spätestens','at the latest'),when(all.end))]]),...timeline(q));
+  $('chips').hidden=!q.items.length;
+  for(const b of $('chips').children)b.setAttribute('aria-pressed',String(b.dataset.only===only));
   if(q.items.length)box.append(...groups(q));
   $('queuenote').textContent=T('Zeiten in der Zeitzone dieses Geräts, laufend neu berechnet. Wartende Tests sind direkt hintereinander gerechnet; Pausen dazwischen verschieben alles. Ein SPRT kann lange vor der Partiegrenze entscheiden. Vorbereitete und laufende Tests erscheinen von selbst','Times in the time zone of this device, recalculated all the time. Waiting tests are counted back to back; pauses in between move everything. An SPRT can decide long before the game limit. Prepared and running tests appear by themselves')+(q.changed?T(', von Hand ergänzte Einträge Stand ',', entries added by hand as of ')+when(q.changed):'')+'.';
 }
