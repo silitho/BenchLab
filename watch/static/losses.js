@@ -60,11 +60,11 @@ function slips(d){
     el('p',T(`In ${t.reached} Partien stand der Bot nach eigener Bewertung bei mindestens +${plus}. Davon hat er ${t.won} gewonnen, ${t.drawn} remis gehalten und ${t.lost} verloren.`,
              `In ${t.reached} games the bot's own score reached +${plus}. It won ${t.won} of them, drew ${t.drawn} and lost ${t.lost}.`)+
       (t.still?' '+T(`Bei ${t.still} sah er den Vorteil bis zu seinem letzten Zug.`,`In ${t.still} it still saw the advantage at its last move.`):'')),
+    el('p',T(`Gezählt ab einer eigenen Bewertung von +${plus} Bauern an einem Zug. Phase und Restzeit gelten für den letzten Zug mit diesem Vorteil.`,
+             `Counted from an own score of +${plus} pawns at one move. Phase and time left are those of the last move with that advantage.`),'tiny explain'),
     ...(gone?[...openingCards([phaseCard(t.phases,gone),clockCard(T('Restzeit, als der Vorteil wegging','Time left when the advantage went'),t.clocks,T('Partie','game'),T('Partien','games'))],t.openings,
         (list,more)=>card(more?T('Weitere','More'):T('Eröffnungen (Balken: Anteil nicht gewonnen)','Openings (bar: share not won)'),list.map(([name,g,k])=>[name,T(`${g} mit Vorteil · ${k} nicht gewonnen`,`${g} ahead · ${k} not won`),100*k/g,Math.round(100*k/g)+' %','']))),
-      folded(T('Alle verschenkten Partien','All thrown games'),[...HEAD(),T('Ausgang','Result'),T('Letzter Zug mit Vorteil','Last move ahead')],rows)]:[]),
-    el('p',T(`Gezählt ab einer eigenen Bewertung von +${plus} Bauern an einem Zug. Phase und Restzeit gelten für den letzten Zug mit diesem Vorteil.`,
-             `Counted from an own score of +${plus} pawns at one move. Phase and time left are those of the last move with that advantage.`),'tiny')];
+      folded(T('Alle verschenkten Partien','All thrown games'),[...HEAD(),T('Ausgang','Result'),T('Letzter Zug mit Vorteil','Last move ahead')],rows)]:[])];
 }
 function draw(d){
   const phases=phaseCard(d.phases,d.turned);
@@ -74,7 +74,7 @@ function draw(d){
   const list=folded(T('Alle verlorenen Partien','All lost games'),[...HEAD(),T('Kippzug','Turning move'),...(d.analysed?[T('Nachgerechnet','Analysed again')]:[])],
     d.rows.map(r=>[r.date,r.opponent,r.tc,r.opening,r.phase,seconds(r),replay(r),...(d.analysed?[deeper(r.deep)]:[])]));
   const epd=el('a',T('Stellungen als EPD laden','Download the positions as EPD'));epd.href='api/losses.epd';
-  const p=el('p');p.append(epd);
+  const p=el('p',null,'epd');p.append(epd);
   $('thrownsec').hidden=!d.thrown.reached;
   if(d.thrown.reached)$('thrown').replaceChildren(...slips(d));
   $('lostsec').hidden=!d.losses;
@@ -83,9 +83,9 @@ function draw(d){
       d.early?T(`${d.early} standen schon beim ersten bewerteten Zug schlecht.`,`${d.early} were already bad at the first scored move.`):'',
       d.sudden?T(`${d.sudden} kamen ohne Vorwarnung.`,`${d.sudden} came without warning.`):'',
       d.analysed?T(`${d.analysed} sind nachgerechnet; bei ${d.agree} nennt die Nachrechnung denselben Kippzug.`,`${d.analysed} are analysed again; in ${d.agree} the analysis names the same turning move.`):''].filter(Boolean).join(' ')),
-    ...openings,list,p,
     el('p',T(`Kippzug: der letzte eigene Zug, bevor die Bewertung dauerhaft auf −${String(d.lost_from).replace('.',',')} Bauern oder darunter fiel. Er muss nicht der Fehler sein. Eröffnung bis Zug 15, Endspiel ab höchstens 6 Figuren außer Königen und Bauern.`,
-             `Turning move: the last own move before the score stayed at −${d.lost_from} pawns or below. It need not be the mistake. Opening up to move 15, endgame from at most 6 pieces other than kings and pawns.`),'tiny'));
+             `Turning move: the last own move before the score stayed at −${d.lost_from} pawns or below. It need not be the mistake. Opening up to move 15, endgame from at most 6 pieces other than kings and pawns.`),'tiny explain'),
+    ...openings,list,p);
 }
 let shown='';
 async function load(){

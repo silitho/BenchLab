@@ -155,3 +155,5 @@ body[data-game=chess] :is(#ogssec,#ogsrecordsec){display:none!important}
 .oppcard .oppversion,.oppcard .oppnote{margin:4px 0 0;font-size:14px;overflow-wrap:anywhere}.oppcard .oppnote{color:var(--dim)}
 .oppcard .curve{background:var(--bg)}.oppcard h4{margin:14px 0 6px;font-size:13px;color:var(--dim)}
 .cards:has(>.wide){display:flex;flex-wrap:wrap;align-items:stretch}.cards:has(>.wide)>*{flex:1 1 300px;min-width:0}.cards:has(>.wide)>.wide{flex-basis:100%}
+details.toggle+p.epd{margin:24px 0 12px}
+p.explain{margin:8px 0 0;max-width:70em}
