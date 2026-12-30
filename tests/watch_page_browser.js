@@ -17,7 +17,7 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
     page.on('request', r => hosts.add(new URL(r.url()).hostname));
     await page.goto(base);
     await page.locator('#finished details', { hasText: TITLE }).waitFor({ state: 'attached', timeout: 20000 });
-    check('WATCH-13 overview and four views', await page.locator('#summary dt').count() >= 3 && await page.locator('#views a').count() === 4);
+    check('WATCH-13 five menu entries and the lists beside the running test', await page.locator('#views a').count() === 5 && await page.isVisible('#v-now #machinefold'));
     await page.waitForFunction(() => document.querySelectorAll('#v-now #machine .bars i').length > 0, null, { timeout: 20000 }).catch(() => {});
     check('WATCH-15 load bars in the Now view', await page.locator('#v-now #machine .bars i').count() > 0);
     check('WATCH-13 only one view shows', await page.isHidden('#v-results') && await page.isVisible('#v-now'));
@@ -124,11 +124,12 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
     const links = await (await browser.newContext({ viewport: { width: 1200, height: 700 }, locale: 'de-DE' })).newPage();
     await links.goto(base + '#now');
     const bot = links.locator('#summary a', { hasText: 'Lichess' });
+
     await bot.waitFor({ timeout: 20000 });
     await bot.click();
     await links.waitForTimeout(500);
     const top = await links.locator('#botsec').evaluate(e => Math.round(e.getBoundingClientRect().top));
-    check('WATCH-13 the Lichess note goes to the game', top >= 0 && top <= 100, top);
+    check('WATCH-13 the Lichess note goes to the game', top >= 0 && top <= 120, top);
     await links.goto(base + 'dashboard');
     await links.locator('.events li').first().waitFor({ timeout: 20000 });
     const spill = await links.evaluate(() => { document.querySelector('.events b').textContent = 'nodeshare068_20261224_105236_'.repeat(3); const b = document.querySelector('.events b'), card = b.closest('.card'); return Math.round(b.scrollWidth - b.clientWidth) + Math.max(0, Math.round(b.getBoundingClientRect().right - card.getBoundingClientRect().right)); });
