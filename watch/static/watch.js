@@ -157,6 +157,50 @@ async function loadArchive(){
   }catch(e){b.textContent=T('Archiv laden (letzter Versuch fehlgeschlagen)','Load archive (last attempt failed)')}
   b.disabled=false;
 }
+// ME-857: one line per test, running ones first, as on OpenBench
+let denseRows=null,denseAt=0,denseShown='';
+async function dense(){
+  if(!state||$('v-queue').hidden)return;
+  if(Date.now()-denseAt>20000){
+    denseAt=Date.now();
+    try{denseRows=(await(await fetch(api('archive'),{cache:'no-store'})).json()).runs}catch(e){denseAt=0}
+  }
+  if(!denseRows)return;
+  const live=new Map(state.runs.map(r=>[r.id,r]));
+  const rows=denseRows.filter(r=>!/fehlstart/i.test(r.id)).map(r=>{const now=live.get(r.id);return now?{...r,stats:now.stats,sprt:now.sprt,running:now.running,code:now.code??r.code}:r})
+    .sort((a,b)=>!!b.running-!!a.running||b.changed-a.changed);
+  const key=JSON.stringify(rows.map(r=>[r.id,r.running,r.pending,r.title,r.stats?.games,r.sprt?.llr]));
+  if(key===denseShown)return;denseShown=key;
+  $('densesec').hidden=!rows.length;
+  $('dense').replaceChildren(...rows.map(denseRow));
+}
+function denseRow(r){
+  const row=el('div',null,'drow'),result=el('div',null,'dres'),name=el('div'),facts=el('div',null,'dfacts');
+  const s=r.stats,p=r.sprt,spsa=/spsa/i.test(r.id),llr=p?.llr;
+  let tone='open';
+  if(r.pending)result.append(el('b','–'),el('small',T('wird berechnet','being calculated')));
+  else if(p&&!spsa){
+    tone=llr==null?'open':llr>=p.upper?'passed':llr<=p.lower?'failed':'open';
+    result.append(el('b','LLR '+(llr==null?'–':num(llr,2))),el('small',`(${num(p.lower,2)} · ${num(p.upper,2)}) [${num(p.elo0,0)}, ${num(p.elo1,0)}]`));
+  }else{
+    if(!spsa&&s.elo!=null)tone=s.elo-s.error>0?'passed':s.elo+s.error<0?'failed':'open';
+    result.append(el('b',spsa?'SPSA':s.elo==null?'–':signed(s.elo)),el('small',spsa?T('Abstimmung','tuning'):s.elo==null?'':'Elo ± '+num(s.error)));
+  }
+  row.classList.add(r.running?'running':tone);
+  const open=el('button',r.title??r.id,'link');if(!r.title)asis(open);open.type='button';
+  open.onclick=()=>{if(r.running)return goView('now',$('runs'));goView('results',$('archiverun'));openRun(r.id)};
+  name.append(open);if(r.running)name.append(el('span',T('läuft','running'),'badge'));
+  const sub=el('small',new Date(r.changed*1000).toLocaleDateString(LOCALE,{day:'2-digit',month:'2-digit'}));
+  const c=r.code,hex=/^[0-9a-f]{7,40}$/;
+  if(c&&hex.test(c.base)&&hex.test(c.new)){const a=el('a',`${c.base.slice(0,7)} → ${c.new.slice(0,7)}`);a.href=`${REPOSITORY}/compare/${c.base}...${c.new}`;a.target='_blank';a.rel='noopener';asis(a);sub.append(' · ',a)}
+  const t=r.timing;if(t?.base!=null)sub.append(` · ${t.base.toLocaleString(LOCALE)} + ${(t.inc??0).toLocaleString(LOCALE)} s`);
+  name.append(sub);
+  if(!r.pending){
+    facts.append(el('span',`${T('Partien','Games')} ${s.games}${r.total?' / '+r.total:''}`),el('span',`${T('S','W')} ${s.wins} · ${T('N','L')} ${s.losses} · ${T('R','D')} ${s.draws}`));
+    if(s.penta)facts.append(el('span',`${T('Paare','Pairs')} [${s.penta.join(', ')}]`));
+  }
+  row.append(result,name,facts);return row;
+}
 async function openRun(id){
   const r=await fetch(api('run','id='+encodeURIComponent(id)));if(!r.ok)return;
   shownRun=await r.json();open.add(shownRun.id);
@@ -739,6 +783,7 @@ function view(){
   document.body.dataset.view=name;
   for(const a of $('views').children){a.hidden=hidden(a.hash.slice(1));a.setAttribute('aria-current',a.hash==='#'+name?'page':'false')}
   $('loadarchive').closest('section').hidden=!!state?.go_only;
+  if(name==='queue'&&state)dense();
 }
 function goView(name,target){
   history.replaceState(null,'','#'+name);
@@ -1050,7 +1095,7 @@ async function refresh(){
   if(!document.hidden)try{
     const r=await fetch(api('state'),{cache:'no-store'});if(!r.ok)throw 0;
     state=await r.json();got=Date.now();$('offline').hidden=true;
-    summary();home();bot();ogsBot();runs();progress();testsuites();versions();events();balance();machine();queue();sources();opponents();health();allGames();linked();view();
+    summary();home();bot();ogsBot();runs();progress();testsuites();versions();events();balance();machine();queue();sources();opponents();health();allGames();dense();linked();view();
   }catch(e){$('offline').hidden=false}
   setTimeout(refresh,3000);
 }

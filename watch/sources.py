@@ -619,7 +619,7 @@ class Matches:
             key = os.path.relpath(folder, self.root)
             entry = self.cache.get(key)
             if not entry or entry.get("changed") != stamp or "timing" not in entry or "players" not in entry \
-                    or "adjudicated" not in entry.get("health", {}):
+                    or "adjudicated" not in entry.get("health", {}) or "code" not in entry:
                 if now_measuring:
                     out.append({"id": key, "changed": stamp, "pending": True})
                     continue
@@ -630,8 +630,8 @@ class Matches:
                 data = run.summary(None)
                 entry = {"id": key, "changed": stamp, "engines": data["engines"], "new": data.get("new"),
                          "title": data.get("title"), "timing": data["timing"], "total": data["total"],
-                         "base": data.get("base"), "sprt": data["sprt"],
-                         "stats": {k: v for k, v in data["stats"].items() if k != "penta"},
+                         "base": data.get("base"), "sprt": data["sprt"], "code": data.get("code"),
+                         "stats": data["stats"],
                          "health": run.health(data), "versus": run.versus(), "players": run.players()}
                 self.cache[key], changed = entry, True
             out.append(entry)
