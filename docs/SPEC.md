@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.25.3. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.25.4. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -76,8 +76,9 @@ distributing games over several computers.
   and Sonneborn-Berger, also before its first game. A round robin is ordered by points, then
   Sonneborn-Berger, wins and name; in a gauntlet the engine under test comes first and the others
   follow by their score.
-- TOURN-3 The crosstable shows for every pairing the points, the single results and, on pointing at a
-  cell, the points by colour; it follows the games while the tournament runs.
+- TOURN-3 The crosstable shows for every pairing the points and the number of games they come from,
+  the latest 12 single results (marked as such when there are more) and, on pointing at a cell, the
+  points by colour; it follows the games while the tournament runs.
 - TOURN-4 Games played and planned, whether it runs, the expected end and the games being played are
   shown.
 - TOURN-5 The page takes everything from `/api/tournament`: players and results, with no figure that

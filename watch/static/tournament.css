@@ -5,4 +5,7 @@
 .cross th.name,.cross td.name{text-align:left;position:sticky;left:0;background:var(--card)}
 .cross td.self{background:var(--soft)}
 .cross td b{display:block}.cross td small{display:block;color:var(--dim);letter-spacing:2px}
+.cross td small.last{letter-spacing:0}
+.cross td .of{font-weight:400;color:var(--dim);white-space:nowrap}
+@media (max-width:600px){.cross th,.cross td{padding:5px 4px}.cross th.name,.cross td.name{max-width:7.5em;min-width:6em;white-space:normal;overflow-wrap:break-word;hyphens:auto;font-size:13px}.cross td small{letter-spacing:0}.cross td small:not(.last){width:4.2em;margin:auto;white-space:normal;word-break:break-all}.cross td b .of{display:block;font-size:12px}}
 #pick[hidden]{display:none}
