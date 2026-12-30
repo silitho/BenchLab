@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.35.5 (2026-12-30)
+
+- "All games of this test" is built like the archive: heading and a button that loads the games (ME-864).
+
 ## 0.35.4 (2026-12-30)
 
 - Figures and times no longer leave their tiles, for example on an iPad under "More figures" (ME-861).

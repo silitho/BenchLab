@@ -713,7 +713,7 @@ let everyGame=null;
 async function allGames(){
   const id=$('source').value,section=$('allgames'),chess=!!id&&id!=='lichess'&&!goSource(id);
   section.hidden=!chess;
-  if(!chess||!section.querySelector('details').open)return;
+  if(!chess||$('allbody').hidden)return;
   if(everyGame?.id!==id){
     everyGame={id,games:null};$('gametable').replaceChildren(el('p',T('Lade …','Loading …'),'tiny'));
     try{
@@ -739,7 +739,8 @@ function gameTable(){
       const b=el('button',String(g.n+1),'link');b.type='button';b.onclick=()=>show_game(id,g.n);
       return[b,kp(names[g.white]??g.white),kp(names[g.black]??g.black),g.result,g.how,g.moves,g.opening]})));
 }
-$('allgames').querySelector('details').ontoggle=allGames;
+// ME-864: loaded on request, built like the archive; a second click reads the games again
+$('loadgames').onclick=()=>{$('allbody').hidden=false;everyGame=null;$('loadgames').textContent=T('Partien neu laden','Reload games');allGames()};
 for(const n of ['fengine','fresult','fhow'])$(n).onchange=()=>everyGame?.games&&gameTable();
 // ME-842: the games of SiGo on OGS, shown like those of the Lichess bot
 let ogsPlayed,ogsShown='';
