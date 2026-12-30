@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.39.0 (2026-12-30)
+
+- "Pair a device": on the test computer itself the Queue view shows the link with the token as a QR code, to scan with a phone or tablet (ME-873).
+
 ## 0.38.0 (2026-12-30)
 
 - Waiting tests also move to the top or to the end of the queue with one click; the buttons are now "first", "up", "down", "last" (ME-872).

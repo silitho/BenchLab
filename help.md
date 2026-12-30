@@ -703,6 +703,10 @@ in `~/.config/benchlab/link-<port>.json` (another folder: `BENCHLAB_STATE`), rea
 Whoever has the link can stop your tests: do not pass it on. The page runs without encryption, so use
 it in a network you trust only. To replace a kept token, delete that file and restart the server.
 
+### Pair a phone or tablet
+
+Open the page in a browser on the test computer itself and press **Pair a device** on the Queue view. A QR code with the link in the home network and the token appears; scan it with the camera of the iPad or phone and open the page. That device then has the buttons, and keeps them with `--keep-token`. The button and the code are only given to a browser on the test computer.
+
 ## Queue file
 
 Prepared runs (`--dry-run`), running ones and those finished in the last 24 hours appear by

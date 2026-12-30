@@ -732,6 +732,10 @@ lesbar. Wer den Link hat, kann deine Tests anhalten: nicht weitergeben. Die Seit
 unverschlüsselt, also nur in einem Netz benutzen, dem du vertraust. Ein behaltenes Token wechselt
 man, indem man diese Datei löscht und den Server neu startet.
 
+### iPad oder iPhone koppeln
+
+Öffne die Seite in einem Browser auf dem Testrechner selbst und drücke in der Ansicht „Warteschlange“ auf **Gerät koppeln**. Ein QR-Code mit dem Heimnetz-Link samt Token erscheint; scanne ihn mit der Kamera von iPad oder iPhone und öffne die Seite. Das Gerät hat dann die Tasten und behält sie mit `--keep-token`. Knopf und Code bekommt nur ein Browser auf dem Testrechner.
+
 ## Warteschlangendatei
 
 Vorbereitete (`--dry-run`), laufende und in den letzten 24 Stunden beendete Läufe erscheinen von

@@ -53,6 +53,7 @@ h3{margin:18px 0 6px}
 .params{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px}.params h4{margin:8px 0 4px;font-size:15px;overflow-wrap:anywhere}.params .curve{height:80px}
 .queue p{color:var(--dim);margin:6px 0}.queue .nums dd,#queuesum .nums dd{font-size:18px}
 .entrytools{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.entrytools button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:none;color:inherit;font:600 14px system-ui,sans-serif;cursor:pointer}.entrytools button:disabled{opacity:.4;cursor:default}
+#paircode .qr svg{display:block;width:240px;max-width:100%;height:auto;border-radius:8px;margin-top:10px}
 .grouptools{display:flex;justify-content:flex-end;gap:14px;margin-top:14px}.grouptools button,.queue .up{border:0;background:none;color:inherit;font:700 14px system-ui,sans-serif;min-height:32px;padding:0;cursor:pointer;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px}
 .queue details{margin-top:10px}.queue summary{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:0;padding:6px 14px;background:var(--bg);border-left:6px solid var(--accent);border-radius:10px;font-size:19px}
 .queue summary::before{content:"▸";width:14px}.queue details[open]>summary::before{content:"▾"}.queue summary::-webkit-details-marker{display:none}
