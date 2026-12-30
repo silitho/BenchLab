@@ -9,8 +9,6 @@ const T=(de,en)=>LANG==='de'?de:en,LOCALE=T('de-DE','en-GB');
 document.documentElement.lang=LANG;
 // Names, moves and program output stay as they are when the browser translates the page
 const asis=e=>(e.setAttribute('translate','no'),e);
-$('lang').textContent=T('English','Deutsch');
-$('lang').onclick=()=>{const other=T('en','de');try{localStorage.setItem('lang',other)}catch(e){}const u=new URL(location.href);u.searchParams.set('lang',other);location.replace(u)};
 $('tour').textContent=T('Turniere','Tournaments');$('tour').href='tournament?lang='+LANG;
 $('live').textContent=T('Zuschauerseite','Spectator page');$('live').href='./?lang='+LANG;
 $('offline').textContent=T('Keine Verbindung zum Testrechner. Die Anzeige steht.','No connection to the test computer. The page has stopped updating.');

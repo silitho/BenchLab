@@ -13,8 +13,6 @@ document.documentElement.lang=LANG;
 for(const e of document.querySelectorAll('body [lang]'))if(e.lang!==LANG)e.remove();
 // Names, moves and program output stay as they are when the browser translates the page
 const asis=e=>(e.setAttribute('translate','no'),e);
-$('lang').textContent=T('English','Deutsch');
-$('lang').onclick=()=>{const other=T('en','de');try{localStorage.setItem('lang',other)}catch(e){}const u=new URL(location.href);u.searchParams.set('lang',other);location.replace(u)};
 for(const [id,de,en] of [['lboard','Schachbrett','Chessboard'],['rboard','Schachbrett','Chessboard'],['big','Großbild','Big screen'],['first','Zum Anfang','To the start'],['prev','Vorheriger Zug','Previous move'],['next','Nächster Zug','Next move'],['last','Zum Ende','To the end']])$(id).setAttribute('aria-label',T(de,en));
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
 let state=null,got=0,game=null,at=0,listed='';

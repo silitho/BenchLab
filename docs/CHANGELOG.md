@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.27.1 (2026-12-30)
+
+- All pages: the language is chosen from a menu in the header (`DE ▾` with EN and DE) instead of a button with the name of the other language (ME-828).
+- Queue: "Show finished tests" is a switch beside the heading instead of a check box (ME-828).
+
 ## 0.27.0 (2026-12-30)
 
 - Spectator page, Results: the Lichess bot's score by colour, time class, opponent rating and book (ME-824).

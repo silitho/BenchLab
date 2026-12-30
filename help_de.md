@@ -410,7 +410,7 @@ Für Live-Bretter eines eigenen Skripts fastchess mit
 
 ### Meldungen, Eröffnungsbilanz, Zugzeiten
 
-**Warteschlange:** Das Häkchen „Fertige Tests anzeigen“ blendet fertige Tests aus. Geschätzte Zeiten, die mehr als einen Tag entfernt sind, nennen nur die Tageszeit. Am Handy stehen die Übersichtszahlen nur unter „Jetzt“.
+**Warteschlange:** Der Schalter „Fertige Tests anzeigen“ neben der Überschrift blendet fertige Tests aus. Geschätzte Zeiten, die mehr als einen Tag entfernt sind, nennen nur die Tageszeit. Am Handy stehen die Übersichtszahlen nur unter „Jetzt“.
 
 **Meldungen:** Endet ein Test, eine Parameter-Abstimmung oder eine Bayes-Optimierung, oder meldet ein laufender Test
 Zeitüberschreitungen, Abstürze, Hänger oder illegale Züge, erscheint das oben auf der Seite und unter
@@ -448,7 +448,7 @@ speichert (`[bot] pgn`). Auf der Kommandozeile:
 ### Sprache
 
 Die Seite ist deutsch oder englisch. Es gilt in dieser Reihenfolge: `?lang=de` oder `?lang=en` in
-der Adresse, die Wahl mit dem Knopf oben rechts (der Browser merkt sie sich), `[project] language`
+der Adresse, die Wahl in der Sprachauswahl oben rechts (`DE ▾` oder `EN ▾`; der Browser merkt sie sich), `[project] language`
 in `benchlab.ini`, sonst die Sprache des Browsers (Deutsch bei deutschem Browser, sonst Englisch).
 Titel, Texte und Namen, die du selbst geschrieben hast, werden nicht übersetzt. Zeiten erscheinen in
 der Zeitzone des Geräts, mit dem du zuschaust. `api/state`, `api/run`, `api/game` und `api/archive`
@@ -992,7 +992,7 @@ Regeln:
 | Abschnitt und Schlüssel | Vorgabe | Genutzt von | Bedeutung |
 | :-- | :-- | :-- | :-- |
 | `[project] name` | `Engine` | Seite | Name deiner Engine |
-| `[project] language` | leer | Seite | `de` oder `en` für alle, die den Knopf nicht benutzt haben; leer: Sprache des Browsers |
+| `[project] language` | leer | Seite | `de` oder `en` für alle, die die Sprachauswahl nicht benutzt haben; leer: Sprache des Browsers |
 | `[project] notifications` | `yes` | Seite | Meldungen auch als macOS-Mitteilung; `no`: nur auf der Seite |
 | `[project] repository_url` | leer | Seite | für Vergleichslinks, `<url>/compare/a...b` wie bei GitHub |
 | `[project] ticket_pattern` | `(?<![a-z])[a-z]{2,5}-\d{2,5}` | Seite | Ticketnummern in Titeln, Groß/klein egal |
