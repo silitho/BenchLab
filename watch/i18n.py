@@ -66,6 +66,8 @@ EN = {
     'läuft nicht mehr, ohne Ergebnis (abgestürzt oder angehalten).': 'is no longer running, without a result (crashed or stopped).',
     '„%s“ %s': '"%s" %s',
     'Die Parameter-Abstimmung (%s) läuft nicht mehr.': 'The parameter tuning (%s) is no longer running.',
+    'ist beendet: alle %d Iterationen gerechnet.': 'has ended: all %d iterations done.',
+    'läuft nicht mehr, nach %d von %d Iterationen (abgestürzt oder angehalten).': 'is no longer running, after %d of %d iterations (crashed or stopped).',
     'Abstürze': 'crashes',
     'Hänger': 'hangs',
     'illegale Züge': 'illegal moves',

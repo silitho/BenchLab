@@ -627,6 +627,27 @@ class Watching(Folder):
         again = events.Events(sources.Matches(self.dir), tuning.Tunings(self.dir), state)
         self.assertIn("My test", again.messages()[0]["text"].english())
 
+    def test_watch16_message_when_an_optimization_ends(self):
+        import events, sources, tuning
+        state = os.path.join(self.dir, "events.json")
+        watch = events.Events(sources.Matches(self.dir), tuning.Tunings(self.dir), state)
+        watch.names = lambda: {"opt": "My search", "cut": "Cut short"}
+        running = []
+        for folder, done in (("opt", 3), ("cut", 1)):
+            path = os.path.join(self.dir, folder, "bayes_state.json")
+            put(self.dir, folder + "/bayes_state.json", json.dumps(
+                {"params": [{"name": "A", "min": 1, "max": 9, "start": 5}], "observations": [[[5], 0.5, 8]] * done}))
+            running.append("01:00 python3 bayes.py --iterations 3 --pairs 4 --state " + path)
+        self.assertEqual(watch.check("\n".join(running)), [])
+        self.assertEqual(watch.check(""), [])  # once more in a minute
+        ended = sorted(watch.check(""))
+        self.assertEqual(ended, ["„Cut short“ läuft nicht mehr, nach 1 von 3 Iterationen (abgestürzt oder angehalten).",
+                                 "„My search“ ist beendet: alle 3 Iterationen gerechnet."])
+        self.assertEqual(sorted(t.english() for t in ended),
+                         ['"Cut short" is no longer running, after 1 of 3 iterations (crashed or stopped).',
+                          '"My search" has ended: all 3 iterations done.'])
+        self.assertEqual(watch.check(""), [])
+
     def test_watch17_opening_balance(self):
         import balance
         game = '[FEN "%s"]\n[Result "%s"]\n\n*\n\n'

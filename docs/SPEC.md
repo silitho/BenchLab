@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.25.4. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.25.5. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -245,7 +245,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-13 | **Layout:** a short overview (running test, state, expected end, next test, load, warnings) stays above four views Now, Queue, Results and Games; one view shows at a time and the address names it. Opening a game shows the Games view. | In the browser: overview and four views, the results view is hidden at first, "Show the last finished game" leads to the Games view. |
 | WATCH-14 | **Finished tests** are one line with name, verdict, Elo and a mark for problems; the card opens on a click and stays open across renewals. | The line of a finished test has no card until it is clicked. |
 | WATCH-15 | **Test computer:** the Now view and the overview of the dashboard show load, cores, memory and the CPU time per program group as bars. | In the browser the Now view has a bar once the CPU time is measured. |
-| WATCH-16 | **Messages:** when a test or tuning ends, or a running test reports time forfeits, crashes, hangs or illegal moves, the page says so once, and on macOS a notification unless `[project] notifications = no`. A test is only called ended if it is still gone a minute later. Messages are kept in a file. | A time forfeit gives one warning; the end of the run one message after the second round; a new server still has it. |
+| WATCH-16 | **Messages:** when a test, a parameter tuning or a Bayesian optimization ends, or a running test reports time forfeits, crashes, hangs or illegal moves, the page says so once, and on macOS a notification unless `[project] notifications = no`. A test is only called ended if it is still gone a minute later. Messages are kept in a file. An optimization that stops before its last iteration says how far it came. | A time forfeit gives one warning; the end of the run one message after the second round; a new server still has it. |
 | WATCH-17 | **Opening balance:** start positions of all stored games that are almost only drawn (at least 75 %) or one-sided (score 25 points or more from 50 %), from 4 games, with small boards. | Four draws from one position and four White wins from another appear in the right list; a full row of boards fills the width, with room between them. |
 | WATCH-18 | **Names of start positions:** the nearest position of `[paths] opening_names` (at most three pieces elsewhere), else what the pawns show. | A position of the file gets its name, in TSV and in C++ form; without a file the pawn structure. |
 | WATCH-19 | **Move times:** the replay shows the time of the move and a chart of all, White upwards, Black downwards. | The chart appears with the replayed game. |

@@ -410,7 +410,7 @@ Für Live-Bretter eines eigenen Skripts fastchess mit
 
 ### Meldungen, Eröffnungsbilanz, Zugzeiten
 
-**Meldungen:** Endet ein Test oder eine Parameter-Abstimmung, oder meldet ein laufender Test
+**Meldungen:** Endet ein Test, eine Parameter-Abstimmung oder eine Bayes-Optimierung, oder meldet ein laufender Test
 Zeitüberschreitungen, Abstürze, Hänger oder illegale Züge, erscheint das oben auf der Seite und unter
 macOS als Mitteilung. Dafür sieht der Server einmal je Minute nach, auch wenn niemand die Seite offen
 hat.
