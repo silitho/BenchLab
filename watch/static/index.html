@@ -62,27 +62,33 @@
 <p id="queuemessage" class="notice" role="alert" hidden></p></div><div id="queue" class="queue"></div><p class="tiny" id="queuenote"></p></section>
 
 </div>
-<div class="view" id="v-results" hidden>
+<div class="view" id="v-results" data-tab="strength" hidden>
 
-<section class="band"><h2><span lang="de">Beendete Tests</span><span lang="en">Finished tests</span></h2><div id="finished"><p><span lang="de">Lade …</span><span lang="en">Loading …</span></p></div></section>
+<div class="chips tabs" id="restabs" role="group" aria-label="Tabs"><button type="button" data-tab="strength"><span lang="de">Spielstärke</span><span lang="en">Strength</span></button><button type="button" data-tab="opponents"><span lang="de">Gegner</span><span lang="en">Opponents</span></button><button type="button" data-tab="engine"><span lang="de">Engine</span><span lang="en">Engine</span></button><button type="button" data-tab="lichess"><span lang="de">Lichess</span><span lang="en">Lichess</span></button><button type="button" data-tab="openings"><span lang="de">Eröffnungen</span><span lang="en">Openings</span></button></div>
 
-<section class="band" id="progresssec" hidden><h2><span lang="de">Fortschritt von {{name}}</span><span lang="en">Progress of {{name}}</span></h2><div id="progress"></div></section>
+<section data-tab="strength" class="band"><h2><span lang="de">Beendete Tests</span><span lang="en">Finished tests</span></h2><div id="finished"><p><span lang="de">Lade …</span><span lang="en">Loading …</span></p></div></section>
 
-<section class="band" id="versionsec" hidden><h2><span lang="de">Versionen</span><span lang="en">Versions</span></h2><div id="versions"></div></section>
+<section data-tab="strength" class="band" id="progresssec" hidden><h2><span lang="de">Fortschritt von {{name}}</span><span lang="en">Progress of {{name}}</span></h2><div id="progress"></div></section>
 
-<section class="band soft" id="balancesec" hidden><h2><span lang="de">Eröffnungsbilanz</span><span lang="en">Opening balance</span></h2><div id="balance"></div></section>
+<section data-tab="strength" class="band" id="versionsec" hidden><h2><span lang="de">Versionen</span><span lang="en">Versions</span></h2><div id="versions"></div></section>
 
-<section class="band" id="epdsec" hidden><h2><span lang="de">Teststellungen</span><span lang="en">Test positions</span></h2><div id="epd"></div></section>
+<section data-tab="openings" class="band soft" id="balancesec" hidden><h2><span lang="de">Eröffnungsbilanz</span><span lang="en">Opening balance</span></h2><div id="balance"></div></section>
 
-<section class="band" id="measuresec" hidden><h2><span lang="de">Alle Messungen</span><span lang="en">All measurements</span></h2><div id="measures"></div></section>
+<section data-tab="strength" class="band" id="epdsec" hidden><h2><span lang="de">Teststellungen</span><span lang="en">Test positions</span></h2><div id="epd"></div></section>
 
-<section class="band soft" id="openingsec" hidden><h2><span lang="de">Eröffnungen von {{name}}</span><span lang="en">{{name}}'s openings</span></h2><div id="openingscores"></div></section>
+<section data-tab="strength" class="band" id="measuresec" hidden><h2><span lang="de">Alle Messungen</span><span lang="en">All measurements</span></h2><div id="measures"></div></section>
 
-<section class="band" id="botscoresec" hidden><h2>Lichess</h2><div id="botscores"></div>
+<section data-tab="openings" class="band soft" id="openingsec" hidden><h2><span lang="de">Eröffnungen von {{name}}</span><span lang="en">{{name}}'s openings</span></h2><div id="openingscores"></div></section>
+
+<section data-tab="lichess" class="band" id="botscoresec" hidden><h2>Lichess</h2><div id="botscores"></div>
 <div id="lossessec" hidden><div id="lostsec"><h3 class="part"><span lang="de">Verluste</span><span lang="en">Losses</span></h3><div id="losses"></div></div>
 <div id="thrownsec" hidden><h3 class="part"><span lang="de">Verschenkte Vorteile</span><span lang="en">Thrown advantages</span></h3><div id="thrown"></div></div></div></section>
 
-<section class="band soft"><h2><span lang="de">Archiv</span><span lang="en">Archive</span></h2><p><button id="loadarchive" type="button" class="btn"><span lang="de">Archiv laden</span><span lang="en">Load archive</span></button></p><div id="archive"></div><div id="archiverun"></div></section>
+<section data-tab="strength" class="band soft"><h2><span lang="de">Archiv</span><span lang="en">Archive</span></h2><p><button id="loadarchive" type="button" class="btn"><span lang="de">Archiv laden</span><span lang="en">Load archive</span></button></p><div id="archive"></div><div id="archiverun"></div></section>
+
+<section data-tab="opponents" class="band"><h2><span lang="de">Gegner</span><span lang="en">Opponents</span></h2><div id="opponentbox"></div></section>
+
+<section data-tab="engine" class="band"><h2><span lang="de">Zustand der Engine</span><span lang="en">Engine health</span></h2><div id="enginebox"></div></section>
 
 </div>
 <div class="view" id="v-games" hidden>
@@ -94,6 +100,9 @@
 <svg id="rboard" viewBox="0 0 800 800" role="img" aria-label="Chessboard"></svg>
 <p id="rmaterial" class="tiny"></p>
 <div class="pl" id="rbottom"><b></b><span></span><time></time></div>
+<section class="band soft" id="allgames" hidden><details><summary><span lang="de">Alle Partien dieses Tests, mit Filtern</span><span lang="en">All games of this test, with filters</span></summary>
+<div class="filters"><label><span lang="de">Sicht von</span><span lang="en">Seen from</span> <select id="fengine"></select></label><label><span lang="de">Ergebnis</span><span lang="en">Result</span> <select id="fresult"></select></label><label><span lang="de">Ende</span><span lang="en">Ending</span> <select id="fhow"></select></label></div>
+<div id="gametable"></div></details></section>
 </div><div>
 <p id="rtitle" class="strong"><span lang="de">Wähle eine beendete Partie.</span><span lang="en">Choose a finished game.</span></p><p id="ropening" class="dim"></p>
 <div class="nav4"><button id="first" type="button" aria-label="To the start">⏮</button><button id="prev" type="button" aria-label="Previous move">◀</button><button id="next" type="button" aria-label="Next move">▶</button><button id="last" type="button" aria-label="To the end">⏭</button></div>

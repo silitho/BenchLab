@@ -141,6 +141,8 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
     const off = await green.locator('.timekey .chip').evaluateAll(all => all.map(e => getComputedStyle(e).backgroundColor).filter(c => { const [r, g, b] = c.match(/\d+/g).map(Number); return !(g > r && g >= b) && !(Math.abs(r - g) < 20 && Math.abs(g - b) < 20); }));
     check('WATCH-06 the queue uses shades of green', off.length === 0, off.join(' '));
     if (process.env.QSHOT) await green.locator('#v-queue').screenshot({ path: process.env.QSHOT });
+    check('WATCH-40 five result tabs', await green.locator('#restabs button').count() === 5);
+    check('WATCH-41 no raised buttons', await green.evaluate(() => [...document.querySelectorAll('button')].every(b => getComputedStyle(b).borderStyle !== 'outset' && getComputedStyle(b).boxShadow === 'none')));
     const closed = green.locator('#queue details[data-group=done]');
     check('WATCH-38 four filter buttons above the test list', await green.locator('#chips button').count() === 4);
     await green.locator('#chips [data-only=done]').click();
