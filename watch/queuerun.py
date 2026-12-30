@@ -77,7 +77,7 @@ def startable(root, folder):
 def following(entries, root):
     """The first entry that can be started, or None. `entries` are in the order of the queue."""
     for entry in entries:
-        if not (entry.get("done") or entry.get("not_before") or (entry.get("plan") or {}).get("kind") == "bench") \
+        if not (entry.get("done") or entry.get("hold") or entry.get("not_before") or (entry.get("plan") or {}).get("kind") == "bench") \
                 and startable(root, entry.get("folder")):
             return entry
     return None

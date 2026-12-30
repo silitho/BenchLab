@@ -755,10 +755,23 @@ Schätzungen stammen aus dem Tempo früherer Läufe und sind als solche gekennze
 ### Reihenfolge ändern
 
 Mit `server.py --queue <Datei> --allow-control` hat jeder wartende Test in der Ansicht Warteschlange
-die Knöpfe „früher“ und „später“. Das Token einmal eintragen (der Server gibt es beim Start aus). Die
+die Knöpfe „Anfang“, „auf“, „ab“ und „Ende“. Das Token einmal eintragen (der Server gibt es beim Start aus). Die
 neue Reihenfolge wird in die Warteschlangendatei geschrieben; vorbereitete Läufe, die nicht darin
 standen, kommen als `{"folder": "..."}` dazu. Eine fehlende Datei wird angelegt, eine fehlerhafte
 bleibt unverändert.
+
+### Starten, anhalten, beenden und löschen
+
+Mit `--allow-control` hat ein Test in der Warteschlange, den `sprt.py` oder `gomatch.py` angelegt hat, diese Tasten; jede fragt nach, bevor sie etwas tut:
+
+| Taste | Wirkung |
+| :-- | :-- |
+| Start, Weiter | startet einen vorbereiteten Test oder lässt einen angehaltenen weiterlaufen. Abgelehnt, solange ein anderer Test oder eine Tempomessung läuft |
+| Pause | beendet das Programm des Tests; die gespielten Partien bleiben |
+| Stop | beendet den Test und setzt ihn auf Anfang. Der automatische Start lässt ihn in Ruhe, bis du „Start“ drückst |
+| Löschen | beendet den Test und nimmt seinen Ordner und seinen Eintrag in der Warteschlange weg; fragt zweimal, beim zweiten Mal tippst du LÖSCHEN ein |
+
+Nichts wird vernichtet: Die Ergebnisse eines beendeten Tests und gelöschte Ordner liegen danach in `<root>/.geloescht/`. Von dort kannst du sie zurückschieben oder endgültig entfernen. Tests, die eigene Skripte steuern, haben keine Tasten.
 
 ### In dieser Reihenfolge starten
 

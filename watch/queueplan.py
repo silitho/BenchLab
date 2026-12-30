@@ -168,12 +168,13 @@ def automatic(entries, runs, waiting):
 
 def reorder(items, entries, key, step):
     """The entries of the queue file after moving the waiting test `key` one place up (-1) or down (1),
-    or None if it cannot move. `items` are those of plan(), `entries` those of the file."""
+    or further; a step beyond an end stops there (ME-872: to the top, to the end). None if it cannot move. `items` are those of plan(), `entries` those of the file."""
     waiting = [i for i in items if i.get("movable")]
     at = next((n for n, i in enumerate(waiting) if i["key"] == key), None)
-    if at is None or not 0 <= at + step < len(waiting):
+    to = None if at is None else max(0, min(len(waiting) - 1, at + step))
+    if to is None or to == at:
         return None
-    waiting[at], waiting[at + step] = waiting[at + step], waiting[at]
+    waiting.insert(to, waiting.pop(at))
     moved = {i["source"] for i in waiting if i["source"] is not None}
     # Running and finished entries keep their order in front; the waiting ones follow as shown.
     return [e for n, e in enumerate(entries) if n not in moved] + \
