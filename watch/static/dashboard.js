@@ -21,7 +21,9 @@ const tone=v=>v==null?'':v<0?'down':'up';
 const day=t=>new Date(t*1000).toLocaleDateString(LOCALE,{day:'2-digit',month:'2-digit'});
 const clock=t=>{const d=new Date(t*1000),part=T(['nachts','vormittags','nachmittags','abends'],['night','morning','afternoon','evening'])[Math.floor(d.getHours()/6)],far=t*1000-Date.now()>864e5;
   return d.toLocaleString(LOCALE,{weekday:'short',day:'2-digit',month:'2-digit',...far?{}:{hour:'2-digit',minute:'2-digit'}})+(far?', '+part:'')};
-const duration=m=>m==null?null:m>=2880?num(m/1440,1)+T(' Tage',' days'):m>=90?num(m/60,1)+T(' Stunden',' hours'):num(m,0)+T(' Minuten',' minutes');
+// Durations read the same everywhere: days, hours and minutes; hours and minutes without a whole day
+const duration=m=>{if(m==null)return null;m=Math.round(m);const d=Math.floor(m/1440),h=Math.floor(m/60)%24,r=m%60;
+  return [d?d+' '+(d===1?T('Tag','day'):T('Tage','days')):'',d||h?h+T(' Std.',' h'):'',r+T(' Min.',' min')].filter(Boolean).join(' ')};
 const nps=v=>v==null?'–':v>=1e6?num(v/1e6,2)+T(' Mio.',' M'):num(v/1e3,0)+T(' Tsd.',' k');
 const card=(title,note,...kids)=>el('section','card',el('h2','',title),note&&el('p','dim',note),...kids);
 const none=(title,note)=>{const c=card(title,note);c.className='card none';return c};

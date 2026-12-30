@@ -45,7 +45,9 @@ function material(fen){
 const pgnLink=(run,n,text)=>{const a=el('a',text);a.href=`api/pgn?run=${encodeURIComponent(run)}`+(n==null?'':`&n=${n}`);a.download='';return a};
 
 const open=new Set();
-const duration=m=>m>=2880?num(m/1440,1)+T(' Tage',' days'):m>=90?num(m/60,1)+T(' Stunden',' hours'):m+T(' Minuten',' minutes');
+// Durations read the same everywhere: days, hours and minutes; hours and minutes without a whole day
+const duration=m=>{if(m==null)return null;m=Math.round(m);const d=Math.floor(m/1440),h=Math.floor(m/60)%24,r=m%60;
+  return [d?d+' '+(d===1?T('Tag','day'):T('Tage','days')):'',d||h?h+T(' Std.',' h'):'',r+T(' Min.',' min')].filter(Boolean).join(' ')};
 const kinds=T({time:'Zeitüberschreitung',crash:'Absturz oder Verbindungsabbruch',stall:'Hänger',illegal:'Illegaler Zug'},{time:'Time forfeit',crash:'Crash or disconnect',stall:'Hang',illegal:'Illegal move'});
 
 function warnings(run){
@@ -628,7 +630,6 @@ function goView(name,target){
 const partOfDay=d=>T(['nachts','vormittags','nachmittags','abends'],['night','morning','afternoon','evening'])[Math.floor(d.getHours()/6)];
 const when=t=>{if(t==null)return null;const d=new Date(t*1000),day={weekday:'short',day:'2-digit',month:'2-digit'};
   return t*1000-Date.now()>864e5?`${d.toLocaleDateString(LOCALE,day)}, ${partOfDay(d)}`:d.toLocaleString(LOCALE,{...day,hour:'2-digit',minute:'2-digit'})+T(' Uhr','')};
-const span=m=>{if(m==null)return null;if(m<90)return m+T(' Min.',' min');const h=Math.floor(m/60),r=m%60;return h<48?T(`${h} Std. ${r} Min.`,`${h} h ${r} min`):T(`${Math.floor(h/24)} Tage ${h%24} Std.`,`${Math.floor(h/24)} days ${h%24} h`)};
 function facts(pairs){
   const dl=el('dl',null,'nums');
   for(const [k,v] of pairs){const c=el('div');c.append(el('dt',k),el('dd',v??T('offen','open')));dl.append(c)}
@@ -661,14 +662,14 @@ function timeline(q){
   const share=min=>{const v=min/sum*100;return v<1?T('unter 1 %','under 1 %'):Math.round(v)+' %'};
   for(const p of parts){
     const seg=el('button',p.min/sum>=0.04?p.i+1:'');seg.type='button';seg.style.flexGrow=p.min;seg.style.background=shade(p.item,p.i);
-    seg.title=`${p.i+1}. ${p.item.title}: ${span(p.min)} (${share(p.min)})`;seg.setAttribute('aria-label',seg.title);seg.onclick=()=>showEntry(p.i);
+    seg.title=`${p.i+1}. ${p.item.title}: ${duration(p.min)} (${share(p.min)})`;seg.setAttribute('aria-label',seg.title);seg.onclick=()=>showEntry(p.i);
     if(p.item.state==='läuft'&&p.item.remaining_minutes!=null){const gone=el('span');gone.style.width=Math.max(0,Math.min(100,(1-p.item.remaining_minutes/p.min)*100))+'%';seg.append(gone)}
     bar.append(seg);
   }
   q.items.forEach((item,i)=>{
     if(!inQueue(item))return;
     const li=el('li');
-    li.append(chip(item,i),link(el('span',item.title),'entry'+i,()=>showEntry(i)),el('b',item.total_minutes>0?`${span(item.total_minutes)} · ${share(item.total_minutes)}`:T('Dauer offen','duration open')),el('span','↓','go'));
+    li.append(chip(item,i),link(el('span',item.title),'entry'+i,()=>showEntry(i)),el('b',item.total_minutes>0?`${duration(item.total_minutes)} · ${share(item.total_minutes)}`:T('Dauer offen','duration open')),el('span','↓','go'));
     key.append(li);
   });
   if(!parts.length)return[key];
@@ -699,9 +700,9 @@ function entry(item,i){
     }
     card.append(tools);
   }
-  card.append(facts(done?[[T('Tatsächliche Dauer','Actual duration'),span(item.total_minutes)],[T('Fertig seit','Finished'),when(item.end)]]:
-    [[late?T('Gesamtdauer höchstens','Total duration at most'):T('Gesamtdauer','Total duration'),span(item.total_minutes)],
-     [late?T('Restzeit höchstens','Time left at most'):T('Restzeit','Time left'),span(item.remaining_minutes)],
+  card.append(facts(done?[[T('Tatsächliche Dauer','Actual duration'),duration(item.total_minutes)],[T('Fertig seit','Finished'),when(item.end)]]:
+    [[late?T('Gesamtdauer höchstens','Total duration at most'):T('Gesamtdauer','Total duration'),duration(item.total_minutes)],
+     [late?T('Restzeit höchstens','Time left at most'):T('Restzeit','Time left'),duration(item.remaining_minutes)],
      [item.state==='geplant'?(item.earliest?T('Start frühestens','Start at the earliest'):T('Start voraussichtlich','Expected start')):T('Gestartet','Started'),when(item.start)],
      [late?T('Fertig spätestens','Finished at the latest'):T('Fertig voraussichtlich','Expected finish'),when(item.end)]]));
   if(item.note)card.append(el('p',item.note,'tiny'));
@@ -712,7 +713,7 @@ function groupNote(key,items){
   if(key==='done'){const last=Math.max(0,...items.map(i=>i.end??0));return last?T('zuletzt ','last ')+when(last):''}
   if(key==='run'){const end=Math.max(0,...items.map(i=>i.end??0));return end?T('fertig etwa ','done about ')+when(end):''}
   const known=items.filter(i=>i.remaining_minutes!=null),sum=known.reduce((a,i)=>a+i.remaining_minutes,0);
-  return known.length?T('zusammen ','together ')+span(sum)+(known.length<items.length?T(' und mehr',' and more'):''):'';
+  return known.length?T('zusammen ','together ')+duration(sum)+(known.length<items.length?T(' und mehr',' and more'):''):'';
 }
 function groups(q){
   const tools=el('div',null,'grouptools'),list=[];
@@ -774,7 +775,7 @@ function queue(){
   if(!q){box.append(el('p',T('Keine Warteschlange hinterlegt.','No queue stored.')));return}
   const all=q.total,pre=(flag,word,v)=>v==null?null:(flag?word+' ':'')+v;
   sum.append(el('p',T(`Noch offen: ${all.items} ${all.items===1?'Test':'Tests'}${all.unknown?`, davon ${all.unknown} ohne belegbare Dauer (nicht in der Summe)`:''}.`,`Still open: ${all.items} ${all.items===1?'test':'tests'}${all.unknown?`, ${all.unknown} of them without a known duration (not in the sum)`:''}.`),'strong'),
-    facts([[T('Restzeit aller offenen Tests','Time left for all open tests'),pre(all.at_latest,T('höchstens','at most'),span(all.remaining_minutes))],
+    facts([[T('Restzeit aller offenen Tests','Time left for all open tests'),pre(all.at_latest,T('höchstens','at most'),duration(all.remaining_minutes))],
       [T('Alles fertig','All finished'),pre(all.at_latest,T('spätestens','at the latest'),when(all.end))]]),...timeline(q));
   if(q.items.length)box.append(...groups(q));
   $('queuenote').textContent=T('Zeiten in der Zeitzone dieses Geräts, laufend neu berechnet. Wartende Tests sind direkt hintereinander gerechnet; Pausen dazwischen verschieben alles. Ein SPRT kann lange vor der Partiegrenze entscheiden. Vorbereitete und laufende Tests erscheinen von selbst','Times in the time zone of this device, recalculated all the time. Waiting tests are counted back to back; pauses in between move everything. An SPRT can decide long before the game limit. Prepared and running tests appear by themselves')+(q.changed?T(', von Hand ergänzte Einträge Stand ',', entries added by hand as of ')+when(q.changed):'')+'.';

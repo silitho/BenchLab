@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.27.2. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.27.3. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -262,6 +262,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-30 | **Influence in a Bayesian optimization:** the dashboard view Bayes compares the parameters by how much the estimate differs between their best and worst value, says when no difference is larger than the uncertainty, and draws the measured iterations as dots in each curve. | In the browser: one bar per parameter, and dots in the curves. |
 | WATCH-31 | **Language menu:** every page has a button in the header that names the shown language (`DE ▾`, `EN ▾`); it opens a list with EN and DE, the shown one marked. A click elsewhere or Escape closes it. | The list has EN and DE with the current one marked; choosing the other one changes the language. |
 | WATCH-32 | **Game on Lichess and replay, compact:** the board is at most 340 px wide and the moves are running text with move numbers, not a table with one row per move. | At 1200 px several move pairs stand in one line. |
+| WATCH-33 | **Durations:** spectator page and dashboard name every duration in days, hours and minutes; without a whole day in hours and minutes, under an hour in minutes. | 2403 minutes read "1 day 16 h 3 min", 436 minutes "7 h 16 min". |
 
 ## Dashboards (DASH)
 
