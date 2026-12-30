@@ -978,7 +978,7 @@ function linkToken(){
 try{$('token').value=localStorage.getItem('benchlab-token')??''}catch(e){}
 async function change(action,key){
   const box=$('queuemessage'),token=$('token').value.trim(),say=text=>{box.textContent=text;box.hidden=!text};
-  if(!token){say(T('Bitte zuerst das Token eintragen oder die Seite über den Link von „server.py --link“ öffnen.','Please enter the token first, or open the page with the link of "server.py --link".'));$('token').focus();return}
+  if(!token){say(T('Dieses Gerät ist noch nicht gekoppelt. Dazu „Gerät koppeln“ auf dem Testrechner oder auf einem gekoppelten Gerät wählen und den Code scannen.','This device is not paired yet. Press "Pair a device" on the test computer or on a paired device and scan the code.'));return}
   try{
     const r=await fetch('api/control',{method:'POST',headers:{'X-BenchLab-Token':token,'Content-Type':'application/json'},body:JSON.stringify({action,run:key??''})});
     if(!r.ok){say(r.status===401?T('Das Token stimmt nicht.','The token is wrong.'):T('Fehlgeschlagen.','Failed.'));return}
@@ -988,16 +988,15 @@ async function change(action,key){
     state=Game.state(await (await fetch(api('state'),{cache:'no-store'})).json());queue();summary();
   }catch(e){say(T('Keine Antwort.','No answer.'))}
 }
-$('tokenform').onsubmit=e=>e.preventDefault();
-$('pause').onclick=()=>change(state.queue.auto.paused?'continue':'pause');
+// the switch shows what is; a change that did not happen puts it back
+$('pause').onchange=async()=>{await change($('pause').checked?'continue':'pause');automaticStart(state.queue)};
 function automaticStart(q){
   const a=q?.auto;$('queuecontrol').hidden=!a||!(q.editable||a.active||a.paused);
   if(!a)return;
   $('autostate').textContent=a.paused?T('Automatischer Start: angehalten.','Automatic start: paused.')+(a.error?' '+a.error:''):
     a.active?T('Automatischer Start: an. Vorbereitete Tests starten in dieser Reihenfolge, sobald der Rechner frei ist.','Automatic start: on. Prepared tests start in this order as soon as the computer is free.'):
     T('Automatischer Start: aus (watch/queuerun.py läuft nicht). Die Reihenfolge wirkt nur auf die Anzeige.','Automatic start: off (watch/queuerun.py is not running). The order only changes what is shown.');
-  $('tokenform').hidden=!q.editable;
-  $('pause').textContent=a.paused?T('Automatischen Start fortsetzen','Continue the automatic start'):T('Automatischen Start anhalten','Pause the automatic start');
+  const box=$('pause');box.hidden=!q.editable;box.checked=a.active&&!a.paused;box.disabled=!a.active&&!a.paused;
 }
 // ME-873: on the test computer itself, and on a device that has the token (ME-875), the link with the
 // token as a QR code for a further phone or tablet
@@ -1008,12 +1007,14 @@ function pairing(show){
 function pairOffer(){
   pairing().then(async r=>{const ok=r.ok&&(await r.json()).possible;$('pairbox').hidden=!ok;$('pairhint').hidden=ok||!!$('token').value}).catch(()=>{});
 }
-$('token').addEventListener('change',pairOffer);
 $('pair').onclick=async()=>{
   const box=$('paircode');
   if(!box.hidden){box.hidden=true;box.replaceChildren();$('pair').setAttribute('aria-expanded','false');return}
   const r=await pairing(true).catch(()=>null);if(!r?.ok)return;
   const out=await r.json();
+  // the test computer itself pairs with the button: it is given the token anyway
+  const own=out.link?.split('#token=')[1];
+  if(own&&!$('token').value){$('token').value=decodeURIComponent(own);try{localStorage.setItem('benchlab-token',$('token').value)}catch(e){}}
   // drawn inline: the page's security policy allows no data: pictures. The server makes it from numbers only.
   if(out.svg){const code=el('div',null,'qr');code.innerHTML=out.svg;code.setAttribute('role','img');code.setAttribute('aria-label',T('QR-Code zum Koppeln','QR code to pair a device'));box.append(code)}
   box.append(el('p',T('Mit der Kamera von iPad oder iPhone scannen und die Seite öffnen. Danach hat das Gerät die Tasten. Wer den Code sieht, kann Tests anhalten und löschen.','Scan with the camera of the iPad or phone and open the page. The device then has the buttons. Whoever sees the code can stop and delete tests.'),'tiny'));

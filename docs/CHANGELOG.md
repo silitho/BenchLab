@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.39.2 (2026-12-30)
+
+- Queue view: the automatic start is a switch with its state beside it; the text stands beside the QR code; the token field is gone, pairing replaces it (ME-878).
+
 ## 0.39.1 (2026-12-30)
 
 - A device that is already paired can pair further devices (ME-875).
