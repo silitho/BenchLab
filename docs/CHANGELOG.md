@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.31.0 (2026-12-30)
+
+- Spectator page, new layout, part 2: the queue is now "Tests", with buttons for all, running, waiting and finished tests; "Charts" on a test opens its LLR and Elo curves or the parameter curves of its search, with their range (ME-846).
+
 ## 0.30.0 (2026-12-30)
 
 - Spectator page, new layout, part 1: the menu is in the bar at the top (on phones at the bottom); "Now" shows the running test beside next tests, last results, strength, the bot and messages; the overview figures above the views are gone (ME-845).

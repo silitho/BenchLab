@@ -142,6 +142,10 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
     check('WATCH-06 the queue uses shades of green', off.length === 0, off.join(' '));
     if (process.env.QSHOT) await green.locator('#v-queue').screenshot({ path: process.env.QSHOT });
     const closed = green.locator('#queue details[data-group=done]');
+    check('WATCH-38 four filter buttons above the test list', await green.locator('#chips button').count() === 4);
+    await green.locator('#chips [data-only=done]').click();
+    check('WATCH-38 the filter shows finished tests only', await green.locator('#queue details[data-group=plan]').count() === 0 && await closed.evaluate(d => d.open));
+    await green.locator('#chips [data-only=all]').click();
     check('WATCH-06 finished entries start closed, planned ones open', !await closed.evaluate(d => d.open) && await green.locator('#queue details[data-group=plan]').evaluate(d => d.open));
     await green.locator('.timekey a', { hasText: 'Good change' }).click();
     await green.waitForTimeout(500);

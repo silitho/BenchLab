@@ -428,7 +428,7 @@ Für Live-Bretter eines eigenen Skripts fastchess mit
 
 ### Meldungen, Eröffnungsbilanz, Zugzeiten
 
-**Warteschlange:** Der Schalter „Fertige Tests anzeigen“ neben der Überschrift blendet fertige Tests aus. Geschätzte Zeiten, die mehr als einen Tag entfernt sind, nennen nur die Tageszeit.
+**Tests:** Die Knöpfe „Alle“, „Läuft“, „Wartet“ und „Fertig“ wählen, was die Liste zeigt; der Schalter „Fertige Tests anzeigen“ blendet fertige Tests aus „Alle“ aus. „Diagramme“ bei einem Test öffnet seine Kurven: LLR und Elo über die Partien mit ihrem Bereich oder die Parameterkurven einer Optimierung. Geschätzte Zeiten, die mehr als einen Tag entfernt sind, nennen nur die Tageszeit.
 
 **Meldungen:** Endet ein Test, eine Parameter-Abstimmung oder eine Bayes-Optimierung, oder meldet ein laufender Test
 Zeitüberschreitungen, Abstürze, Hänger oder illegale Züge, erscheint das oben auf der Seite und unter
@@ -509,7 +509,7 @@ Hinweise stehen über jeder Ansicht.
 | Jetzt | Laufende Partie auf Lichess | laufende oder letzte Partie deines Bots: Brett, Uhren, Bewertung, Tiefe, Knoten, erwartete Zugfolge, Bewertungskurve. Während einer Partie offen, sonst zugeklappt. Ohne Bot-Dateien ausgeblendet |
 | Jetzt | Als Nächstes, Zuletzt beendet, Spielstärke, Lichess, Meldungen | kurz neben dem laufenden Test: die nächsten drei geplanten Tests, die letzten drei Ergebnisse, die Elo deiner Engine, was der Bot tut, die Meldungen |
 | Jetzt | Der Testrechner | Last und Kerne in einer Zeile; aufgeklappt Arbeitsspeicher und Rechenzeit von Testpartien, Bot, Seite und allem anderen |
-| Warteschlange | Warteschlange | geplante, laufende und beendete Tests mit Zeiten; ein Klick auf einen Eintrag oben führt zu seinen Details, gruppiert nach Läuft, Geplant und Erledigt, jede Gruppe einklappbar. Ein laufender Test mit bekannter Partienzahl hat einen eigenen Fortschrittsbalken mit Prozentangabe, auch eine Bayes-Optimierung |
+| Tests | Tests | geplante, laufende und beendete Tests mit Zeiten; ein Klick auf einen Eintrag oben führt zu seinen Details, gruppiert nach Läuft, Geplant und Erledigt, jede Gruppe einklappbar. Ein laufender Test mit bekannter Partienzahl hat einen eigenen Fortschrittsbalken mit Prozentangabe, auch eine Bayes-Optimierung |
 | Ergebnisse | Beendete Tests | in den letzten 3 Tagen beendete Tests, je eine Zeile mit Urteil und Elo; Klick öffnet die Karte |
 | Ergebnisse | Fortschritt von … | alle gespeicherten SPRT-Tests mit Elo und Ergebnis, Summe der angenommenen Änderungen, Rangliste |
 | Ergebnisse | Versionen, Teststellungen | gemessene Versionen und Testsätze, falls vorhanden |
