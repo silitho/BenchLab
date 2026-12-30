@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.3 (2026-12-30)
+
+- Spectator page and dashboard: every duration reads the same, in days, hours and minutes, or hours and minutes without a whole day (ME-833).
+
 ## 0.27.2 (2026-12-30)
 
 - Spectator page, game on Lichess and replay: a smaller board, and the moves as running text instead of a table (ME-831).
