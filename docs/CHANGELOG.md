@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.6 (2026-12-30)
+
+- Results on Lichess and losses on Lichess are one section: key figures first, then blocks side by side with a bar per row; the list of openings shows five and folds up the rest (ME-837).
+
 ## 0.27.5 (2026-12-30)
 
 - Opening balance: two sentences say what it shows and what for; positions count from 8 games instead of 4 and are called striking, not proven (ME-835).

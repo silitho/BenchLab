@@ -435,7 +435,7 @@ verworfene Änderungen, und getrennt davon die Spielstärke gegen Engines mit be
 die Partien des Bots eingeschlossen. Jede Partie zählt einmal. Matches zweier eigener Versionen sagen
 darüber nichts und fehlen.
 
-**Ergebnisse auf Lichess** (Ergebnisse, mit Bot): Punkte nach Farbe, Zeitklasse, Gegnerwertung,
+**Ergebnisse auf Lichess** (Ergebnisse, mit Bot, zusammen mit den Verlusten in einem Abschnitt): Punkte nach Farbe, Zeitklasse, Gegnerwertung,
 Bewertung beim Verlassen des Buchs und Zahl der Buchzüge. Welches Buch geladen war, steht nicht in den
 gespeicherten Partien.
 
