@@ -359,7 +359,7 @@ function runCard(run){
     d.append(h,el('p',e.text),el('p',verdict(run),'strong'));
     if(run.running&&run.pace?.end)d.append(el('p',`${run.sprt?T('Ende spätestens','End at the latest'):T('Voraussichtliches Ende','Expected end')}: ${when(run.pace.end)}`,'dim'));
     const dl=el('dl',null,'nums'),a=run.engines[0]??'?';
-    for(const [k,v,err] of [[T('Partien','Games'),(run.played??s.games)+(run.total?' / '+run.total:'')],[[T('Siege „','Wins "'),kp(a),T('“','"')],s.wins],[T('Remis','Draws'),s.draws],[T('Niederlagen','Losses'),s.losses],['Elo (95 %)',s.elo==null?'–':signed(s.elo),s.elo==null?null:'± '+num(s.error)],['nElo (95 %)',s.nelo==null?'–':signed(s.nelo),s.nelo==null?null:'± '+num(s.nelo_error)]]){const c=el('div'),dt=el('dt'),dd=el('dd',v);dt.append(...[k].flat());if(err)dd.append(el('small',err));c.append(dt,dd);dl.append(c)}
+    for(const [k,v,err] of [[T('Partien','Games'),run.played??s.games,run.total?T('von ','of ')+run.total:null],[[T('Siege „','Wins "'),kp(a),T('“','"')],s.wins],[T('Remis','Draws'),s.draws],[T('Niederlagen','Losses'),s.losses],['Elo (95 %)',s.elo==null?'–':signed(s.elo),s.elo==null?null:'± '+num(s.error)],['nElo (95 %)',s.nelo==null?'–':signed(s.nelo),s.nelo==null?null:'± '+num(s.nelo_error)]]){const c=el('div'),dt=el('dt'),dd=el('dd',v);dt.append(...[k].flat());if(err)dd.append(el('small',err));c.append(dt,dd);dl.append(c)}
     d.append(dl);
     const p=run.sprt;
     if(p){
@@ -543,8 +543,8 @@ function goCard(r){
   h.append(el('span',r.running?T('läuft','running'):T('beendet/angehalten','ended/stopped'),'badge'+(r.running?'':' off')));
   const clock=goClock(r),what=el('p',`${goName(r)} · Komi ${r.komi??'–'} · ${r.rules??'–'}${clock?' · '+clock:''} · `);what.append(kp(r.engines.join(' – ')));
   d.append(h,what,el('p',goVerdict(r),'strong'));
-  const dl=el('dl',null,'nums'),s=r.duel,figure=(k,v)=>{const c=el('div'),dt=el('dt');dt.append(...[k].flat());c.append(dt,el('dd',v));dl.append(c)};
-  figure(T('Partien','Games'),r.played+(r.total?' / '+r.total:''));
+  const dl=el('dl',null,'nums'),s=r.duel,figure=(k,v,more)=>{const c=el('div'),dt=el('dt'),dd=el('dd',v);dt.append(...[k].flat());if(more)dd.append(el('small',more));c.append(dt,dd);dl.append(c)};
+  figure(T('Partien','Games'),r.played,r.total?T('von ','of ')+r.total:null);
   if(s){
     figure([T('Siege „','Wins "'),kp(a),T('“','"')],s.wins);figure(T('Niederlagen','Losses'),s.losses);
     if(s.draws)figure('Jigo',s.draws);

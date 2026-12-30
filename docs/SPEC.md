@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.35.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.35.1. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
