@@ -1,4 +1,4 @@
-"""Acceptance tests of the figures over many games and matches (SPEC WATCH-23 to WATCH-25)."""
+"""Acceptance tests of the figures over many games and matches (SPEC WATCH-27 to WATCH-29)."""
 
 import json
 import os
@@ -23,7 +23,7 @@ def pgn(white, black, result, extra="", moves="1. e4 e5"):
 
 
 class Bot(Folder):
-    def test_watch23_groups_of_one_game(self):
+    def test_watch27_groups_of_one_game(self):
         import sources
         text = pgn("Bot", "A", "1-0", '[TimeControl "180+2"]\n[WhiteElo "2500"]\n[BlackElo "2300"]\n',
                    "1. e4 { [%clk 0:03:00] } e5 2. Nf3 ( 2. Nf3 { [%eval 0.8,20] } )")
@@ -35,13 +35,13 @@ class Bot(Folder):
                                "exit": ["besser (über +0,5)"], "book": ["1 bis 6 Züge"]})
         self.assertEqual(data["all"], [1, 1, 0, 0, 100.0, 0.0])
 
-    def test_watch23_time_classes(self):
+    def test_watch27_time_classes(self):
         self.assertEqual([trends.time_class(t) for t in ("120+1", "180+0", "600+3", "1800+0")],
                          ["Bullet", "Blitz", "Schnellschach", "Klassisch"])
 
 
 class Measurements(Folder):
-    def test_watch24_rejected_and_accepted_short_and_false_starts(self):
+    def test_watch28_rejected_and_accepted_short_and_false_starts(self):
         put(self.dir, "g/run.json", json.dumps({"opponents": {"opp1": "Ref"}}))
         data = trends.measurements(self.dir, [row("a", llr=-3), row("bb", llr=3), row("short", games=50),
                                               row("x-fehlstart"), row("g", versus=[["Ref", 100, 50, 50]])],
@@ -51,7 +51,7 @@ class Measurements(Folder):
 
 
 class Openings(Folder):
-    def test_watch25_a_game_stored_twice_counts_once(self):
+    def test_watch29_a_game_stored_twice_counts_once(self):
         text = pgn("new", "opp1", "1-0", '[Opening "Italian Game: Giuoco Piano"]\n') + \
             pgn("opp1", "new", "1/2-1/2", '[Opening "Italian Game"]\n')
         files = [(put(self.dir, "a/games.pgn", text), "new"), (put(self.dir, "b/games.pgn", text), "new")]
@@ -64,7 +64,7 @@ class Openings(Folder):
 class Page(Folder):
     serve = Watch.serve
 
-    def test_watch24_and_25_page_leaves_out_matches_of_two_own_versions(self):
+    def test_watch28_and_29_page_leaves_out_matches_of_two_own_versions(self):
         put(self.dir, "runs/self/games.pgn", pgn("new", "base", "1-0"))
         put(self.dir, "runs/self/output.txt", "")
         put(self.dir, "runs/self/run.json", json.dumps({"new": "Mine 2"}))
