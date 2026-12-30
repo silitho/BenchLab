@@ -685,6 +685,19 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(body, kind)
         self.send_error(404)
 
+    def this_computer(self):
+        """A browser on the test computer itself (own_machine)."""
+        return own_machine(self.client_address[0], self.connection.getsockname()[0], self.headers.get("Host"),
+                           self.headers.get("X-Forwarded-For") or self.headers.get("Forwarded"))
+
+    def own_page(self):
+        """A change sent by our own page in a browser on this computer, which needs no token (ME-879).
+        Another web site open in that browser can also send to this server, but the browser names that site
+        as Origin and does not let it send JSON without asking first, which is never granted."""
+        return (self.this_computer() and self.headers.get("Origin") == "http://" + (self.headers.get("Host") or "")
+                and (self.headers.get("Content-Type") or "").split(";")[0].strip() == "application/json"
+                and self.headers.get("Sec-Fetch-Site", "same-origin") == "same-origin")
+
     def pair(self, show):
         """The link with the token as a QR code: for the browser on this computer, and for a device that
         has the token already (ME-875)."""
@@ -695,11 +708,10 @@ class Handler(BaseHTTPRequestHandler):
         if not (token and control.allowed(token)):
             if token:
                 time.sleep(1)  # slows down guessing
-            if not own_machine(self.client_address[0], self.connection.getsockname()[0], self.headers.get("Host"),
-                               self.headers.get("X-Forwarded-For") or self.headers.get("Forwarded")):
+            if not self.this_computer():
                 return self.send_error(403)
         address = link.address()
-        out = {"possible": bool(address)}
+        out = {"possible": bool(address), "local": self.this_computer()}
         if show and address:
             url = "http://%s:%d/#token=%s" % (address, self.server.server_port, quote(control.token, safe=""))
             try:
@@ -709,13 +721,14 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(json.dumps(out).encode(), "application/json")
 
     def do_POST(self):
-        """Only /api/control. The token header cannot be set by another web site without permission."""
+        """Only /api/control, with the token or from our own page on this computer. Neither the token header
+        nor JSON can be sent by another web site without permission."""
         control = self.server.watch.control
         if not local(self.client_address[0]) or not control:
             return self.send_error(403)
         if urlsplit(self.path).path != "/api/control":
             return self.send_error(404)
-        if not control.allowed(self.headers.get("X-BenchLab-Token")):
+        if not (control.allowed(self.headers.get("X-BenchLab-Token")) or self.own_page()):
             time.sleep(1)  # slows down guessing
             return self.send_error(401)
         try:
@@ -746,7 +759,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", kind + "; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
-        self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'")
+        self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
         self.end_headers()
         self.wfile.write(body)
 

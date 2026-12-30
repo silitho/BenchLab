@@ -978,13 +978,13 @@ function linkToken(){
 try{$('token').value=localStorage.getItem('benchlab-token')??''}catch(e){}
 async function change(action,key){
   const box=$('queuemessage'),token=$('token').value.trim(),say=text=>{box.textContent=text;box.hidden=!text};
-  if(!token){say(T('Dieses Gerät ist noch nicht gekoppelt. Dazu „Gerät koppeln“ auf dem Testrechner oder auf einem gekoppelten Gerät wählen und den Code scannen.','This device is not paired yet. Press "Pair a device" on the test computer or on a paired device and scan the code.'));return}
+  if(!token&&!ownComputer){say(T('Dieses Gerät ist noch nicht gekoppelt. Dazu „Gerät koppeln“ auf dem Testrechner oder auf einem gekoppelten Gerät wählen und den Code scannen.','This device is not paired yet. Press "Pair a device" on the test computer or on a paired device and scan the code.'));return}
   try{
-    const r=await fetch('api/control',{method:'POST',headers:{'X-BenchLab-Token':token,'Content-Type':'application/json'},body:JSON.stringify({action,run:key??''})});
+    const r=await fetch('api/control',{method:'POST',headers:{'Content-Type':'application/json',...(token&&{'X-BenchLab-Token':token})},body:JSON.stringify({action,run:key??''})});
     if(!r.ok){say(r.status===401?T('Das Token stimmt nicht.','The token is wrong.'):T('Fehlgeschlagen.','Failed.'));return}
     const out=await r.json(),text=out.done?'':out.message.startsWith('busy: ')?T('Nicht gestartet: Es läuft schon ein Test oder eine Messung. Zwei Tests gleichzeitig verfälschen beide Ergebnisse.','Not started: a test or measurement is already running. Two tests at once spoil both results.'):out.message;
     say(text);if(text&&['launch','stop','reset','delete'].includes(action))alert(text);
-    try{localStorage.setItem('benchlab-token',token)}catch(e){}
+    if(token)try{localStorage.setItem('benchlab-token',token)}catch(e){}
     state=Game.state(await (await fetch(api('state'),{cache:'no-store'})).json());queue();summary();
   }catch(e){say(T('Keine Antwort.','No answer.'))}
 }
@@ -1004,17 +1004,16 @@ function pairing(show){
   const token=$('token').value.trim();
   return fetch(show?'api/pair?show=1':'api/pair',{cache:'no-store',headers:token?{'X-BenchLab-Token':token}:{}});
 }
+// on the test computer itself the buttons work without a token (ME-879)
+let ownComputer=false;
 function pairOffer(){
-  pairing().then(async r=>{const ok=r.ok&&(await r.json()).possible;$('pairbox').hidden=!ok;$('pairhint').hidden=ok||!!$('token').value}).catch(()=>{});
+  pairing().then(async r=>{const out=r.ok?await r.json():{};ownComputer=!!out.local;$('pairbox').hidden=!out.possible;$('pairhint').hidden=ownComputer||!!out.possible||!!$('token').value}).catch(()=>{});
 }
 $('pair').onclick=async()=>{
   const box=$('paircode');
   if(!box.hidden){box.hidden=true;box.replaceChildren();$('pair').setAttribute('aria-expanded','false');return}
   const r=await pairing(true).catch(()=>null);if(!r?.ok)return;
   const out=await r.json();
-  // the test computer itself pairs with the button: it is given the token anyway
-  const own=out.link?.split('#token=')[1];
-  if(own&&!$('token').value){$('token').value=decodeURIComponent(own);try{localStorage.setItem('benchlab-token',$('token').value)}catch(e){}}
   // drawn inline: the page's security policy allows no data: pictures. The server makes it from numbers only.
   if(out.svg){const code=el('div',null,'qr');code.innerHTML=out.svg;code.setAttribute('role','img');code.setAttribute('aria-label',T('QR-Code zum Koppeln','QR code to pair a device'));box.append(code)}
   box.append(el('p',T('Mit der Kamera von iPad oder iPhone scannen und die Seite öffnen. Danach hat das Gerät die Tasten. Wer den Code sieht, kann Tests anhalten und löschen.','Scan with the camera of the iPad or phone and open the page. The device then has the buttons. Whoever sees the code can stop and delete tests.'),'tiny'));
