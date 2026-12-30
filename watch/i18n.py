@@ -96,6 +96,8 @@ EN = {
     # striking games
     "Weiß": "White",
     "Schwarz": "Black",
+    "Niederlage": "Loss",
+    "Remis": "Draw",
     "%s sah sich klar im Vorteil (%s) und gewann nicht": "%s saw a clear advantage (%s) and did not win",
     "Bewertung von %s springt von %s auf %s": "Score of %s jumps from %s to %s",
     "ab %d": "%d and more",

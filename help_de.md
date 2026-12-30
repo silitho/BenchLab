@@ -439,6 +439,11 @@ darüber nichts und fehlen.
 Bewertung beim Verlassen des Buchs und Zahl der Buchzüge. Welches Buch geladen war, steht nicht in den
 gespeicherten Partien.
 
+**Verschenkte Vorteile auf Lichess** (Ergebnisse, mit Bot): die Partien, in denen die eigene Bewertung
+des Bots +1,5 Bauern erreicht hat, getrennt in gewonnen, remis und verloren. Für die nicht gewonnenen:
+Phase und Restzeit beim letzten Zug mit diesem Vorteil, die Eröffnungen und eine Liste, die jede Partie
+öffnet.
+
 **Verluste auf Lichess** (Ergebnisse, mit Bot): wo die verlorenen Partien des Bots gekippt sind. Der
 Kippzug ist der letzte eigene Zug, bevor die eigene Bewertung des Bots dauerhaft auf −1,5 Bauern oder
 darunter fiel; er muss nicht der Fehler sein. Gezählt nach Phase und Restzeit, dazu die Eröffnungen und

@@ -421,6 +421,10 @@ left out.
 **Results on Lichess** (Results, with a bot, in one section with the losses): score by colour, time class, opponent rating, score on
 leaving the book and number of book moves. The saved games do not say which book was loaded.
 
+**Thrown advantages on Lichess** (Results, with a bot): the games in which the bot's own score reached
++1.5 pawns, split into won, drawn and lost. For those not won: phase and time left at the last move with
+such a score, the openings and a list that opens each game.
+
 **Losses on Lichess** (Results, with a bot): where the bot's lost games turned. The turning move is the
 last own move before the bot's own score stayed at −1.5 pawns or below; it need not be the mistake.
 Counted by phase and by time left, with the openings and a list that opens each game. The positions

@@ -1,4 +1,4 @@
-"""Acceptance tests of the losses of the Lichess bot (SPEC WATCH-22)."""
+"""Acceptance tests of the losses of the Lichess bot (SPEC WATCH-22, WATCH-36)."""
 
 import json
 import os
@@ -37,7 +37,7 @@ class Losses(Folder):
         data = losses.report(self.games(game("Bot", "A", "0-1", [0.2, -0.3, -2.0, -5.0])), "bot")
         row = data["rows"][0]
         self.assertEqual((data["losses"], data["turned"], row["move"], row["san"]), (1, 1, 2, "Nf3"))
-        self.assertEqual(data["openings"], [["Italian Game", 1, 1, 0]])
+        self.assertEqual(data["openings"], [["Italian Game", 1, 1, 0, 0, 0]])
 
     def test_watch22_scores_count_from_the_side_of_the_bot(self):
         data = losses.report(self.games(game("A", "Bot", "1-0", [0.0, 0.4, 2.0, 5.0], side=1)), "Bot")
@@ -59,6 +59,27 @@ class Losses(Folder):
         self.assertTrue(line.startswith("rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq"), line)
         self.assertIn("sm Nf3;", line)
 
+    def test_watch36_a_draw_from_a_won_position_is_a_thrown_advantage(self):
+        data = losses.report(self.games(game("Bot", "A", "1/2-1/2", [0.2, 2.5, 0.1, 0.0])), "bot")
+        slid = data["thrown"]
+        self.assertEqual((slid["reached"], slid["won"], slid["drawn"], slid["lost"]), (1, 0, 1, 0))
+        row = slid["rows"][0]
+        self.assertEqual((row["san"], row["move"], row["still"]), ("Nf3", 2, False))
+        self.assertEqual((data["draws"], data["losses"]), (1, 0))
+
+    def test_watch36_wins_only_count_for_comparison(self):
+        data = losses.report(self.games(game("Bot", "A", "1-0", [0.0, 2.0, 3.0, 5.0]),
+                                        game("A", "Bot", "1-0", [0.0, -2.0, 0.0, 4.0], side=1),
+                                        game("Bot", "A", "1-0", [0.0, 0.5, 1.0, 1.4])), "bot")
+        slid = data["thrown"]
+        self.assertEqual((data["wins"], slid["reached"], slid["won"], slid["lost"]), (2, 2, 1, 1))
+        self.assertEqual([row["san"] for row in slid["rows"]], ["Nc6"])
+        self.assertEqual(slid["openings"], [["Italian Game", 2, 1]])
+
+    def test_watch36_an_advantage_seen_to_the_end_is_marked(self):
+        data = losses.report(self.games(game("Bot", "A", "1/2-1/2", [0.0, 2.0, 2.0, 2.0])), "bot")
+        self.assertEqual((data["thrown"]["still"], data["thrown"]["rows"][0]["san"]), (1, "d3"))
+
     def test_watch22_nothing_without_games_of_the_bot(self):
         self.assertIsNone(losses.report(self.games(game("A", "B", "1-0", [0])), "bot"))
 
@@ -73,6 +94,7 @@ class Page(Folder):
         self.assertEqual(json.loads(get("/api/losses?lang=en"))["phases"][0], ["Opening", 1])
         self.assertIn("sm Nf3;", get("/api/losses.epd"))
         self.assertIn('id="lossessec"', get("/"))
+        self.assertIn('id="thrownsec"', get("/"))
         self.assertIn("api/losses", get("/losses.js"))
 
     def test_watch22_nothing_without_an_account(self):

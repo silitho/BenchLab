@@ -1,12 +1,15 @@
-"""When and where the Lichess bot loses, from the games it saved (ME-823).
+"""When and where the Lichess bot loses and lets won games slip, from the games it saved (ME-823, ME-832).
 
     python3 watch/losses.py games.pgn --account NAME [--epd positions.epd]
 
 The turning point of a lost game is the first own move from which on the bot's own score stays at or
 below -LOST pawns. The position to look at is the one before the own move before that: there the score
-was still better. This is where the score fell, not proof that this move was the mistake."""
+was still better. This is where the score fell, not proof that this move was the mistake.
+A game the bot did not win although its own score reached +WON pawns is a thrown advantage; the move
+looked at is its last one with such a score."""
 
 import argparse
+import re
 import sys
 
 import chessmini
@@ -14,6 +17,8 @@ import sources
 from i18n import Msg
 
 LOST = 1.5  # pawns, from the bot's view
+WON = 1.5  # an own score from here on counts as a won position
+EVAL = re.compile(r"\[%eval (#?)(-?[\d.]+)")
 ENDGAME = 6  # knights, bishops, rooks and queens of both sides
 OPENING = 15  # last move number that still counts as the opening
 CLOCKS = ((10, Msg("unter 10 s")), (30, Msg("10 bis 30 s")), (60, Msg("30 bis 60 s")), (None, Msg("über 60 s")))
@@ -61,6 +66,46 @@ def turning(plies, white):
     return scored[max(first - 1, 0)][0], first == 0
 
 
+def reached(game, white):
+    """Whether the bot's own score was ever +WON or more; cheap, without replaying the game."""
+    side = game["tags"].get("FEN", "x w").split()[1] == "w"
+    for _, comments, variations in sources.movetext(game["text"]):
+        if side == white:
+            for c in variations + comments:
+                m = EVAL.search(c)
+                if m:
+                    value = float(m.group(2)) if white else -float(m.group(2))
+                    if value > 0 if m.group(1) else value >= WON:
+                        return True
+        side = not side
+    return False
+
+
+def held(plies, white):
+    """(index of the last own move with a score of +WON or more, it was the last scored move), or None."""
+    scored = [(i, own_value(p, white)) for i, p in enumerate(plies) if i and own_value(p, white) is not None]
+    for k in range(len(scored) - 1, -1, -1):
+        if scored[k][1] >= WON:
+            return scored[k][0], k == len(scored) - 1
+    return None
+
+
+def at_move(row, plies, i, white):
+    """Adds move i and the position before it to a row; returns the phase."""
+    before, ply = plies[i - 1]["fen"], plies[i]
+    stage = phase(before)
+    value = own_value(ply, white)
+    row.update(ply=i, move=int(before.split()[5]), san=ply["san"], fen=before, phase=PHASES[stage],
+               eval=None if abs(value) == 100 else value, clock=ply.get("clock"))
+    return stage
+
+
+def timed(clocks, every):
+    total, moves = sum(clocks), sum(every)
+    return [[CLOCKS[i][1], k, round(100 * k / total) if total else None,
+             round(100 * every[i] / moves) if moves else None] for i, k in enumerate(clocks)]
+
+
 def clocks_of_all(games, account):
     """How many of the bot's moves were made with how much time left, over all its games."""
     counts = [0] * len(CLOCKS)
@@ -83,7 +128,10 @@ def report(games, account):
     """The figures of the lost games of `account`, or None without finished games of it."""
     account = account.lower()
     total, lost, rows, openings = 0, 0, [], {}
+    results = [0, 0, 0]  # won, drawn, lost
     phases, clocks, sudden, early = [0] * len(PHASES), [0] * len(CLOCKS), 0, 0
+    had, thrown, slipped, kept = [0, 0, 0], [], {}, 0  # games that reached +WON by result; rows; by opening
+    stages, thrown_clocks = [0] * len(PHASES), [0] * len(CLOCKS)
     for n, game in enumerate(games):
         tags = game["tags"]
         white = colour(tags, account)
@@ -91,46 +139,63 @@ def report(games, account):
         if white is None or result not in ("1-0", "0-1", "1/2-1/2"):
             continue
         total += 1
-        loss = result == ("0-1" if white else "1-0")
+        outcome = 1 if result == "1/2-1/2" else 0 if result == ("1-0" if white else "0-1") else 2
+        results[outcome] += 1
         family = tags.get("Opening", "?").split(":")[0]
-        opening = openings.setdefault(family, [0, 0, 0.0])
-        opening[0] += 1
-        opening[1] += loss
-        opening[2] += 0.5 if result == "1/2-1/2" else 0.0 if loss else 1.0
-        if not loss:
+        opening = openings.setdefault(family, [0, 0, 0])
+        opening[outcome] += 1
+        ahead = reached(game, white)
+        if ahead:
+            had[outcome] += 1
+            slip = slipped.setdefault(family, [0, 0])
+            slip[0] += 1
+            slip[1] += outcome > 0
+        if not outcome or outcome == 1 and not ahead:
             continue
-        lost += 1
         row = {"n": n, "opponent": tags.get("White" if not white else "Black", "?"), "date": tags.get("Date", ""),
                "tc": tags.get("TimeControl", ""), "opening": tags.get("Opening", ""),
                "termination": tags.get("Termination", "")}
-        rows.append(row)
         plies = sources.replay(game)["plies"]
+        found = held(plies, white) if ahead else None
+        if found:
+            i, still = found
+            slide = dict(row, result=Msg("Remis") if outcome == 1 else Msg("Niederlage"), still=still)
+            stages[at_move(slide, plies, i, white)] += 1
+            kept += still
+            if slide["clock"] is not None:
+                thrown_clocks[bucket(slide["clock"])] += 1
+            thrown.append(slide)
+        if outcome != 2:
+            continue
+        lost += 1
+        rows.append(row)
         found = turning(plies, white)
         if not found:
             sudden += 1
             continue
         i, was_early = found
         early += was_early
-        before, ply = plies[i - 1]["fen"], plies[i]
-        stage = phase(before)
-        phases[stage] += 1
-        value = own_value(ply, white)
-        row.update(ply=i, move=int(before.split()[5]), san=ply["san"], fen=before, phase=PHASES[stage],
-                   eval=None if abs(value) == 100 else value, early=was_early, clock=ply.get("clock"))
-        if ply.get("clock") is not None:
-            clocks[bucket(ply["clock"])] += 1
+        phases[at_move(row, plies, i, white)] += 1
+        row["early"] = was_early
+        if row["clock"] is not None:
+            clocks[bucket(row["clock"])] += 1
     if not total:
         return None
     every = clocks_of_all(games, account)
-    timed, moves = sum(clocks), sum(every)
-    return {"games": total, "losses": lost, "turned": sum(phases), "sudden": sudden, "early": early,
-            "lost_from": LOST,
+    return {"games": total, "wins": results[0], "draws": results[1], "losses": lost, "turned": sum(phases),
+            "sudden": sudden, "early": early, "lost_from": LOST,
             "phases": [[PHASES[i], k] for i, k in enumerate(phases)],
-            "clocks": [[CLOCKS[i][1], k, round(100 * k / timed) if timed else None,
-                        round(100 * every[i] / moves) if moves else None] for i, k in enumerate(clocks)],
-            "openings": [[name, g, l, round(100 * p / g)] for name, (g, l, p) in
-                         sorted(openings.items(), key=lambda x: (-x[1][1], x[1][2] / x[1][0], x[0])) if l][:12],
-            "rows": rows[::-1]}
+            "clocks": timed(clocks, every),
+            "openings": [[name, sum(o), o[2], round(100 * (o[0] + o[1] / 2) / sum(o)), o[0], o[1]]
+                         for name, o in sorted(openings.items(), key=lambda x: (
+                             -x[1][2], (x[1][0] + x[1][1] / 2) / sum(x[1]), x[0])) if o[2]][:12],
+            "rows": rows[::-1],
+            "thrown": {"won_from": WON, "reached": sum(had), "won": had[0], "drawn": had[1], "lost": had[2],
+                       "still": kept, "phases": [[PHASES[i], k] for i, k in enumerate(stages)],
+                       "clocks": timed(thrown_clocks, every),
+                       "openings": [[name, g, k] for name, (g, k) in
+                                    sorted(slipped.items(), key=lambda x: (-x[1][1], -x[1][0], x[0])) if k][:12],
+                       "rows": thrown[::-1]}}
 
 
 def epd(data):
@@ -147,7 +212,7 @@ def epd(data):
 
 
 def main():
-    p = argparse.ArgumentParser(description="When and where the Lichess bot loses.")
+    p = argparse.ArgumentParser(description="When and where the Lichess bot loses or lets a won game slip.")
     p.add_argument("pgn", help="the games saved by lichess-bot")
     p.add_argument("--account", required=True, help="name of the bot")
     p.add_argument("--epd", help="write the positions of the turning points to this file")
@@ -160,8 +225,13 @@ def main():
         return 2
     print("%(games)d games, %(losses)d lost; turning point found in %(turned)d (%(early)d already at the "
           "first score), %(sudden)d without warning in the score" % data)
+    slid = data["thrown"]
+    print("Own score reached +%s in %d games: %d won, %d drawn, %d lost" %
+          (slid["won_from"], slid["reached"], slid["won"], slid["drawn"], slid["lost"]))
     for title, rows in (("Phase", data["phases"]), ("Time left at the turning point", data["clocks"]),
-                        ("Openings (games, lost, score %)", data["openings"])):
+                        ("Openings (games, lost, score %, won, drawn)", data["openings"]),
+                        ("Advantage gone: phase", slid["phases"]), ("Advantage gone: time left", slid["clocks"]),
+                        ("Advantage gone: openings (with the advantage, not won)", slid["openings"])):
         print("\n" + title)
         for row in rows:
             print("  " + "  ".join(str(x.english() if isinstance(x, Msg) else x) for x in row))

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.28.0 (2026-12-30)
+
+- Results on Lichess: thrown advantages, i.e. draws and losses after an own score of +1.5 pawns or more, with phase, time left, openings and a list to replay, with the games won from there as comparison (ME-832).
+- Openings with losses also name the games won and drawn.
+
 ## 0.27.6 (2026-12-30)
 
 - Results on Lichess and losses on Lichess are one section: key figures first, then blocks side by side with a bar per row; the list of openings shows five and folds up the rest (ME-837).

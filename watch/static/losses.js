@@ -1,5 +1,5 @@
 'use strict';
-// Lost games of the Lichess bot (ME-823), in the view "Results". Its own file: watch.js keeps to itself.
+// Lost games and thrown advantages of the Lichess bot (ME-823, ME-832), in the view "Results". Its own file: watch.js keeps to itself.
 (()=>{
 const $=i=>document.getElementById(i);
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
@@ -23,29 +23,56 @@ const card=(title,rows,mark)=>{
 };
 const cards=list=>{const grid=el('div',null,'cards');grid.append(...list);return grid};
 const tiles=pairs=>{const dl=el('dl',null,'nums');for(const [term,value] of pairs){const d=el('div');d.append(el('dt',term),el('dd',value));dl.append(d)}return dl};
+const replay=r=>{
+  const link=el('a',r.ply?`${r.move}. ${r.san}`:T('ansehen','replay'));
+  link.href=`?lang=${LANG}&game=lichess:${r.n}#games`;
+  return link;
+};
+const seconds=r=>r.clock==null?null:Math.round(r.clock)+' s';
+const clockCard=(title,clocks,one,many)=>card(title,clocks.map(([name,k,share,all])=>
+  [name,`${k} ${k===1?one:many} · ${T('aller Züge','of all moves')} ${percent(all)}`,share,percent(share),'']));
+const phaseCard=(list,total)=>{
+  const most=Math.max(1,...list.map(x=>x[1]));
+  return card(T('Spielphase','Phase of the game'),list.map(([name,k])=>[name,'',k/most*100,String(k),total?Math.round(100*k/total)+' %':'']));
+};
+// Card of openings: the first five, the others folded
+const openingCards=(cardsBefore,list,make)=>{
+  const out=[cards([...cardsBefore,make(list.slice(0,5),false)])];
+  if(list.length>5){const more=el('details');more.append(el('summary',T(`Weitere Eröffnungen (${list.length-5})`,`More openings (${list.length-5})`)),cards([make(list.slice(5),true)]));out.push(more)}
+  return out;
+};
+const folded=(title,head,rows)=>{const list=el('details');list.append(el('summary',title),table(head,rows));return list};
+const HEAD=()=>[T('Datum','Date'),T('Gegner','Opponent'),T('Bedenkzeit','Time control'),T('Eröffnung','Opening'),T('Phase','Phase'),T('Restzeit','Time left')];
+function slips(d){
+  const t=d.thrown,gone=t.drawn+t.lost,plus=String(t.won_from).replace('.',T(',','.'));
+  const rows=t.rows.map(r=>[r.date,r.opponent,r.tc,r.opening,r.phase,seconds(r),r.result,replay(r)]);
+  return[
+    el('p',T(`In ${t.reached} Partien stand der Bot nach eigener Bewertung bei mindestens +${plus}. Davon hat er ${t.won} gewonnen, ${t.drawn} remis gehalten und ${t.lost} verloren.`,
+             `In ${t.reached} games the bot's own score reached +${plus}. It won ${t.won} of them, drew ${t.drawn} and lost ${t.lost}.`)+
+      (t.still?' '+T(`Bei ${t.still} sah er den Vorteil bis zu seinem letzten Zug.`,`In ${t.still} it still saw the advantage at its last move.`):'')),
+    ...(gone?[...openingCards([phaseCard(t.phases,gone),clockCard(T('Restzeit, als der Vorteil wegging','Time left when the advantage went'),t.clocks,T('Partie','game'),T('Partien','games'))],t.openings,
+        (list,more)=>card(more?T('Weitere','More'):T('Eröffnungen (Balken: Anteil nicht gewonnen)','Openings (bar: share not won)'),list.map(([name,g,k])=>[name,T(`${g} mit Vorteil · ${k} nicht gewonnen`,`${g} ahead · ${k} not won`),100*k/g,Math.round(100*k/g)+' %','']))),
+      folded(T('Alle verschenkten Partien','All thrown games'),[...HEAD(),T('Ausgang','Result'),T('Letzter Zug mit Vorteil','Last move ahead')],rows)]:[]),
+    el('p',T(`Gezählt ab einer eigenen Bewertung von +${plus} Bauern an einem Zug. Phase und Restzeit gelten für den letzten Zug mit diesem Vorteil.`,
+             `Counted from an own score of +${plus} pawns at one move. Phase and time left are those of the last move with that advantage.`),'tiny')];
+}
 function draw(d){
-  const most=Math.max(1,...d.phases.map(x=>x[1]));
-  const phases=card(T('Spielphase','Phase of the game'),d.phases.map(([name,k])=>[name,'',k/most*100,String(k),d.turned?Math.round(100*k/d.turned)+' %':'']));
-  const clocks=card(T('Restzeit beim Kippzug','Time left at the turning move'),d.clocks.map(([name,k,share,all])=>
-    [name,T(`${k} ${k===1?'Verlust':'Verluste'} · aller Züge ${percent(all)}`,`${k} ${k===1?'loss':'losses'} · of all moves ${percent(all)}`),share,percent(share),'']));
-  const opening=(title,list)=>card(title,list.map(([name,g,l,p])=>[name,T(`${g} Partien · ${l} verloren`,`${g} games · ${l} lost`),p,percent(p),'']),true);
-  const openings=opening(T('Eröffnungen mit den meisten Verlusten (Balken: Punkte)','Openings with the most losses (bar: score)'),d.openings.slice(0,5));
-  const more=el('details');
-  if(d.openings.length>5)more.append(el('summary',T(`Weitere Eröffnungen (${d.openings.length-5})`,`More openings (${d.openings.length-5})`)),cards([opening(T('Weitere','More'),d.openings.slice(5))]));
-  const rows=d.rows.map(r=>{
-    const link=el('a',r.ply?`${r.move}. ${r.san}`:T('ansehen','replay'));
-    link.href=`?lang=${LANG}&game=lichess:${r.n}#games`;
-    return [r.date,r.opponent,r.tc,r.opening,r.phase,r.clock==null?null:Math.round(r.clock)+' s',link];
-  });
-  const list=el('details');
-  list.append(el('summary',T('Alle verlorenen Partien','All lost games')),table([T('Datum','Date'),T('Gegner','Opponent'),T('Bedenkzeit','Time control'),T('Eröffnung','Opening'),T('Phase','Phase'),T('Restzeit','Time left'),T('Kippzug','Turning move')],rows));
+  const phases=phaseCard(d.phases,d.turned);
+  const clocks=clockCard(T('Restzeit beim Kippzug','Time left at the turning move'),d.clocks,T('Verlust','loss'),T('Verluste','losses'));
+  const openings=openingCards([phases,clocks],d.openings,(list,more)=>card(more?T('Weitere','More'):T('Eröffnungen mit den meisten Verlusten (Balken: Punkte)','Openings with the most losses (bar: score)'),
+    list.map(([name,g,l,p,w,x])=>[name,T(`${g} Partien · ${w} gewonnen, ${x} remis, ${l} verloren`,`${g} games · ${w} won, ${x} drawn, ${l} lost`),p,percent(p),'']),true));
+  const list=folded(T('Alle verlorenen Partien','All lost games'),[...HEAD(),T('Kippzug','Turning move')],
+    d.rows.map(r=>[r.date,r.opponent,r.tc,r.opening,r.phase,seconds(r),replay(r)]));
   const epd=el('a',T('Stellungen als EPD laden','Download the positions as EPD'));epd.href='api/losses.epd';
   const p=el('p');p.append(epd);
-  $('losses').replaceChildren(
-    el('p',[T(`${d.losses} von ${d.games} Partien verloren. Bei ${d.turned} davon zeigt die eigene Bewertung, wo sie gekippt sind.`,`${d.losses} of ${d.games} games lost. In ${d.turned} of them the bot's own score shows where they turned.`),
+  $('thrownsec').hidden=!d.thrown.reached;
+  if(d.thrown.reached)$('thrown').replaceChildren(...slips(d));
+  $('lostsec').hidden=!d.losses;
+  if(d.losses)$('losses').replaceChildren(
+    el('p',[T(`${d.losses} von ${d.games} Partien verloren, ${d.wins} gewonnen und ${d.draws} remis. Bei ${d.turned} Verlusten zeigt die eigene Bewertung, wo sie gekippt sind.`,`${d.losses} of ${d.games} games lost, ${d.wins} won and ${d.draws} drawn. In ${d.turned} of the losses the bot's own score shows where they turned.`),
       d.early?T(`${d.early} standen schon beim ersten bewerteten Zug schlecht.`,`${d.early} were already bad at the first scored move.`):'',
       d.sudden?T(`${d.sudden} kamen ohne Vorwarnung.`,`${d.sudden} came without warning.`):''].filter(Boolean).join(' ')),
-    cards([phases,clocks,openings]),...(d.openings.length>5?[more]:[]),list,p,
+    ...openings,list,p,
     el('p',T(`Kippzug: der letzte eigene Zug, bevor die Bewertung dauerhaft auf −${String(d.lost_from).replace('.',',')} Bauern oder darunter fiel. Er muss nicht der Fehler sein. Eröffnung bis Zug 15, Endspiel ab höchstens 6 Figuren außer Königen und Bauern.`,
              `Turning move: the last own move before the score stayed at −${d.lost_from} pawns or below. It need not be the mistake. Opening up to move 15, endgame from at most 6 pieces other than kings and pawns.`),'tiny'));
 }
@@ -54,7 +81,7 @@ async function load(){
   if(!document.hidden&&location.hash==='#results')try{
     const r=await fetch(`api/losses?lang=${LANG}`);if(!r.ok)throw 0;
     const text=await r.text();
-    if(text!==shown){shown=text;const d=JSON.parse(text);$('lossessec').hidden=!d.losses;if(d.losses)draw(d)}
+    if(text!==shown){shown=text;const d=JSON.parse(text);const any=!!(d.losses||d.thrown?.reached);$('lossessec').hidden=!any;if(any)draw(d)}
   }catch(e){}
 }
 addEventListener('hashchange',load);document.addEventListener('visibilitychange',load);load();setInterval(load,60000);
