@@ -42,6 +42,14 @@ const openingCards=(cardsBefore,list,make)=>{
   return out;
 };
 const folded=(title,head,rows)=>{const list=el('details');list.append(el('summary',title),table(head,rows));return list};
+// The turning move of the analysis done again (ME-838)
+const deeper=x=>{
+  if(!x)return null;
+  if(!x.ply)return T('nicht gefunden','not found');
+  const cell=el('span',`${x.move}${x.white?'.':'...'} ${x.san}`);
+  if(x.best&&x.best!==x.san)cell.append(el('small',T(` besser: ${x.best}`,` better: ${x.best}`)));
+  return cell;
+};
 const HEAD=()=>[T('Datum','Date'),T('Gegner','Opponent'),T('Bedenkzeit','Time control'),T('Eröffnung','Opening'),T('Phase','Phase'),T('Restzeit','Time left')];
 function slips(d){
   const t=d.thrown,gone=t.drawn+t.lost,plus=String(t.won_from).replace('.',T(',','.'));
@@ -61,8 +69,8 @@ function draw(d){
   const clocks=clockCard(T('Restzeit beim Kippzug','Time left at the turning move'),d.clocks,T('Verlust','loss'),T('Verluste','losses'));
   const openings=openingCards([phases,clocks],d.openings,(list,more)=>card(more?T('Weitere','More'):T('Eröffnungen mit den meisten Verlusten (Balken: Punkte)','Openings with the most losses (bar: score)'),
     list.map(([name,g,l,p,w,x])=>[name,T(`${g} Partien · ${w} gewonnen, ${x} remis, ${l} verloren`,`${g} games · ${w} won, ${x} drawn, ${l} lost`),p,percent(p),'']),true));
-  const list=folded(T('Alle verlorenen Partien','All lost games'),[...HEAD(),T('Kippzug','Turning move')],
-    d.rows.map(r=>[r.date,r.opponent,r.tc,r.opening,r.phase,seconds(r),replay(r)]));
+  const list=folded(T('Alle verlorenen Partien','All lost games'),[...HEAD(),T('Kippzug','Turning move'),...(d.analysed?[T('Nachgerechnet','Analysed again')]:[])],
+    d.rows.map(r=>[r.date,r.opponent,r.tc,r.opening,r.phase,seconds(r),replay(r),...(d.analysed?[deeper(r.deep)]:[])]));
   const epd=el('a',T('Stellungen als EPD laden','Download the positions as EPD'));epd.href='api/losses.epd';
   const p=el('p');p.append(epd);
   $('thrownsec').hidden=!d.thrown.reached;
@@ -71,7 +79,8 @@ function draw(d){
   if(d.losses)$('losses').replaceChildren(
     el('p',[T(`${d.losses} von ${d.games} Partien verloren, ${d.wins} gewonnen und ${d.draws} remis. Bei ${d.turned} Verlusten zeigt die eigene Bewertung, wo sie gekippt sind.`,`${d.losses} of ${d.games} games lost, ${d.wins} won and ${d.draws} drawn. In ${d.turned} of the losses the bot's own score shows where they turned.`),
       d.early?T(`${d.early} standen schon beim ersten bewerteten Zug schlecht.`,`${d.early} were already bad at the first scored move.`):'',
-      d.sudden?T(`${d.sudden} kamen ohne Vorwarnung.`,`${d.sudden} came without warning.`):''].filter(Boolean).join(' ')),
+      d.sudden?T(`${d.sudden} kamen ohne Vorwarnung.`,`${d.sudden} came without warning.`):'',
+      d.analysed?T(`${d.analysed} sind nachgerechnet; bei ${d.agree} nennt die Nachrechnung denselben Kippzug.`,`${d.analysed} are analysed again; in ${d.agree} the analysis names the same turning move.`):''].filter(Boolean).join(' ')),
     ...openings,list,p,
     el('p',T(`Kippzug: der letzte eigene Zug, bevor die Bewertung dauerhaft auf −${String(d.lost_from).replace('.',',')} Bauern oder darunter fiel. Er muss nicht der Fehler sein. Eröffnung bis Zug 15, Endspiel ab höchstens 6 Figuren außer Königen und Bauern.`,
              `Turning move: the last own move before the score stayed at −${d.lost_from} pawns or below. It need not be the mistake. Opening up to move 15, endgame from at most 6 pieces other than kings and pawns.`),'tiny'));

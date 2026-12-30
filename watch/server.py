@@ -372,10 +372,16 @@ class Watch:
         """The lost games of the Lichess bot (ME-823); with lang None as EPD."""
         with self.lock:
             self.lichess.update()
-            key = (self.lichess.tail.path, len(self.lichess.games))
+            path = losses.analysis_file(self.lichess.tail.path)
+            try:
+                changed = os.path.getmtime(path)
+            except OSError:
+                changed = None
+            key = (self.lichess.tail.path, len(self.lichess.games), changed)
             if self.lost[0] != key:
                 account = self.bot.account
-                self.lost = (key, losses.report(self.lichess.games, account) if account else None)
+                self.lost = (key, losses.report(self.lichess.games, account, losses.load_analysis(path))
+                             if account else None)
             data = self.lost[1]
             return losses.epd(data).encode() if lang is None else encode(data or {}, lang)
 

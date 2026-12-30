@@ -270,7 +270,7 @@ Ruhe auf dem Rechner, Elo-Verlauf je Version, Eingrenzen eines Rückschritts, Be
 
 ### Was BenchLab übernehmen könnte
 
-Vorschläge, noch keiner freigegeben.
+Von Michael am 30.12.2026 freigegeben und in 0.29.0 gebaut (ME-838 bis ME-840). Die Tabellen dieses Abschnitts beschreiben den Stand davor (0.27.6).
 
 | Rang | Vorschlag | Nutzen | Aufwand |
 |---|---|---|---|

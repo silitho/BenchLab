@@ -14,6 +14,9 @@ its configuration, keeps the match running in the background and reads the resul
     python3 sprt/sprt.py tournament build/engine /opt/a /opt/b                       # everyone against everyone
     python3 sprt/sprt.py start --new build/engine --base build-old/engine --chess960   # Chess960
     python3 sprt/sprt.py nps --engine build/engine                                    # speed of this computer
+    python3 sprt/sprt.py start --new a --base b --tc 6+0.06 --new-tc 12+0.12          # one side gets more time
+    python3 sprt/sprt.py start --new a --base b --tc st=0.5                           # fixed time per move
+    python3 sprt/sprt.py adjudication runs/<run> --resign 3,400                       # would that rule be safe?
 
 The match runs detached from the terminal and survives closing it. Every run has its own
 folder runs/<name>_<time>/ below the current folder with copies of both programs, so the engine
@@ -40,10 +43,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(1, os.path.join(os.path.dirname(HERE), "watch"))
 sys.path.insert(2, os.path.join(os.path.dirname(HERE), "bench"))
+sys.path.insert(3, HERE)
+import adjudication  # noqa: E402
 import analysis  # noqa: E402
 import benchlab_config  # noqa: E402
 import jsonout  # noqa: E402
 import load as machine_load  # noqa: E402
+import sources  # noqa: E402
 import speed  # noqa: E402
 import tournament  # noqa: E402
 from uciproc import Engine, Gone  # noqa: E402
@@ -145,11 +151,18 @@ def check_bench(a):
     return new, base
 
 
+MOVETIME_MARGIN = 50  # ms
+
+
 def parse_tc(text):
+    """(base, increment, fixed time per move) in milliseconds."""
+    m = re.fullmatch(r"st=(\d+(?:\.\d+)?)", text)
+    if m and float(m.group(1)) > 0:
+        return 0, 0, round(float(m.group(1)) * 1000)
     m = re.fullmatch(r"(\d+(?:\.\d+)?)\+(\d+(?:\.\d+)?)", text)
     if not m or float(m.group(1)) <= 0:
-        fail("--tc must be seconds+increment, for example 6+0.06")
-    return round(float(m.group(1)) * 1000), round(float(m.group(2)) * 1000)
+        fail("a time control is seconds+increment, for example 6+0.06, or st=seconds per move: " + text)
+    return round(float(m.group(1)) * 1000), round(float(m.group(2)) * 1000), 0
 
 
 def machine_speed(path, instances, nodes=1000000, hash_mb=16, options=()):
@@ -196,9 +209,21 @@ def time_scale(a):
 
 
 def scaled_tc(text, factor):
-    """Base time and increment in milliseconds, multiplied by the factor of this computer."""
-    base, inc = parse_tc(text)
-    return max(1, round(base * (factor or 1))), round(inc * (factor or 1))
+    """The time control as fastchess wants it (milliseconds), multiplied by the factor of this computer.
+    "st=0.5" is a fixed time per move."""
+    base, inc, fixed = parse_tc(text)
+    f = factor or 1
+    return {"time": max(1, round(base * f)) if base else 0, "increment": round(inc * f),
+            "fixed_time": max(1, round(fixed * f)) if fixed else 0, "moves": 0,
+            # An engine needs a little longer than the time it is given to stop and answer.
+            "timemargin": MOVETIME_MARGIN if fixed else 0}
+
+
+def tc_text(limit):
+    """The time control of a fastchess engine entry as text, in seconds."""
+    if limit.get("fixed_time"):
+        return "%g s per move" % (limit["fixed_time"] / 1000)
+    return "%g+%g s" % (limit["time"] / 1000, limit["increment"] / 1000)
 
 
 def nps(a):
@@ -252,11 +277,12 @@ def count_openings(path):
     return n, int(pgn)
 
 
-def engine_entry(name, cmd, folder, args, options, a):
-    base, inc = scaled_tc(a.tc, a.scale) if a.tc else (0, 0)
+def engine_entry(name, cmd, folder, args, options, a, tc=None):
+    tc = tc or a.tc
+    clock = scaled_tc(tc, a.scale) if tc else {"time": 0, "increment": 0, "fixed_time": 0, "moves": 0, "timemargin": 0}
     return {"name": name, "dir": folder, "cmd": cmd, "args": args, "restart": False,
             "options": [[k, v] for k, v in options.items()], "variant": int(a.chess960),
-            "limit": {"tc": {"time": base, "increment": inc, "fixed_time": 0, "moves": 0, "timemargin": 0},
+            "limit": {"tc": clock,
                       "nodes": a.nodes or 0, "plies": a.depth or 0}}
 
 
@@ -274,7 +300,8 @@ def write_config(a, out):
         return result
 
     own = lambda name, extra: engine_entry(name, os.path.join(out, "engine-" + name), out,
-                                           CONFIG.get("engine", "args"), options(extra), a)
+                                           CONFIG.get("engine", "args"), options(extra), a,
+                                           a.new_tc if name == "new" else a.base_tc)
     engines = [own("new", a.new_option)]
     if a.base:
         engines.append(own("base", a.base_option))
@@ -286,10 +313,12 @@ def write_config(a, out):
     n = pairings(len(engines), a.round_robin)
     games = a.games or a.max_games
     rounds = max(1, games // 2 // n)
-    adjudicate = not a.no_adjudication
+    resign, draw = a.resign_rule, a.draw_rule
     cfg = {
-        "resign": {"enabled": adjudicate, "move_count": 3, "score": 600, "twosided": True},
-        "draw": {"enabled": adjudicate, "move_number": 40, "move_count": 8, "score": 10},
+        "resign": {"enabled": bool(resign), "move_count": (resign or adjudication.RESIGN)[0],
+                   "score": (resign or adjudication.RESIGN)[1], "twosided": True},
+        "draw": {"enabled": bool(draw), "move_number": (draw or adjudication.DRAW)[0],
+                 "move_count": (draw or adjudication.DRAW)[1], "score": (draw or adjudication.DRAW)[2]},
         "maxmoves": {"enabled": False, "move_count": 1},
         "tb_adjudication": {"enabled": bool(a.tb), "syzygy_dirs": os.path.abspath(a.tb) if a.tb else "",
                             "max_pieces": a.tb_pieces, "ignore_50_move_rule": False},
@@ -476,9 +505,9 @@ def prepare_confirmation(out):
     # The folder as the config names it: out may reach it through a link, or the folder was moved.
     old = cfg["engines"][0]["dir"]
     cfg = json.loads(json.dumps(cfg).replace(json.dumps(old)[1:-1], json.dumps(next_out)[1:-1]))
-    base, inc = scaled_tc(info["ltc"], info.get("scale"))
+    clock = scaled_tc(info["ltc"], info.get("scale"))
     for engine in cfg["engines"]:
-        engine["limit"]["tc"].update(time=base, increment=inc)
+        engine["limit"]["tc"].update(clock)
         engine["limit"].update(nodes=0, plies=0)
     cfg["seed"] = time.time_ns() % 2 ** 63
     for file in ("state.json", "initial.json"):
@@ -623,9 +652,10 @@ def report(out):
     if info.get("chess960"):
         text.append("Chess960")
     if info.get("scale"):
-        text.append("Time control scaled by %.3f for this computer (%d nodes per second, reference %d): %g+%g s"
+        clocks = [tc_text(e["limit"]["tc"]) for e in cfg["engines"][:2]]
+        text.append("Time control scaled by %.3f for this computer (%d nodes per second, reference %d): %s"
                     % (info["scale"], info["measured_nps"], info["reference_nps"],
-                       *(v / 1000 for v in (cfg["engines"][0]["limit"]["tc"][k] for k in ("time", "increment")))))
+                       clocks[0] if len(set(clocks)) == 1 else "new %s, other %s" % tuple(clocks)))
     if info.get("new_bench") or info.get("base_bench"):
         text.append("Bench: new %s, base %s" % (info.get("new_bench") or "-", info.get("base_bench") or "-"))
     text += block
@@ -724,8 +754,46 @@ def prepare_arguments(a):
         a.tc = "6+0.06"
     if a.tb and not os.path.isdir(a.tb):
         fail("no folder: " + a.tb)
-    if a.ltc:
-        parse_tc(a.ltc)
+    if (a.new_tc or a.base_tc) and a.ltc:
+        fail("--ltc repeats the test with one time control; leave out --new-tc and --base-tc")
+    if a.base_tc and not a.base:
+        fail("--base-tc needs --base")
+    if a.no_adjudication and (a.resign or a.draw):
+        fail("--no-adjudication excludes --resign and --draw")
+    a.resign_rule, a.draw_rule = (None, None) if a.no_adjudication else rules(a)
+    for text in (a.tc, a.new_tc, a.base_tc, a.ltc):
+        if text:
+            parse_tc(text)
+
+
+def rules(a):
+    try:
+        return (adjudication.rule(a.resign, 2, adjudication.RESIGN), adjudication.rule(a.draw, 3, adjudication.DRAW))
+    except ValueError as e:
+        fail("--resign and --draw: %s" % e)
+
+
+def adjudication_check(a):
+    """What rules for resignation and draw would have done with games that were played to their end."""
+    path = a.run if a.run and a.run.lower().endswith(".pgn") else os.path.join(run_folder(a.run), "games.pgn")
+    if not os.path.isfile(path):
+        fail("file not found: " + path)
+    source = sources.PgnFile(path)
+    source.update()
+    resign, draw = rules(a)
+    found = adjudication.replay(source.games, resign, draw)
+    if not found["games"]:
+        fail("no game that was played to its end in %s; play with --no-adjudication" % path)
+    print("Rules: " + adjudication.describe(resign, draw))
+    print("%d games played to the end%s" % (found["games"], ", %d left out (ended early or unreadable)"
+                                            % found["skipped"] if found["skipped"] else ""))
+    print("The rules would have ended %d of them and saved %.1f %% of all moves"
+          % (found["ended"], 100 * found["saved"] / max(1, found["plies"])))
+    print("Another result than the game really had: %d" % found["wrong"])
+    for line in found["examples"][:20]:
+        print("  " + line)
+    jsonout.add(**{k: found[k] for k in ("games", "skipped", "ended", "wrong", "plies", "saved")})
+    return 1 if found["wrong"] else 0
 
 
 def tournament_match(a):
@@ -741,7 +809,9 @@ def tournament_match(a):
 
 def limit_text(a):
     parts = ([a.tc] if a.tc else []) + (["nodes=%d" % a.nodes] if a.nodes else [])
-    return " ".join(parts + (["depth=%d" % a.depth] if a.depth else []))
+    sides = ["%s %s" % (name, tc) for name, tc in (("new", a.new_tc), ("base", a.base_tc)) if tc]
+    parts += ["depth=%d" % a.depth] if a.depth else []
+    return " ".join(parts) + (" (%s)" % ", ".join(sides) if sides else "")
 
 
 def start(a):
@@ -843,9 +913,9 @@ def preview(a):
     elo0, elo1 = a.elo0 if a.elo0 is not None else elo0, a.elo1 if a.elo1 is not None else elo1
     if elo0 >= elo1 or not (0 < a.alpha < 0.5 and 0 < a.beta < 0.5) or a.concurrency < 1:
         fail("bounds must be ordered, alpha and beta between 0 and 0.5, concurrency at least 1")
-    base, inc = parse_tc(a.tc)
+    base, inc, fixed = parse_tc(a.tc)
     # A game lasts about as long as both clocks together: 60 moves each.
-    seconds = a.seconds_per_game or 2 * (base + 60 * inc) / 1000
+    seconds = a.seconds_per_game or 2 * (base + 60 * (inc + fixed)) / 1000
     print("SPRT [%g, %g] normalized Elo, alpha %g, beta %g, %s s, %d games at a time, %.0f s per game (estimate)"
           % (elo0, elo1, a.alpha, a.beta, a.tc, a.concurrency, seconds))
     print("%10s %8s %10s %10s" % ("true nElo", "passes", "games", "hours"))
@@ -856,11 +926,18 @@ def preview(a):
     return 0
 
 
+def rule_options(s):
+    s.add_argument("--resign", metavar="MOVES,SCORE",
+                   help="resign after MOVES moves beyond SCORE centipawns for both (default 3,600), or off")
+    s.add_argument("--draw", metavar="FROM,MOVES,SCORE",
+                   help="draw from move FROM after MOVES moves within SCORE centipawns (default 40,8,10), or off")
+
+
 def match_options(s):
     """The options that "start" and "tournament" share."""
     s.add_argument("--games", type=int, help="play this many games instead of an SPRT")
     s.add_argument("--name", default="sprt", help="name of the run folder")
-    s.add_argument("--tc", help="seconds per game + increment (default 6+0.06)")
+    s.add_argument("--tc", help="seconds per game + increment (default 6+0.06), or st=seconds per move")
     s.add_argument("--reference-nps", type=int, metavar="NPS",
                    help="scale the time control to the speed of this computer (default: benchlab.ini)")
     s.add_argument("--no-scale", action="store_true", help="use the time control as given")
@@ -878,6 +955,7 @@ def match_options(s):
     s.add_argument("--tb", metavar="FOLDER", help="Syzygy tables: end games by their result")
     s.add_argument("--tb-pieces", type=int, default=0, help="only up to this many pieces (0: all found)")
     s.add_argument("--no-adjudication", action="store_true", help="play every game to its end")
+    rule_options(s)
     s.add_argument("--title", help="name of the test on the spectator page")
     s.add_argument("--text", help="what is tested, for the spectator page")
     s.add_argument("--no-load-check", action="store_true", help="do not watch what else uses the processor")
@@ -912,6 +990,8 @@ def main():
     s.add_argument("--max-games", type=int, default=20000)
     s.add_argument("--new-option", action="append", default=[], metavar="NAME=VALUE")
     s.add_argument("--base-option", action="append", default=[], metavar="NAME=VALUE")
+    s.add_argument("--new-tc", metavar="TC", help="time control of --new, if it differs from --tc")
+    s.add_argument("--base-tc", metavar="TC", help="time control of --base, if it differs from --tc")
     s.add_argument("--new-bench", type=int, metavar="NODES", help="stop unless 'bench' of --new prints this")
     s.add_argument("--base-bench", type=int, metavar="NODES", help="stop unless 'bench' of --base prints this")
     s.add_argument("--no-bench", action="store_true", help="do not run 'bench' before the match")
@@ -926,13 +1006,17 @@ def main():
     t.set_defaults(run_command=tournament_match, name="tournament", base=None, calibrate=False, levels=None,
                    test="gain", elo0=None, elo1=None, alpha=0.05, beta=0.05, ltc=None, max_games=20000,
                    new_option=[], base_option=[], new_bench=None, base_bench=None, new_rev=None, base_rev=None,
-                   no_bench=True)
+                   no_bench=True, new_tc=None, base_tc=None)
     r = sub.add_parser("resume", help="continue a stopped match")
     r.add_argument("run", nargs="?", help="run folder (default: the latest)")
     r.add_argument("--max-games", type=int)
     r.add_argument("--concurrency", type=int)
     r.add_argument("--wait", action="store_true")
     r.set_defaults(run_command=resume)
+    d = sub.add_parser("adjudication", help="what rules for resignation and draw would have done with a run")
+    d.add_argument("run", nargs="?", help="run folder or PGN file (default: the latest run)")
+    rule_options(d)
+    d.set_defaults(run_command=adjudication_check)
     n = sub.add_parser("nps", help="nodes per second of this computer, for reference_nps")
     n.add_argument("--engine", required=True)
     n.add_argument("--concurrency", type=int, default=fast_cores(), help="searches at the same time, as games")
