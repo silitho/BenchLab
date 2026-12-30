@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.40.0 (2026-12-30)
+
+- New page "Events" in the menu: a log with time, event, device, test and comment (tests created, started, stopped, moved, deleted and finished, problems, paired devices, automatic start, new BenchLab versions), with a filter by kind, a search and 25 entries a page; the last 5,000 entries are kept. The header makes room for the sixth menu entry on tablets and small screens (ME-888).
+
 ## 0.39.7 (2026-12-30)
 
 - The start view ends with a card that says the page is BenchLab, with links to the website and to GitHub (ME-885). The test of WATCH-01 lets links through (ME-887).

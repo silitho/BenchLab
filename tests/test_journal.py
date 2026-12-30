@@ -1,0 +1,98 @@
+"""WATCH-50: the log of the page "Events"."""
+
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path[:0] = [os.path.join(ROOT, "watch"), ROOT, os.path.join(ROOT, "sprt")]
+
+import events  # noqa: E402
+import journal  # noqa: E402
+import sources  # noqa: E402
+import tuning  # noqa: E402
+from i18n import Msg  # noqa: E402
+
+
+class Log(unittest.TestCase):
+    def setUp(self):
+        self.dir = os.path.realpath(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.dir)
+        self.path = os.path.join(self.dir, "journal.ndjson")
+
+    def box(self):
+        box = events.Events(sources.Matches(self.dir), tuning.Tunings(self.dir),
+                            os.path.join(self.dir, "events.json"), notify=False)
+        return box
+
+    def run_folder(self, name):
+        os.makedirs(os.path.join(self.dir, name))
+        with open(os.path.join(self.dir, name, "run.json"), "w", encoding="utf-8") as f:
+            json.dump({"title": "Test " + name}, f)
+
+    def names(self, box):
+        return [(e["event"], e["test"]) for e in box.log.entries("en")]
+
+    def test_only_the_last_5000_entries_are_kept(self):
+        log = journal.Journal(self.path)
+        for i in range(journal.KEEP + journal.SLACK):
+            log.add("test", "e", str(i), when=i + 1)
+        with open(self.path, encoding="utf-8") as f:
+            self.assertEqual(sum(1 for _ in f), journal.KEEP)
+        again = journal.Journal(self.path).entries("de")
+        self.assertEqual((len(again), again[0]["test"]), (journal.KEEP, str(journal.KEEP + journal.SLACK - 1)))
+
+    def test_both_languages_and_broken_lines(self):
+        journal.Journal(self.path).add("device", Msg("Gerät gekoppelt"), device="iPad")
+        with open(self.path, "a", encoding="utf-8") as f:
+            f.write("half a li\n")
+        log = journal.Journal(self.path)
+        self.assertEqual([e["event"] for e in log.entries("de") + log.entries("en")],
+                         ["Gerät gekoppelt", "Device paired"])
+
+    def test_new_and_deleted_tests_and_the_automatic_start(self):
+        self.run_folder("old")
+        box = self.box()
+        state = {"paused": False}
+        box.queue = lambda: state
+        box.check("")
+        self.assertEqual(self.names(box), [])  # what was there before is not new
+        self.run_folder("fresh")
+        state["paused"] = True
+        box.check("")
+        self.assertCountEqual(self.names(box), [("Test created", "Test fresh"), ("Automatic start off", "")])
+        shutil.rmtree(os.path.join(self.dir, "fresh"))
+        box.check("")
+        self.assertEqual(self.names(box)[0][0], "Test deleted")
+
+    def test_what_was_done_on_the_page_is_noted_once_with_the_device(self):
+        self.run_folder("a")
+        box = self.box()
+        state = {"paused": False}
+        box.queue = lambda: state
+        box.check("")
+        box.acted("pause", "", "iPad")
+        state["paused"] = True
+        box.acted("delete", "a", "iPad")
+        shutil.rmtree(os.path.join(self.dir, "a"))
+        box.check("")
+        entries = box.log.entries("en")
+        self.assertCountEqual([(e["event"], e["device"]) for e in entries],
+                              [("Automatic start off", "iPad"), ("Test deleted", "iPad")])
+
+    def test_a_device_and_a_version_are_noted_once(self):
+        box = self.box()
+        for _ in range(2):
+            box.device("10.0.0.2 iPad", "iPad")
+            box.version("9.9.9")
+        box = self.box()
+        box.device("10.0.0.2 iPad", "iPad")
+        box.version("9.9.9")
+        self.assertEqual(sorted(e[0] for e in self.names(box)), ["Device paired", "New BenchLab version"])
+
+
+if __name__ == "__main__":
+    unittest.main()

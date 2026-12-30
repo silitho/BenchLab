@@ -806,7 +806,7 @@ function ogsRecord(){
   $('ogsrecord').replaceChildren(table(T(['Art','Wahl','Siege','Niederlagen','Punkte'],['Kind','Choice','Wins','Losses','Score']),rows));
 }
 // One view at a time, named in the address
-const VIEWS=['now','queue','results','games'];
+const VIEWS=['now','queue','results','games','log'];
 // A test folder with Go matches only has no queue, no replay and no archive: these are chess only
 // ME-867: the list of all tests stands in the Tests view, so Go runs alone need that view too
 const hidden=v=>!!state?.go_only&&v==='queue'&&!state.queue&&!state.go_sources?.length;
@@ -1173,7 +1173,11 @@ document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;if
 
 // ?game=<run>:<number> (from the game list of the dashboard) opens that game once
 let asked=new URLSearchParams(location.search).get('game');
+// ?test=<run> (from the log, ME-888) opens what that test has: the games of a Go match, else its figures
+let test=new URLSearchParams(location.search).get('test');
 function linked(){
+  if(test){const id=test;test=null;
+    if(goSource(id)){sources();$('source').value=id;games();goView('games',$('replay'))}else{goView('results',$('archiverun'));openRun(id).then(()=>setTimeout(()=>$('archiverun').scrollIntoView(),1500))}}
   const m=asked?.match(/^(.*):(\d+)$/);asked=null;
   if(m)show_game(m[1],+m[2]);
 }

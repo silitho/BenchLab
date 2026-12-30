@@ -34,6 +34,10 @@ class Control:
 
     def runs(self):
         """[{"id", "state": "running" | "prepared" | "stopped", "changed"}] of every run of sprt.py."""
+        return sorted((self.describe(f) for f in self.folders()), key=lambda r: -r["changed"])[:30]
+
+    def folders(self):
+        """The folders below the test folder that hold a run."""
         out = []
 
         def walk(folder, depth):
@@ -42,13 +46,13 @@ class Control:
             except OSError:
                 return
             if any(e.name == "run.json" for e in entries):
-                out.append(self.describe(folder))
+                out.append(folder)
                 return
             for e in entries:
                 if depth and e.is_dir(follow_symlinks=False) and not e.name.startswith("."):
                     walk(e.path, depth - 1)
         walk(self.root, 4)
-        return sorted(out, key=lambda r: -r["changed"])[:30]
+        return out
 
     def describe(self, folder):
         sys.path.append(os.path.dirname(SPRT))

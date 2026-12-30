@@ -30,3 +30,6 @@ header.top a.id{justify-content:flex-start;width:auto;min-width:0;min-height:0;p
 .gamesel{display:inline-flex;gap:4px;padding:3px;border:1px solid rgba(255,255,255,.35);border-radius:10px}header.top .gamesel[hidden]{display:none}header.top .gamesel button{min-height:36px;width:auto;border:0;padding:0 14px}header.top .gamesel button[aria-pressed=true]{background:#3ecf78;color:#10231b;font-weight:700}
 @media(max-width:600px){header.top .gamesel{flex:0 0 auto}header.top .gamesel button{padding:0 9px}header.top p a{min-width:max-content;padding:0 6px}}
 @media(max-width:600px){header.top p:has(>a+a+.gamesel:not([hidden])){flex-wrap:wrap}}
+/* Six menu entries (ME-888): narrower between the phone and the full width, and on a tablet upright a row of their own */
+@media(min-width:601px) and (max-width:1180px){header.top nav.views a{padding:0 9px}header.top p a{width:auto;padding:0 12px}header.top p>.langsel button{width:72px}}
+@media(min-width:601px) and (max-width:920px){header.top{justify-content:space-between}header.top nav.views{order:3;width:100%;margin:0;justify-content:center}}
