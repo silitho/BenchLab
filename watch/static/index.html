@@ -27,7 +27,7 @@
 
 <section class="band soft"><h2><span lang="de">Laufende Tests</span><span lang="en">Running tests</span></h2><p><button id="bigopen" type="button" class="btn"><span lang="de">Großbild</span><span lang="en">Big screen</span></button></p><div id="runs"><p><span lang="de">Lade …</span><span lang="en">Loading …</span></p></div></section>
 
-<section class="band" id="botsec"><h2><span lang="de">Laufende Partie auf Lichess</span><span lang="en">Current game on Lichess</span></h2>
+<section class="band" id="botsec"><h2 id="bothead"><span lang="de">Laufende Partie auf Lichess</span><span lang="en">Current game on Lichess</span></h2>
 <div class="live"><div class="side1">
 <div class="pl" id="top"><b></b><span></span><time></time></div>
 <svg id="lboard" viewBox="0 0 800 800" role="img" aria-label="Chessboard"></svg>
@@ -48,7 +48,7 @@
 </div>
 <div class="view" id="v-queue" hidden>
 
-<section class="band soft"><h2><span lang="de">Warteschlange</span><span lang="en">Queue</span></h2><div id="queuesum"></div>
+<section class="band soft"><h2><span lang="de">Warteschlange</span><span lang="en">Queue</span></h2><p id="showdonebox" hidden><label><input id="showdone" type="checkbox" checked> <span lang="de">Fertige Tests anzeigen</span><span lang="en">Show finished tests</span></label></p><div id="queuesum"></div>
 <div id="queuecontrol" hidden><p id="autostate" role="status"></p>
 <form id="tokenform" class="grouptools" hidden><label>Token <input id="token" type="password" autocomplete="off"></label><button id="pause" type="button"></button></form>
 <p id="queuemessage" class="notice" role="alert" hidden></p></div><div id="queue" class="queue"></div><p class="tiny" id="queuenote"></p></section>

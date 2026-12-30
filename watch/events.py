@@ -4,6 +4,7 @@ A thread of the server looks once a minute. It reads what the page reads anyway 
 
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -49,8 +50,21 @@ class Events:
 
     def messages(self):
         with self.lock:
-            return [{"time": m["time"], "text": Both(m["text"], m.get("en", m["text"]))}
-                    for m in self.data["messages"]]
+            kept = list(self.data["messages"])
+        names = self.names()
+
+        def named(match):
+            path = match.group(2)
+            title = next((t for n, t in names.items() if n and t and (path == n or path.startswith(n + "/"))), None)
+            return match.group(1) + (title or path.rsplit("/", 1)[-1]) + match.group(3)
+
+        out = []
+        for m in kept:
+            german = re.sub(r"(„)([^“]*/[^“]*)(“)", named, m["text"])
+            german = re.sub(r"(\d)\.(\d+)(?= ±| Elo)", r"\1,\2", german)
+            english = re.sub(r'(^(?:Attention, )?")([^"]*/[^"]*)(")', named, m.get("en", m["text"]))
+            out.append({"time": m["time"], "text": Both(german, english)})
+        return out
 
     def title(self, key, folder):
         for name, title in self.names().items():

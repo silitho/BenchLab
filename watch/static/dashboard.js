@@ -21,13 +21,17 @@ const num=(v,d=1)=>v==null?'–':v.toLocaleString(LOCALE,{minimumFractionDigits:
 const signed=(v,d=1)=>v==null?'–':(v>0?'+':'')+num(v||0,d);
 const tone=v=>v==null?'':v<0?'down':'up';
 const day=t=>new Date(t*1000).toLocaleDateString(LOCALE,{day:'2-digit',month:'2-digit'});
-const clock=t=>new Date(t*1000).toLocaleString(LOCALE,{weekday:'short',hour:'2-digit',minute:'2-digit'});
+const clock=t=>{const d=new Date(t*1000),part=T(['nachts','vormittags','nachmittags','abends'],['night','morning','afternoon','evening'])[Math.floor(d.getHours()/6)],far=t*1000-Date.now()>864e5;
+  return d.toLocaleString(LOCALE,{weekday:'short',day:'2-digit',month:'2-digit',...far?{}:{hour:'2-digit',minute:'2-digit'}})+(far?', '+part:'')};
 const duration=m=>m==null?null:m>=2880?num(m/1440,1)+T(' Tage',' days'):m>=90?num(m/60,1)+T(' Stunden',' hours'):num(m,0)+T(' Minuten',' minutes');
 const nps=v=>v==null?'–':v>=1e6?num(v/1e6,2)+T(' Mio.',' M'):num(v/1e3,0)+T(' Tsd.',' k');
 const card=(title,note,...kids)=>el('section','card',el('h2','',title),note&&el('p','dim',note),...kids);
 const none=(title,note)=>{const c=card(title,note);c.className='card none';return c};
 const tile=(label,value,note,cls,extra)=>el('section','card',el('span','label',label),el('span','big '+(cls??''),value),extra,el('p','dim',note));
-const table=(head,rows)=>el('div','scroll',el('table','',el('tr','',...head.map(h=>el('th','',h))),...rows.map(r=>el('tr','',...r.map(c=>el('td','',c??'–'))))));
+// Tables with many named columns become one block per row on a phone (class "stack")
+const NAMES=['Test','Lauf','Match','Name','Programm','Program','Engine','Gegner','Opponent'];
+const cell=(c,label)=>{const e=el('td',NAMES.includes(label)?'wide':'',c??'–');e.dataset.label=label;return e};
+const table=(head,rows)=>el('div','scroll',el('table',head.length>4&&head.every(h=>typeof h==='string'&&h)?'stack':'',el('tr','',...head.map(h=>el('th','',h))),...rows.map(r=>el('tr','',...r.map((c,i)=>cell(c,String(head[i].textContent??head[i])))))));
 const SVG='http://www.w3.org/2000/svg';
 const node=(name,attrs)=>{const e=document.createElementNS(SVG,name);for(const k in attrs)e.setAttribute(k,attrs[k]);return e};
 
@@ -64,7 +68,7 @@ const decided=r=>r.sprt.llr==null?null:r.sprt.llr>=r.sprt.upper?'accepted':r.spr
 function forecast(run){
   const p=run.sprt,n=run.stats.games,llr=p.llr,rate=run.pace?.per_minute;
   if(!run.running||llr==null||decided(run))return null;
-  if(n<200||Math.abs(llr)<0.3)return T('Restzeit noch nicht abschätzbar.','Time left cannot be estimated yet.');
+  if(n<200||Math.abs(llr)<0.3)return T('Wann der Test entscheidet, ist noch nicht abschätzbar.','When the test will decide cannot be estimated yet.');
   const total=Math.round(n*(llr>0?p.upper:p.lower)/llr),word=llr>0?T('Annahme','acceptance'):T('Ablehnung','rejection');
   if(run.total&&total>run.total)return T('Bis zur Partiegrenze ist keine Entscheidung zu erwarten.','No decision is expected up to the game limit.');
   return T(`${word} nach etwa ${num(total,0)} Partien`,`${word} after about ${num(total,0)} games`)+(rate?T(`, noch etwa ${duration(Math.round((total-n)/rate))}`,`, about ${duration(Math.round((total-n)/rate))} left`):'')+T(' (grob).',' (rough).');
@@ -230,12 +234,12 @@ function sprtBoard(s){
   return list.map(run=>{
     const p=run.sprt,st=run.stats,done=decided(run),curve=run.history.llr.map(([x,y])=>({x,y}));
     return el('section','card',el('h2','',run.title?testName(run):kp(testName(run))),
-      el('p','dim',`${run.running?T('läuft','running'):T('beendet oder angehalten','ended or stopped')} · ${done==='accepted'?T('angenommen','accepted'):done==='rejected'?T('abgelehnt','rejected'):T('noch ohne Entscheidung','not decided')} · [${p.elo0}, ${p.elo1}] nElo`),
+      el('p','dim',`${run.running?T('läuft','running'):done?T('beendet','finished'):T('beendet oder angehalten','ended or stopped')} · ${done==='accepted'?T('angenommen','accepted'):done==='rejected'?T('abgelehnt','rejected'):T('noch ohne Entscheidung','not decided')} · [${p.elo0}, ${p.elo1}] nElo`),
       llrBar(run),
       el('div','tiles',tile('LLR',num(p.llr,2),`${T('Grenzen','Bounds')} ${num(p.lower,2)} / ${num(p.upper,2)}`),
         tile(T('Partien','Games'),num(st.games,0),`${st.wins} / ${st.draws} / ${st.losses} ${T('(S / R / N)','(W / D / L)')}`),
         tile('Elo',signed(st.elo),`± ${num(st.error)} (95 %)`,tone(st.elo)),
-        tile(T('Restzeit (Partiegrenze)','Time left (game limit)'),duration(run.pace?.remaining_minutes)??'–',forecast(run)??(run.pace?.per_minute?num(run.pace.per_minute)+T(' Partien je Minute',' games per minute'):''))),
+        tile(T('Höchstens bis zur Partiegrenze','At most up to the game limit'),duration(run.pace?.remaining_minutes)??'–',forecast(run)??(run.pace?.per_minute?num(run.pace.per_minute)+T(' Partien je Minute',' games per minute'):''))),
       pentanomial(st),
       el('h3','',T('LLR-Verlauf bis zur Grenze','LLR on its way to a bound')),
       chart(curve,{rules:[[p.upper,T('angenommen','accepted')],[0,''],[p.lower,T('abgelehnt','rejected')]],digits:2,height:260,
