@@ -8,7 +8,7 @@ import os
 import re
 import shlex
 
-VERSION = "0.27.4"  # also in README, SPEC and CHANGELOG
+VERSION = "0.27.5"  # also in README, SPEC and CHANGELOG
 
 DEFAULTS = {
     "project": {"name": "Engine", "repository_url": "", "ticket_pattern": r"(?<![a-z])[a-z]{2,5}-\d{2,5}",
@@ -16,12 +16,13 @@ DEFAULTS = {
     "engine": {"args": "", "process_pattern": r"(fastchess|engine-(new|base))$",
                "measure_pattern": r"^\S+ (\S+ )*bench\b", "reference_nps": ""},
     "paths": {"fastchess": "", "qapla": "", "ordo": "", "openings": "", "runs": "",
-              "opening_names": ""},
+              "opening_names": "", "evaluation_engine": ""},
     "bot": {"account": "", "log": "", "pgn": "", "process_pattern": "/lichess-bot/",
             "quiet_command": "", "restore_command": "", "idle_command": ""},
     "reference": {},  # engine name = its rating
 }
-PATHS = {"paths": ("fastchess", "qapla", "ordo", "openings", "runs", "opening_names"), "bot": ("log", "pgn")}
+PATHS = {"paths": ("fastchess", "qapla", "ordo", "openings", "runs", "opening_names",
+                   "evaluation_engine"), "bot": ("log", "pgn")}
 
 
 class Config:

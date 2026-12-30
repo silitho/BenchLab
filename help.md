@@ -402,7 +402,9 @@ hangs or illegal moves, this appears at the top of the page and, on macOS, as a 
 the server looks once a minute, also when nobody has the page open.
 
 **Opening balance** (Results): which start positions turn out almost only drawn or one-sided over all
-stored games, with small boards. A position counts from 4 games; the figures are renewed at most every
+stored games, with small boards. A position counts from 8 games, and even then it may be chance. With
+`[paths] evaluation_engine` (a UCI engine) each shown position gets that engine's evaluation at depth 18,
+computed once, with one thread and low priority; the figures are renewed at most every
 10 minutes. The names are approximate: the nearest position of `[paths] opening_names`, without the file
 only the pawn structure.
 
@@ -970,6 +972,7 @@ Rules:
 | `[paths] fastchess` | empty | `sprt.py`, `check.py` | fastchess program |
 | `[paths] qapla` | empty | `check.py` | qapla-engine-tester program |
 | `[paths] ordo` | empty | page | Ordo program |
+| `[paths] evaluation_engine` | empty | page | UCI engine that rates the positions of the opening balance, for example Stockfish |
 | `[paths] opening_names` | empty | page | named positions for the opening balance: a TSV file of `lichess-org/chess-openings`, or lines `{"ECO", "name", "moves"},` |
 | `[paths] openings` | empty | `sprt.py` | EPD file instead of `sprt/openings.epd` |
 | `[paths] runs` | empty | `sprt.py` | folder for runs instead of `runs/` below the current folder |

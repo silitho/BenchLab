@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.27.5 (2026-12-30)
+
+- Opening balance: two sentences say what it shows and what for; positions count from 8 games instead of 4 and are called striking, not proven (ME-835).
+- Opening balance: with `[paths] evaluation_engine` every shown position carries the engine's evaluation (ME-835).
+
 ## 0.27.4 (2026-12-30)
 
 - Spectator page: the moves of the game on Lichess and of the replay are set in a smaller type (ME-834).

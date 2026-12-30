@@ -673,11 +673,35 @@ class Watching(Folder):
     def test_watch17_opening_balance(self):
         import balance
         game = '[FEN "%s"]\n[Result "%s"]\n\n*\n\n'
-        put(self.dir, "games.pgn", game % (self.START, "1/2-1/2") * 4 + game % (self.AFTER_E4_E5, "1-0") * 4)
+        put(self.dir, "games.pgn", game % (self.START, "1/2-1/2") * 8 + game % (self.AFTER_E4_E5, "1-0") * 8)
         found = balance.summarize(balance.count(os.path.join(self.dir, "games.pgn")))
-        self.assertEqual((found["games"], found["positions"]), (8, 2))
+        self.assertEqual((found["games"], found["positions"]), (16, 2))
         self.assertEqual([r["fen"] for r in found["drawish"]], [self.START])
         self.assertEqual([r["fen"] for r in found["onesided"]], [self.AFTER_E4_E5])
+        put(self.dir, "games.pgn", game % (self.START, "1/2-1/2") * 7)
+        few = balance.summarize(balance.count(os.path.join(self.dir, "games.pgn")))
+        self.assertEqual((few["drawish"], few["onesided"]), ([], []))
+
+    def test_watch34_evaluation_of_start_positions(self):
+        import balance
+        import evals
+        engine = put(self.dir, "engine.py", "#!%s\nimport sys\nfor line in sys.stdin:\n"
+                     "    if line.startswith('uci'): print('id name Judge\\nuciok', flush=True)\n"
+                     "    if line.startswith('isready'): print('readyok', flush=True)\n"
+                     "    if line.startswith('go'): print('info depth 1 score cp 30 pv a2a3\\nbestmove a2a3', flush=True)\n"
+                     % sys.executable)
+        os.chmod(engine, 0o755)
+        black = self.START.replace(" w ", " b ")
+        store = os.path.join(self.dir, "evaluations.json")
+        judge = evals.Evaluations(engine, store)
+        self.assertEqual(judge.get([self.START, black]), {})
+        judge.thread.join(30)
+        self.assertEqual(judge.get([self.START, black]), {self.START: {"cp": 30}, black: {"cp": -30}})
+        again = evals.Evaluations(engine, store)
+        self.assertEqual((again.get([black]), again.thread, again.name), ({black: {"cp": -30}}, None, "Judge"))
+        result = {"drawish": [{"fen": black}], "onesided": []}
+        self.assertEqual(balance.judged(result, again, False)["drawish"][0]["eval"], {"cp": -30})
+        self.assertEqual(balance.judged(result, evals.Evaluations(""), False), result)
 
     def test_watch18_names_of_start_positions(self):
         import openings
