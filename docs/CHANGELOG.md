@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.34.0 (2026-12-30)
+
+- The games of SiGo on OGS are shown like those of the Lichess bot: running game, replay, record, note and load (ME-842). Set `[ogs] games` to the folder of the games.
+
 ## 0.33.1 (2026-12-30)
 
 - The box "Test computer" is always open (ME-854).

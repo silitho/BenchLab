@@ -27,6 +27,7 @@ from urllib.parse import parse_qs, urlsplit
 from html import escape
 
 import bayesview
+import ogs
 import control
 import gorun
 import link
@@ -70,6 +71,7 @@ class Watch:
         self.bot = sources.Bot(a.bot_log or config.get("bot", "log") or os.path.join(
             a.root, "lichess", "lichess-bot", "lichess_bot_auto_logs", "lichess-bot.log"),
             config.get("bot", "account"))
+        self.ogs = ogs.Games(getattr(a, "ogs", None) or config.get("ogs", "games") or os.path.join(a.root, "ogs", "games"))
         self.lichess = sources.PgnFile(a.bot_pgn or config.get("bot", "pgn") or os.path.join(a.root, "lichess", "games.pgn"))
         self.queue = a.queue
         self.reference = config.ratings()
@@ -143,13 +145,14 @@ class Watch:
                 versions = sources.version_history(self.matches.root)
                 has_bot = os.path.isfile(self.bot.tail.path) or bool(games)
                 prepared = {w["id"] for w in self.matches.waiting if w.get("go")}
+                ogs_game, ogs_games, ogs_record = self.ogs.state()
                 gos = prepared | set(self.go.find())
                 go_tuned = [t for t in tunings + bayes if t.get("go")]  # spsa/gotune.py
                 chess = (runs or [r for r in history if r["id"] not in prepared] or has_bot
                          or len(go_tuned) < len(tunings + bayes)
                          or tests or versions or [w for w in self.matches.waiting if not w.get("go")]
                          or [i for i in (queue or {}).get("items", []) if i.get("folder") and i["folder"] not in gos])
-                has_go = bool(gos or go_tuned)
+                has_go = bool(gos or go_tuned or ogs_game)
                 go_only = has_go and not chess
                 # Go has its own figures: nothing of it is added to those of chess.
                 go_board, go_rated = self.go.board(host["measuring"])
@@ -166,6 +169,7 @@ class Watch:
                                         "go_sources": self.titles([{"id": k, "title": self.go_title(k)}
                                                                    for k in sorted(self.go.find())]),
                                         "lichess": finished,
+                                        "ogs": ogs_game, "ogs_games": ogs_games, "ogs_record": ogs_record,
                                         "sources": [{"id": r["id"], "title": r.get("title") or r["id"]}
                                                     for r in self.titles([dict(r) for r in history
                                                                           if not r.get("pending") and r["id"] not in prepared])],
@@ -458,6 +462,9 @@ class Watch:
 
     def game(self, run, n, lang="de"):
         with self.lock:
+            if run == "ogs":
+                data = self.ogs.replay(n)
+                return encode(data, lang) if data else None
             if run in self.go.find():
                 data = self.go.get(run).replay(n)
                 return encode(data, lang) if data else None
@@ -637,6 +644,7 @@ def main():
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--queue", help="JSON file with the planned tests, see queue.example.json")
     p.add_argument("--cache", help="file that keeps the figures of old matches for the archive")
+    p.add_argument("--ogs", help="default: [ogs] games or ogs/games below --root")
     p.add_argument("--bot-log", help="default: the lichess-bot debug log below --root")
     p.add_argument("--bot-pgn", help="default: the bot's collected games below --root")
     p.add_argument("--ordo", help="Ordo program for the rating list; default: PATH, then tools/Ordo below --root")

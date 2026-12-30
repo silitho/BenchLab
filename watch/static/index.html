@@ -26,6 +26,9 @@
 <div class="home">
 <div class="col">
 <section class="box"><div class="titlebar"><h2><span lang="de">Läuft gerade</span><span lang="en">Running now</span></h2><button id="bigopen" type="button" class="btn small"><span lang="de">Großbild</span><span lang="en">Big screen</span></button></div><div id="runs"><p><span lang="de">Lade …</span><span lang="en">Loading …</span></p></div></section>
+<section class="box" id="ogssec" hidden><details id="ogsfold"><summary><h2 id="ogshead">OGS</h2></summary>
+<p id="ogsstate" class="strong"></p><div id="ogsgame" class="ogsgame"></div></details></section>
+
 <section class="box" id="botsec"><details id="botfold"><summary><h2 id="bothead"><span lang="de">Laufende Partie auf Lichess</span><span lang="en">Current game on Lichess</span></h2></summary>
 <div class="live"><div class="side1">
 <div class="pl" id="top"><b></b><span></span><time></time></div>
@@ -85,6 +88,8 @@
 <div id="thrownsec" hidden><h3 class="part"><span lang="de">Verschenkte Vorteile</span><span lang="en">Thrown advantages</span></h3><div id="thrown"></div></div></div></section>
 
 <section data-tab="strength" class="band soft"><h2><span lang="de">Archiv</span><span lang="en">Archive</span></h2><p><button id="loadarchive" type="button" class="btn"><span lang="de">Archiv laden</span><span lang="en">Load archive</span></button></p><div id="archive"></div><div id="archiverun"></div></section>
+
+<section data-tab="lichess" class="band soft" id="ogsrecordsec" hidden><h2>OGS</h2><div id="ogsrecord"></div></section>
 
 <section data-tab="opponents" class="band"><h2><span lang="de">Gegner</span><span lang="en">Opponents</span></h2><div id="opponentbox"></div></section>
 

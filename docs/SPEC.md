@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.33.1. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.34.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -278,6 +278,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-39 | **Tournaments in the menu:** the tournament page carries the same menu as the spectator page, and below standings and crosstable a chess tournament lists its latest finished games, newest first; a click replays one on the spectator page. | The page data holds the finished games with their numbers, newest first; the menu has five entries. |
 | WATCH-40 | **Results in tabs:** the results show one of five tabs: strength, opponents, engine health, Lichess, openings. Opponents and engine health carry what the dashboard showed, and below the replay every game of a chess test can be listed and filtered by side, result and ending. | In the browser: five tabs, one kind of section at a time; a click on a game number in the list replays it. |
 | WATCH-41 | **Flat buttons:** buttons on every page are flat, without a raised or 3D look. | In the browser: no button has an outset border or a shadow. |
+| WATCH-42 | **SiGo on OGS:** from the folder of its games (`[ogs] games`, default `ogs/games`) the page shows the running or latest game with board, clocks, last search and win-chance curve, a note while it plays, the finished games to replay (the SGF file decides about the moves) and the wins and losses by colour, speed and ranking, apart from chess. Without the collector a game shows without names; without the folder nothing appears. `gtp2ogs` counts as a bot in the load. | `tests/test_ogs.py`: running game, finished game with record and replay, missing folder. |
 
 ## Dashboards (DASH)
 

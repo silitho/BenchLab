@@ -88,13 +88,13 @@ LOAD = Load()
 
 def state(found):
     LOAD.update(found)
-    games, bot, page, other = (Msg("Testpartien (Engines und fastchess)"), Msg("Lichess-Bot"),
+    games, bot, page, other = (Msg("Testpartien (Engines und fastchess)"), Msg("Bots (Lichess, OGS)"),
                                Msg("Zuschauerseite"), Msg("Alles andere"))
     groups = {games: 0.0, bot: 0.0, page: 0.0, other: 0.0}
     for pid, _, command in found:
         cpu = LOAD.shares.get(pid, 0.0)
         program = command.split(" ")[0]
-        if Patterns.bot and re.search(Patterns.bot, command):
+        if Patterns.bot and re.search(Patterns.bot, command) or re.search(r"(^|/)gtp2ogs\b", command):
             key = bot
         elif re.search(Patterns.test, program):
             key = games

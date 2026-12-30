@@ -395,6 +395,7 @@ the spectator page shows the history. Exit code: 0 stored, 2 it could not run.
 | `--link` | | only show the links with the token of the server running on `--port` |
 | `--bot-log` | `<root>/lichess/lichess-bot/lichess_bot_auto_logs/lichess-bot.log` | log of lichess-bot |
 | `--bot-pgn` | `<root>/lichess/games.pgn` | finished games of the bot |
+| `--ogs` | `[ogs] games`, else `<root>/ogs/games` | folder with the games of SiGo on OGS |
 
 The page renews itself about every 3 seconds. It only reads files and starts no
 engine (Ordo is the one program it runs), unless you give `--allow-control`. It answers private
@@ -485,6 +486,7 @@ notes stand above every view.
 | Now | Running now | the running matches, each as a card with the latest expected end; button "Big screen" |
 | Now | Current game on Lichess | current or last game of your bot: board, clocks, score, depth, nodes, expected line, score curve. Open while a game runs, else folded. Hidden without bot files |
 | Now | Next, Finished last, Strength, Lichess, Messages | beside the running test, short: the next three planned tests, the last three results, your engine's Elo, what the bot is doing, the messages |
+| Now | Current game on OGS | running or latest game of SiGo on OGS, from the folder of its games (`[ogs] games` in `benchlab.ini`, default `ogs/games`): Go board, players, clocks, last search, win chance. Finished games are under "Games" (source "OGS"), wins and losses under "Results". Hidden without games |
 | Now | The test computer | load and cores in the heading; below, memory and the CPU time of test games, bot, page and everything else |
 | Tests | Tests | planned, running and finished tests with times; a click on an entry at the top leads to its details, grouped into Running, Planned and Finished, each of which can be closed. A running test with a known number of games has its own progress bar with the percentage, a Bayesian optimization included |
 | Results | Finished tests | tests that ended in the last 3 days, one line each with verdict and Elo; click for the card |
@@ -1014,6 +1016,7 @@ Rules:
 | `[paths] runs` | empty | `sprt.py` | folder for runs instead of `runs/` below the current folder |
 | `[reference] <engine name>` | none | page | rating of an opponent, for the current Elo |
 | `[bot] account` | empty | page | user name of the Lichess bot |
+| `[ogs] games` | empty | page | folder with the games of SiGo on OGS |
 | `[bot] log` | empty | page | log of lichess-bot |
 | `[bot] pgn` | empty | page | finished games of the bot |
 | `[bot] process_pattern` | `/lichess-bot/` | page | command lines counted as the bot |

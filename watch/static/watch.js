@@ -609,6 +609,7 @@ function summary(){
   const note=(text,href,target)=>{const p=el('p',null,'notice'),a=el('a',text);a.href=href;p.append(a);box.append(p);
     if(href.startsWith('#'))a.onclick=e=>{e.preventDefault();goView(href.slice(1),target??document.body)}};
   for(const r of state.runs.filter(problems))note(T(`⚠ ${explain(r).title}: Partien sind nicht sauber zu Ende gegangen`,`⚠ ${explain(r).title}: games did not end properly`),r.running?'#now':'#results');
+  if(state.ogs&&!state.ogs.over)note(T(`${ogsName()} spielt gerade auf OGS`,`${ogsName()} is playing on OGS`),'#now',$('ogssec'));
   if(m?.measuring)note(T('Gerade läuft eine Tempomessung.','A speed measurement is running.'),'#now',$('machinefold'));
   for(const t of (state.tuning??[]).filter(t=>t.running))note(T(`Abstimmung läuft: Iteration ${t.iteration} von ${t.total}`,`Tuning is running: iteration ${t.iteration} of ${t.total}`),'#queue');
   for(const o of state.optimizing??[])note(T(`Bayes-Optimierung läuft: ${o.iteration} von ${o.total} Runden fertig`,`Bayesian optimization is running: ${o.iteration} of ${o.total} iterations done`),'#queue');
@@ -716,6 +717,45 @@ function gameTable(){
 }
 $('allgames').querySelector('details').ontoggle=allGames;
 for(const n of ['fengine','fresult','fhow'])$(n).onchange=()=>everyGame?.games&&gameTable();
+// ME-842: the games of SiGo on OGS, shown like those of the Lichess bot
+let ogsPlayed,ogsShown='';
+const ogsName=()=>{const g=state.ogs;return g?.own?g[g.own==='b'?'black':'white'].name:'SiGo'};
+function ogsBot(){
+  const g=state.ogs;$('ogssec').hidden=!g;
+  const rec=state.ogs_record?.all?.all;$('ogsrecordsec').hidden=!rec;
+  ogsRecord();
+  if(rec)for(const s of document.querySelector('#restabs [data-tab=lichess]').children)s.textContent='Lichess & OGS';
+  if(!g)return;
+  const playing=!g.over;if(playing!==ogsPlayed){ogsPlayed=playing;$('ogsfold').open=playing}
+  $('ogshead').textContent=playing?T('Laufende Partie auf OGS','Current game on OGS'):T('Letzte Partie auf OGS','Last game on OGS');
+  const colour=c=>c==='b'?T('Schwarz','Black'):T('Weiß','White');
+  $('ogsstate').textContent=playing?T(`${ogsName()} spielt gerade`,`${ogsName()} is playing`):g.winner?`${T('Sieger','Winner')}: ${colour(g.winner)}${g.outcome?' ('+g.outcome+')':''}`:g.annulled?T('Annulliert','Annulled'):T('Beendet','Finished');
+  const age=Math.max(0,(Date.now()/1000)-(g.clock?.at??0)),turn=g.last?(g.last.color==='b'?'w':'b'):'b';
+  const bar=(c,p)=>{const node=el('div',null,'pl');node.append(el('b'),el('span'),el('time'));
+    let t=g.clock?.[c]??null;if(t!=null&&playing&&turn===c)t=Math.max(0,t-age);
+    player(node,c==='b'?'black':'white',p.name+(p.rank?' '+p.rank:''),null,t,playing&&turn===c);return node};
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','board');svg.setAttribute('viewBox','0 0 800 800');svg.setAttribute('role','img');svg.setAttribute('aria-label',T('Go-Brett','Go board'));
+  goBoard(svg,g.board,g.last);
+  const s=g.search,facts=[[T('Gewinnchance','Win chance'),s?.winrate==null?null:num(100*s.winrate)+' %'],[T('Besuche','Visits'),s?.visits==null?null:num(s.visits,0)],[T('Zugzeit','Move time'),s?.seconds==null?null:num(s.seconds,2)+' s']];
+  const dl=el('dl',null,'nums');for(const [k,v] of facts){const d=el('div');d.append(el('dt',k),el('dd',v??'–'));dl.append(d)}
+  const info=el('p',`${g.size}×${g.size} · Komi ${g.komi??'–'} · ${g.rules??'–'}${g.ranked==null?'':' · '+(g.ranked?T('gewertet','rated'):T('ungewertet','casual'))} · ${T('Zug','Move')} ${g.number}`,'tiny');
+  const captured=el('p',T(`Gefangene Steine: Schwarz ${g.captured.b}, Weiß ${g.captured.w}`,`Stones captured: Black ${g.captured.b}, White ${g.captured.w}`),'tiny');
+  const left=el('div');left.append(bar('b',g.black),svg,bar('w',g.white),captured);
+  const right=el('div');right.append(info,dl);
+  if(s?.pv?.length)right.append(el('p',T('Erwartete Zugfolge: ','Expected line: ')+[s.pv].flat().join(' '),'tiny'));
+  if(g.curve.length>1)right.append(chart(T('Gewinnchance von Schwarz (%)','Win chance of Black (%)'),g.curve.map(p=>[p.ply,100*p.black]),[[50,T('gleich','even')]],T('Zug','Move')));
+  const show=el('button',T('Partien ansehen','Show the games'),'link');show.type='button';show.onclick=()=>{sources();$('source').value='ogs';games();goView('games',$('replay'))};
+  if(state.ogs_games?.length)right.append(show);
+  $('ogsgame').replaceChildren(left,right);
+}
+function ogsRecord(){
+  const r=state.ogs_record,key=JSON.stringify(r);if(!r||key===ogsShown)return;ogsShown=key;
+  const words={b:T('Schwarz','Black'),w:T('Weiß','White'),ranked:T('gewertet','rated'),casual:T('ungewertet','casual'),all:T('alle','all'),blitz:'Blitz',live:'Live',rapid:T('schnell','rapid'),correspondence:T('Fernpartie','correspondence')};
+  const rows=[];
+  for(const [head,table_] of [[T('Gesamt','Total'),r.all],[T('Farbe','Colour'),r.colour],[T('Tempo','Speed'),r.speed],[T('Wertung','Ranking'),r.ranked]])
+    for(const [k,[w,l]] of Object.entries(table_))rows.push([head,words[k]??k,w,l,num(100*w/(w+l))+' %']);
+  $('ogsrecord').replaceChildren(table(T(['Art','Wahl','Siege','Niederlagen','Punkte'],['Kind','Choice','Wins','Losses','Score']),rows));
+}
 // One view at a time, named in the address
 const VIEWS=['now','queue','results','games'];
 // A test folder with Go matches only has no queue, no replay and no archive: these are chess only
@@ -940,17 +980,18 @@ async function need(id){
 }
 // Go matches: their finished games are fetched when chosen, and again when more have been played
 const goLists={};
-const goSource=id=>(state.go_sources??[]).find(s=>s.id===id);
+const goSource=id=>id==='ogs'?{id}:(state.go_sources??[]).find(s=>s.id===id);
 async function goNeed(id){
+  if(id==='ogs')return;  // the list is part of the state
   const played=state.go.find(r=>r.id===id)?.played??0,have=goLists[id];
   if(have&&have.played===played)return;
   goLists[id]={played,games:have?.games??[],size:have?.size};
   const r=await fetch(api('games','id='+encodeURIComponent(id)));if(!r.ok){delete goLists[id];return}
   const d=await r.json();goLists[id]={played,games:d.games,size:d.size};if($('source').value===id)games(!!game);
 }
-const list=()=>goSource($('source').value)?goLists[$('source').value]?.games??[]:$('source').value==='lichess'?state.lichess:allRuns().find(r=>r.id===$('source').value)?.finished??[];
+const list=()=>$('source').value==='ogs'?state.ogs_games??[]:goSource($('source').value)?goLists[$('source').value]?.games??[]:$('source').value==='lichess'?state.lichess:allRuns().find(r=>r.id===$('source').value)?.finished??[];
 function sources(){
-  const known=allRuns(),want=[...known.map(r=>[r.id,explain(r).title]),...(state.go_sources??[]).map(s=>[s.id,s.title]),...(state.sources??[]).filter(s=>!known.some(r=>r.id===s.id)).map(s=>[s.id,s.title]),...(state.has_bot?[['lichess',T('Lichess-Bot','Lichess bot')]]:[])],key=JSON.stringify(want);
+  const known=allRuns(),want=[...known.map(r=>[r.id,explain(r).title]),...(state.go_sources??[]).map(s=>[s.id,s.title]),...(state.ogs_games?.length?[['ogs','OGS']]:[]),...(state.sources??[]).filter(s=>!known.some(r=>r.id===s.id)).map(s=>[s.id,s.title]),...(state.has_bot?[['lichess',T('Lichess-Bot','Lichess bot')]]:[])],key=JSON.stringify(want);
   if(key!==listed){const old=$('source').value;$('source').replaceChildren(...want.map(([v,t])=>new Option(t,v)));if(want.some(w=>w[0]===old))$('source').value=old;listed=key}
   if(game)games(true);else games();
 }
@@ -1040,7 +1081,7 @@ async function refresh(){
   if(!document.hidden)try{
     const r=await fetch(api('state'),{cache:'no-store'});if(!r.ok)throw 0;
     state=await r.json();got=Date.now();$('offline').hidden=true;
-    summary();home();bot();runs();progress();testsuites();versions();events();balance();machine();queue();sources();opponents();health();allGames();big();linked();view();
+    summary();home();bot();ogsBot();runs();progress();testsuites();versions();events();balance();machine();queue();sources();opponents();health();allGames();big();linked();view();
   }catch(e){$('offline').hidden=false}
   setTimeout(refresh,3000);
 }
