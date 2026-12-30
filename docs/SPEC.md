@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.39.6. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.39.7. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -236,7 +236,7 @@ installed. The page is in German or English (WATCH-12).
 
 | ID | Requirement | Acceptance criterion |
 |---|---|---|
-| WATCH-01 | **Server:** `server.py --root <folder> --port <n>` serves page and data. It accepts requests from private networks and the computer itself only, only reads the test folder and starts no engine. The page loads nothing from other computers and starts without looking up the name of the computer. | Page and data with status 200, unknown address 404. Public addresses refused, private ones not. Test folder unchanged after all requests. |
+| WATCH-01 | **Server:** `server.py --root <folder> --port <n>` serves page and data. It accepts requests from private networks and the computer itself only, only reads the test folder and starts no engine. The page loads nothing from other computers (links that open on a click are not loads) and starts without looking up the name of the computer. | Page and data with status 200, unknown address 404. Public addresses refused, private ones not. Test folder unchanged after all requests. |
 | WATCH-02 | **Matches:** matches below the folder are found by themselves (`games.pgn` with `output.txt`, or `match.pgn` with `match.log`). Per match: games, wins, draws, losses of the new program, draw ratio, game pairs, Elo with 95 % range, nElo, for SPRT bounds and LLR, conditions, results by colour and opening, how games ended, game length, depth and speed per program. | Four games with 2 wins, 1 draw, 1 loss give these figures; Elo from the pairs; SPRT [0, 10] with alpha = beta = 0.05 gives bounds -2.94 and 2.94. |
 | WATCH-03 | **Warnings:** time forfeits, crashes, hangs and illegal moves in the log of fastchess are counted per program, also if its name contains spaces. | "White loses on time" gives one time forfeit for White's program; no message, no warning. |
 | WATCH-04 | **Replay and PGN:** finished games can be replayed move by move with score (White's view) and depth; all games of a match and each single one can be downloaded. | A Black move with `+0.50/12` shows -0.50. Downloads hold all or exactly one game; unknown match or game gives 404. |

@@ -157,3 +157,5 @@ body[data-game=chess] :is(#ogssec,#ogsrecordsec){display:none!important}
 .cards:has(>.wide){display:flex;flex-wrap:wrap;align-items:stretch}.cards:has(>.wide)>*{flex:1 1 300px;min-width:0}.cards:has(>.wide)>.wide{flex-basis:100%}
 details.toggle+p.epd{margin:24px 0 12px}
 p.explain{margin:8px 0 0;max-width:70em}
+.about{display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px;margin:-16px max(12px,calc((100vw - 1180px)/2),2vw) 40px}.about img{flex:none;border-radius:8px}.about div{flex:1 1 220px;min-width:0}.about p{margin:0}
+.about .links{display:flex;flex-wrap:wrap;gap:10px}.about .links a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font-weight:700;text-decoration:none}.about .links a:hover{border-color:var(--accent)}

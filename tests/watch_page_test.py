@@ -6,6 +6,7 @@ usage: python3 watch_page_test.py <project folder> <work folder> [--serve]
 
 import json
 import os
+import re
 import shutil
 import signal
 import socket
@@ -153,9 +154,10 @@ def tests(project, work):
     try:
         status, headers, page = get(base, "")
         check("WATCH-01 the page", status == 200 and "<html" in page)
+        loaded = re.sub(r'(<a\b[^>]*?\bhref=)"https://[^"]*"', r'\1""', page)  # a link loads nothing by itself
         check("WATCH-01 nothing from other computers",
-              "default-src 'self'" in headers.get("Content-Security-Policy", "") and "http://" not in page.replace(
-                  "http://www.w3.org", "") and "https://" not in page)
+              "default-src 'self'" in headers.get("Content-Security-Policy", "") and "http://" not in loaded.replace(
+                  "http://www.w3.org", "") and "https://" not in loaded)
         check("WATCH-01 unknown address", get(base, "nothing")[0] == 404)
         check("WATCH-01 no other files", get(base, "../server.py")[0] == 404)
         sys.path.insert(0, os.path.join(project, os.path.dirname(SERVER)))
