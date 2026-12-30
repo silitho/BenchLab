@@ -124,7 +124,6 @@ button.brief{cursor:pointer}.brief>span:first-child{overflow-wrap:anywhere}.brie
 .curves .params{margin:8px 0}
 #v-results[data-tab=strength]>section:not([data-tab=strength]),#v-results[data-tab=opponents]>section:not([data-tab=opponents]),#v-results[data-tab=engine]>section:not([data-tab=engine]),#v-results[data-tab=lichess]>section:not([data-tab=lichess]),#v-results[data-tab=openings]>section:not([data-tab=openings]){display:none}
 .chips.tabs{margin:0;padding:16px max(16px,calc((100% - 1180px)/2)) 0}
-#allgames summary{font-weight:700;cursor:pointer}
 .filters{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}.filters select{max-width:100%}
 #allgames table button.link{padding:0}
 #machinehead{margin:0 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--dim)}

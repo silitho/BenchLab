@@ -518,7 +518,7 @@ Hinweise stehen über jeder Ansicht.
 | Ergebnisse | Versionen, Teststellungen | gemessene Versionen und Testsätze, falls vorhanden |
 | Ergebnisse | Archiv | alle Matches im Ordner; „Archiv laden“ drücken, dann auf einen Namen zum Öffnen |
 | Ergebnisse | Gegner, Engine | Reiter neben „Spielstärke“, „Lichess“ und „Eröffnungen“: Elo gegen jede fremde Engine; Zeitverluste, Abstürze, Tempo und Tiefe je Test |
-| Partien | Alle Partien dieses Tests | jede Partie des gewählten Schachtests, gefiltert nach Sicht, Ergebnis und Ende; ein Klick auf die Nummer spielt sie nach |
+| Partien | Alle Partien dieses Tests | Knopf „Partien laden“: jede Partie des gewählten Schachtests, gefiltert nach Sicht, Ergebnis und Ende; ein Klick auf die Nummer spielt sie nach |
 | Partien | Partie nachspielen | beendete Partie nachspielen; Pfeiltasten oder die vier Knöpfe; PGN-Download |
 
 Das Dashboard zeigt den Testrechner auch auf der Übersicht, die Kurven einer Parameter-Abstimmung

@@ -495,7 +495,7 @@ notes stand above every view.
 | Results | Versions, Test positions | measured versions and test suites, if there are any |
 | Results | Archive | every match below the folder; press "Load archive", then a name to open it |
 | Results | Opponents, Engine | tabs beside "Strength", "Lichess" and "Openings": Elo against each other engine; time losses, crashes, speed and depth per test |
-| Games | All games of this test | every game of the chosen chess test, filtered by side, result and ending; a click on its number replays it |
+| Games | All games of this test | button "Load games": every game of the chosen chess test, filtered by side, result and ending; a click on its number replays it |
 | Games | Replay a game | replay a finished game; arrow keys or the four buttons; PGN download |
 
 The dashboard shows the test computer on its Overview tab too, and the curves of a parameter tuning on

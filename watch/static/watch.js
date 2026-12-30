@@ -713,7 +713,7 @@ let everyGame=null;
 async function allGames(){
   const id=$('source').value,section=$('allgames'),chess=!!id&&id!=='lichess'&&!goSource(id);
   section.hidden=!chess;
-  if(!chess||!section.querySelector('details').open)return;
+  if(!chess||$('allbody').hidden)return;
   if(everyGame?.id!==id){
     everyGame={id,games:null};$('gametable').replaceChildren(el('p',T('Lade …','Loading …'),'tiny'));
     try{
@@ -739,7 +739,8 @@ function gameTable(){
       const b=el('button',String(g.n+1),'link');b.type='button';b.onclick=()=>show_game(id,g.n);
       return[b,kp(names[g.white]??g.white),kp(names[g.black]??g.black),g.result,g.how,g.moves,g.opening]})));
 }
-$('allgames').querySelector('details').ontoggle=allGames;
+// ME-864: loaded on request, built like the archive; a second click reads the games again
+$('loadgames').onclick=()=>{$('allbody').hidden=false;everyGame=null;$('loadgames').textContent=T('Partien neu laden','Reload games');allGames()};
 for(const n of ['fengine','fresult','fhow'])$(n).onchange=()=>everyGame?.games&&gameTable();
 // ME-842: the games of SiGo on OGS, shown like those of the Lichess bot
 let ogsPlayed,ogsShown='';
@@ -986,7 +987,7 @@ function queue(){
   automaticStart(q);
   if(!q){box.append(el('p',T('Keine Warteschlange hinterlegt.','No queue stored.')));return}
   const all=q.total,pre=(flag,word,v)=>v==null?null:(flag?word+' ':'')+v;
-  sum.append(el('p',T(`Noch offen: ${all.items} ${all.items===1?'Test':'Tests'}${all.unknown?`, davon ${all.unknown} ohne belegbare Dauer (nicht in der Summe)`:''}.`,`Still open: ${all.items} ${all.items===1?'test':'tests'}${all.unknown?`, ${all.unknown} of them without a known duration (not in the sum)`:''}.`),'strong'),
+  sum.append(el('p',T(`Noch offen: ${all.items} ${all.items===1?'Test':'Tests'}${all.unknown?`, davon ${all.unknown} ohne belegbare Dauer (nicht in der Summe)`:''}`,`Still open: ${all.items} ${all.items===1?'test':'tests'}${all.unknown?`, ${all.unknown} of them without a known duration (not in the sum)`:''}`),'strong'),
     facts([[T('Restzeit aller offenen Tests','Time left for all open tests'),pre(all.at_latest,T('höchstens','at most'),duration(all.remaining_minutes))],
       [T('Alles fertig','All finished'),pre(all.at_latest,T('spätestens','at the latest'),when(all.end))]]),...timeline(q));
   $('chips').hidden=!q.items.length;
