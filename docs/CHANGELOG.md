@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.33.0 (2026-12-30)
+
+- Spectator page, new layout, part 4: "Results" has the tabs strength, opponents, engine, Lichess and openings; opponents and engine health are now there too, and "Games" lists every game of a test with filters (ME-848).
+- Buttons on all pages are flat (ME-848).
+
 ## 0.32.0 (2026-12-30)
 
 - Spectator page, new layout, part 3: the tournament page has the same menu, and lists the latest games of a chess tournament to replay (ME-847).

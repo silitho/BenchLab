@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.32.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.33.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -276,6 +276,8 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-37 | **Lost games analysed again:** `watch/losses.py … --analyse ENGINE` has qapla-engine-tester compute the lost games from the last move back to the first, keeps the figures in `games.pgn.analysis.json` and computes only games that are missing there. The turning move of the analysis is the last own move before the computed score stayed at or below −1.5 pawns; the page shows it beside the one from the bot's score, with the better move. | With computed scores that stay lost after the bot's second move, that move is named with the engine's choice; a second call computes nothing; without qapla the command ends with exit code 2. |
 | WATCH-38 | **Test list:** the queue is the list of tests. Buttons show all, running, waiting or finished tests, and a test with measurements opens its charts below its entry: LLR and Elo with the 95 % range, or the parameter curves of a Bayesian or SPSA search with their measured rounds. | In the browser: four filter buttons; "Finished" shows finished entries only; "Charts" of a finished SPRT draws curves. |
 | WATCH-39 | **Tournaments in the menu:** the tournament page carries the same menu as the spectator page, and below standings and crosstable a chess tournament lists its latest finished games, newest first; a click replays one on the spectator page. | The page data holds the finished games with their numbers, newest first; the menu has five entries. |
+| WATCH-40 | **Results in tabs:** the results show one of five tabs: strength, opponents, engine health, Lichess, openings. Opponents and engine health carry what the dashboard showed, and below the replay every game of a chess test can be listed and filtered by side, result and ending. | In the browser: five tabs, one kind of section at a time; a click on a game number in the list replays it. |
+| WATCH-41 | **Flat buttons:** buttons on every page are flat, without a raised or 3D look. | In the browser: no button has an outset border or a shadow. |
 
 ## Dashboards (DASH)
 

@@ -609,9 +609,9 @@ function summary(){
   const note=(text,href,target)=>{const p=el('p',null,'notice'),a=el('a',text);a.href=href;p.append(a);box.append(p);
     if(href.startsWith('#'))a.onclick=e=>{e.preventDefault();goView(href.slice(1),target??document.body)}};
   for(const r of state.runs.filter(problems))note(T(`⚠ ${explain(r).title}: Partien sind nicht sauber zu Ende gegangen`,`⚠ ${explain(r).title}: games did not end properly`),r.running?'#now':'#results');
-  if(m?.measuring)note(T('Gerade läuft eine Tempomessung.','A speed measurement is running.'),'dashboard?lang='+LANG+'#overview');
-  for(const t of (state.tuning??[]).filter(t=>t.running))note(T(`Abstimmung läuft: Iteration ${t.iteration} von ${t.total}`,`Tuning is running: iteration ${t.iteration} of ${t.total}`),'dashboard?lang='+LANG+'#spsa');
-  for(const o of state.optimizing??[])note(T(`Bayes-Optimierung läuft: ${o.iteration} von ${o.total} Runden fertig`,`Bayesian optimization is running: ${o.iteration} of ${o.total} iterations done`),'dashboard?lang='+LANG+'#bayes');
+  if(m?.measuring)note(T('Gerade läuft eine Tempomessung.','A speed measurement is running.'),'#now',$('machinefold'));
+  for(const t of (state.tuning??[]).filter(t=>t.running))note(T(`Abstimmung läuft: Iteration ${t.iteration} von ${t.total}`,`Tuning is running: iteration ${t.iteration} of ${t.total}`),'#queue');
+  for(const o of state.optimizing??[])note(T(`Bayes-Optimierung läuft: ${o.iteration} von ${o.total} Runden fertig`,`Bayesian optimization is running: ${o.iteration} of ${o.total} iterations done`),'#queue');
   if(state.bot&&!state.bot.over)note(T(`${NAME} spielt gerade auf Lichess`,`${NAME} is playing on Lichess`),'#now',$('botsec'));
 }
 // A short row of a list on "Now": the name, and on the right what says most about it
@@ -647,6 +647,75 @@ function home(){
       ...g?[(()=>{const b=el('button',T('Partie ansehen','Show the game'),'link');b.type='button';b.onclick=open_;return b})()]:[]);
   }
 }
+// ME-848: the results come in tabs; opponents and engine health moved here from the dashboard
+function resultTab(tab){
+  $('v-results').dataset.tab=tab;
+  for(const b of $('restabs').children)b.setAttribute('aria-pressed',String(b.dataset.tab===tab));
+}
+for(const b of $('restabs').children)b.onclick=()=>resultTab(b.dataset.tab);
+resultTab('strength');
+const shortDay=t=>new Date(t*1000).toLocaleDateString(LOCALE,{day:'2-digit',month:'2-digit'});
+let opposed='',healthy='';
+function opponents(){
+  const list=state.opponents??[],key=JSON.stringify(list);if(key===opposed)return;opposed=key;
+  const box=$('opponentbox');
+  if(!list.length){box.replaceChildren(el('p',T('Noch kein Match gegen fremde Engines.','No match against other engines yet.')));return}
+  const grid=el('div',null,'params');
+  for(const name of [...new Set(list.map(o=>o.opponent))].sort()){
+    const rows=list.filter(o=>o.opponent===name),last=rows[rows.length-1],part=el('div');
+    part.append(asis(el('h3',name)),el('p',`${last.elo==null?num(last.score)+' %':signed(last.elo,0)+' Elo'} · ${last.wins} / ${last.draws} / ${last.losses} · ${last.version??last.title??''}`,'strong'));
+    const points=rows.map((r,i)=>[i+1,r.elo,r.error??0]).filter(p=>p[1]!=null);
+    if(points.length>1)part.append(chart(T('Elo gegen diesen Gegner (95 %)','Elo against this opponent (95 %)'),points,[[0,T('Null','Zero')]],'',[shortDay(rows[0].date),shortDay(last.date)]));
+    grid.append(part);
+  }
+  box.replaceChildren(grid,table(T(['Datum','Gegner','Version','Partien','S / R / N','Punkte','Elo','± (95 %)'],['Date','Opponent','Version','Games','W / D / L','Score','Elo','± (95 %)']),
+    [...list].reverse().map(o=>[shortDay(o.date),kp(o.opponent),kp(o.version),num(o.games,0),`${o.wins} / ${o.draws} / ${o.losses}`,num(o.score)+' %',o.elo==null?null:signed(o.elo,0),o.error==null?null:num(o.error,0)])));
+}
+function health(){
+  const rows=state.health??[],key=JSON.stringify(rows);if(key===healthy)return;healthy=key;
+  const box=$('enginebox');
+  if(!rows.length){box.replaceChildren(el('p',T('Noch keine gespeicherten Tests.','No stored tests yet.')));return}
+  const known=rows.filter(r=>r.time!=null),total=k=>known.length?num(known.reduce((a,r)=>a+(r[k]??0),0),0):null;
+  const series=(title,k,scale=1)=>chart(title,rows.map(r=>r[k]==null?null:r[k]/scale).map((v,i)=>[i+1,v]).filter(p=>p[1]!=null),[],T('Test','Test'));
+  const grid=el('div',null,'params');
+  grid.append(series(T('Knoten je Sekunde (Millionen)','Nodes per second (millions)'),'nps',1e6),series(T('Suchtiefe je Zug','Search depth per move'),'depth'));
+  box.replaceChildren(facts([[T('Zeitverluste','Time losses'),total('time')],[T('Abstürze','Crashes'),total('crash')],[T('Hänger','Hangs'),total('stall')],[T('Illegale Züge','Illegal moves'),total('illegal')]]),grid,
+    table(T(['Datum','Test','Version','Knoten/s','Tiefe','Zeit','Absturz','Hänger','Illegal'],['Date','Test','Version','Nodes/s','Depth','Time','Crash','Hang','Illegal']),
+      [...rows].reverse().map(r=>[shortDay(r.date),r.title??r.id.split('/').pop(),kp(r.version),r.nps==null?null:num(r.nps/1e6,2)+T(' Mio.',' M'),r.depth==null?null:num(r.depth),r.time,r.crash,r.stall,r.illegal])));
+}
+// Every game of the chosen test, filtered; the list is fetched when it is opened
+let everyGame=null;
+async function allGames(){
+  const id=$('source').value,section=$('allgames'),chess=!!id&&id!=='lichess'&&!goSource(id);
+  section.hidden=!chess;
+  if(!chess||!section.querySelector('details').open)return;
+  if(everyGame?.id!==id){
+    everyGame={id,games:null};$('gametable').replaceChildren(el('p',T('Lade …','Loading …'),'tiny'));
+    try{
+      const r=await fetch(api('games','id='+encodeURIComponent(id)));if(!r.ok)throw 0;
+      const games=(await r.json()).games;if(everyGame.id!==id)return;
+      everyGame.games=games;
+    }catch(e){everyGame=null;$('gametable').replaceChildren(el('p',T('Die Partien konnten nicht geladen werden.','The games could not be loaded.'),'tiny'));return}
+    const names=allRuns().find(r=>r.id===id)?.names??{},engines=[...new Set(everyGame.games.flatMap(g=>[g.white,g.black]))].sort();
+    everyGame.names=names;
+    $('fengine').replaceChildren(...engines.map(n=>asis(new Option(names[n]??n,n))));
+    if(engines.includes('new'))$('fengine').value='new';
+    $('fresult').replaceChildren(new Option(T('alle','all'),''),new Option(T('gewonnen','won'),'win'),new Option(T('remis','drawn'),'draw'),new Option(T('verloren','lost'),'loss'));
+    $('fhow').replaceChildren(new Option(T('alle','all'),''),...[...new Set(everyGame.games.map(g=>g.how))].sort().map(h=>new Option(h,h)));
+  }
+  if(everyGame.games)gameTable();
+}
+function gameTable(){
+  const {id,games,names}=everyGame,who=$('fengine').value,res=$('fresult').value,how=$('fhow').value;
+  const outcome=g=>g.result==='1/2-1/2'?'draw':(g.result==='1-0')===(g.white===who)?'win':'loss';
+  const rows=games.filter(g=>(g.white===who||g.black===who)&&(!res||outcome(g)===res)&&(!how||g.how===how));
+  $('gametable').replaceChildren(el('p',T(`${num(rows.length,0)} Partien`,`${num(rows.length,0)} games`)+(rows.length>200?T(', die letzten 200',', the latest 200'):''),'tiny'),
+    table(T(['Nr.','Weiß','Schwarz','Ergebnis','Ende','Züge','Eröffnung'],['No.','White','Black','Result','Ending','Moves','Opening']),rows.slice(-200).reverse().map(g=>{
+      const b=el('button',String(g.n+1),'link');b.type='button';b.onclick=()=>show_game(id,g.n);
+      return[b,kp(names[g.white]??g.white),kp(names[g.black]??g.black),g.result,g.how,g.moves,g.opening]})));
+}
+$('allgames').querySelector('details').ontoggle=allGames;
+for(const n of ['fengine','fresult','fhow'])$(n).onchange=()=>everyGame?.games&&gameTable();
 // One view at a time, named in the address
 const VIEWS=['now','queue','results','games'];
 // A test folder with Go matches only has no queue, no replay and no archive: these are chess only
@@ -659,7 +728,9 @@ function view(){
   $('loadarchive').closest('section').hidden=!!state?.go_only;
 }
 function goView(name,target){
-  history.replaceState(null,'','#'+name);view();target.scrollIntoView();
+  history.replaceState(null,'','#'+name);
+  const tab=target.closest?.('section')?.dataset.tab;if(tab)resultTab(tab);
+  view();target.scrollIntoView();
 }
 // More than a day ahead an estimate moves by hours from one look to the next: only the part of the day then
 const partOfDay=d=>T(['nachts','vormittags','nachmittags','abends'],['night','morning','afternoon','evening'])[Math.floor(d.getHours()/6)];
@@ -956,7 +1027,7 @@ $('bigopen').onclick=()=>bigShow(true);$('bigclose').onclick=()=>bigShow(false);
 $('bignext').onclick=()=>{bigAt++;bigSince=Date.now();$('bighold').setAttribute('aria-pressed','false');big()};
 $('bighold').onclick=()=>{const b=$('bighold'),on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);b.textContent=on?T('Wieder wechseln','Rotate again'):T('Partie festhalten','Keep this game');bigSince=Date.now()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('big').hidden)bigShow(false)});
-$('source').onchange=()=>games();$('pick').onchange=load;
+$('source').onchange=()=>{games();allGames()};$('pick').onchange=load;
 document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;if(e.key==='ArrowLeft')go(at-1);if(e.key==='ArrowRight')go(at+1)});
 
 // ?game=<run>:<number> (from the game list of the dashboard) opens that game once
@@ -969,7 +1040,7 @@ async function refresh(){
   if(!document.hidden)try{
     const r=await fetch(api('state'),{cache:'no-store'});if(!r.ok)throw 0;
     state=await r.json();got=Date.now();$('offline').hidden=true;
-    summary();home();bot();runs();progress();testsuites();versions();events();balance();machine();queue();sources();big();linked();view();
+    summary();home();bot();runs();progress();testsuites();versions();events();balance();machine();queue();sources();opponents();health();allGames();big();linked();view();
   }catch(e){$('offline').hidden=false}
   setTimeout(refresh,3000);
 }
