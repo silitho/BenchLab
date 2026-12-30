@@ -63,7 +63,7 @@ class Events:
             german = re.sub(r"(„)([^“]*/[^“]*)(“)", named, m["text"])
             german = re.sub(r"(\d)\.(\d+)(?= ±| Elo)", r"\1,\2", german)
             english = re.sub(r'(^(?:Attention, )?")([^"]*/[^"]*)(")', named, m.get("en", m["text"]))
-            out.append({"time": m["time"], "text": Both(german, english)})
+            out.append({"time": m["time"], "text": Both(german, english), "game": m.get("game", "chess")})
         return out
 
     def title(self, key, folder):
@@ -137,6 +137,10 @@ class Events:
             if t["running"]:
                 now["spsa:" + t["id"]] = None
         searches = self.optimizations(processes)
+        # ME-866: what belongs to Go, so that a message about it is shown with Go only
+        go = {"spsa:" + t["id"] for t in self.tunings.state() if t.get("go")}
+        go |= {"bayes:" + b["id"] for b in self.bayes.state(time.time()) if b.get("go")}
+        of_go = []
         now.update(dict.fromkeys(searches))
         planned = {**self.data["planned"], **searches}
         out = []
@@ -149,10 +153,12 @@ class Events:
                 now[key] = folder
                 missing.append(key)
             elif key.startswith("bayes:"):
+                of_go += [len(out)] if key in go else []
                 out.append(self.searched(key, planned[key]))
             elif folder:
                 out.append(Msg("„%s“ %s", self.title(key, folder), self.outcome(folder)))
             else:
+                of_go += [len(out)] if key in go else []
                 out.append(Msg("Die Parameter-Abstimmung (%s) läuft nicht mehr.", key[5:]))
         words = {"crash": Msg("Abstürze"), "stall": Msg("Hänger"), "illegal": Msg("illegale Züge"),
                  "time": Msg("Zeitüberschreitungen")}
@@ -166,7 +172,8 @@ class Events:
             self.data["running"], self.data["missing"] = now, missing
             self.data["planned"] = {k: v for k, v in planned.items() if k in now}
             self.data["told"] = self.data["told"][-100:]
-            self.data["messages"] = ([{"time": time.time(), "text": t, "en": t.english()} for t in out]
+            self.data["messages"] = ([{"time": time.time(), "text": t, "en": t.english(), "game": "go" if i in of_go else "chess"}
+                                      for i, t in enumerate(out)]
                                      + self.data["messages"])[:10]
         if self.state_file:
             try:

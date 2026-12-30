@@ -544,9 +544,15 @@ Bedenkzeiten machen den Vergleich grob.
 [lichess-bot](https://github.com/lichess-bot-devs/lichess-bot). `[bot] account` auf den
 Benutzernamen des Bots setzen, damit die Seite seine Farbe kennt.
 
+## Schach oder Go
+
+Gibt es von beiden Spielen etwas, steht in der Kopfzeile jeder Seite vor der Sprachauswahl ein Schalter
+„Schach | Go“. Alle Seiten zeigen dann nur das gewählte Spiel: Tests, Warteschlange, Ergebnisse, Bretter und
+Dashboard. Der Browser merkt sich die Wahl. Bei nur einem Spiel gibt es keinen Schalter.
+
 ## Turnierseite
 
-Gibt es Turniere in Schach und in Go, zeigt ein Umschalter „Schach | Go“ oben immer nur ein Spiel.
+Der Schalter „Schach | Go“ in der Kopfzeile wählt das Spiel, siehe [Schach oder Go](#schach-oder-go).
 
 Ein Turnier ist ein Match mit drei oder mehr Engines: ein **Rundenturnier** (jeder gegen jeden) oder
 ein **Gauntlet** (deine Engine spielt gegen jede andere, diese nicht untereinander).
@@ -628,8 +634,7 @@ beendeten Go-Partien jedes Laufs; eine Nummer öffnet das Nachspielen. Die Ansic
 „Partien“ lassen sich die beendeten Partien eines Go-Laufs auf dem Go-Brett Zug für Zug nachspielen,
 mit gefangenen Steinen und Zugzeit (SGF gibt es dort nicht; das schreibt `sigo-match --sgf`). Go-Läufe stehen [in der Warteschlange](#go-läufe-in-der-warteschlange), aber nicht im Archiv oder in den Meldungen.
 
-Das Dashboard zeigt immer nur ein Spiel und zählt die Werte für Go nie mit denen für Schach zusammen. Hat eine
-Ansicht Werte für beide, wählt oben ein Umschalter „Schach | Go“ das Spiel; die Wahl bleibt gemerkt. Für Go:
+Das Dashboard zeigt immer nur ein Spiel und zählt die Werte für Go nie mit denen für Schach zusammen. Der Schalter „Schach | Go“ in der Kopfzeile wählt das Spiel (siehe [Schach oder Go](#schach-oder-go)). Für Go:
 
 - **Übersicht:** der laufende Lauf und die Läufe der letzten 7 Tage.
 - **SPRT:** jeder laufende oder neuere Lauf mit Grenzen: LLR und sein Verlauf, Partien, Siege und

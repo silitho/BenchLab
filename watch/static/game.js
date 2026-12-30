@@ -1,0 +1,54 @@
+'use strict';
+// ME-866: chess or Go, one switch in the header for all pages. It is there only if there is something of
+// both; then every page shows the chosen game only.
+const Game=(()=>{
+  // The page script sets <html lang> after this file has loaded
+  const T=(de,en)=>document.documentElement.lang==='de'?de:en;
+  let chosen='chess';try{if(localStorage.getItem('game')==='go')chosen='go'}catch(e){}
+  let bar=null;
+  function choose(id){
+    if(id===chosen)return;
+    try{localStorage.setItem('game',id)}catch(e){}
+    // A game to replay or a tournament named in the address belongs to the other game
+    const u=new URL(location.href);u.searchParams.delete('game');if(u.pathname.endsWith('tournament'))u.hash='';
+    history.replaceState(null,'',u);location.reload();
+  }
+  // The game to show; '' while there is only one, then everything is shown
+  function of(present){
+    const both=!!present?.chess&&!!present?.go;
+    if(both&&!bar){
+      bar=document.createElement('span');bar.className='gamesel';bar.setAttribute('role','group');bar.setAttribute('aria-label',T('Spiel','Game'));
+      for(const [id,name] of [['chess',T('Schach','Chess')],['go','Go']]){
+        const b=bar.appendChild(document.createElement('button'));b.type='button';b.textContent=name;b.dataset.game=id;
+        b.setAttribute('aria-pressed',String(id===chosen));b.onclick=()=>choose(id);
+      }
+      document.querySelector('header.top .langsel').before(bar);
+    }
+    if(bar)bar.hidden=!both;
+    if(both)document.body.dataset.game=chosen;else delete document.body.dataset.game;
+    return both?chosen:'';
+  }
+  // The state of the server without what belongs to the other game
+  function state(s){
+    const game=of(s.present);if(!game)return s;
+    const go=game==='go',mine=x=>!!x.go===go;
+    const goSearches=new Set((s.bayes??[]).filter(b=>b.go).map(b=>b.id));
+    const out={...s,tuning:(s.tuning??[]).filter(mine),bayes:(s.bayes??[]).filter(mine),
+      optimizing:(s.optimizing??[]).filter(o=>goSearches.has(o.id)===go),
+      events:(s.events??[]).filter(e=>(e.game==='go')===go),queue:queue(s.queue,go)};
+    Object.assign(out,go?{go_only:true,runs:[],lichess:[],bot:null,has_bot:false,sources:[],progress:[],ratings:null,epd:[],balance:null,versions:[],health:[],opponents:[],strength:null}
+      :{go_only:false,go:[],go_sources:[],go_week:[],go_board:null,ogs:null,ogs_games:[],ogs_record:null});
+    return out;
+  }
+  // The queue of one game, with its own sum; start and end of a test stay as the computer will run it
+  function queue(q,go){
+    if(!q)return q;
+    const items=q.items.filter(i=>(i.game==='go')===go);
+    if(!items.length)return null;
+    const open=items.filter(i=>!i.state.includes('erledigt')),sum=k=>open.reduce((a,i)=>a+(i[k]??0),0);
+    const unknown=open.filter(i=>i.remaining_minutes==null).length;
+    return{...q,items,total:{items:open.length,unknown,remaining_minutes:sum('remaining_minutes'),total_minutes:sum('total_minutes'),
+      end:unknown||!open.length?null:Math.max(...open.map(i=>i.end??0))||null,at_latest:open.some(i=>i.at_latest),estimate:open.some(i=>i.estimate)}};
+  }
+  return{of,state};
+})();

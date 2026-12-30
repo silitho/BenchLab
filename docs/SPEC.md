@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.35.5. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.36.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -90,9 +90,8 @@ distributing games over several computers.
   shown.
 - TOURN-5 The page takes everything from `/api/tournament`: players and results, with no figure that
   only chess has. *(no test)*
-- TOURN-7 With tournaments of chess and of Go, a switch "Chess | Go" shows the list of one game at a
-  time (the same choice as on the dashboard); without a named tournament the default is one of the game
-  asked for (`game=`). With one game only there is no switch.
+- TOURN-7 The tournament page shows the tournaments of one game at a time, chosen with the switch of the
+  header (WATCH-45); without a named tournament the default is one of the game asked for (`game=`).
 - TOURN-6 The figures of the engine under test (test card, dashboard) count its own games only, also
   in a round robin.
 
@@ -140,8 +139,8 @@ distributing games over several computers.
   is estimated from the number of games, the games at once and the time per move measured in other Go
   matches (same board first), without any from `--time` as an upper limit, else it stays open. A running
   match uses its pace after 10 games.
-- GO-11 The dashboard shows Go apart from chess, one game at a time: a switch "Chess | Go" at the top of
-  a view, only if that view has figures of both; no sum, Elo or rating list joins the two. SPRT: per match with bounds LLR and its course, games, wins and losses, Elo and the
+- GO-11 The dashboard shows Go apart from chess, one game at a time, chosen with the switch of the header
+  (WATCH-45); no sum, Elo or rating list joins the two. SPRT: per match with bounds LLR and its course, games, wins and losses, Elo and the
   game pairs. Engine: per match and engine the games, losses on time (`+T`), failures (`+F`), mean
   and longest time per move. Opponents: the pairings of engines from the `stats` events, without
   "neu" against "alt", which are SPRT tests; no Elo if every point went one way. Each pairing also has a
@@ -281,6 +280,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-42 | **SiGo on OGS:** from the folder of its games (`[ogs] games`, default `ogs/games`) the page shows the running or latest game with board, clocks, last search and win-chance curve, a note while it plays, the finished games to replay (the SGF file decides about the moves) and the wins and losses by colour, speed and ranking, apart from chess. Without the collector a game shows without names; without the folder nothing appears. `gtp2ogs` counts as a bot in the load. | `tests/test_ogs.py`: running game, finished game with record and replay, missing folder. |
 | WATCH-43 | **Calm running test:** the figures of a running match stand in at most three columns and do not wrap; the filter buttons of the queue look like the other buttons and lead to their part of the list; the bar of the queue has straight edges; there is no big screen. The server builds the state about every 30 seconds by itself. | In the browser. |
 | WATCH-44 | **All tests at a glance:** the Tests view begins with one line per stored match, running ones first, then by latest game: LLR with its bounds (or Elo), name, date, code comparison, time control, games, wins, losses, draws and game pairs; green passed or clearly better, red failed or clearly worse, yellow running. The name opens the match. | `tests/test_dense.py`: the archive holds what a line needs; the lines in the browser. |
+| WATCH-45 | **One game at a time:** if there is something of chess and something of Go (tests, bot, queue), the header of every page has a switch "Chess \| Go" before the language menu; the browser keeps the choice. Spectator page, tournament page and dashboard then show only what belongs to the chosen game, and the queue counts and sums only its tests. With one game only there is no switch and everything is shown. | With Go runs only: no switch. With both: switching hides every list, board and figure of the other game. |
 
 ## Dashboards (DASH)
 

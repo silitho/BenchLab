@@ -10,7 +10,6 @@ const T=(de,en)=>LANG==='de'?de:en,LOCALE=T('de-DE','en-GB');
 document.documentElement.lang=LANG;
 $('heading').textContent=T('Turniere','Tournaments');$('picklabel').textContent=T('Turnier','Tournament');
 $('dash').href='dashboard?lang='+LANG;
-$('games').setAttribute('aria-label',T('Spiel','Game'));
 for(const [id,de,en] of [['now','Jetzt','Now'],['queue','Tests','Tests'],['tournament','Turniere','Tournaments'],['results','Ergebnisse','Results'],['replay','Partien','Games']]){
   const a=$('views').appendChild(document.createElement('a'));a.textContent=T(de,en);
   a.href=id==='tournament'?'tournament?lang='+LANG:'./?lang='+LANG+'#'+(id==='replay'?'games':id);if(id==='tournament')a.setAttribute('aria-current','page');
@@ -82,17 +81,12 @@ function gameList(t){
 }
 
 let shown='';
-// The same choice as on the dashboard
-let game='';try{game=localStorage.getItem('game')??''}catch(e){}
+const storedGame=()=>{try{return localStorage.getItem('game')??'chess'}catch(e){return''}};
 const chosen=()=>decodeURIComponent(location.hash.slice(1));
 function show(data){
   const key=JSON.stringify(data);if(key===shown)return;shown=key;
-  const t=data.tournament;
-  // One game at a time; the switch is there only if both have a tournament.
-  const now=t?.game,list=data.list.filter(r=>r.game===now),both=data.list.length>list.length;
-  $('games').hidden=!both;
-  $('games').replaceChildren(...both?[['chess',T('Schach','Chess')],['go','Go']].map(([id,name])=>{const b=el('button','',name);b.type='button';b.setAttribute('aria-pressed',String(now===id));
-    b.onclick=()=>{game=id;try{localStorage.setItem('game',id)}catch(e){}history.replaceState(null,'',location.pathname+location.search);refresh()};return b}):[]);
+  // One game at a time, chosen with the switch of the header (game.js)
+  const now=Game.of(data.present)||data.tournament?.game,t=data.tournament?.game===now?data.tournament:null,list=data.list.filter(r=>r.game===now);
   $('pick').hidden=list.length<2;
   $('choice').replaceChildren(...list.map(r=>{const o=el('option','',(r.title||r.id)+(r.running?T(' (läuft)',' (running)'):''));o.value=r.id;return asis(o)}));
   if(t)$('choice').value=t.id;
@@ -103,7 +97,7 @@ let timer=0,asked=0;
 async function refresh(){
   clearTimeout(timer);const mine=++asked;
   if(!document.hidden)try{
-    const r=await fetch(`api/tournament?lang=${LANG}&id=${encodeURIComponent(chosen())}&game=${game}`,{cache:'no-store'});if(!r.ok)throw 0;
+    const r=await fetch(`api/tournament?lang=${LANG}&id=${encodeURIComponent(chosen())}&game=${storedGame()}`,{cache:'no-store'});if(!r.ok)throw 0;
     const data=await r.json();if(mine!==asked)return;
     $('offline').hidden=true;show(data);
   }catch(e){if(mine!==asked)return;$('offline').hidden=false}

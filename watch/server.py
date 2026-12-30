@@ -155,6 +155,11 @@ class Watch:
                 has_go = bool(gos or go_tuned or ogs_game)
                 go_only = has_go and not chess
                 # Go has its own figures: nothing of it is added to those of chess.
+                # ME-866: which game a queue entry belongs to, for the switch of the pages
+                for item in (queue or {}).get("items", []):
+                    folder = item.get("folder")
+                    if folder and any(g == folder or g.startswith(folder + "/") for g in gos):
+                        item["game"] = "go"
                 go_board, go_rated = self.go.board(host["measuring"])
                 self.titles(go_board["engines"])
                 self.titles(go_board["matches"])
@@ -162,6 +167,7 @@ class Watch:
                 go_board["ratings"] = self.go_ratings.state(go_rated, host["measuring"])
                 self.data = {"time": time.time(), "bot": self.bot.state_json(), "machine": host,
                                         "has_bot": has_bot, "go_only": go_only,
+                                        "present": {"chess": bool(chess), "go": has_go},
                                         "go_week": self.go.week(go, host["measuring"]),
                                         "go_board": go_board if self.go.find() or go_tuned else None,
                                         "runs": runs,
@@ -330,7 +336,10 @@ class Watch:
             if run:
                 run.update()
                 one = self.tournament(run, running.get(key), next(r for r in rows if r["id"] == key))
-            return encode({"list": rows, "tournament": one}, lang)
+            out = {"list": rows, "tournament": one}
+            if all(self.data["present"].values()):  # ME-866: the header offers the switch
+                out["present"] = self.data["present"]
+            return encode(out, lang)
 
     def go_title(self, key):
         run = self.go.runs.get(key) or gorun.GoRun(key, self.go.find()[key][0])
@@ -508,6 +517,7 @@ class Handler(BaseHTTPRequestHandler):
              "/trends.css": (HERE, "static/trends.css", "text/css"),
              "/losses.js": (HERE, "static/losses.js", "text/javascript"),
              "/lang.js": (HERE, "static/lang.js", "text/javascript"),
+             "/game.js": (HERE, "static/game.js", "text/javascript"),
              "/dashboard": (HERE, "static/dashboard.html", "text/html"),
              "/tournament": (HERE, "static/tournament.html", "text/html"),
              "/tournament.js": (HERE, "static/tournament.js", "text/javascript"),

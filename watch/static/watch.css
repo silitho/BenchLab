@@ -143,3 +143,6 @@ button.brief{cursor:pointer}.brief>span:first-child{overflow-wrap:anywhere}.brie
 /* No figure leaves its tile: long values wrap between words, very long words anywhere (ME-861) */
 .nums div{min-width:0}.nums dt,.nums dd{min-width:0;overflow-wrap:break-word}
 #queuesum>p{margin:20px 0 14px}#queuesum .nums{margin-bottom:6px}#queue,#queuesum{scroll-margin-top:12px}
+/* ME-866: one game at a time; what the other one has is not shown, not even as an empty box */
+body[data-game=go] :is(#botsec,#botscoresec,#lossessec,#balancesec,#openingsec,#measuresec,#versionsec,#progresssec,#epdsec,#densesec,#allgames,#restabs [data-tab=opponents],#restabs [data-tab=engine],#restabs [data-tab=openings]){display:none!important}
+body[data-game=chess] :is(#ogssec,#ogsrecordsec){display:none!important}
