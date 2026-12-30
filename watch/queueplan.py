@@ -262,7 +262,9 @@ def plan(queue, root, live, history, measuring, waiting=(), tunings=(), optimizi
         elif entry.get("done"):
             item.update(state="erledigt", remaining_minutes=0, total_minutes=entry.get("actual_minutes"),
                         basis=Msg("von Hand als erledigt eingetragen"))
-        elif later and not spec.get("games"):  # matches may change places; they leave a folder anyway
+        # matches may change places; they leave a folder anyway. A run that is set up and waits has not
+        # happened, whatever runs behind it (ME-880): a Go match names no rounds to tell it by.
+        elif later and not spec.get("games") and not any(belongs(w["id"], folder) for w in waiting):
             item.update(state="vermutlich erledigt", remaining_minutes=0,
                         basis=Msg("ein späterer Test läuft schon; hier liegt kein Testordner vor"))
         else:
