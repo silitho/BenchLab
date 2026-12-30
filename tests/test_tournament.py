@@ -145,6 +145,8 @@ class RoundRobin(Folder):
                          ("roundrobin", 6, 12, False, []))
         self.assertEqual([p["name"] for p in t["players"]], ["Mine", "Beta", "Alpha"])
         self.assertEqual(t["cells"][0][1]["points"], 1)
+        # WATCH-39: the finished games to replay, newest first
+        self.assertEqual([g["n"] for g in t["games"]], [5, 4, 3, 2, 1, 0])
         # A match of two is not a tournament.
         shutil.rmtree(os.path.join(self.dir, "runs"))
         put(self.dir, "match.pgn", '[White "x"]\n[Black "y"]\n[Result "1-0"]\n\n1. e4 1-0\n\n')

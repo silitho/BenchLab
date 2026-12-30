@@ -9,8 +9,12 @@ const LANG=pick(new URLSearchParams(location.search).get('lang'))??pick(stored)?
 const T=(de,en)=>LANG==='de'?de:en,LOCALE=T('de-DE','en-GB');
 document.documentElement.lang=LANG;
 $('heading').textContent=T('Turniere','Tournaments');$('picklabel').textContent=T('Turnier','Tournament');
-$('live').textContent=T('Zuschauerseite','Spectator page');$('live').href='./?lang='+LANG;$('dash').href='dashboard?lang='+LANG;
+$('dash').href='dashboard?lang='+LANG;
 $('games').setAttribute('aria-label',T('Spiel','Game'));
+for(const [id,de,en] of [['now','Jetzt','Now'],['queue','Tests','Tests'],['tournament','Turniere','Tournaments'],['results','Ergebnisse','Results'],['replay','Partien','Games']]){
+  const a=$('views').appendChild(document.createElement('a'));a.textContent=T(de,en);
+  a.href=id==='tournament'?'tournament?lang='+LANG:'./?lang='+LANG+'#'+(id==='replay'?'games':id);if(id==='tournament')a.setAttribute('aria-current','page');
+}
 $('offline').textContent=T('Keine Verbindung zum Testrechner. Die Anzeige steht.','No connection to the test computer. The page has stopped updating.');
 
 const el=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids.filter(k=>k!=null&&k!==false).map(k=>k instanceof Node?k:String(k)));return e};
@@ -68,6 +72,15 @@ function status(t){
     t.now.length?el('p','dim',T('Am Brett: ','Being played: '),asis(el('span','',t.now.map(g=>`${g[0]} – ${g[1]}`).join(' · ')))):null);
 }
 
+// The latest finished games of a chess tournament; a click opens one on the spectator page
+function gameList(t){
+  if(!t.games?.length)return null;
+  return el('section','card',el('h2','',T('Partien','Games')),el('p','dim',T(`Die letzten ${t.games.length} beendeten Partien. Ein Klick spielt eine nach.`,`The latest ${t.games.length} finished games. A click replays one.`)),
+    el('ol','gamelist',...t.games.map(g=>{
+      const a=el('a','',el('span','dim',g.n+1),asis(el('span','',`${g.white} – ${g.black}`)),el('b','',g.result??''),el('small','dim',g.opening??''));
+      a.href=`./?lang=${LANG}&game=${encodeURIComponent(t.id)}:${g.n}#games`;return el('li','',a)})));
+}
+
 let shown='';
 // The same choice as on the dashboard
 let game='';try{game=localStorage.getItem('game')??''}catch(e){}
@@ -83,7 +96,7 @@ function show(data){
   $('pick').hidden=list.length<2;
   $('choice').replaceChildren(...list.map(r=>{const o=el('option','',(r.title||r.id)+(r.running?T(' (läuft)',' (running)'):''));o.value=r.id;return asis(o)}));
   if(t)$('choice').value=t.id;
-  $('main').replaceChildren(...t?[status(t),standings(t),crosstable(t)]:[el('section','card',el('h2','',T('Noch kein Turnier','No tournament yet')),
+  $('main').replaceChildren(...t?[status(t),standings(t),crosstable(t),gameList(t)].filter(Boolean):[el('section','card',el('h2','',T('Noch kein Turnier','No tournament yet')),
     el('p','dim',T('Ein Turnier ist ein Match mit drei oder mehr Engines, zum Beispiel: sprt.py tournament engine-a engine-b engine-c','A tournament is a match with three or more engines, for example: sprt.py tournament engine-a engine-b engine-c')))]);
 }
 let timer=0,asked=0;

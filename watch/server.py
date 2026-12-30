@@ -365,7 +365,8 @@ class Watch:
                    running=row["running"], played=data["played"], total=data["total"], tc=info.get("tc"),
                    end=data["pace"].get("end"),
                    now=[[names.get(g["white"], g["white"]), names.get(g["black"], g["black"])]
-                        for g in data["live"]])
+                        for g in data["live"]],
+                   games=data.get("finished", []))  # ME-847: the latest ones, to replay on the spectator page
         return out
 
     def losses(self, lang=None):

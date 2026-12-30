@@ -11,10 +11,11 @@
 <link rel="stylesheet" href="tournament.css">
 <link rel="stylesheet" href="header.css">
 </head>
-<body data-name="{{name}}">
+<body class="spectator" data-name="{{name}}">
 <header class="top">
 <div class="id"><img src="logo.svg" alt="" width="48" height="48"><div><span class="brand" translate="no">BenchLab <span class="ver">{{version}}</span></span><h1><span translate="no">{{name}}</span> – <span id="heading">Tournaments</span></h1></div></div>
-<p><a href="./" id="live">Spectator page</a><a href="dashboard" id="dash">Dashboard</a><span class="langsel"><button id="lang" type="button" translate="no" aria-haspopup="true" aria-expanded="false">DE ▾</button><span id="langmenu" class="langmenu" hidden translate="no"><button type="button" data-lang="en">EN</button><button type="button" data-lang="de">DE</button></span></span></p>
+<nav class="views" id="views"></nav>
+<p><a href="dashboard" id="dash">Dashboard</a><span class="langsel"><button id="lang" type="button" translate="no" aria-haspopup="true" aria-expanded="false">DE ▾</button><span id="langmenu" class="langmenu" hidden translate="no"><button type="button" data-lang="en">EN</button><button type="button" data-lang="de">DE</button></span></span></p>
 </header>
 <p id="offline" hidden></p>
 <main>
