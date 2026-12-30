@@ -508,7 +508,7 @@ Hinweise stehen über jeder Ansicht.
 | Jetzt | Läuft gerade | die laufenden Matches, je als Karte mit dem spätesten erwarteten Ende; Knopf „Großbild“ |
 | Jetzt | Laufende Partie auf Lichess | laufende oder letzte Partie deines Bots: Brett, Uhren, Bewertung, Tiefe, Knoten, erwartete Zugfolge, Bewertungskurve. Während einer Partie offen, sonst zugeklappt. Ohne Bot-Dateien ausgeblendet |
 | Jetzt | Als Nächstes, Zuletzt beendet, Spielstärke, Lichess, Meldungen | kurz neben dem laufenden Test: die nächsten drei geplanten Tests, die letzten drei Ergebnisse, die Elo deiner Engine, was der Bot tut, die Meldungen |
-| Jetzt | Der Testrechner | Last und Kerne in einer Zeile; aufgeklappt Arbeitsspeicher und Rechenzeit von Testpartien, Bot, Seite und allem anderen |
+| Jetzt | Der Testrechner | Last und Kerne in der Überschrift; darunter Arbeitsspeicher und Rechenzeit von Testpartien, Bot, Seite und allem anderen |
 | Tests | Tests | geplante, laufende und beendete Tests mit Zeiten; ein Klick auf einen Eintrag oben führt zu seinen Details, gruppiert nach Läuft, Geplant und Erledigt, jede Gruppe einklappbar. Ein laufender Test mit bekannter Partienzahl hat einen eigenen Fortschrittsbalken mit Prozentangabe, auch eine Bayes-Optimierung |
 | Ergebnisse | Beendete Tests | in den letzten 3 Tagen beendete Tests, je eine Zeile mit Urteil und Elo; Klick öffnet die Karte |
 | Ergebnisse | Fortschritt von … | alle gespeicherten SPRT-Tests mit Elo und Ergebnis, Summe der angenommenen Änderungen, Rangliste |

@@ -485,7 +485,7 @@ notes stand above every view.
 | Now | Running now | the running matches, each as a card with the latest expected end; button "Big screen" |
 | Now | Current game on Lichess | current or last game of your bot: board, clocks, score, depth, nodes, expected line, score curve. Open while a game runs, else folded. Hidden without bot files |
 | Now | Next, Finished last, Strength, Lichess, Messages | beside the running test, short: the next three planned tests, the last three results, your engine's Elo, what the bot is doing, the messages |
-| Now | The test computer | load and cores in one line; open it for memory and the CPU time of test games, bot, page and everything else |
+| Now | The test computer | load and cores in the heading; below, memory and the CPU time of test games, bot, page and everything else |
 | Tests | Tests | planned, running and finished tests with times; a click on an entry at the top leads to its details, grouped into Running, Planned and Finished, each of which can be closed. A running test with a known number of games has its own progress bar with the percentage, a Bayesian optimization included |
 | Results | Finished tests | tests that ended in the last 3 days, one line each with verdict and Elo; click for the card |
 | Results | Progress of … | all stored SPRT tests with Elo and result, sum of accepted changes, rating list |
