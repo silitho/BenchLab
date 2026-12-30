@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.27.6. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.28.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -265,6 +265,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-33 | **Durations:** spectator page and dashboard name every duration in days, hours and minutes; without a whole day in hours and minutes, under an hour in minutes. | 2403 minutes read "1 day 16 h 3 min", 436 minutes "7 h 16 min". |
 | WATCH-34 | **Evaluation of start positions:** with `[paths] evaluation_engine` every position shown in the opening balance carries the engine\'s evaluation seen from White (depth 18, one thread, lowest priority, kept in `evaluations.json` beside the cache, none while a speed measurement runs). Without it none is shown. | An engine reporting +30 with Black to move gives −30; a second start asks no engine. |
 | WATCH-35 | **Lichess in one section:** scores and losses of the bot stand in one section of the Results view, key figures first, then blocks with the same three columns (name, bar, value); five openings show, the others are folded. | At 375 px the page does not scroll sideways and no block is cut off. |
+| WATCH-36 | **Thrown advantages of the Lichess bot:** beside the losses the Results view counts the games in which the bot's own score reached +1.5 pawns, split into won, drawn and lost. For the drawn and lost ones it shows the phase and time left at the last move with such a score, the openings (games with the advantage, not won) and a list that opens each game; how often the bot still saw the advantage at its last move is named. The openings of the losses name won, drawn and lost games. | A draw after scores 0.2, 2.5, 0.1, 0.0 counts as thrown at the second move; a won game with such a score counts only for comparison; a game that never reached +1.5 does not count. |
 
 ## Dashboards (DASH)
 
