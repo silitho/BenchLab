@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.33.1 (2026-12-30)
+
+- The box "Test computer" is always open (ME-854).
+
 ## 0.33.0 (2026-12-30)
 
 - Spectator page, new layout, part 4: "Results" has the tabs strength, opponents, engine, Lichess and openings; opponents and engine health are now there too, and "Games" lists every game of a test with filters (ME-848).
