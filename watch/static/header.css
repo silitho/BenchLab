@@ -9,10 +9,10 @@ header.top h1{margin:0;font-size:28px;line-height:1.15;font-weight:800;letter-sp
 header.top p{margin:0;display:flex;flex-wrap:wrap;gap:10px;font-size:16px;line-height:1.5}
 header.top a,header.top button{display:inline-flex;align-items:center;min-height:44px;margin:0;padding:0 14px;border:1px solid #ffffff80;border-radius:8px;background:none;color:#fff;font:inherit;font-weight:400;text-decoration:none;cursor:pointer}
 header.top .langsel{position:relative;display:flex}
-header.top .langmenu{position:absolute;top:calc(100% + 6px);right:0;z-index:20;display:flex;flex-direction:column;gap:4px;padding:8px;background:#1e2225;border:1px solid #ffffff55;border-radius:10px;box-shadow:0 8px 24px #0006}
+header.top .langmenu{position:absolute;top:calc(100% + 6px);right:0;z-index:20;display:flex;flex-direction:column;gap:4px;padding:8px;background:#23453a;border:1px solid #ffffff55;border-radius:10px;box-shadow:0 8px 24px #0006}
 header.top .langmenu[hidden]{display:none}
 header.top p .langmenu button{width:84px;border-color:transparent}
 header.top p .langmenu button:hover{border-color:#ffffff80}
-header.top p .langmenu button[aria-current]{background:#285a97}
+header.top p .langmenu button[aria-current]{background:#3ecf78;border-color:#3ecf78;color:#20282d;font-weight:700}
 header.top a{justify-content:center;width:160px;padding:0}header.top button{justify-content:center;width:92px;padding:0}
 @media (max-width:600px){header.top{flex-direction:column;align-items:flex-start}header.top h1{font-size:23px}header.top p{gap:8px;width:100%;flex-wrap:nowrap}header.top p a{flex:1 1 0;width:auto;min-width:0;font-size:14px}header.top p button{flex:none;width:80px;font-size:14px}}

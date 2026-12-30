@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.27.1. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.27.2. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -261,6 +261,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-29 | **Openings of the engine:** from the games against other engines and the bot's games, per opening (PGN tag `Opening` without the variation, else the name of the start position): games, score with 95 % range (from 10 games), score as White and as Black; the 20 most frequent. A game stored twice counts once; matches of two own versions do not count. | Two copies of one gauntlet give the same figures as one. |
 | WATCH-30 | **Influence in a Bayesian optimization:** the dashboard view Bayes compares the parameters by how much the estimate differs between their best and worst value, says when no difference is larger than the uncertainty, and draws the measured iterations as dots in each curve. | In the browser: one bar per parameter, and dots in the curves. |
 | WATCH-31 | **Language menu:** every page has a button in the header that names the shown language (`DE ▾`, `EN ▾`); it opens a list with EN and DE, the shown one marked. A click elsewhere or Escape closes it. | The list has EN and DE with the current one marked; choosing the other one changes the language. |
+| WATCH-32 | **Game on Lichess and replay, compact:** the board is at most 340 px wide and the moves are running text with move numbers, not a table with one row per move. | At 1200 px several move pairs stand in one line. |
 
 ## Dashboards (DASH)
 
