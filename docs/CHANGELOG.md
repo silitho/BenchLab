@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.39.6 (2026-12-30)
+
+- Losses: more room between "All lost games" and the EPD link; the explanations of the turning move and of the thrown advantages stand under the summary of their section (ME-884).
+
 ## 0.39.5 (2026-12-30)
 
 - The dashboard view "Control" with its token field is gone; the Queue view does its work (ME-882).
