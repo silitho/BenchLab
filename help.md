@@ -521,6 +521,18 @@ make it a rough comparison.
 [lichess-bot](https://github.com/lichess-bot-devs/lichess-bot). Set `[bot] account` to the bot's
 user name so that the page knows its side.
 
+## Win rates of Go games
+
+A Go match records moves and times, but no evaluation. Name a GTP engine that knows `lz-analyze` (SiGo, Leela Zero or KataGo, which then has to report the win rate of the side to move) in `benchlab.ini`:
+
+```ini
+[go]
+analyze = /path/to/sigo
+seconds = 0.3
+```
+
+The page then goes through every finished Go game by itself, newest match first, a game you look at before the others, and keeps the results in the folder `goeval` beside `--cache`. It waits while a test or a speed measurement runs. The replay shows the win rate as a curve (Black above) and per move. It is the judgement of this engine afterwards, not what the players saw during the game. A game of 80 moves takes about 25 seconds at 0.3 seconds per move.
+
 ## Chess or Go
 
 If there is something of both games, the header of every page has a switch "Chess | Go" before the language
@@ -606,7 +618,7 @@ bounds and a gauntlet. If the test folder holds Go matches only, the pages leave
 the archive, and on the dashboard the Elo, speed and chart cards. The dashboard view "Games" lists the finished
 Go games of every match; a number opens the replay. The queue view,
 "Next" and the queue card are shown when a Go match is waiting. In the view "Games" the finished games of a Go match are replayed on a Go board, move by move, with
-captured stones and the time per move, also as a curve (Black upwards). A match records no evaluation, so there is no score curve. No SGF download there; `sigo-match --sgf` writes those. Go matches are [in the queue](#go-matches-in-the-queue), but not in the
+captured stones and the time per move, also as a curve (Black upwards). The win rate curve needs [an engine that evaluates](#win-rates-of-go-games). No SGF download there; `sigo-match --sgf` writes those. Go matches are [in the queue](#go-matches-in-the-queue), but not in the
 archive or the messages.
 
 The dashboard shows one game at a time and never adds the figures of Go to those of chess. The switch "Chess | Go" of the header chooses the game (see [Chess or Go](#chess-or-go)). For Go:
@@ -1019,6 +1031,8 @@ Rules:
 | `[paths] runs` | empty | `sprt.py` | folder for runs instead of `runs/` below the current folder |
 | `[reference] <engine name>` | none | page | rating of an opponent, for the current Elo |
 | `[bot] account` | empty | page | user name of the Lichess bot |
+| `[go] analyze` | empty | page | GTP engine with `lz-analyze` for the win rates of finished Go games; empty: none |
+| `[go] seconds` | `0.3` | page | thinking time per move for them |
 | `[ogs] games` | empty | page | folder with the games of SiGo on OGS |
 | `[bot] log` | empty | page | log of lichess-bot |
 | `[bot] pgn` | empty | page | finished games of the bot |

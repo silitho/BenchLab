@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.36.2. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.37.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -281,6 +281,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-43 | **Calm running test:** the figures of a running match stand in at most three columns and do not wrap; the filter buttons of the queue look like the other buttons and lead to their part of the list; the bar of the queue has straight edges; there is no big screen. The server builds the state about every 30 seconds by itself. | In the browser. |
 | WATCH-44 | **All tests at a glance:** the Tests view begins with one line per stored match, running ones first, then by latest game: LLR with its bounds (or Elo), name, date, code comparison, time control, games, wins, losses, draws and game pairs; green passed or clearly better, red failed or clearly worse, yellow running. The name opens the match. Go matches stand in the same kind of list: LLR with its bounds or Elo, board size and time, games, wins, losses, draws and pairs; the name of a finished one opens its games for replay. | `tests/test_dense.py`: the archive holds what a line needs; the lines in the browser. |
 | WATCH-45 | **One game at a time:** if there is something of chess and something of Go (tests, bot, queue), the header of every page has a switch "Chess \| Go" before the language menu; the browser keeps the choice. Spectator page, tournament page and dashboard then show only what belongs to the chosen game, and the queue counts and sums only its tests. With one game only there is no switch and everything is shown. | With Go runs only: no switch. With both: switching hides every list, board and figure of the other game. |
+| WATCH-46 | **Win rates of Go games:** with `[go] analyze` set, the page lets that GTP engine (`lz-analyze`) go through every finished Go game by itself, the game somebody looks at first. It does nothing while a test or a speed measurement runs and keeps the results beside the archive cache. The replay shows the win rate of Black as a curve and per move, and says so while it is still missing. | With Go runs only: no switch. With both: switching hides every list, board and figure of the other game. |
 
 ## Dashboards (DASH)
 

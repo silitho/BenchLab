@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.37.0 (2026-12-30)
+
+- Go games are evaluated by themselves: with `[go] analyze` set, an engine goes through every finished game while no test runs, and the replay shows the win rate as a curve (ME-869).
+
 ## 0.36.2 (2026-12-30)
 
 - Replay of a Go game: curve of the time per move, and the move list in number–Black–White blocks as in chess (ME-868).
