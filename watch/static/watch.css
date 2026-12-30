@@ -157,7 +157,7 @@ body[data-game=chess] :is(#ogssec,#ogsrecordsec){display:none!important}
 .cards:has(>.wide){display:flex;flex-wrap:wrap;align-items:stretch}.cards:has(>.wide)>*{flex:1 1 300px;min-width:0}.cards:has(>.wide)>.wide{flex-basis:100%}
 details.toggle+p.epd{margin:24px 0 12px}
 p.explain{margin:8px 0 0;max-width:70em}
-.about{display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px;margin:-16px max(12px,calc((100vw - 1180px)/2),2vw) 40px}.about img{flex:none;border-radius:8px}.about div{flex:1 1 220px;min-width:0}.about p{margin:0}
+.about{display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px;margin:-16px max(12px,calc((100vw - 1180px)/2),2vw) 40px}.about img{flex:none;border-radius:8px}.about div{flex:1 1 220px;min-width:0}.about p{margin:0;font-size:16px;line-height:24px}.about p.dim{font-size:13px}
 .about .links{display:flex;flex-wrap:wrap;gap:10px}.about .links a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font-weight:700;text-decoration:none}.about .links a:hover{border-color:var(--accent)}
 .logbox{margin:16px max(12px,calc((100vw - 1180px)/2),2vw) 24px}.logbox h2{margin:0 0 14px}.logbox .densefilter{margin-bottom:14px}.logbox .densefilter input{max-width:320px;margin-left:auto}
 .logbox table{width:100%;border-collapse:collapse;background:var(--bg);border-radius:10px;overflow:hidden}.logbox th,.logbox td{text-align:left;vertical-align:baseline;padding:9px 12px;border-bottom:1px solid var(--line)}
@@ -171,3 +171,4 @@ p.explain{margin:8px 0 0;max-width:70em}
 @media(max-width:700px){.logbox .densefilter input{max-width:none;margin-left:0}}
 .densefilter{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 4px}.densefilter span{display:flex;flex-wrap:wrap;gap:6px}.densefilter button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#20282d;font-weight:700}
 .densefilter input{flex:1 1 220px;min-width:0;max-width:420px;min-height:40px;font:inherit;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit}#densecount{margin:0 0 10px}
+@media(max-width:600px){.about img{width:56px;height:56px}.about div{flex-basis:0}.about p{font-size:15px;line-height:20px}.about p.dim{font-size:12px;line-height:18px}}

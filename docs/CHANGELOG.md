@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.40.3 (2026-12-30)
+
+- The BenchLab card on the start view says "This page is powered by BenchLab", its two lines as high as the logo (ME-892).
+
 ## 0.40.2 (2026-12-30)
 
 - The buttons of the header always stand at the top right, the menu in a row below (ME-890).
