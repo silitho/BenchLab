@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.4 (2026-12-30)
+
+- Spectator page: the moves of the game on Lichess and of the replay are set in a smaller type (ME-834).
+
 ## 0.27.3 (2026-12-30)
 
 - Spectator page and dashboard: every duration reads the same, in days, hours and minutes, or hours and minutes without a whole day (ME-833).
