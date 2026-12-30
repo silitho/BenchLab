@@ -869,6 +869,7 @@ def main():
         server.watch = Watch(a, benchlab_config.load(a.config, a.root))
     except ValueError as e:
         sys.exit("ERROR: %s" % e)
+    server.watch.events.tidy()
     server.watch.events.version(benchlab_config.VERSION)
     server.watch.events.start()
     server.watch.goeval.start()

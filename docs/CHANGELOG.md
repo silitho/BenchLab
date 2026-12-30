@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.40.2 (2026-12-30)
+
+- The buttons of the header always stand at the top right, the menu in a row below (ME-890).
+- "Events" is now called "Log" ("Protokoll"), so that it does not look like "Results", and is easier to read: grouped by day, coloured labels (passed, failed, problem), the filter as buttons beside the search, the test in its own column and the figures in the comment. Messages taken over from before are split up the same way, and a parameter search outside the test folder is no longer reported. An entry of a new result or problem unfolds to the figures of the test and, for trouble, the lines about it (ME-891).
+
 ## 0.40.1 (2026-12-30)
 
 - "All tests at a glance" can be narrowed by result (running, passed, failed, open) and searched, and shows 25 tests a page (ME-889).

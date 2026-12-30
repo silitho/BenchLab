@@ -93,6 +93,29 @@ class Log(unittest.TestCase):
         box.version("9.9.9")
         self.assertEqual(sorted(e[0] for e in self.names(box)), ["Device paired", "New BenchLab version"])
 
+    def test_a_message_of_before_gets_the_columns_and_a_run_outside_is_dropped(self):
+        log = journal.Journal(self.path)
+        for german, english in (("„A“ ist beendet: angenommen. 370 Partien, +66.5 ± 20.9 Elo.",
+                                 '"A" has ended: accepted. 370 games, +66.5 ± 20.9 Elo.'),
+                                ("„../../tmp/me-bayes“ läuft nicht mehr, nach 0 von 40 Iterationen.",
+                                 '"../../tmp/me-bayes" is no longer running, after 0 of 40 iterations.')):
+            log.add("result", Msg("Meldung"), comment=events.Both(german, english))
+        log.convert(lambda e: events.from_message(e, {}))
+        got = journal.Journal(self.path).entries("de")
+        self.assertEqual([(e["event"], e["test"], e["comment"], e["tone"]) for e in got],
+                         [("Test bestanden", "A", "370 Partien, +66,5 ± 20,9 Elo.", "good")])
+
+    def test_the_details_of_an_entry(self):
+        self.run_folder("t")
+        with open(os.path.join(self.dir, "t", "run.json"), "w", encoding="utf-8") as f:
+            json.dump({"tc": "10+0.1", "new": "1.1", "base": "1.0"}, f)
+        with open(os.path.join(self.dir, "t", "output.txt"), "w", encoding="utf-8") as f:
+            f.write("something\nFatal: %s/t broke\n" % self.dir)
+        box = self.box()
+        got = box.details(os.path.join(self.dir, "t"), tail=True)
+        self.assertIn(["Time control", "10+0.1"], [[k["en"], v["en"]] for k, v in got["facts"]])
+        self.assertEqual(got["lines"][-1], "Fatal: t broke")
+
 
 if __name__ == "__main__":
     unittest.main()

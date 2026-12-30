@@ -38,9 +38,9 @@ class Journal:
             except OSError:
                 pass
 
-    def add(self, kind, event, test="", comment=None, device=None, game=None, when=None, run=None):
+    def add(self, kind, event, test="", comment=None, device=None, game=None, when=None, run=None, tone=None, details=None):
         entry = {"time": when or time.time(), "kind": kind, "event": both(event), "test": str(test or ""),
-                 "comment": both(comment), "device": both(device), "game": game, "run": run}
+                 "comment": both(comment), "device": both(device), "game": game, "run": run, "tone": tone, "details": details}
         with self.lock:
             self.kept.append(entry)
             cut = len(self.kept) >= KEEP + SLACK
@@ -60,6 +60,22 @@ class Journal:
             except OSError:
                 pass
 
+    def convert(self, change):
+        """Rewrites the kept entries with change(entry), which returns an entry or None to drop it."""
+        with self.lock:
+            new = [e for e in map(change, self.kept) if e]
+            if new == self.kept:
+                return
+            self.kept = new
+            if self.path:
+                try:
+                    handle, temp = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(self.path)), suffix=".tmp")
+                    with os.fdopen(handle, "w", encoding="utf-8") as f:
+                        f.writelines(json.dumps(e, ensure_ascii=False) + "\n" for e in new)
+                    os.replace(temp, self.path)
+                except OSError:
+                    pass
+
     def entries(self, lang):
         """Newest first, in one language."""
         with self.lock:
@@ -68,6 +84,12 @@ class Journal:
         def one(value):
             return value.get(lang) if isinstance(value, dict) else value
 
+        def more(details):
+            if not details:
+                return None
+            return {"facts": [[one(k), one(v)] for k, v in details.get("facts", ())], "lines": details.get("lines", [])}
+
         return [{"time": e["time"], "kind": e.get("kind"), "event": one(e.get("event")), "test": e.get("test", ""),
-                 "comment": one(e.get("comment")), "device": one(e.get("device")), "game": e.get("game"), "run": e.get("run")}
+                 "comment": one(e.get("comment")), "device": one(e.get("device")), "game": e.get("game"), "run": e.get("run"), "tone": e.get("tone"),
+                 "details": more(e.get("details"))}
                 for e in sorted(kept, key=lambda e: -e["time"])]

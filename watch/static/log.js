@@ -1,31 +1,56 @@
 'use strict';
 (()=>{
-// The page "Ereignisse" (ME-888): the log of api/log, filtered and searched here, 25 entries a page.
+// The page "Protokoll" / "Log" (ME-888): the log of api/log, filtered and searched here, 25 entries a page.
 const $=i=>document.getElementById(i),SIZE=25;
 const LANG=document.documentElement.lang==='de'?'de':'en',T=(de,en)=>LANG==='de'?de:en,LOCALE=T('de-DE','en-GB');
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 const KINDS=[['',T('Alle','All')],['test',T('Tests','Tests')],['result',T('Ergebnisse','Results')],['problem',T('Probleme','Problems')],['device',T('Geräte','Devices')],['system','System']];
-for(const [value,name] of KINDS){const o=el('option',name);o.value=value;$('logkind').append(o)}
+let kind='';
+for(const [value,name] of KINDS){
+  const b=el('button',name);b.type='button';b.value=value;b.setAttribute('aria-pressed',String(!value));
+  b.onclick=()=>{kind=value;page=0;for(const o of $('logkinds').children)o.setAttribute('aria-pressed',String(o===b));draw()};$('logkinds').append(b);
+}
 $('logsearch').placeholder=T('Suchen','Search');$('logsearch').setAttribute('aria-label',T('Suchen','Search'));
 $('logback').textContent=T('‹ Neuere','‹ Newer');$('lognext').textContent=T('Ältere ›','Older ›');
 let entries=null,page=0,timer=0;
-const when=t=>new Date(t*1000).toLocaleString(LOCALE,{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+const opened=new Set(); // the entries unfolded, kept over a reload
+const dayOf=t=>new Date(t*1000).toLocaleDateString(LOCALE,{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'});
+const clock=t=>new Date(t*1000).toLocaleTimeString(LOCALE,{hour:'2-digit',minute:'2-digit'});
+function dayName(t){
+  const today=new Date(),yesterday=new Date(today.getFullYear(),today.getMonth(),today.getDate()-1),d=new Date(t*1000).toDateString();
+  return d===today.toDateString()?T('Heute','Today'):d===yesterday.toDateString()?T('Gestern','Yesterday'):dayOf(t);
+}
 function draw(){
   if(!entries)return;
-  const game=document.body.dataset.game,kind=$('logkind').value,search=$('logsearch').value.trim().toLocaleLowerCase(LOCALE);
-  const rows=entries.filter(e=>(!game||!e.game||e.game===game)&&(!kind||e.kind===kind)&&(!search||[when(e.time),e.event,e.device,e.test,e.comment].join(' ').toLocaleLowerCase(LOCALE).includes(search)));
+  const game=document.body.dataset.game,search=$('logsearch').value.trim().toLocaleLowerCase(LOCALE);
+  const rows=entries.filter(e=>(!game||!e.game||e.game===game)&&(!kind||e.kind===kind)&&(!search||[dayOf(e.time),clock(e.time),e.event,e.device,e.test,e.comment].join(' ').toLocaleLowerCase(LOCALE).includes(search)));
   const pages=Math.max(1,Math.ceil(rows.length/SIZE));page=Math.min(page,pages-1);
-  const head=[T('Zeit','Time'),T('Ereignis','Event'),T('Gerät','Device'),'Test',T('Kommentar','Comment')];
+  const head=[T('Zeit','Time'),T('Ereignis','Event'),'Test',T('Kommentar','Comment'),T('Gerät','Device')];
   const table=el('table'),top=el('tr',null,'head');top.append(...head.map(h=>el('th',h)));table.append(top);
+  let day='';
   for(const e of rows.slice(page*SIZE,(page+1)*SIZE)){
-    const tr=el('tr');
-    [[when(e.time),'time'],[e.event,e.kind==='problem'?'problem':''],[e.device,''],[e.test,''],[e.comment,'']].forEach(([text,cls],i)=>{
-      const td=el('td',text??'',cls);if(i>1)td.dataset.label=head[i];
-      if(i===3){td.setAttribute('translate','no');if(e.run&&text){const a=el('a',text);a.href=`./?lang=${LANG}&test=${encodeURIComponent(e.run)}#results`;td.replaceChildren(a)}}
-      tr.append(td)});
+    if(dayOf(e.time)!==day){day=dayOf(e.time);const tr=el('tr',null,'day'),th=el('th',dayName(e.time));th.colSpan=head.length;tr.append(th);table.append(tr)}
+    const tr=el('tr'),badge=el('span',e.event,'mark '+(e.tone??e.kind));
+    const name=el('td',null,'name');name.setAttribute('translate','no');
+    if(e.run&&e.test){const a=el('a',e.test);a.href=`./?lang=${LANG}&test=${encodeURIComponent(e.run)}#results`;name.append(a)}else name.textContent=e.test??'';
+    const what=el('td',null,'what'),more=e.details,id=e.time+e.event+e.test;what.append(badge);
+    tr.append(el('td',clock(e.time),'time'),what,name,el('td',e.comment??'','remark'),el('td',e.device??'','device'));
     table.append(tr);
+    if(more){
+      const under=el('tr',null,'more'),cell=el('td'),dl=el('dl',null,'facts');cell.colSpan=head.length;
+      for(const [k,v] of more.facts){const d=el('div');d.append(el('dt',k),el('dd',v));dl.append(d)}
+      if(more.facts.length)cell.append(dl);
+      if(more.lines.length){const pre=el('pre',more.lines.join('\n'));pre.setAttribute('translate','no');cell.append(el('p',T('Letzte Zeilen dazu:','Last lines about it:'),'dim tiny'),pre)}
+      const link=e.run&&el('a',T('Zum Test','Go to the test'));
+      if(link){link.href=`./?lang=${LANG}&test=${encodeURIComponent(e.run)}#results`;const p=el('p');p.append(link);cell.append(p)}
+      under.append(cell);table.append(under);
+      const arrow=el('button',null,'arrow');arrow.type='button';arrow.setAttribute('aria-label',T('Details','Details'));
+      const show=open=>{under.hidden=!open;arrow.textContent=open?'▾':'▸';arrow.setAttribute('aria-expanded',String(open));open?opened.add(id):opened.delete(id)};
+      show(opened.has(id));what.prepend(arrow);tr.classList.add('folds');
+      tr.onclick=ev=>{if(!ev.target.closest('a'))show(under.hidden)};
+    }
   }
-  $('loglist').replaceChildren(rows.length?table:el('p',entries.length?T('Kein Eintrag passt zur Auswahl.','No entry matches.'):T('Noch keine Ereignisse.','No events yet.')));
+  $('loglist').replaceChildren(rows.length?table:el('p',entries.length?T('Kein Eintrag passt zur Auswahl.','No entry matches.'):T('Noch keine Einträge.','No entries yet.')));
   $('logpages').hidden=pages<2;$('logpage').textContent=T(`Seite ${page+1} von ${pages}`,`Page ${page+1} of ${pages}`);
   $('logback').disabled=!page;$('lognext').disabled=page>=pages-1;
 }
@@ -38,9 +63,10 @@ async function load(){
   }catch(e){}
   clearTimeout(timer);timer=setTimeout(load,30000);
 }
-$('logkind').onchange=$('logsearch').oninput=()=>{page=0;draw()};
+$('logsearch').oninput=()=>{page=0;draw()};
 $('logback').onclick=()=>{page--;draw()};$('lognext').onclick=()=>{page++;draw()};
 new MutationObserver(()=>{page=0;draw()}).observe(document.body,{attributes:true,attributeFilter:['data-game']});
 addEventListener('hashchange',load);
+document.addEventListener('visibilitychange',load);
 load();
 })();
