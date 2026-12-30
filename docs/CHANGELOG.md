@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.40.1 (2026-12-30)
+
+- "All tests at a glance" can be narrowed by result (running, passed, failed, open) and searched, and shows 25 tests a page (ME-889).
+
 ## 0.40.0 (2026-12-30)
 
 - New page "Events" in the menu: a log with time, event, device, test and comment (tests created, started, stopped, moved, deleted and finished, problems, paired devices, automatic start, new BenchLab versions), with a filter by kind, a search and 25 entries a page; the last 5,000 entries are kept. The header makes room for the sixth menu entry on tablets and small screens (ME-888).

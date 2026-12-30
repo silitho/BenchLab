@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.40.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.40.1. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -286,6 +286,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-48 | **Pairing:** with `--allow-control`, a browser on the test computer itself (its own address and name, not forwarded) and a device that sends the token get the button "Pair a device", which shows the home network link with the token as a QR code. Every other caller is refused. | The request from the computer itself returns link and code; one from another address, under a foreign host name, forwarded or without control is refused; the code reads back as the link. |
 | WATCH-49 | **No token on the test computer:** with `--allow-control`, the server accepts a change without the token only from its own page in a browser on the computer itself: the computer's address and name, not forwarded, the page's own origin, sent as JSON. No page may show it in a frame. | The own page without a token is accepted; another origin, no origin, another content type, a foreign host name or a forwarded request is refused. |
 | WATCH-50 | **Events:** the last entry of the menu, "Events", lists what has happened, newest first, with time, event, device, test and comment: a test created, started, stopped, reset, moved, deleted or finished (with its result), crashes, hangs, illegal moves and time forfeits, an error of the automatic start and its being switched on or off, a device that uses the token for the first time, and a new version of BenchLab. The device is the kind of device that did it on the page, never its address. Single games are not listed. The list can be narrowed by kind and searched and shows 25 entries a page; on narrow screens each entry stands below the one before. A test that still has games is a link to it. The server keeps the last 5,000 entries (`journal.ndjson` beside the file of the messages); the page offers nothing to delete them. The logs of the single runs stay as they are; what happened before the log existed is not added, except the messages kept so far. |
+| WATCH-51 | **Finding a test:** "All tests at a glance" can be narrowed by result (all, running, passed, failed, open, as the colour of the line says) and searched by title, folder, commit and date. It shows 25 tests a page, running ones first, then the newest; the buttons to page appear only when the list is longer than a page. The number of tests found is named. |
 
 ## Dashboards (DASH)
 

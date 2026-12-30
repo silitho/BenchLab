@@ -170,24 +170,47 @@ async function dense(){
   const live=new Map(state.runs.map(r=>[r.id,r])),goLive=new Set(state.go.filter(r=>r.running).map(r=>r.id)),game=document.body.dataset.game;
   const rows=[...denseRows,...denseGo].filter(r=>!/fehlstart/i.test(r.id)&&(!game||!!r.go===(game==='go'))).map(r=>{if(r.go)return{...r,running:goLive.has(r.id)};const now=live.get(r.id);return now?{...r,stats:now.stats,sprt:now.sprt,running:now.running,code:now.code??r.code}:r})
     .sort((a,b)=>!!b.running-!!a.running||b.changed-a.changed);
-  const key=JSON.stringify(rows.map(r=>[r.id,r.running,r.pending,r.title,r.stats?.games,r.sprt?.llr]));
+  // ME-889: narrowed by result and by a search, 25 a page
+  const search=$('densesearch').value.trim().toLocaleLowerCase(LOCALE);
+  const found=rows.filter(r=>(!denseKind||denseTone(r)===denseKind)&&(!search||[r.title,r.id,r.code?.base,r.code?.new,new Date(r.changed*1000).toLocaleDateString(LOCALE,{day:'2-digit',month:'2-digit',year:'numeric'})].join(' ').toLocaleLowerCase(LOCALE).includes(search)));
+  const pages=Math.max(1,Math.ceil(found.length/DENSE));densePage=Math.min(densePage,pages-1);
+  const shown=found.slice(densePage*DENSE,(densePage+1)*DENSE);
+  const key=JSON.stringify([denseKind,search,densePage,found.length,shown.map(r=>[r.id,r.running,r.pending,r.title,r.stats?.games,r.sprt?.llr])]);
   if(key===denseShown)return;denseShown=key;
   $('densesec').hidden=!rows.length;
-  $('dense').replaceChildren(...rows.map(denseRow));
+  $('dense').replaceChildren(...shown.length?shown.map(denseRow):[el('p',T('Kein Test passt zur Auswahl.','No test matches.'))]);
+  for(const b of $('densekinds').children)b.setAttribute('aria-pressed',String(b.value===denseKind));
+  $('densecount').textContent=found.length===rows.length?T(`${rows.length} Tests`,`${rows.length} tests`):T(`${found.length} von ${rows.length} Tests`,`${found.length} of ${rows.length} tests`);
+  $('densepages').hidden=pages<2;$('densepage').textContent=T(`Seite ${densePage+1} von ${pages}`,`Page ${densePage+1} of ${pages}`);
+  $('denseback').disabled=!densePage;$('densenext').disabled=densePage>=pages-1;
 }
+const DENSE=25;let denseKind='',densePage=0;
+// What the colour of a line says: running, passed (green), failed (red) or still open
+function denseTone(r){
+  const s=r.stats,p=r.sprt,spsa=/spsa/i.test(r.id),llr=p?.llr;
+  if(r.running)return'running';
+  if(r.pending||spsa)return'open';
+  if(p)return llr==null?'open':llr>=p.upper?'passed':llr<=p.lower?'failed':'open';
+  return s.elo==null?'open':s.elo-s.error>0?'passed':s.elo+s.error<0?'failed':'open';
+}
+for(const [value,name] of [['',T('Alle','All')],['running',T('Läuft','Running')],['passed',T('Bestanden','Passed')],['failed',T('Durchgefallen','Failed')],['open',T('Offen','Open')]]){
+  const b=el('button',name);b.type='button';b.value=value;b.setAttribute('aria-pressed',String(!value));
+  b.onclick=()=>{denseKind=value;densePage=0;dense()};$('densekinds').append(b);
+}
+$('densesearch').placeholder=T('Suchen','Search');$('densesearch').setAttribute('aria-label',T('Tests durchsuchen','Search the tests'));
+$('densesearch').oninput=()=>{densePage=0;dense()};
+$('denseback').textContent=T('‹ Neuere','‹ Newer');$('densenext').textContent=T('Ältere ›','Older ›');
+for(const [id,step] of [['denseback',-1],['densenext',1]])$(id).onclick=()=>{densePage+=step;dense().then(()=>$('densesec').scrollIntoView())};
 function denseRow(r){
   const row=el('div',null,'drow'),result=el('div',null,'dres'),name=el('div'),facts=el('div',null,'dfacts');
   const s=r.stats,p=r.sprt,spsa=/spsa/i.test(r.id),llr=p?.llr;
-  let tone='open';
   if(r.pending)result.append(el('b','–'),el('small',T('wird berechnet','being calculated')));
   else if(p&&!spsa){
-    tone=llr==null?'open':llr>=p.upper?'passed':llr<=p.lower?'failed':'open';
     result.append(el('b','LLR '+(llr==null?'–':num(llr,2))),el('small',`(${num(p.lower,2)} · ${num(p.upper,2)}) [${num(p.elo0,0)}, ${num(p.elo1,0)}]`));
   }else{
-    if(!spsa&&s.elo!=null)tone=s.elo-s.error>0?'passed':s.elo+s.error<0?'failed':'open';
     result.append(el('b',spsa?'SPSA':s.elo==null?'–':signed(s.elo)),el('small',spsa?T('Abstimmung','tuning'):s.elo==null?'':'Elo ± '+num(s.error)));
   }
-  row.classList.add(r.running?'running':tone);
+  row.classList.add(denseTone(r));
   const open=el('button',r.title??r.id,'link');if(!r.title)asis(open);open.type='button';
   // A Go match has no page of its own for old runs: its games are replayed
   open.onclick=()=>{if(r.running)return goView('now',$('runs'));
