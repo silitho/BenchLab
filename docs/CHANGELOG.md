@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.27.2 (2026-12-30)
+
+- Spectator page, game on Lichess and replay: a smaller board, and the moves as running text instead of a table (ME-831).
+- The language menu uses the colours of the page: green with the shown language marked in the light green of the views (ME-831).
+
 ## 0.27.1 (2026-12-30)
 
 - All pages: the language is chosen from a menu in the header (`DE ▾` with EN and DE) instead of a button with the name of the other language (ME-828).

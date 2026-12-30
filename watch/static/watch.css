@@ -26,8 +26,8 @@ h3{margin:18px 0 6px}
 .curve line{stroke:var(--line);stroke-width:1}.curve polyline{fill:none;stroke:var(--accent);stroke-width:2.5;vector-effect:non-scaling-stroke}
 .curve .at{stroke:var(--ink)}
 .curve polyline.w{stroke:var(--ink)}.curve .split{stroke:var(--down,#b04a00);stroke-width:2;vector-effect:non-scaling-stroke}#rcurve{cursor:pointer}
-.moves{background:var(--soft);border-radius:6px;padding:10px 14px;max-height:220px;overflow-y:auto;list-style:none;display:grid;grid-template-columns:3em 1fr 1fr;align-content:start;gap:2px 6px;margin:12px 0 0;font-variant-numeric:tabular-nums}
-.moves li{margin:0}.moves button{border:0;background:none;padding:2px 6px;border-radius:4px}
+.moves{background:var(--soft);border-radius:6px;padding:8px 12px;max-height:200px;overflow-y:auto;list-style:none;display:flex;flex-wrap:wrap;align-content:flex-start;gap:4px 14px;margin:12px 0 0;font-variant-numeric:tabular-nums}
+.moves li{margin:0;white-space:nowrap}.moves li>:first-child{color:var(--dim)}.moves li>*+*{margin-left:5px}.moves button{border:0;background:none;padding:2px 4px;border-radius:4px;cursor:pointer}
 .moves button[aria-current=true]{background:var(--accent);color:#20282d;font-weight:700}
 .nav4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
 .nav4 button,select{font:inherit;min-height:48px;border-radius:6px;border:1px solid var(--dim);background:var(--bg);color:var(--ink);padding:0 10px}
@@ -64,6 +64,13 @@ h3{margin:18px 0 6px}
 #queuecontrol{margin-top:14px}#tokenform{align-items:center;flex-wrap:wrap}#tokenform input{font:inherit;min-height:32px;margin-left:6px;max-width:14em}.queue h3{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:0;font-size:17px}.queue h3 .badge{margin:0}.queue .up{margin-left:auto}.queue article .nums div{background:var(--soft)}
 @media(max-width:560px){.queue article{margin-left:0}}
 @media(max-width:820px){.live{grid-template-columns:minmax(0,1fr);gap:20px}}
+/* the games on Lichess and in the replay: a smaller board, and the moves as running text */
+:is(#botsec,#replay) .side1{max-width:340px}:is(#botsec,#replay) .pl{min-height:40px}:is(#botsec,#replay) .pl b{font-size:17px}:is(#botsec,#replay) .pl time{font-size:18px;padding:6px 10px}
+@media(min-width:821px){:is(#botsec,#replay) .live{grid-template-columns:340px minmax(0,1fr)}}
+@media(max-width:600px){:is(#botsec,#replay) .side1{max-width:290px;margin:0 auto}}
+:is(#botsec,#replay) .curve:not(.times){height:100px}
+#botmoves{max-height:130px}
+:is(#botsec,#replay) .pl span{white-space:nowrap}:is(#botsec,#replay) .pl time{flex:none}:is(#botsec,#replay) .pl b{min-width:0}
 h4{margin:18px 0 6px;font-size:17px}
 summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;margin-top:10px}
 .warn{border:3px solid #d5402b;border-radius:8px;padding:10px 14px;margin-top:12px;background:var(--bg)}.warn b{color:#d5402b}.warn p{margin-top:4px}

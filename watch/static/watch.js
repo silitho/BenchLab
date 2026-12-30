@@ -191,10 +191,11 @@ function moveList(ol,plies,current,pick){
   const near=ol.scrollHeight-ol.scrollTop-ol.clientHeight<40,pos=ol.scrollTop;
   ol.replaceChildren();
   for(let i=1;i<plies.length;i++){
-    if(i%2)ol.append(el('li',(i+1)/2+'.'));
-    const li=el('li'),b=el(pick?'button':'span',plies[i].san);
+    // one item per move number, so that a line never ends between the number and its move
+    if(i%2){ol.append(el('li'));ol.lastChild.append(el('span',(i+1)/2+'.'))}
+    const b=el(pick?'button':'span',plies[i].san);
     if(pick){b.type='button';b.onclick=()=>pick(i);b.setAttribute('aria-current',i===current)}
-    li.append(b);ol.append(li);
+    ol.lastChild.append(b);
   }
   ol.scrollTop=!pick&&near?ol.scrollHeight:pos;
 }
