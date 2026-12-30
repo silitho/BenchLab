@@ -413,6 +413,7 @@ nicht laufen.
 | `--link` | | nur die Links mit dem Token des auf `--port` laufenden Servers zeigen |
 | `--bot-log` | `<root>/lichess/lichess-bot/lichess_bot_auto_logs/lichess-bot.log` | Protokoll von lichess-bot |
 | `--bot-pgn` | `<root>/lichess/games.pgn` | beendete Partien des Bots |
+| `--ogs` | `[ogs] games`, sonst `<root>/ogs/games` | Ordner mit den Partien von SiGo auf OGS |
 
 Die Seite erneuert sich etwa alle 3 Sekunden. Sie liest nur Dateien und startet keine Engine
 (Ordo ist das einzige Programm, das sie ausführt). Sie antwortet nur privaten Netzen.
@@ -508,6 +509,7 @@ Hinweise stehen über jeder Ansicht.
 | Jetzt | Läuft gerade | die laufenden Matches, je als Karte mit dem spätesten erwarteten Ende; Knopf „Großbild“ |
 | Jetzt | Laufende Partie auf Lichess | laufende oder letzte Partie deines Bots: Brett, Uhren, Bewertung, Tiefe, Knoten, erwartete Zugfolge, Bewertungskurve. Während einer Partie offen, sonst zugeklappt. Ohne Bot-Dateien ausgeblendet |
 | Jetzt | Als Nächstes, Zuletzt beendet, Spielstärke, Lichess, Meldungen | kurz neben dem laufenden Test: die nächsten drei geplanten Tests, die letzten drei Ergebnisse, die Elo deiner Engine, was der Bot tut, die Meldungen |
+| Jetzt | Laufende Partie auf OGS | laufende oder letzte Partie von SiGo auf OGS aus dem Ordner seiner Partien (`[ogs] games` in `benchlab.ini`, sonst `ogs/games`): Go-Brett, Spieler, Uhren, letzte Suche, Gewinnchance. Beendete Partien stehen unter „Partien“ (Quelle „OGS“), Siege und Niederlagen unter „Ergebnisse“. Ohne Partien ausgeblendet |
 | Jetzt | Der Testrechner | Last und Kerne in der Überschrift; darunter Arbeitsspeicher und Rechenzeit von Testpartien, Bot, Seite und allem anderen |
 | Tests | Tests | geplante, laufende und beendete Tests mit Zeiten; ein Klick auf einen Eintrag oben führt zu seinen Details, gruppiert nach Läuft, Geplant und Erledigt, jede Gruppe einklappbar. Ein laufender Test mit bekannter Partienzahl hat einen eigenen Fortschrittsbalken mit Prozentangabe, auch eine Bayes-Optimierung |
 | Ergebnisse | Beendete Tests | in den letzten 3 Tagen beendete Tests, je eine Zeile mit Urteil und Elo; Klick öffnet die Karte |
@@ -1053,6 +1055,7 @@ Regeln:
 | `[paths] runs` | leer | `sprt.py` | Ordner für Läufe statt `runs/` unter dem aktuellen Ordner |
 | `[reference] <Name der Engine>` | keine | Seite | Wertung eines Gegners, für die aktuelle Elo |
 | `[bot] account` | leer | Seite | Benutzername des Lichess-Bots |
+| `[ogs] games` | leer | Seite | Ordner mit den Partien von SiGo auf OGS |
 | `[bot] log` | leer | Seite | Protokoll von lichess-bot |
 | `[bot] pgn` | leer | Seite | beendete Partien des Bots |
 | `[bot] process_pattern` | `/lichess-bot/` | Seite | Kommandozeilen, die als Bot zählen |

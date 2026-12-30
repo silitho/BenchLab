@@ -45,3 +45,7 @@ restore_command =
 # The name is the one the engine reports (id name). sprt.py --levels needs no entry here.
 [reference]
 # Stockfish 19 = 3000
+
+[ogs]
+# Folder of the games of SiGo on OGS (see SiGo docs/OGS.md); empty: ogs/games
+games =

@@ -167,6 +167,7 @@ EN = {
     # computer
     "Testpartien (Engines und fastchess)": "Test games (engines and fastchess)",
     "Lichess-Bot": "Lichess bot",
+    "Bots (Lichess, OGS)": "Bots (Lichess, OGS)",
     "Zuschauerseite": "Spectator page",
     "Alles andere": "Everything else",
     # scores of the bot

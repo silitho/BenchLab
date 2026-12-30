@@ -132,3 +132,4 @@ button.brief{cursor:pointer}.brief>span:first-child{overflow-wrap:anywhere}.brie
 .filters{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}.filters select{max-width:100%}
 #allgames table button.link{padding:0}
 #machinehead{margin:0 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--dim)}
+.ogsgame{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px}.ogsgame .board{display:block;width:100%;aspect-ratio:1;border-radius:6px}#ogsfold summary{cursor:pointer}#ogsfold summary h2{display:inline}
