@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.25.5. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.26.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -251,6 +251,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-19 | **Move times:** the replay shows the time of the move and a chart of all, White upwards, Black downwards. | The chart appears with the replayed game. |
 | WATCH-20 | **Version:** every page (spectator page, dashboard, tournament page) names the version of BenchLab in the header at the top. | Each page shows the version of README and CHANGELOG. |
 | WATCH-21 | **Titles and names:** a test that has a title in the queue shows it instead of its folder name, also in messages and Bayesian optimizations; in a match against other engines games and replays name the engines, not `opp1`; German messages have a decimal comma; the dashboard overview names a running Bayesian optimization or SPSA tuning when no match runs. | The queue title appears in a message; `opp1` is shown by its name; "+101,8" in German. |
+| WATCH-22 | **Losses of the Lichess bot:** from the saved games the Results view shows where the bot's (`[bot] account`) lost games turned: the turning move is the last own move before its own score stayed at or below −1.5 pawns; counted by phase (opening up to move 15, endgame from at most 6 pieces other than kings and pawns, else middlegame) and by time left (with the share of all moves for comparison), with the openings of the lost games, a list that opens each game, and the positions before the turning moves as EPD. `watch/losses.py` gives the same on the command line. | A game lost as White with scores 0.2, −0.3, −2.0, −5.0 after its moves has its turning move at the second; won and drawn games do not count among the losses; a loss whose score never fell is listed as without warning; the EPD holds the position before the turning move and the move played as `sm`. Without an account or bot games the section is absent. |
 
 ## Dashboards (DASH)
 

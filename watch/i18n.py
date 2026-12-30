@@ -160,4 +160,11 @@ EN = {
     "Lichess-Bot": "Lichess bot",
     "Zuschauerseite": "Spectator page",
     "Alles andere": "Everything else",
+    # losses of the bot
+    "unter 10 s": "under 10 s",
+    "10 bis 30 s": "10 to 30 s",
+    "30 bis 60 s": "30 to 60 s",
+    "über 60 s": "over 60 s",
+    "Eröffnung": "Opening",
+    "Mittelspiel": "Middlegame",
 }

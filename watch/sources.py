@@ -98,6 +98,9 @@ def movetext(text):
     return moves
 
 
+CLOCK_TAG = re.compile(r"\[%clk ([\d:.]+)\]")
+
+
 def seconds(clock):
     h, m, s = clock.split(":")
     return int(h) * 3600 + int(m) * 60 + float(s)
@@ -128,7 +131,7 @@ def replay(game):
                 else:
                     ply["score"] = sign * float(text)
                 ply["depth"], ply["time"] = int(m.group(2)), float(m.group(3))
-            m = re.search(r"\[%clk ([\d:.]+)\]", c)
+            m = CLOCK_TAG.search(c)
             if m:
                 ply["clock"] = seconds(m.group(1))
         for c in variations + comments:  # lichess-bot: [%eval 0.23,24], White's view

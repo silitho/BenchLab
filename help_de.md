@@ -423,6 +423,14 @@ wird höchstens alle 10 Minuten. Die Namen sind ungefähr: die nächstliegende S
 **Zugzeiten:** Beim Nachspielen zeigt ein Diagramm die Zeit je Zug, Weiß nach oben, Schwarz nach
 unten.
 
+**Verluste auf Lichess** (Ergebnisse, mit Bot): wo die verlorenen Partien des Bots gekippt sind. Der
+Kippzug ist der letzte eigene Zug, bevor die eigene Bewertung des Bots dauerhaft auf −1,5 Bauern oder
+darunter fiel; er muss nicht der Fehler sein. Gezählt nach Phase und Restzeit, dazu die Eröffnungen und
+eine Liste, die jede Partie öffnet. Die Stellungen vor den Kippzügen gibt es als EPD zum Herunterladen
+(`sm` ist der gespielte Zug, keine Lösung). Nötig sind `[bot] account` und die Partien, die lichess-bot
+speichert (`[bot] pgn`). Auf der Kommandozeile:
+`python3 watch/losses.py games.pgn --account meinbot --epd losses.epd`.
+
 ### Sprache
 
 Die Seite ist deutsch oder englisch. Es gilt in dieser Reihenfolge: `?lang=de` oder `?lang=en` in

@@ -41,6 +41,7 @@ import tuning
 import analysis
 import balance
 import events
+import losses
 import openings
 import sources
 
@@ -78,6 +79,7 @@ class Watch:
                                     "BenchLab – " + self.name, config.get("project", "notifications") == "yes")
         self.events.names = self.queue_titles
         self.lock, self.writing = threading.Lock(), threading.Lock()
+        self.lost = (None, None)
         self.at, self.data, self.bodies = 0, None, {}
         self.language = config.get("project", "language")
         self.games = {}
@@ -359,6 +361,17 @@ class Watch:
                         for g in data["live"]])
         return out
 
+    def losses(self, lang=None):
+        """The lost games of the Lichess bot (ME-823); with lang None as EPD."""
+        with self.lock:
+            self.lichess.update()
+            key = (self.lichess.tail.path, len(self.lichess.games))
+            if self.lost[0] != key:
+                account = self.bot.account
+                self.lost = (key, losses.report(self.lichess.games, account) if account else None)
+            data = self.lost[1]
+            return losses.epd(data).encode() if lang is None else encode(data or {}, lang)
+
     def pgn(self, key, n=None):
         """(file name, bytes) of a match's PGN, or of one game of it."""
         with self.lock:
@@ -446,6 +459,7 @@ def local(address):
 class Handler(BaseHTTPRequestHandler):
     FILES = {"/": (HERE, "static/index.html", "text/html"),
              "/watch.js": (HERE, "static/watch.js", "text/javascript"),
+             "/losses.js": (HERE, "static/losses.js", "text/javascript"),
              "/dashboard": (HERE, "static/dashboard.html", "text/html"),
              "/tournament": (HERE, "static/tournament.html", "text/html"),
              "/tournament.js": (HERE, "static/tournament.js", "text/javascript"),
@@ -474,6 +488,10 @@ class Handler(BaseHTTPRequestHandler):
             query = parse_qs(url.query)
             return self.reply(watch.tournaments(query.get("id", [""])[0], lang, query.get("game", [""])[0]),
                               "application/json")
+        if url.path == "/api/losses":
+            return self.reply(watch.losses(lang), "application/json")
+        if url.path == "/api/losses.epd":
+            return self.reply(watch.losses(), "text/plain", "losses.epd")
         if url.path == "/api/archive":
             return self.reply(watch.archive(lang), "application/json")
         if url.path == "/api/run":
