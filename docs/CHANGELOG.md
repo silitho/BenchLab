@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.37.1 (2026-12-30)
+
+- The section with the planned tests is headed "Queue" again (ME-871).
+
 ## 0.37.0 (2026-12-30)
 
 - Go games are evaluated by themselves: with `[go] analyze` set, an engine goes through every finished game while no test runs, and the replay shows the win rate as a curve (ME-869).
