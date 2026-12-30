@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.36.1 (2026-12-30)
+
+- "All tests at a glance" lists the Go matches too (ME-867).
+
 ## 0.36.0 (2026-12-30)
 
 - One switch "Chess | Go" in the header of all pages, shown only if there is something of both games; all pages then show the chosen game only (ME-866).

@@ -158,17 +158,17 @@ async function loadArchive(){
   b.disabled=false;
 }
 // ME-857: one line per test, running ones first, as on OpenBench
-let denseRows=null,denseAt=0,denseShown='',denseLoad=Promise.resolve();
+let denseRows=null,denseGo=[],denseAt=0,denseShown='',denseLoad=Promise.resolve();
 async function dense(){
   if(!state||$('v-queue').hidden)return;
   if(Date.now()-denseAt>20000){
     denseAt=Date.now();
-    denseLoad=fetch(api('archive'),{cache:'no-store'}).then(r=>r.json()).then(d=>{denseRows=d.runs},()=>{denseAt=0});
+    denseLoad=fetch(api('archive'),{cache:'no-store'}).then(r=>r.json()).then(d=>{denseRows=d.runs;denseGo=(d.go??[]).map(r=>({...r,go:true}))},()=>{denseAt=0});
   }
   await denseLoad;
   if(!denseRows)return;
-  const live=new Map(state.runs.map(r=>[r.id,r]));
-  const rows=denseRows.filter(r=>!/fehlstart/i.test(r.id)).map(r=>{const now=live.get(r.id);return now?{...r,stats:now.stats,sprt:now.sprt,running:now.running,code:now.code??r.code}:r})
+  const live=new Map(state.runs.map(r=>[r.id,r])),goLive=new Set(state.go.filter(r=>r.running).map(r=>r.id)),game=document.body.dataset.game;
+  const rows=[...denseRows,...denseGo].filter(r=>!/fehlstart/i.test(r.id)&&(!game||!!r.go===(game==='go'))).map(r=>{if(r.go)return{...r,running:goLive.has(r.id)};const now=live.get(r.id);return now?{...r,stats:now.stats,sprt:now.sprt,running:now.running,code:now.code??r.code}:r})
     .sort((a,b)=>!!b.running-!!a.running||b.changed-a.changed);
   const key=JSON.stringify(rows.map(r=>[r.id,r.running,r.pending,r.title,r.stats?.games,r.sprt?.llr]));
   if(key===denseShown)return;denseShown=key;
@@ -189,15 +189,20 @@ function denseRow(r){
   }
   row.classList.add(r.running?'running':tone);
   const open=el('button',r.title??r.id,'link');if(!r.title)asis(open);open.type='button';
-  open.onclick=()=>{if(r.running)return goView('now',$('runs'));goView('results',$('archiverun'));openRun(r.id)};
+  // A Go match has no page of its own for old runs: its games are replayed
+  open.onclick=()=>{if(r.running)return goView('now',$('runs'));
+    if(r.go){sources();$('source').value=r.id;games();return goView('games',$('replay'))}
+    goView('results',$('archiverun'));openRun(r.id)};
   name.append(open);if(r.running)name.append(el('span',T('läuft','running'),'badge'));
   const sub=el('small',new Date(r.changed*1000).toLocaleDateString(LOCALE,{day:'2-digit',month:'2-digit'}));
   const c=r.code,hex=/^[0-9a-f]{7,40}$/;
   if(c&&hex.test(c.base)&&hex.test(c.new)){const a=el('a',`${c.base.slice(0,7)} → ${c.new.slice(0,7)}`);a.href=`${REPOSITORY}/compare/${c.base}...${c.new}`;a.target='_blank';a.rel='noopener';asis(a);sub.append(' · ',a)}
+  if(r.go){const clock=goClock(r);sub.append(` · ${goName(r)}${clock?' · '+clock:''}`)}
   const t=r.timing;if(t?.base!=null)sub.append(` · ${t.base.toLocaleString(LOCALE)} + ${(t.inc??0).toLocaleString(LOCALE)} s`);
   name.append(sub);
   if(!r.pending){
-    facts.append(el('span',`${T('Partien','Games')} ${s.games}${r.total?' / '+r.total:''}`),el('span',`${T('S','W')} ${s.wins} · ${T('N','L')} ${s.losses} · ${T('R','D')} ${s.draws}`));
+    facts.append(el('span',`${T('Partien','Games')} ${s.games}${r.total?' / '+r.total:''}`));
+    if(s.wins!=null)facts.append(el('span',`${T('S','W')} ${s.wins} · ${T('N','L')} ${s.losses} · ${T('R','D')} ${s.draws}`));
     if(s.penta)facts.append(el('span',`${T('Paare','Pairs')} [${s.penta.join(', ')}]`));
   }
   row.append(result,name,facts);return row;
@@ -787,7 +792,8 @@ function ogsRecord(){
 // One view at a time, named in the address
 const VIEWS=['now','queue','results','games'];
 // A test folder with Go matches only has no queue, no replay and no archive: these are chess only
-const hidden=v=>!!state?.go_only&&v==='queue'&&!state.queue;
+// ME-867: the list of all tests stands in the Tests view, so Go runs alone need that view too
+const hidden=v=>!!state?.go_only&&v==='queue'&&!state.queue&&!state.go_sources?.length;
 function view(){
   const name=VIEWS.find(v=>'#'+v===location.hash&&!hidden(v))??'now';
   for(const v of VIEWS)$('v-'+v).hidden=v!==name;
