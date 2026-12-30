@@ -2,7 +2,7 @@
 
 ## 0.40.3 (2026-12-30)
 
-- The BenchLab card on the start view says "This page is powered by BenchLab", its two lines as high as the logo (ME-892).
+- The BenchLab card on the start view says "Tests laufen mit BenchLab" ("Powered by BenchLab"), its two lines as high as the logo (ME-892).
 
 ## 0.40.2 (2026-12-30)
 
