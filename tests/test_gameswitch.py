@@ -23,6 +23,14 @@ class GameSwitch(unittest.TestCase):
         self.assertEqual(self.present(watch), {"chess": False, "go": True})
         self.assertNotIn("present", json.loads(watch.tournaments()))  # nothing to switch between
 
+    def test_the_list_of_all_tests_has_the_go_matches(self):  # WATCH-44
+        self.go.events(test_go.start(["new", "old"]), test_go.game(1, "new", "old", "B+R"), test_go.STATS)
+        data = json.loads(self.go.watch().archive("en"))
+        self.assertEqual(data["runs"], [])
+        row = data["go"][0]
+        self.assertEqual((row["id"], row["size"], row["engines"]), ("runs/change", 9, ["new", "old"]))
+        self.assertEqual((row["stats"]["wins"], row["stats"]["losses"]), (2, 0))
+
     def test_queue_entries_name_their_game(self):
         self.go.events(test_go.start(["new", "old"]))
         queue = os.path.join(self.go.dir, "queue.json")

@@ -302,7 +302,27 @@ class Watch:
         with self.lock:
             rows = self.matches.archive(machine.measuring(machine.processes()))
             self.titles(rows)
-            return encode({"runs": rows}, lang)
+            out = {"runs": rows}
+            go = self.go_archive(machine.measuring(machine.processes()))
+            if go:  # ME-867: apart from the chess runs, whose archive table knows nothing of Go
+                out["go"] = go
+            return encode(out, lang)
+
+    def go_archive(self, measuring):
+        """One line per Go match, in the shape of the chess lines as far as the figures exist in Go."""
+        rows = []
+        for _, run, changed in self.go.every(measuring):
+            data = run.summary(False)
+            s = data["duel"]
+            stats = {"games": data["played"]}
+            if s:
+                stats.update(wins=s["wins"], losses=s["losses"], draws=s["draws"], elo=s["elo"], error=s["margin"],
+                             penta=s["pairs"])
+            sprt = dict(data["sprt"], llr=s["llr"]) if s and data["sprt"] else None
+            rows.append({"id": data["id"], "title": data["title"], "changed": changed, "stats": stats,
+                         "sprt": sprt, "total": data["total"], "kind": data["kind"], "size": data["size"],
+                         "engines": data["engines"], "time": data["time"]})
+        return self.titles(rows)
 
     def tournaments(self, key="", lang="de", game=""):
         """The matches with three or more engines, chess and Go, newest first, and one of them (default: a
