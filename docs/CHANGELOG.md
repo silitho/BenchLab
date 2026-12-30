@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.35.4 (2026-12-30)
+
+- Figures and times no longer leave their tiles, for example on an iPad under "More figures" (ME-861).
+- A click on the BenchLab logo or name leads to the start page (ME-862).
+- "Still open" has room around it (ME-863).
+- "Whole queue" leads straight to the queue (ME-863).
+
 ## 0.35.3 (2026-12-30)
 
 - The list of all games of a test with its filters stands below the replay across the page again, not inside the narrow column of the board (ME-860).

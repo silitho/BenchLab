@@ -158,13 +158,14 @@ async function loadArchive(){
   b.disabled=false;
 }
 // ME-857: one line per test, running ones first, as on OpenBench
-let denseRows=null,denseAt=0,denseShown='';
+let denseRows=null,denseAt=0,denseShown='',denseLoad=Promise.resolve();
 async function dense(){
   if(!state||$('v-queue').hidden)return;
   if(Date.now()-denseAt>20000){
     denseAt=Date.now();
-    try{denseRows=(await(await fetch(api('archive'),{cache:'no-store'})).json()).runs}catch(e){denseAt=0}
+    denseLoad=fetch(api('archive'),{cache:'no-store'}).then(r=>r.json()).then(d=>{denseRows=d.runs},()=>{denseAt=0});
   }
+  await denseLoad;
   if(!denseRows)return;
   const live=new Map(state.runs.map(r=>[r.id,r]));
   const rows=denseRows.filter(r=>!/fehlstart/i.test(r.id)).map(r=>{const now=live.get(r.id);return now?{...r,stats:now.stats,sprt:now.sprt,running:now.running,code:now.code??r.code}:r})
@@ -640,13 +641,19 @@ function brief(name,right,handler){
 }
 const toView=name=>()=>goView(name,document.body);
 const more_=(text,name)=>{const b=el('button',text,'link');b.type='button';b.onclick=toView(name);return b};
+// ME-863: straight to the queue, which stands below the compact list in the Tests view
+function queueLink(){
+  const b=more_(T('Ganze Warteschlange','Whole queue'),'queue');
+  b.onclick=()=>{goView('queue',$('queue').closest('section'));dense().then(()=>$('queue').closest('section').scrollIntoView())};
+  return b;
+}
 // The column beside the running test: what comes, what came out, how strong the engine is
 function home(){
   const q=state.queue;
   const planned=q?.items?.filter(i=>i.state==='geplant')??[],first=startsAuto(q)&&planned.find(i=>i.next);
   const next=(first?[first,...planned.filter(i=>i!==first)]:planned).slice(0,3);
   $('nextsec').hidden=!next.length;
-  $('nextlist').replaceChildren(...next.map(i=>brief(i.title,i.start?[el('span',when(i.start),'dim')]:[])),more_(T('Ganze Warteschlange','Whole queue'),'queue'));
+  $('nextlist').replaceChildren(...next.map(i=>brief(i.title,i.start?[el('span',when(i.start),'dim')]:[])),queueLink());
   const elo=s=>s?.elo==null?[]:[el('b',signed(s.elo))];
   let last=[...state.runs.filter(r=>!r.running).map(r=>brief(explain(r).title,[el('span',shortVerdict(r),'badge off'),...elo(r.stats)],toView('results'))),
     ...state.go.filter(r=>!r.running).map(r=>brief(r.title,[],toView('results')))];
@@ -1104,3 +1111,5 @@ addEventListener('hashchange',()=>{linkToken();view();scrollTo(0,0)});linkToken(
 refresh();setInterval(clocks,500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-got>5000)fetch(api('state')).then(r=>r.json()).then(s=>{state=s;got=Date.now();bot()}).catch(()=>{})});
 })();
+// The header stays at the top on wide screens: what is scrolled to must not end up behind it
+{const head=document.querySelector('header.top');new ResizeObserver(()=>{document.documentElement.style.scrollPaddingTop=getComputedStyle(head).position==='sticky'?head.offsetHeight+'px':''}).observe(head)}
