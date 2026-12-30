@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.35.3 (2026-12-30)
+
+- The list of all games of a test with its filters stands below the replay across the page again, not inside the narrow column of the board (ME-860).
+
 ## 0.35.2 (2026-12-30)
 
 - On wide screens the figures of the compact test list stand beside the name in columns, and the note about the times has room above it (ME-859).
