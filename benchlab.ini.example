@@ -46,6 +46,14 @@ restore_command =
 [reference]
 # Stockfish 19 = 3000
 
+[go]
+# A GTP engine that knows lz-analyze (SiGo, Leela Zero, KataGo) with its arguments, for example
+# /path/to/sigo. It goes through finished Go games by itself, never while a test runs, and the replay
+# then shows the win rate. Empty: no win rates
+analyze =
+# Thinking time per move in seconds
+seconds = 0.3
+
 [ogs]
 # Folder of the games of SiGo on OGS (see SiGo docs/OGS.md); empty: ogs/games
 games =

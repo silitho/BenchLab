@@ -544,6 +544,18 @@ Bedenkzeiten machen den Vergleich grob.
 [lichess-bot](https://github.com/lichess-bot-devs/lichess-bot). `[bot] account` auf den
 Benutzernamen des Bots setzen, damit die Seite seine Farbe kennt.
 
+## Gewinnwahrscheinlichkeit bei Go-Partien
+
+Ein Go-Lauf zeichnet Züge und Zeiten auf, aber keine Bewertung. Nenne in `benchlab.ini` eine GTP-Engine, die `lz-analyze` kennt (SiGo, Leela Zero oder KataGo, das dann die Gewinnwahrscheinlichkeit der Seite am Zug melden muss):
+
+```ini
+[go]
+analyze = /pfad/zu/sigo
+seconds = 0.3
+```
+
+Die Seite geht dann jede beendete Go-Partie von selbst durch, den neuesten Lauf zuerst, eine angesehene Partie vor den anderen, und speichert die Ergebnisse im Ordner `goeval` neben `--cache`. Solange ein Test oder eine Tempomessung läuft, wartet sie. Beim Nachspielen erscheint die Gewinnwahrscheinlichkeit als Kurve (Schwarz oben) und je Zug. Sie ist das nachträgliche Urteil dieser Engine, nicht das, was die Spieler während der Partie sahen. Eine Partie mit 80 Zügen dauert bei 0,3 Sekunden je Zug etwa 25 Sekunden.
+
 ## Schach oder Go
 
 Gibt es von beiden Spielen etwas, steht in der Kopfzeile jeder Seite vor der Sprachauswahl ein Schalter
@@ -632,7 +644,7 @@ und auf dem Dashboard die Kacheln zu Elo, Tempo und Diagrammen. Die Dashboard-An
 beendeten Go-Partien jedes Laufs; eine Nummer öffnet das Nachspielen. Die Ansicht
 „Warteschlange“, „Als Nächstes“ und die Warteschlangen-Kachel erscheinen, wenn ein Go-Lauf wartet. In der Ansicht
 „Partien“ lassen sich die beendeten Partien eines Go-Laufs auf dem Go-Brett Zug für Zug nachspielen,
-mit gefangenen Steinen und Zugzeit, auch als Kurve (Schwarz nach oben). Ein Go-Lauf zeichnet keine Bewertung auf, deshalb gibt es keine Bewertungskurve. SGF gibt es dort nicht; das schreibt `sigo-match --sgf`. Go-Läufe stehen [in der Warteschlange](#go-läufe-in-der-warteschlange), aber nicht im Archiv oder in den Meldungen.
+mit gefangenen Steinen und Zugzeit, auch als Kurve (Schwarz nach oben). Die Kurve der Gewinnwahrscheinlichkeit braucht [eine auswertende Engine](#gewinnwahrscheinlichkeit-bei-go-partien). SGF gibt es dort nicht; das schreibt `sigo-match --sgf`. Go-Läufe stehen [in der Warteschlange](#go-läufe-in-der-warteschlange), aber nicht im Archiv oder in den Meldungen.
 
 Das Dashboard zeigt immer nur ein Spiel und zählt die Werte für Go nie mit denen für Schach zusammen. Der Schalter „Schach | Go“ in der Kopfzeile wählt das Spiel (siehe [Schach oder Go](#schach-oder-go)). Für Go:
 
@@ -1058,6 +1070,8 @@ Regeln:
 | `[paths] runs` | leer | `sprt.py` | Ordner für Läufe statt `runs/` unter dem aktuellen Ordner |
 | `[reference] <Name der Engine>` | keine | Seite | Wertung eines Gegners, für die aktuelle Elo |
 | `[bot] account` | leer | Seite | Benutzername des Lichess-Bots |
+| `[go] analyze` | leer | Seite | GTP-Engine mit `lz-analyze` für die Gewinnwahrscheinlichkeit beendeter Go-Partien; leer: keine |
+| `[go] seconds` | `0.3` | Seite | Bedenkzeit je Zug dafür |
 | `[ogs] games` | leer | Seite | Ordner mit den Partien von SiGo auf OGS |
 | `[bot] log` | leer | Seite | Protokoll von lichess-bot |
 | `[bot] pgn` | leer | Seite | beendete Partien des Bots |

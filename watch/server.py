@@ -44,6 +44,7 @@ import analysis
 import balance
 import evals
 import events
+import goeval
 import losses
 import openings
 import sources
@@ -85,6 +86,8 @@ class Watch:
                                     "BenchLab – " + self.name, config.get("project", "notifications") == "yes")
         self.events.names = self.queue_titles
         self.lock, self.writing = threading.Lock(), threading.Lock()
+        self.goeval = goeval.Evaluations(config.get("go", "analyze"), float(config.get("go", "seconds")),
+                                         beside and os.path.join(beside, "goeval"), self.go, self.lock)
         self.lost = (None, None)
         self.opened = trends.Openings()
         self.scores = (None, None)
@@ -496,6 +499,8 @@ class Watch:
                 return encode(data, lang) if data else None
             if run in self.go.find():
                 data = self.go.get(run).replay(n)
+                if data:
+                    data["analysis"] = self.goeval.add(run, n, data)
                 return encode(data, lang) if data else None
             if run == "lichess":
                 games = self.lichess.games
@@ -715,6 +720,7 @@ def main():
     except ValueError as e:
         sys.exit("ERROR: %s" % e)
     server.watch.events.start()
+    server.watch.goeval.start()
     threading.Thread(target=keep_warm, args=(server.watch,), daemon=True).start()
     print("http://localhost:%d/" % a.port, flush=True)
     if server.watch.control:
@@ -746,6 +752,7 @@ def main():
             starter.wait()
         server.watch.ratings.stop()
         server.watch.go_ratings.stop()
+        server.watch.goeval.stop()
 
 
 if __name__ == "__main__":

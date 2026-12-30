@@ -1044,6 +1044,16 @@ async function load(){
   const r=await fetch(api('game',`run=${encodeURIComponent($('source').value)}&n=${$('pick').value}`));
   if(!r.ok)return;
   game=await r.json();at=game.plies.length-1;show();
+  if(game.analysis==='waiting')awaitRates(game);
+}
+// ME-869: look again until the win rates of the game on the screen are there
+function awaitRates(shown){
+  setTimeout(async()=>{
+    if(game!==shown)return;
+    const r=await fetch(api('game',`run=${encodeURIComponent($('source').value)}&n=${$('pick').value}`)).catch(()=>null),next=r?.ok&&await r.json();
+    if(game!==shown)return;
+    if(next?.analysis==='done'){game=next;showGo()}else awaitRates(shown);
+  },10000);
 }
 function emptyGo(size){
   goBoard($('rboard'),Array(size>1&&size<=25?size:19).fill('.'.repeat(size>1&&size<=25?size:19)));
@@ -1055,7 +1065,7 @@ function emptyGo(size){
 }
 // The chess curves and notes under the replay do not apply to Go
 function goParts(go,clock=false){
-  $('rchess').hidden=go;$('rcurve').hidden=go;
+  $('rchess').hidden=go;$('rcurve').hidden=go;$('rgonote').hidden=!go;
   // ME-868: the time per move is what a Go match records; Black is on top there, as it moves first
   $('rclock').hidden=go&&!clock;
   $('rtimesnote').textContent=go?T('Zugzeiten: Schwarz nach oben, Weiß nach unten.','Time per move: Black upwards, White downwards.'):T('Zugzeiten: Weiß nach oben, Schwarz nach unten.','Time per move: White upwards, Black downwards.');
@@ -1064,6 +1074,11 @@ function goParts(go,clock=false){
 function showGo(){
   const t=game.tags,p=game.plies[at],black=c=>c==='b'?T('Schwarz','Black'):T('Weiß','White');
   goBoard($('rboard'),p.board,p.last);goParts(true,game.plies.some(q=>q.time!=null));times($('rtimes'),game.plies,at);
+  // ME-869: win rates computed afterwards, Black upwards
+  const rates=game.plies.map((q,i)=>({ply:i,score:(q.winrate-50)*.12})).filter(q=>!isNaN(q.score));
+  $('rcurve').hidden=!rates.length;if(rates.length)curve($('rcurve'),rates,game.plies.length-1,at,null,i=>{at=Math.max(0,Math.min(game.plies.length-1,i));showGo()});
+  $('rgonote').textContent=rates.length?T('Gewinnwahrscheinlichkeit: oben Schwarz, unten Weiß. Nachträglich berechnet. Ein Klick springt zum Zug.','Win rate: Black above, White below. Computed afterwards. A click jumps to the move.')
+    :game.analysis==='waiting'?T('Gewinnwahrscheinlichkeit: wird berechnet, sobald kein Test läuft.','Win rate: computed as soon as no test runs.'):'';
   $('rmaterial').textContent=T(`Gefangene Steine: Schwarz ${p.captured.b}, Weiß ${p.captured.w}`,`Stones captured: Black ${p.captured.b}, White ${p.captured.w}`);
   $('rpgn').replaceChildren();$('ropening').textContent=`Go ${game.size}×${game.size}`;
   player($('rtop'),'black',t.Black,null,null);player($('rbottom'),'white',t.White,null,null);
@@ -1071,6 +1086,7 @@ function showGo(){
   const move=m=>m==='pass'?T('passt','passes'):m;
   const info=[at?`${T('Zug','Move')} ${at}: ${black(p.last.color)} ${move(p.last.move)}`:T('Anfangsstellung','Start position')];
   if(p.time!=null)info.push(T('Zugzeit ','Move time ')+num(p.time,2)+' s');
+  if(p.winrate!=null)info.push(T('Schwarz gewinnt zu ','Black wins with ')+num(p.winrate,0)+' %');
   $('rinfo').textContent=info.join(' · ');
   // one item per move number, as in chess: number, Black, White
   moveList($('rmoves'),game.plies.map(q=>({san:q.last&&move(q.last.move)})),at,i=>{at=i;showGo()});

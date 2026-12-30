@@ -8,7 +8,7 @@ import os
 import re
 import shlex
 
-VERSION = "0.36.2"  # also in README, SPEC and CHANGELOG
+VERSION = "0.37.0"  # also in README, SPEC and CHANGELOG
 
 DEFAULTS = {
     "project": {"name": "Engine", "repository_url": "", "ticket_pattern": r"(?<![a-z])[a-z]{2,5}-\d{2,5}",
@@ -20,6 +20,7 @@ DEFAULTS = {
     "bot": {"account": "", "log": "", "pgn": "", "process_pattern": "/lichess-bot/",
             "quiet_command": "", "restore_command": "", "idle_command": ""},
     "ogs": {"games": ""},
+    "go": {"analyze": "", "seconds": "0.3"},
     "reference": {},  # engine name = its rating
 }
 PATHS = {"paths": ("fastchess", "qapla", "ordo", "openings", "runs", "opening_names",
@@ -77,6 +78,8 @@ def load(path=None, folder="."):
                 raise ValueError("%s: language must be de, en or empty, not '%s'" % (path, value.strip()))
             if key == "notifications" and value.strip() not in ("yes", "no"):
                 raise ValueError("%s: notifications must be yes or no, not '%s'" % (path, value.strip()))
+            if section == "go" and key == "seconds" and not re.fullmatch(r"\d+(\.\d+)?", value.strip()):
+                raise ValueError("%s: [go] seconds must be a number, not '%s'" % (path, value.strip()))
             if key == "reference_nps" and value.strip() and not re.fullmatch(r"[1-9]\d*", value.strip()):
                 raise ValueError("%s: reference_nps must be a whole number above 0, not '%s'" % (path, value.strip()))
             values[section][key] = value.strip()
