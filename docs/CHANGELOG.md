@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.36.0 (2026-12-30)
+
+- One switch "Chess | Go" in the header of all pages, shown only if there is something of both games; all pages then show the chosen game only (ME-866).
+
 ## 0.35.5 (2026-12-30)
 
 - "All games of this test" is built like the archive: heading and a button that loads the games (ME-864).

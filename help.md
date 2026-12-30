@@ -521,9 +521,15 @@ make it a rough comparison.
 [lichess-bot](https://github.com/lichess-bot-devs/lichess-bot). Set `[bot] account` to the bot's
 user name so that the page knows its side.
 
+## Chess or Go
+
+If there is something of both games, the header of every page has a switch "Chess | Go" before the language
+menu. All pages then show only the chosen game: tests, queue, results, boards and dashboard. The browser keeps
+the choice. With one game only there is no switch.
+
 ## Tournament page
 
-With tournaments of chess and of Go, a switch "Chess | Go" at the top shows one game at a time.
+The switch "Chess | Go" of the header chooses the game, see [Chess or Go](#chess-or-go).
 
 A tournament is a match with three or more engines: a **round robin** (everyone plays everyone) or a
 **gauntlet** (your engine plays each of the others, they do not meet).
@@ -603,8 +609,7 @@ Go games of every match; a number opens the replay. The queue view,
 captured stones and the time per move (no SGF download there; `sigo-match --sgf` writes those). Go matches are [in the queue](#go-matches-in-the-queue), but not in the
 archive or the messages.
 
-The dashboard shows one game at a time and never adds the figures of Go to those of chess. Where a view has
-figures of both, a switch "Chess | Go" at the top chooses the game; your choice is kept. For Go:
+The dashboard shows one game at a time and never adds the figures of Go to those of chess. The switch "Chess | Go" of the header chooses the game (see [Chess or Go](#chess-or-go)). For Go:
 
 - **Overview:** the running match and the matches of the last 7 days.
 - **SPRT:** every running or recent match with bounds: LLR and its course, games, wins and losses, Elo,

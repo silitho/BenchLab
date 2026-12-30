@@ -286,13 +286,13 @@ def plan(queue, root, live, history, measuring, waiting=(), tunings=(), optimizi
             items.insert(0, {"title": Msg("Parameter-Abstimmung (SPSA) %s", t["id"].split("/")[-1]), "state": "läuft",
                              "text": Msg("Iteration %d von %d.", t["iteration"], t["total"]),
                              "remaining_minutes": t["remaining_minutes"], "estimate": True,
-                             "basis": Msg("bisheriges Tempo der Abstimmung")})
+                             "basis": Msg("bisheriges Tempo der Abstimmung"), "game": "go" if t.get("go") else "chess"})
     for b in optimizing:
         if b["running"] and not any(belongs(b["folder"], e.get("folder")) for e in entries):
             item = {"title": Msg("Bayes-Optimierung %s", b["id"].split("/")[-1]),
                     "text": Msg("Iteration %d von %d.", b["iteration"], b["total"])}
             item.update(optimization(b, {}, references, now))
-            item.update(key=item["title"], movable=False)
+            item.update(key=item["title"], movable=False, game="go" if b.get("go") else "chess")
             items.insert(0, item)
     if not items:
         return None

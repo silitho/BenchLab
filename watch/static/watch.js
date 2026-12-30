@@ -749,7 +749,10 @@ function ogsBot(){
   const g=state.ogs;$('ogssec').hidden=!g;
   const rec=state.ogs_record?.all?.all;$('ogsrecordsec').hidden=!rec;
   ogsRecord();
-  if(rec)for(const s of document.querySelector('#restabs [data-tab=lichess]').children)s.textContent='Lichess & OGS';
+  // With the switch on Go the tab has OGS only, and without its record there is no tab
+  const tab=document.querySelector('#restabs [data-tab=lichess]'),go=document.body.dataset.game==='go';
+  tab.hidden=go&&!rec;
+  if(rec)for(const s of tab.children)s.textContent=go?'OGS':'Lichess & OGS';
   if(!g)return;
   const playing=!g.over;if(playing!==ogsPlayed){ogsPlayed=playing;$('ogsfold').open=playing}
   $('ogshead').textContent=playing?T('Laufende Partie auf OGS','Current game on OGS'):T('Letzte Partie auf OGS','Last game on OGS');
@@ -959,7 +962,7 @@ async function change(action,key){
     if(!r.ok){say(r.status===401?T('Das Token stimmt nicht.','The token is wrong.'):T('Fehlgeschlagen.','Failed.'));return}
     const out=await r.json();say(out.done?'':out.message);
     try{localStorage.setItem('benchlab-token',token)}catch(e){}
-    state=await (await fetch(api('state'),{cache:'no-store'})).json();queue();summary();
+    state=Game.state(await (await fetch(api('state'),{cache:'no-store'})).json());queue();summary();
   }catch(e){say(T('Keine Antwort.','No answer.'))}
 }
 $('tokenform').onsubmit=e=>e.preventDefault();
@@ -1102,7 +1105,7 @@ function linked(){
 async function refresh(){
   if(!document.hidden)try{
     const r=await fetch(api('state'),{cache:'no-store'});if(!r.ok)throw 0;
-    state=await r.json();got=Date.now();$('offline').hidden=true;
+    state=Game.state(await r.json());got=Date.now();$('offline').hidden=true;
     summary();home();bot();ogsBot();runs();progress();testsuites();versions();events();balance();machine();queue();sources();opponents();health();allGames();dense();linked();view();
   }catch(e){$('offline').hidden=false}
   setTimeout(refresh,3000);

@@ -512,17 +512,14 @@ function controlBoard(){
 // Each view: what there is of chess and, below it and apart, what there is of Go.
 const chessOverview=s=>s.go_only?[]:overview(s);
 const TABS=[['overview',T('Übersicht','Overview'),chessOverview,goOverview],['sprt','SPRT',sprtBoard,goSprt],['spsa','SPSA',spsaBoard,goSpsa],['engine','Engine',engineBoard,goEngine],['opponents',T('Gegner','Opponents'),opponentBoard,goOpponents],['games',T('Partien','Games'),gamesBoard,goGames],['rating',T('Rangliste','Ratings'),ratingBoard,goRating],['bayes','Bayes',bayesBoard,goBayes],['control',T('Steuern','Control'),controlBoard]];
-// One game at a time. The switch is there only if the view has figures of both.
-let game='chess';try{game=localStorage.getItem('game')??game}catch(e){}
-function view([,,chess,go],s){
-  const own=chess(s),other=go?.(s)??[];
+// The switch of the header (game.js) chooses the game; with one game only, what a view has of it
+function view([id,,chess,go],s){
+  const own=chess(s),other=go?.(s)??[],game=Game.of(s.present);
+  if(id==='control')return own;
+  const none=name=>[card(name,T('Hierzu gibt es noch keine Werte.','There are no figures for this yet.'))];
+  if(game)return game==='go'?(other.length?other:none('Go')):own.length?own:none(T('Schach','Chess'));
   if(!other.length)return own.length?own:[card('Go',T('Noch keine Werte aus Go-Läufen.','No figures from Go matches yet.'))];
-  if(!own.filter(Boolean).some(c=>!c.classList.contains('none')))return other;
-  const pick=(id,name)=>{const b=el('button','',name);b.type='button';b.setAttribute('aria-pressed',String(game===id));
-    b.onclick=()=>{game=id;try{localStorage.setItem('game',id)}catch(e){}shown='';show()};return b};
-  const bar=el('div','games',pick('chess',T('Schach','Chess')),pick('go','Go'));
-  bar.setAttribute('role','group');bar.setAttribute('aria-label',T('Spiel','Game'));
-  return[bar,...(game==='go'?other:own)];
+  return own.filter(Boolean).some(c=>!c.classList.contains('none'))?own:other;
 }
 let state=null,shown='';
 function show(){
@@ -542,7 +539,7 @@ addEventListener('hashchange',()=>{linkToken();show();scrollTo(0,0)});
 async function refresh(){
   if(!document.hidden)try{
     const r=await fetch('api/state?lang='+LANG,{cache:'no-store'});if(!r.ok)throw 0;
-    state=await r.json();$('offline').hidden=true;show();
+    state=Game.state(await r.json());$('offline').hidden=true;show();
   }catch(e){$('offline').hidden=false}
   setTimeout(refresh,5000);
 }
