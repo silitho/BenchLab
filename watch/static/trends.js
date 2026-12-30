@@ -50,13 +50,27 @@ function openingScores(o){
     table([T('Eröffnung','Opening'),T('Partien','Games'),T('Punkte (95 %)','Score (95 %)'),T('mit Weiß','as White'),T('mit Schwarz','as Black')],
       o.rows.map(([n,g,,,,p,e,w,b])=>[n,num(g),g<10?`${num(p)} %`:`${num(p)} ± ${num(e)} %`,w==null?null:w+' %',b==null?null:b+' %']))];
 }
+// A card of rows that all have the same three columns: name, bar, value
+const card=(title,rows,mark)=>{
+  const box=el('div',null,'card');box.append(el('h4',title));
+  for(const [label,note,share,value,small] of rows){
+    const row=el('div',null,'barrow'),name=el('span'),bar=el('span',null,mark?'bar half':'bar'),fill=el('i'),figure=el('span',value,'figure');
+    name.append(el('b',label),el('small',note));fill.style.width=Math.max(0,Math.min(100,share??0))+'%';bar.append(fill);figure.append(el('small',small));
+    row.append(name,bar,figure);box.append(row);
+  }
+  return box;
+};
+const cards=list=>{const grid=el('div',null,'cards');grid.append(...list);return grid};
+const tiles=pairs=>{const dl=el('dl',null,'nums');for(const [term,value] of pairs){const d=el('div');d.append(el('dt',term),el('dd',value));dl.append(d)}return dl};
 function botScores(b){
   const titles={colour:T('Farbe','Colour'),speed:T('Zeitklasse','Time control'),opponent:T('Gegnerwertung','Opponent rating'),exit:T('Bewertung beim Verlassen des Buchs','Score on leaving the book'),book:T('Züge aus dem Buch','Moves from the book')};
-  const row=(label,[g,w,d,l,p,e])=>[label,num(g),`${num(w)} / ${num(d)} / ${num(l)}`,`${num(p,1)} ± ${num(e,1)} %`];
   const [n,w,d,l,p,e]=b.all;
-  return[el('p',T(`${num(n)} beendete Partien, ${num(p,1)} ± ${num(e,1)} % der Punkte. Welches Buch geladen war, steht nicht in den Partien; „Züge aus dem Buch“ sind eigene Züge ohne Bewertung am Anfang.`,
-                  `${num(n)} finished games, ${num(p,1)} ± ${num(e,1)} % of the points. The games do not say which book was loaded; "moves from the book" are own moves without a score at the start.`)),
-    ...Object.entries(titles).filter(([k])=>b.groups[k].length).map(([k,title])=>table([title,T('Partien','Games'),T('S / R / N','W / D / L'),T('Punkte (95 %)','Score (95 %)')],b.groups[k].map(([label,...r])=>row(label,r))))];
+  return[tiles([[T('Beendete Partien','Finished games'),num(n)],[T('Punkte (95 %)','Score (95 %)'),`${num(p,1)} ± ${num(e,1)} %`],
+      [T('Siege / Remis / Niederlagen','Wins / draws / losses'),`${num(w)} / ${num(d)} / ${num(l)}`]]),
+    cards(Object.entries(titles).filter(([k])=>b.groups[k].length).map(([k,title])=>card(title,b.groups[k].map(([label,g,w,d,l,p,e])=>
+      [label,T(`${num(g)} Partien · ${num(w)} / ${num(d)} / ${num(l)}`,`${num(g)} games · ${num(w)} / ${num(d)} / ${num(l)}`),p,`${num(p,1)} %`,`± ${num(e,1)}`]),true))),
+    el('p',T('Der Balken zeigt die Punkte, der Strich die Hälfte. Unter jedem Namen: Partien und Siege / Remis / Niederlagen. Welches Buch geladen war, steht nicht in den Partien; „Züge aus dem Buch“ sind eigene Züge ohne Bewertung am Anfang.',
+             'The bar is the score, the stroke marks one half. Below each name: games and wins / draws / losses. The games do not say which book was loaded; "moves from the book" are own moves without a score at the start.'),'tiny')];
 }
 let shown='';
 async function load(){

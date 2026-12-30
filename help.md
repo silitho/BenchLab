@@ -418,7 +418,7 @@ The matches start from different versions, so their figures do not add up.
 games included. Each game counts once. Matches of two own versions say nothing about this and are
 left out.
 
-**Results on Lichess** (Results, with a bot): score by colour, time class, opponent rating, score on
+**Results on Lichess** (Results, with a bot, in one section with the losses): score by colour, time class, opponent rating, score on
 leaving the book and number of book moves. The saved games do not say which book was loaded.
 
 **Losses on Lichess** (Results, with a bot): where the bot's lost games turned. The turning move is the

@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.27.5. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.27.6. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -264,6 +264,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-32 | **Game on Lichess and replay, compact:** the board is at most 340 px wide and the moves are running text with move numbers, not a table with one row per move. | At 1200 px several move pairs stand in one line. |
 | WATCH-33 | **Durations:** spectator page and dashboard name every duration in days, hours and minutes; without a whole day in hours and minutes, under an hour in minutes. | 2403 minutes read "1 day 16 h 3 min", 436 minutes "7 h 16 min". |
 | WATCH-34 | **Evaluation of start positions:** with `[paths] evaluation_engine` every position shown in the opening balance carries the engine\'s evaluation seen from White (depth 18, one thread, lowest priority, kept in `evaluations.json` beside the cache, none while a speed measurement runs). Without it none is shown. | An engine reporting +30 with Black to move gives −30; a second start asks no engine. |
+| WATCH-35 | **Lichess in one section:** scores and losses of the bot stand in one section of the Results view, key figures first, then blocks with the same three columns (name, bar, value); five openings show, the others are folded. | At 375 px the page does not scroll sideways and no block is cut off. |
 
 ## Dashboards (DASH)
 
