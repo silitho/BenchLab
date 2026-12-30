@@ -3,6 +3,7 @@
 ## 0.35.5 (2026-12-30)
 
 - "All games of this test" is built like the archive: heading and a button that loads the games (ME-864).
+- No period after "Still open: … tests" (ME-865).
 
 ## 0.35.4 (2026-12-30)
 
