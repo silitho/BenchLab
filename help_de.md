@@ -427,6 +427,10 @@ Listen und Zahlen; Läufe mit `spsa` im Namen gelten als Abstimmung, nicht als T
 Für Live-Bretter eines eigenen Skripts fastchess mit
 `-log file=<Ordner>/live.log level=trace engine=true realtime=true` aufrufen.
 
+### Ereignisse
+
+Die Seite **Ereignisse** (im Menü ganz hinten) ist das Protokoll des Testordners: Zeit, Ereignis, Gerät, Test und Kommentar. Festgehalten werden angelegte, gestartete, angehaltene, zurückgesetzte, verschobene, gelöschte und beendete Tests (mit Ergebnis), Abstürze, Hänger, illegale Züge und Zeitüberschreitungen, das Ein- und Ausschalten des automatischen Starts, Geräte, die das Token zum ersten Mal verwenden, und neue BenchLab-Versionen. Man kann nach Art filtern und suchen; je Seite stehen 25 Einträge. Ein Test mit Partien ist ein Link dorthin. BenchLab behält die letzten 5.000 Einträge in `journal.ndjson` neben `events.json`. Die Logs in den Ordnern der Läufe bleiben unverändert.
+
 ### Meldungen, Eröffnungsbilanz, Zugzeiten
 
 **Tests:** Die Knöpfe „Alle“, „Läuft“, „Wartet“ und „Fertig“ wählen, was die Liste zeigt; der Schalter „Fertige Tests anzeigen“ blendet fertige Tests aus „Alle“ aus. „Diagramme“ bei einem Test öffnet seine Kurven: LLR und Elo über die Partien mit ihrem Bereich oder die Parameterkurven einer Optimierung. Geschätzte Zeiten, die mehr als einen Tag entfernt sind, nennen nur die Tageszeit.
@@ -501,7 +505,7 @@ mitübersetzt werden. Onlinedienste zur Übersetzung im Browser bekommen dabei d
 ### Aufbau der Seite
 
 Die Leiste oben enthält das Menü (am Handy steht es unten); die Adresse merkt sich die gewählte
-Ansicht (`#now`, `#queue`, `#results`, `#games`). „Turniere“ öffnet die Turnierseite. Warnungen und
+Ansicht (`#now`, `#queue`, `#results`, `#games`, `#log`). „Turniere“ öffnet die Turnierseite. Warnungen und
 Hinweise stehen über jeder Ansicht.
 
 | Reiter | Überschrift | Inhalt |

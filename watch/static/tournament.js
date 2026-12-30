@@ -10,7 +10,7 @@ const T=(de,en)=>LANG==='de'?de:en,LOCALE=T('de-DE','en-GB');
 document.documentElement.lang=LANG;
 $('heading').textContent=T('Turniere','Tournaments');$('picklabel').textContent=T('Turnier','Tournament');
 $('dash').href='dashboard?lang='+LANG;
-for(const [id,de,en] of [['now','Jetzt','Now'],['queue','Tests','Tests'],['tournament','Turniere','Tournaments'],['results','Ergebnisse','Results'],['replay','Partien','Games']]){
+for(const [id,de,en] of [['now','Jetzt','Now'],['queue','Tests','Tests'],['tournament','Turniere','Tournaments'],['results','Ergebnisse','Results'],['replay','Partien','Games'],['log','Ereignisse','Events']]){
   const a=$('views').appendChild(document.createElement('a'));a.textContent=T(de,en);
   a.href=id==='tournament'?'tournament?lang='+LANG:'./?lang='+LANG+'#'+(id==='replay'?'games':id);if(id==='tournament')a.setAttribute('aria-current','page');
 }

@@ -33,7 +33,7 @@ import control
 import gorun
 import link
 import machine
-from i18n import LANGUAGES, translate
+from i18n import LANGUAGES, translate, Msg
 import queueplan
 import queuerun
 import ratings
@@ -87,6 +87,7 @@ class Watch:
                                     getattr(a, "events", None) or (beside and os.path.join(beside, "events.json")),
                                     "BenchLab – " + self.name, config.get("project", "notifications") == "yes")
         self.events.names = self.queue_titles
+        self.events.queue = self.read_queue
         self.lock, self.writing = threading.Lock(), threading.Lock()
         self.goeval = goeval.Evaluations(config.get("go", "analyze"), float(config.get("go", "seconds")),
                                          beside and os.path.join(beside, "goeval"), self.go, self.lock)
@@ -276,6 +277,18 @@ class Watch:
                 return False, str(e)
             self.at = 0
         return True, ""
+
+    def log(self, lang):
+        entries, played = self.events.log.entries(lang), {}
+        for e in entries:  # a link only to a test that still has games to show
+            key = e.get("run")
+            if key and key not in played:
+                folder = os.path.join(self.matches.root, key)
+                played[key] = any(os.path.isfile(os.path.join(folder, n))
+                                  for n in ("games.pgn", "match.pgn", "events.ndjson"))
+            if key and not played[key]:
+                e["run"] = None
+        return json.dumps({"entries": entries}, ensure_ascii=False).encode()
 
     def queue_titles(self):
         return {q.get("folder"): q.get("title") for q in (self.read_queue() or {}).get("items", [])}
@@ -612,6 +625,7 @@ class Handler(BaseHTTPRequestHandler):
              "/trends.js": (HERE, "static/trends.js", "text/javascript"),
              "/trends.css": (HERE, "static/trends.css", "text/css"),
              "/losses.js": (HERE, "static/losses.js", "text/javascript"),
+             "/log.js": (HERE, "static/log.js", "text/javascript"),
              "/lang.js": (HERE, "static/lang.js", "text/javascript"),
              "/game.js": (HERE, "static/game.js", "text/javascript"),
              "/dashboard": (HERE, "static/dashboard.html", "text/html"),
@@ -638,6 +652,8 @@ class Handler(BaseHTTPRequestHandler):
         lang = lang if lang in LANGUAGES else "en"
         if url.path == "/api/pair":
             return self.pair(parse_qs(url.query).get("show") == ["1"])
+        if url.path == "/api/log":
+            return self.reply(watch.log(lang), "application/json")
         if url.path == "/api/state":
             return self.reply(watch.state(lang), "application/json")
         if url.path == "/api/tournament":
@@ -685,6 +701,22 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(body, kind)
         self.send_error(404)
 
+    def device_name(self):
+        """The kind of device, as far as the browser says; never an address."""
+        if self.this_computer():
+            return Msg("Testrechner")
+        agent = self.headers.get("User-Agent") or ""
+        for word, name in (("iPad", "iPad"), ("iPhone", "iPhone"), ("Android", "Android"), ("Macintosh", "Mac"),
+                           ("Windows", "Windows"), ("Linux", "Linux")):
+            if word in agent:
+                return name
+        return "?"
+
+    def paired(self):
+        """Notes a device that shows the token for the first time."""
+        if not self.this_computer():
+            self.server.watch.events.device("%s %s" % (self.client_address[0], self.device_name()), self.device_name())
+
     def this_computer(self):
         """A browser on the test computer itself (own_machine)."""
         return own_machine(self.client_address[0], self.connection.getsockname()[0], self.headers.get("Host"),
@@ -710,6 +742,8 @@ class Handler(BaseHTTPRequestHandler):
                 time.sleep(1)  # slows down guessing
             if not self.this_computer():
                 return self.send_error(403)
+        else:
+            self.paired()
         address = link.address()
         out = {"possible": bool(address), "local": self.this_computer()}
         if show and address:
@@ -739,6 +773,8 @@ class Handler(BaseHTTPRequestHandler):
             action, run = data["action"], str(data.get("run", ""))
         except (ValueError, KeyError, TypeError):
             return self.send_error(400)
+        if control.allowed(self.headers.get("X-BenchLab-Token")):
+            self.paired()
         if action == "list":
             out = {"runs": control.runs()}
         elif action in ("up", "down", "top", "bottom", "pause", "continue"):
@@ -750,6 +786,8 @@ class Handler(BaseHTTPRequestHandler):
         else:
             done, message = control.act(action, run)
             out = {"done": done, "message": message}
+        if action != "list" and out.get("done"):
+            self.server.watch.events.acted(action, run, self.device_name())
         self.reply(json.dumps(out).encode(), "application/json")
 
     def reply(self, body, kind, download=None):
@@ -831,6 +869,7 @@ def main():
         server.watch = Watch(a, benchlab_config.load(a.config, a.root))
     except ValueError as e:
         sys.exit("ERROR: %s" % e)
+    server.watch.events.version(benchlab_config.VERSION)
     server.watch.events.start()
     server.watch.goeval.start()
     threading.Thread(target=keep_warm, args=(server.watch,), daemon=True).start()

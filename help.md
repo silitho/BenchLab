@@ -410,6 +410,10 @@ left out of lists and figures; runs with `spsa` in their name are treated as tun
 For live boards of your own script add
 `-log file=<folder>/live.log level=trace engine=true realtime=true` to fastchess.
 
+### Events
+
+The page **Events** (last in the menu) is the log of the test folder: time, event, device, test and comment. It notes tests that are created, started, stopped, reset, moved, deleted or finished (with the result), crashes, hangs, illegal moves and time forfeits, the automatic start being switched on or off, devices that use the token for the first time and new BenchLab versions. Choose a kind or search; 25 entries show at a time. A test that has games is a link to it. BenchLab keeps the last 5,000 entries in `journal.ndjson` beside `events.json`. The logs in the folders of the runs stay as they are.
+
 ### Messages, opening balance, move times
 
 **Tests:** the buttons "All", "Running", "Waiting" and "Finished" choose what the list shows, and the switch "Show finished tests" leaves finished tests out of "All". "Charts" on a test opens its curves: LLR and Elo over the games with their range, or the parameter curves of an optimization. Estimated times more than a day ahead name only the part of the day.
@@ -478,7 +482,7 @@ translation services of the browser receive the text of the page.
 ### Layout of the page
 
 The bar at the top holds the menu (on a phone it stands at the bottom); the address keeps the chosen
-view (`#now`, `#queue`, `#results`, `#games`). "Tournaments" opens the tournament page. Warnings and
+view (`#now`, `#queue`, `#results`, `#games`, `#log`). "Tournaments" opens the tournament page. Warnings and
 notes stand above every view.
 
 | View | Heading | Content |

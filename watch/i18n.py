@@ -53,6 +53,29 @@ def translate(value, lang):
 
 
 EN = {
+    # the log (ME-888)
+    'Meldung': 'Message',
+    'Neue BenchLab-Version': 'New BenchLab version',
+    'Gerät gekoppelt': 'Device paired',
+    'Test gestartet': 'Test started',
+    'Test angehalten': 'Test stopped',
+    'Test zurückgesetzt': 'Test reset',
+    'Test gelöscht': 'Test deleted',
+    'Test verschoben': 'Test moved',
+    'Test angelegt': 'Test created',
+    'Test beendet': 'Test finished',
+    'Test läuft nicht mehr': 'Test no longer running',
+    'Automatischer Start aus': 'Automatic start off',
+    'Automatischer Start ein': 'Automatic start on',
+    'Automatischer Start: Fehler': 'Automatic start: error',
+    'Abstimmung gestartet': 'Tuning started',
+    'Abstimmung beendet': 'Tuning finished',
+    'Problem in Partien': 'Problem in games',
+    'nach oben': 'up',
+    'nach unten': 'down',
+    'ganz nach oben': 'to the top',
+    'ganz nach unten': 'to the bottom',
+    'Testrechner': 'Test computer',
     # messages and opening balance
     'läuft nicht mehr, ohne eine gespielte Partie (Absturz oder angehalten).': 'is no longer running and has not played a game (crash or stopped).',
     ' %d %s%s.': ' %d %s%s.',

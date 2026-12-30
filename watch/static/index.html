@@ -15,7 +15,7 @@
 <body class="spectator" data-name="{{name}}" data-repository="{{repository}}">
 <header class="top">
 <a class="id" href="./#now"><img src="logo.svg" alt="" width="48" height="48"><div><span class="brand" translate="no">BenchLab <span class="ver">{{version}}</span></span><h1><span translate="no">{{name}}</span> – Tests live</h1></div></a>
-<nav class="views" id="views"><a href="#now"><span lang="de">Jetzt</span><span lang="en">Now</span></a><a href="#queue"><span lang="de">Tests</span><span lang="en">Tests</span></a><a href="tournament"><span lang="de">Turniere</span><span lang="en">Tournaments</span></a><a href="#results"><span lang="de">Ergebnisse</span><span lang="en">Results</span></a><a href="#games"><span lang="de">Partien</span><span lang="en">Games</span></a></nav>
+<nav class="views" id="views"><a href="#now"><span lang="de">Jetzt</span><span lang="en">Now</span></a><a href="#queue"><span lang="de">Tests</span><span lang="en">Tests</span></a><a href="tournament"><span lang="de">Turniere</span><span lang="en">Tournaments</span></a><a href="#results"><span lang="de">Ergebnisse</span><span lang="en">Results</span></a><a href="#games"><span lang="de">Partien</span><span lang="en">Games</span></a><a href="#log"><span lang="de">Ereignisse</span><span lang="en">Events</span></a></nav>
 <p><a href="dashboard">Dashboard</a><span class="langsel"><button id="lang" type="button" translate="no" aria-haspopup="true" aria-expanded="false">DE ▾</button><span id="langmenu" class="langmenu" hidden translate="no"><button type="button" data-lang="en">EN</button><button type="button" data-lang="de">DE</button></span></span></p>
 </header>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">{{symbols}}</svg>
@@ -127,9 +127,17 @@
 <div id="gametable"></div></div></section>
 
 </div>
+<div class="view" id="v-log" hidden>
+<section class="box logbox"><h2><span lang="de">Ereignisse</span><span lang="en">Events</span></h2>
+<p class="logfilter"><label><span lang="de">Art</span><span lang="en">Kind</span> <select id="logkind"></select></label> <input id="logsearch" type="search"></p>
+<div id="loglist"><p><span lang="de">Lade …</span><span lang="en">Loading …</span></p></div>
+<p id="logpages" class="logpages" hidden><button id="logback" type="button"></button> <span id="logpage"></span> <button id="lognext" type="button"></button></p>
+<p class="dim tiny"><span lang="de">BenchLab behält die letzten 5.000 Einträge.</span><span lang="en">BenchLab keeps the last 5,000 entries.</span></p></section>
+</div>
 </main>
 <script src="game.js"></script>
 <script src="watch.js"></script>
+<script src="log.js"></script>
 <script src="lang.js"></script>
 <script src="losses.js"></script>
 <script src="trends.js"></script>

@@ -10,8 +10,12 @@ import sys
 import threading
 import time
 
+sys.path.append(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "sprt"))
+
 import analysis
 import bayesview
+import control
+import journal
 import sources
 from i18n import Both, Dec, Msg
 
@@ -32,6 +36,17 @@ def show(text, title):
         pass
 
 
+ENDED = ("ist beendet: ", "has ended: ")
+
+
+def short(text):
+    """An outcome without its "has ended:", for the log, which says that already."""
+    def cut(value, start):
+        value = value[len(start):] if value.startswith(start) else value
+        return value[:1].upper() + value[1:]
+    return Both(cut(str(text), ENDED[0]), cut(text.english(), ENDED[1]))
+
+
 class Events:
     def __init__(self, matches, tunings, state_file=None, title="BenchLab", notify=True):
         self.matches, self.tunings = matches, tunings
@@ -40,13 +55,115 @@ class Events:
         self.state_file = state_file
         self.names = dict  # {folder below the test folder: title of its queue entry}
         self.lock = threading.Lock()
-        self.data = {"running": {}, "missing": [], "told": [], "messages": [], "planned": {}}
+        self.queue = dict  # {"paused", "error"} of the automatic start
+        self.data = {"running": {}, "missing": [], "told": [], "messages": [], "planned": {},
+                     "known": None, "go_running": [], "stopped": {}, "paused": None, "error": None,
+                     "devices": [], "version": None}
         if state_file:
             try:
                 with open(state_file, encoding="utf-8") as f:
                     self.data.update(json.load(f))
             except (OSError, ValueError):
                 pass
+        self.log = journal.Journal(state_file and os.path.join(os.path.dirname(os.path.abspath(state_file)),
+                                                               "journal.ndjson"))
+        if self.log.new:  # the messages from before there was a log
+            for m in reversed(self.data["messages"]):
+                self.log.add("result", Msg("Meldung"), comment=Both(m["text"], m.get("en", m["text"])),
+                             game=m.get("game"), when=m["time"])
+
+    def save(self):
+        if self.state_file:
+            try:
+                with self.lock, open(self.state_file, "w", encoding="utf-8") as f:
+                    json.dump(self.data, f)
+            except OSError:
+                pass
+
+    def version(self, number):
+        if self.data["version"] != number:
+            self.log.add("system", Msg("Neue BenchLab-Version"), comment="BenchLab %s" % number)
+            self.data["version"] = number
+            self.save()
+
+    def game_of(self, folder):
+        import gomatch
+        return "go" if folder and gomatch.read(folder) else "chess"
+
+    def device(self, address, name):
+        """A device with the token that has not been here before."""
+        with self.lock:
+            if address in self.data["devices"]:
+                return
+            self.data["devices"] = (self.data["devices"] + [address])[-200:]
+        self.log.add("device", Msg("Gerät gekoppelt"), device=name)
+        self.save()
+
+    def acted(self, action, key, device):
+        """Something done on the page. What the thread would see of it later is not noted twice."""
+        folder = os.path.join(self.matches.root, key) if key else None
+        texts = {"launch": Msg("Test gestartet"), "resume": Msg("Test gestartet"), "stop": Msg("Test angehalten"),
+                 "reset": Msg("Test zurückgesetzt"), "delete": Msg("Test gelöscht"), "up": Msg("Test verschoben"),
+                 "down": Msg("Test verschoben"), "top": Msg("Test verschoben"), "bottom": Msg("Test verschoben"),
+                 "pause": Msg("Automatischer Start aus"), "continue": Msg("Automatischer Start ein")}
+        where = {"up": Msg("nach oben"), "down": Msg("nach unten"), "top": Msg("ganz nach oben"),
+                 "bottom": Msg("ganz nach unten")}
+        if action not in texts:
+            return
+        if action in ("pause", "continue"):
+            with self.lock:
+                self.data["paused"], self.data["error"] = action == "pause", None
+            self.log.add("system", texts[action], device=device)
+        else:
+            game = self.game_of(folder if action != "delete" else None)
+            self.log.add("test", texts[action], self.title(key, folder), where.get(action), device, game, run=key)
+            with self.lock:
+                if action in ("launch", "resume"):
+                    self.data["stopped"].pop(key, None)
+                    if game == "go":
+                        self.data["go_running"] = sorted(set(self.data["go_running"]) | {key})
+                    else:
+                        self.data["running"][key] = folder
+                elif action in ("stop", "reset", "delete"):
+                    self.data["stopped"][key] = time.time()
+                    self.data["go_running"] = [k for k in self.data["go_running"] if k != key]
+                    if action == "delete" and self.data["known"]:
+                        self.data["known"] = [k for k in self.data["known"] if k != key]
+        self.save()
+
+    def look(self, now, before, missing):
+        """Notes in the log what has changed in the test folder and in the queue since the last round."""
+        import gomatch
+        root = self.matches.root
+        found = {os.path.relpath(f, root): f for f in control.Control(root).folders()}
+        going = sorted(k for k, f in found.items() if gomatch.read(f) and gomatch.running_pid(f))
+        known, was_going = self.data["known"], set(self.data["go_running"])
+        first = known is None  # nothing that was there before the log is new
+        if not first:
+            for key in sorted(set(found) - set(known)):
+                self.log.add("test", Msg("Test angelegt"), self.title(key, found[key]), game=self.game_of(found[key]), run=key)
+            for key in sorted(set(known) - set(found)):
+                self.log.add("test", Msg("Test gelöscht"), self.title(key, os.path.join(root, key)))
+            for key in sorted(set(now) - set(before) - set(missing)):
+                if key.startswith(("spsa:", "bayes:")):
+                    self.log.add("test", Msg("Abstimmung gestartet"), key.split(":", 1)[1])
+                else:
+                    self.log.add("test", Msg("Test gestartet"), self.title(key, now[key]), game="chess", run=key)
+            for key in sorted(set(going) - was_going):
+                self.log.add("test", Msg("Test gestartet"), self.title(key, found[key]), game="go", run=key)
+            for key in sorted(was_going - set(going)):
+                if key in found and key not in self.data["stopped"]:
+                    self.log.add("test", Msg("Test läuft nicht mehr"), self.title(key, found[key]), game="go", run=key)
+        queue = self.queue() or {}
+        paused, error = bool(queue.get("paused")), queue.get("error")
+        if self.data["paused"] is not None and paused != self.data["paused"]:
+            self.log.add("system", Msg("Automatischer Start aus") if paused else Msg("Automatischer Start ein"))
+        if error and error != self.data["error"]:
+            self.log.add("problem", Msg("Automatischer Start: Fehler"), comment=str(error)[-300:])
+        with self.lock:
+            self.data["known"], self.data["go_running"] = sorted(found), going
+            self.data["paused"], self.data["error"] = paused, error
+            self.data["stopped"] = {k: t for k, t in self.data["stopped"].items() if time.time() - t < 600}
 
     def messages(self):
         with self.lock:
@@ -144,8 +261,9 @@ class Events:
         now.update(dict.fromkeys(searches))
         planned = {**self.data["planned"], **searches}
         out = []
-        before = self.data["running"]
+        before = dict(self.data["running"])
         missing = []
+        self.look(now, before, self.data["missing"])
         for key, folder in before.items():
             if key in now:
                 continue
@@ -155,11 +273,19 @@ class Events:
             elif key.startswith("bayes:"):
                 of_go += [len(out)] if key in go else []
                 out.append(self.searched(key, planned[key]))
+                self.log.add("result", Msg("Abstimmung beendet"), key[6:], comment=out[-1],
+                             game="go" if key in go else "chess")
             elif folder:
-                out.append(Msg("„%s“ %s", self.title(key, folder), self.outcome(folder)))
+                outcome = self.outcome(folder)
+                out.append(Msg("„%s“ %s", self.title(key, folder), outcome))
+                if key not in self.data["stopped"]:  # stopped on the page: noted there
+                    done = str(outcome).startswith(ENDED[0])
+                    self.log.add("result" if done else "problem", Msg("Test beendet") if done else
+                                 Msg("Test läuft nicht mehr"), self.title(key, folder), short(outcome), game="chess", run=key)
             else:
                 of_go += [len(out)] if key in go else []
                 out.append(Msg("Die Parameter-Abstimmung (%s) läuft nicht mehr.", key[5:]))
+                self.log.add("result", Msg("Abstimmung beendet"), key[5:], game="go" if key in go else "chess")
         words = {"crash": Msg("Abstürze"), "stall": Msg("Hänger"), "illegal": Msg("illegale Züge"),
                  "time": Msg("Zeitüberschreitungen")}
         for key, folder in now.items():
@@ -168,6 +294,8 @@ class Events:
                     if [key, kind] not in self.data["told"]:
                         self.data["told"].append([key, kind])
                         out.append(Msg("Achtung, „%s“ meldet %s.", self.title(key, folder), words[kind]))
+                        self.log.add("problem", Msg("Problem in Partien"), self.title(key, folder), words[kind],
+                                     game="chess", run=key)
         with self.lock:
             self.data["running"], self.data["missing"] = now, missing
             self.data["planned"] = {k: v for k, v in planned.items() if k in now}
@@ -175,12 +303,7 @@ class Events:
             self.data["messages"] = ([{"time": time.time(), "text": t, "en": t.english(), "game": "go" if i in of_go else "chess"}
                                       for i, t in enumerate(out)]
                                      + self.data["messages"])[:10]
-        if self.state_file:
-            try:
-                with open(self.state_file, "w", encoding="utf-8") as f:
-                    json.dump(self.data, f)
-            except OSError:
-                pass
+        self.save()
         return out
 
     def watch(self, every=60):
