@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.35.1 (2026-12-30)
+
+- On a phone the number of games of a running test stays inside its tile: the limit stands below it (ME-858).
+
 ## 0.35.0 (2026-12-30)
 
 - The Tests view begins with a compact list of all tests, one line each, as on OpenBench (ME-857).
