@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.25.5 (2026-12-30)
+
+- Messages: the end of a Bayesian optimization is reported too, also one that stops before its last iteration (ME-819).
+
 ## 0.25.4 (2026-12-30)
 
 - Tournament page: each crosstable cell shows the points and the number of games, says when only the latest 12 results are listed, and the name column is narrower on a phone (ME-818).

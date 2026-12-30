@@ -10,6 +10,7 @@ import threading
 import time
 
 import analysis
+import bayesview
 import sources
 from i18n import Both, Dec, Msg
 
@@ -34,10 +35,11 @@ class Events:
     def __init__(self, matches, tunings, state_file=None, title="BenchLab", notify=True):
         self.matches, self.tunings = matches, tunings
         self.heading, self.notify = title, notify
+        self.bayes = bayesview.Views(matches.root)
         self.state_file = state_file
         self.names = dict  # {folder below the test folder: title of its queue entry}
         self.lock = threading.Lock()
-        self.data = {"running": {}, "missing": [], "told": [], "messages": []}
+        self.data = {"running": {}, "missing": [], "told": [], "messages": [], "planned": {}}
         if state_file:
             try:
                 with open(state_file, encoding="utf-8") as f:
@@ -78,6 +80,25 @@ class Events:
             return Msg("%s%s", Msg("ist beendet: alle Partien gespielt."), figures)
         return Msg("%s%s", Msg("läuft nicht mehr, ohne Ergebnis (abgestürzt oder angehalten)."), figures)
 
+    def optimizations(self, processes):
+        """{key: iterations asked for} of the running Bayesian optimizations."""
+        self.bayes.state(time.time())  # finds the state files; a command may name one without its folder
+        return {"bayes:" + b["id"]: b["total"] for b in self.bayes.runs(processes) if b["running"]}
+
+    def searched(self, key, total):
+        """What became of a Bayesian optimization that no longer runs."""
+        name = key[6:]
+        try:  # read directly: the page draws at most 3 parameters, the optimizer takes more
+            with open(os.path.join(self.matches.root, name), encoding="utf-8") as f:
+                done = len(json.load(f)["observations"])
+        except (OSError, ValueError, KeyError, TypeError):
+            done = 0  # nothing written before the first iteration ends
+        title = self.title(os.path.dirname(name) or name, os.path.join(self.matches.root, os.path.dirname(name)))
+        if done >= total:
+            return Msg("„%s“ %s", title, Msg("ist beendet: alle %d Iterationen gerechnet.", total))
+        return Msg("„%s“ %s", title, Msg(
+            "läuft nicht mehr, nach %d von %d Iterationen (abgestürzt oder angehalten).", done, total))
+
     def problems(self, folder):
         """Kinds of games that ended badly, from the console output of a running match."""
         found = set()
@@ -101,6 +122,9 @@ class Events:
         for t in self.tunings.state():
             if t["running"]:
                 now["spsa:" + t["id"]] = None
+        searches = self.optimizations(processes)
+        now.update(dict.fromkeys(searches))
+        planned = {**self.data["planned"], **searches}
         out = []
         before = self.data["running"]
         missing = []
@@ -110,6 +134,8 @@ class Events:
             if key not in self.data["missing"]:  # once more in a minute: a resume takes a moment
                 now[key] = folder
                 missing.append(key)
+            elif key.startswith("bayes:"):
+                out.append(self.searched(key, planned[key]))
             elif folder:
                 out.append(Msg("„%s“ %s", self.title(key, folder), self.outcome(folder)))
             else:
@@ -124,6 +150,7 @@ class Events:
                         out.append(Msg("Achtung, „%s“ meldet %s.", self.title(key, folder), words[kind]))
         with self.lock:
             self.data["running"], self.data["missing"] = now, missing
+            self.data["planned"] = {k: v for k, v in planned.items() if k in now}
             self.data["told"] = self.data["told"][-100:]
             self.data["messages"] = ([{"time": time.time(), "text": t, "en": t.english()} for t in out]
                                      + self.data["messages"])[:10]
