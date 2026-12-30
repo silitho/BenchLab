@@ -54,6 +54,20 @@ class Pairing(unittest.TestCase):
         self.assertTrue(server.own_machine("192.168.0.99", "192.168.0.99", "192.168.0.99:8765", None))
         self.assertTrue(server.own_machine("127.0.0.1", "127.0.0.1", own.split(".")[0] + ".local:8765", None))
 
+    def test_a_paired_device_can_pair_the_next(self):
+        watch = self.q.serve(allow_control=True)
+        foreign = {"Host": "evil.example"}  # not the browser on the computer itself
+        with unittest.mock.patch.object(link, "address", lambda: "192.168.0.99"):
+            self.assertEqual(self.get(foreign)[0], 403)
+            self.assertEqual(self.get(dict(foreign, **{"X-BenchLab-Token": "wrong"}))[0], 403)
+            status, out = self.get(dict(foreign, **{"X-BenchLab-Token": watch.control.token}))
+        self.assertEqual((status, out["link"].endswith(watch.control.token)), (200, True))
+
+    def test_the_bonjour_name_is_a_name_of_this_computer_too(self):
+        with unittest.mock.patch.object(server, "own_names", lambda: {"mini.fritz.box", "mac-mini.local"}):
+            self.assertTrue(server.own_machine("192.168.0.99", "192.168.0.99", "Mac-mini.local:8765", None))
+            self.assertFalse(server.own_machine("192.168.0.99", "192.168.0.99", "other.local:8765", None))
+
     def test_the_code_has_the_size_of_its_length(self):
         for length, side in ((17, 21), (18, 25), (53, 29), (106, 37)):
             self.assertEqual(len(qr.matrix("x" * length)), side)
