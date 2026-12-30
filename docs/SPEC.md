@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.31.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.32.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -275,6 +275,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-36 | **Thrown advantages of the Lichess bot:** beside the losses the Results view counts the games in which the bot's own score reached +1.5 pawns, split into won, drawn and lost. For the drawn and lost ones it shows the phase and time left at the last move with such a score, the openings (games with the advantage, not won) and a list that opens each game; how often the bot still saw the advantage at its last move is named. The openings of the losses name won, drawn and lost games. | A draw after scores 0.2, 2.5, 0.1, 0.0 counts as thrown at the second move; a won game with such a score counts only for comparison; a game that never reached +1.5 does not count. |
 | WATCH-37 | **Lost games analysed again:** `watch/losses.py … --analyse ENGINE` has qapla-engine-tester compute the lost games from the last move back to the first, keeps the figures in `games.pgn.analysis.json` and computes only games that are missing there. The turning move of the analysis is the last own move before the computed score stayed at or below −1.5 pawns; the page shows it beside the one from the bot's score, with the better move. | With computed scores that stay lost after the bot's second move, that move is named with the engine's choice; a second call computes nothing; without qapla the command ends with exit code 2. |
 | WATCH-38 | **Test list:** the queue is the list of tests. Buttons show all, running, waiting or finished tests, and a test with measurements opens its charts below its entry: LLR and Elo with the 95 % range, or the parameter curves of a Bayesian or SPSA search with their measured rounds. | In the browser: four filter buttons; "Finished" shows finished entries only; "Charts" of a finished SPRT draws curves. |
+| WATCH-39 | **Tournaments in the menu:** the tournament page carries the same menu as the spectator page, and below standings and crosstable a chess tournament lists its latest finished games, newest first; a click replays one on the spectator page. | The page data holds the finished games with their numbers, newest first; the menu has five entries. |
 
 ## Dashboards (DASH)
 

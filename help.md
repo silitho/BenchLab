@@ -565,7 +565,8 @@ same match written out in full.
 
 The progress, the games being played, the standings (points, wins, draws, losses, score and
 Sonneborn-Berger) and the crosstable: per pairing the points and games, and the latest 12 results. Pointing at a cell
-shows the points with White and with Black. A round robin is ordered by points, then
+shows the points with White and with Black. Below, a chess tournament lists its latest 40 finished
+games; a click replays one on the spectator page. A round robin is ordered by points, then
 Sonneborn-Berger, wins and name. In a gauntlet the engine under test comes first and the others
 follow by their score. The figures on a test card and on the dashboard stay those of `--new` against
 the others.

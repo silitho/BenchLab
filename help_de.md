@@ -593,6 +593,9 @@ dann nach Sonneborn-Berger, Siegen und Name. Beim Gauntlet steht die geprüfte E
 anderen folgen nach ihren Punkten in Prozent. Die Zahlen auf der Testkarte und im Dashboard bleiben
 die von `--new` gegen die anderen.
 
+Darunter listet ein Schachturnier seine letzten 40 beendeten Partien; ein Klick spielt eine auf der
+Zuschauerseite nach.
+
 ## Go-Läufe (SiGo)
 
 BenchLab spielt kein Go, es zeigt, was `sigo-match`, das Match-Programm von

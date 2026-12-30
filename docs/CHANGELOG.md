@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.32.0 (2026-12-30)
+
+- Spectator page, new layout, part 3: the tournament page has the same menu, and lists the latest games of a chess tournament to replay (ME-847).
+
 ## 0.31.0 (2026-12-30)
 
 - Spectator page, new layout, part 2: the queue is now "Tests", with buttons for all, running, waiting and finished tests; "Charts" on a test opens its LLR and Elo curves or the parameter curves of its search, with their range (ME-846).
