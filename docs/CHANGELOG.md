@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.39.4 (2026-12-30)
+
+- Results, Opponents: one card per opponent with Elo, wins, draws and losses; the engine's own UCI settings are written out in words (ME-881).
+
 ## 0.39.3 (2026-12-30)
 
 - A prepared test (a Go match) with a running one behind it in the queue is no longer shown as presumably finished (ME-880).
