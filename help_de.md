@@ -632,7 +632,7 @@ und auf dem Dashboard die Kacheln zu Elo, Tempo und Diagrammen. Die Dashboard-An
 beendeten Go-Partien jedes Laufs; eine Nummer öffnet das Nachspielen. Die Ansicht
 „Warteschlange“, „Als Nächstes“ und die Warteschlangen-Kachel erscheinen, wenn ein Go-Lauf wartet. In der Ansicht
 „Partien“ lassen sich die beendeten Partien eines Go-Laufs auf dem Go-Brett Zug für Zug nachspielen,
-mit gefangenen Steinen und Zugzeit (SGF gibt es dort nicht; das schreibt `sigo-match --sgf`). Go-Läufe stehen [in der Warteschlange](#go-läufe-in-der-warteschlange), aber nicht im Archiv oder in den Meldungen.
+mit gefangenen Steinen und Zugzeit, auch als Kurve (Schwarz nach oben). Ein Go-Lauf zeichnet keine Bewertung auf, deshalb gibt es keine Bewertungskurve. SGF gibt es dort nicht; das schreibt `sigo-match --sgf`. Go-Läufe stehen [in der Warteschlange](#go-läufe-in-der-warteschlange), aber nicht im Archiv oder in den Meldungen.
 
 Das Dashboard zeigt immer nur ein Spiel und zählt die Werte für Go nie mit denen für Schach zusammen. Der Schalter „Schach | Go“ in der Kopfzeile wählt das Spiel (siehe [Schach oder Go](#schach-oder-go)). Für Go:
 

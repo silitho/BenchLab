@@ -472,7 +472,7 @@ function balance(){
 // Thinking time per ply: White above the line, Black below
 function times(svg,plies,mark){
   const max=Math.max(0.001,...plies.map(p=>p.time??0)),w=600/Math.max(1,plies.length-1);
-  svg.innerHTML=`<line x1="0" x2="600" y1="80" y2="80"/>`+plies.map((p,i)=>{if(!i||p.time==null)return'';const h=p.time/max*78,up=p.fen.split(' ')[1]==='b';
+  svg.innerHTML=`<line x1="0" x2="600" y1="80" y2="80"/>`+plies.map((p,i)=>{if(!i||p.time==null)return'';const h=p.time/max*78,up=p.fen?p.fen.split(' ')[1]==='b':p.last.color==='b';
     return`<rect x="${((i-1)*w).toFixed(1)}" y="${(up?80-h:80).toFixed(1)}" width="${Math.max(1,w-1).toFixed(1)}" height="${h.toFixed(1)}" class="${i===mark?'at':''}"/>`}).join('');
 }
 
@@ -1054,13 +1054,16 @@ function emptyGo(size){
   for(const n of ['rtop','rbottom'])player($(n),n==='rtop'?'black':'white','',null,null);
 }
 // The chess curves and notes under the replay do not apply to Go
-function goParts(go){
+function goParts(go,clock=false){
   $('rchess').hidden=go;$('rcurve').hidden=go;
+  // ME-868: the time per move is what a Go match records; Black is on top there, as it moves first
+  $('rclock').hidden=go&&!clock;
+  $('rtimesnote').textContent=go?T('Zugzeiten: Schwarz nach oben, Weiß nach unten.','Time per move: Black upwards, White downwards.'):T('Zugzeiten: Weiß nach oben, Schwarz nach unten.','Time per move: White upwards, Black downwards.');
   $('rboard').setAttribute('aria-label',go?T('Go-Brett','Go board'):T('Schachbrett','Chessboard'));
 }
 function showGo(){
   const t=game.tags,p=game.plies[at],black=c=>c==='b'?T('Schwarz','Black'):T('Weiß','White');
-  goBoard($('rboard'),p.board,p.last);goParts(true);
+  goBoard($('rboard'),p.board,p.last);goParts(true,game.plies.some(q=>q.time!=null));times($('rtimes'),game.plies,at);
   $('rmaterial').textContent=T(`Gefangene Steine: Schwarz ${p.captured.b}, Weiß ${p.captured.w}`,`Stones captured: Black ${p.captured.b}, White ${p.captured.w}`);
   $('rpgn').replaceChildren();$('ropening').textContent=`Go ${game.size}×${game.size}`;
   player($('rtop'),'black',t.Black,null,null);player($('rbottom'),'white',t.White,null,null);
@@ -1069,11 +1072,8 @@ function showGo(){
   const info=[at?`${T('Zug','Move')} ${at}: ${black(p.last.color)} ${move(p.last.move)}`:T('Anfangsstellung','Start position')];
   if(p.time!=null)info.push(T('Zugzeit ','Move time ')+num(p.time,2)+' s');
   $('rinfo').textContent=info.join(' · ');
-  const ol=$('rmoves');ol.replaceChildren();
-  for(let i=1;i<game.plies.length;i++){
-    if(i%2)ol.append(el('li',(i+1)/2+'.'));
-    const li=el('li'),b=el('button',move(game.plies[i].last.move));b.type='button';b.onclick=()=>{at=i;showGo()};b.setAttribute('aria-current',i===at);li.append(b);ol.append(li);
-  }
+  // one item per move number, as in chess: number, Black, White
+  moveList($('rmoves'),game.plies.map(q=>({san:q.last&&move(q.last.move)})),at,i=>{at=i;showGo()});
 }
 function show(){
   if(!game){board($('rboard'),START);return}
