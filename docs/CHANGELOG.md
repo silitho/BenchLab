@@ -2,7 +2,7 @@
 
 ## 0.39.7 (2026-12-30)
 
-- The start view ends with a card that says the page is BenchLab, with links to the website and to GitHub (ME-885).
+- The start view ends with a card that says the page is BenchLab, with links to the website and to GitHub (ME-885). The test of WATCH-01 lets links through (ME-887).
 
 ## 0.39.6 (2026-12-30)
 
