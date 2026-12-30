@@ -685,7 +685,7 @@ differ by more than 1.5 pawns, and a click on the curve jumps to the move.
 
 ## The token
 
-With `--allow-control`, stopping, continuing and reordering need a token. You do not have to type it:
+With `--allow-control`, a browser on the test computer itself can stop, continue and reorder without anything else. Every other device needs a token. You do not have to type it:
 
 1. Start the server. It prints two links that carry the token, one for this computer and one for the
    home network:
@@ -705,7 +705,7 @@ it in a network you trust only. To replace a kept token, delete that file and re
 
 ### Pair a phone or tablet
 
-Open the page in a browser on the test computer itself and press **Pair a device** on the Queue view. A QR code with the link in the home network and the token appears; scan it with the camera of the iPad or phone and open the page. That device then has the buttons, and keeps them with `--keep-token`. The button and the code are given to a browser on the test computer and to a device that has the token already, so a paired iPad can pair the next phone. Whoever is paired can therefore pass the access on.
+Open the page in a browser on the test computer itself and press **Pair a device** on the Queue view. A QR code with the link in the home network and the token appears; scan it with the camera of the iPad or phone and open the page. That device then has the buttons, and keeps them with `--keep-token`. The test computer itself needs no pairing. There is no field to type the token into; a computer without a camera opens the link that `server.py --link` shows. The button and the code are given to a browser on the test computer and to a device that has the token already, so a paired iPad can pair the next phone. Whoever is paired can therefore pass the access on.
 
 ## Queue file
 
@@ -730,7 +730,7 @@ Estimates come from the speed of earlier runs and are marked as estimates.
 ### Changing the order
 
 With `server.py --queue <file> --allow-control` every waiting test on the Queue view has the buttons
-"first", "up", "down" and "last". Enter the token once (it is printed when the server starts). The new order is
+"first", "up", "down" and "last". On another device than the test computer, pair it once (see "Pair a phone or tablet"). The new order is
 written to the queue file; prepared runs that were not in it are added as `{"folder": "..."}`. A
 missing queue file is created, a broken one is left as it is.
 
@@ -778,7 +778,7 @@ Do not turn it on where a script of your own starts tests from the same list: a 
   It never stops anything.
 - If a run cannot be started, the automatic start is paused and the page shows why, so that a broken
   setup does not use up the whole queue.
-- The button "Pause the automatic start" on the page, or `"paused": true` in the queue file, holds it.
+- The switch beside "Automatic start" on the page, or `"paused": true` in the queue file, holds it.
   Ending `queuerun.py` ends it; running matches go on.
 - Start it without `nice`: the matches inherit its priority.
 

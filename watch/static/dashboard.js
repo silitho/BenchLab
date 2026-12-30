@@ -473,6 +473,8 @@ function ratingCard(r,go){
 }
 
 // FR-38
+// on the test computer itself no token is needed (ME-879)
+let ownComputer=false;
 let token='';try{token=localStorage.getItem('benchlab-token')??''}catch(e){}
 // /dashboard#token=... works like the link of the spectator page
 function linkToken(){
@@ -484,11 +486,11 @@ function controlBoard(){
   const list=el('div',''),message=asis(el('pre',''));message.hidden=true;
   const input=asis(el('input',''));input.type='password';input.value=token;input.setAttribute('aria-label','Token');input.autocomplete='off';
   const ask=async(action,run)=>{
-    const r=await fetch('api/control',{method:'POST',headers:{'X-BenchLab-Token':token,'Content-Type':'application/json'},body:JSON.stringify({action,run})});
+    const r=await fetch('api/control',{method:'POST',headers:{'Content-Type':'application/json',...(token&&{'X-BenchLab-Token':token})},body:JSON.stringify({action,run})});
     if(!r.ok)throw r.status;return r.json();
   };
   const fill=async()=>{
-    if(!token)return;
+    if(!token&&!ownComputer)return;
     try{
       const {runs}=await ask('list');
       const word={running:T('läuft','running'),prepared:T('vorbereitet','prepared'),stopped:T('beendet oder angehalten','ended or stopped')};
@@ -505,8 +507,9 @@ function controlBoard(){
   };
   const form=el('form','filters',el('label','',el('span','label','Token'),input),el('button','btn',T('Läufe zeigen','Show runs')));
   form.onsubmit=e=>{e.preventDefault();token=input.value.trim();try{localStorage.setItem('benchlab-token',token)}catch(x){}fill()};
+  fetch('api/pair',{cache:'no-store'}).then(async r=>{ownComputer=r.ok&&(await r.json()).local;if(ownComputer){form.remove();fill()}}).catch(()=>{});
   fill();
-  return[card(T('Tests starten und anhalten','Start and stop tests'),T('Nur vorhandene Läufe: vorbereitete (sprt.py start --dry-run) und angehaltene. Das Token steht in der Ausgabe von server.py; „server.py --link“ zeigt einen Link, der es einträgt.','Existing runs only: prepared ones (sprt.py start --dry-run) and stopped ones. The token is in the output of server.py; "server.py --link" shows a link that enters it.'),form,list,message)];
+  return[card(T('Tests starten und anhalten','Start and stop tests'),T('Nur vorhandene Läufe: vorbereitete (sprt.py start --dry-run) und angehaltene. Am Testrechner selbst geht das ohne Weiteres; von anderen Geräten braucht es das Token („Gerät koppeln“ oder „server.py --link“).','Existing runs only: prepared ones (sprt.py start --dry-run) and stopped ones. On the test computer itself nothing else is needed; other devices need the token ("Pair a device" or "server.py --link").'),form,list,message)];
 }
 
 // Each view: what there is of chess and, below it and apart, what there is of Go.

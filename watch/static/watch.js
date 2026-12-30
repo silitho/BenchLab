@@ -978,26 +978,25 @@ function linkToken(){
 try{$('token').value=localStorage.getItem('benchlab-token')??''}catch(e){}
 async function change(action,key){
   const box=$('queuemessage'),token=$('token').value.trim(),say=text=>{box.textContent=text;box.hidden=!text};
-  if(!token){say(T('Bitte zuerst das Token eintragen oder die Seite über den Link von „server.py --link“ öffnen.','Please enter the token first, or open the page with the link of "server.py --link".'));$('token').focus();return}
+  if(!token&&!ownComputer){say(T('Dieses Gerät ist noch nicht gekoppelt. Dazu „Gerät koppeln“ auf dem Testrechner oder auf einem gekoppelten Gerät wählen und den Code scannen.','This device is not paired yet. Press "Pair a device" on the test computer or on a paired device and scan the code.'));return}
   try{
-    const r=await fetch('api/control',{method:'POST',headers:{'X-BenchLab-Token':token,'Content-Type':'application/json'},body:JSON.stringify({action,run:key??''})});
+    const r=await fetch('api/control',{method:'POST',headers:{'Content-Type':'application/json',...(token&&{'X-BenchLab-Token':token})},body:JSON.stringify({action,run:key??''})});
     if(!r.ok){say(r.status===401?T('Das Token stimmt nicht.','The token is wrong.'):T('Fehlgeschlagen.','Failed.'));return}
     const out=await r.json(),text=out.done?'':out.message.startsWith('busy: ')?T('Nicht gestartet: Es läuft schon ein Test oder eine Messung. Zwei Tests gleichzeitig verfälschen beide Ergebnisse.','Not started: a test or measurement is already running. Two tests at once spoil both results.'):out.message;
     say(text);if(text&&['launch','stop','reset','delete'].includes(action))alert(text);
-    try{localStorage.setItem('benchlab-token',token)}catch(e){}
+    if(token)try{localStorage.setItem('benchlab-token',token)}catch(e){}
     state=Game.state(await (await fetch(api('state'),{cache:'no-store'})).json());queue();summary();
   }catch(e){say(T('Keine Antwort.','No answer.'))}
 }
-$('tokenform').onsubmit=e=>e.preventDefault();
-$('pause').onclick=()=>change(state.queue.auto.paused?'continue':'pause');
+// the switch shows what is; a change that did not happen puts it back
+$('pause').onchange=async()=>{await change($('pause').checked?'continue':'pause');automaticStart(state.queue)};
 function automaticStart(q){
   const a=q?.auto;$('queuecontrol').hidden=!a||!(q.editable||a.active||a.paused);
   if(!a)return;
   $('autostate').textContent=a.paused?T('Automatischer Start: angehalten.','Automatic start: paused.')+(a.error?' '+a.error:''):
     a.active?T('Automatischer Start: an. Vorbereitete Tests starten in dieser Reihenfolge, sobald der Rechner frei ist.','Automatic start: on. Prepared tests start in this order as soon as the computer is free.'):
     T('Automatischer Start: aus (watch/queuerun.py läuft nicht). Die Reihenfolge wirkt nur auf die Anzeige.','Automatic start: off (watch/queuerun.py is not running). The order only changes what is shown.');
-  $('tokenform').hidden=!q.editable;
-  $('pause').textContent=a.paused?T('Automatischen Start fortsetzen','Continue the automatic start'):T('Automatischen Start anhalten','Pause the automatic start');
+  const box=$('pause');box.hidden=!q.editable;box.checked=a.active&&!a.paused;box.disabled=!a.active&&!a.paused;
 }
 // ME-873: on the test computer itself, and on a device that has the token (ME-875), the link with the
 // token as a QR code for a further phone or tablet
@@ -1005,10 +1004,11 @@ function pairing(show){
   const token=$('token').value.trim();
   return fetch(show?'api/pair?show=1':'api/pair',{cache:'no-store',headers:token?{'X-BenchLab-Token':token}:{}});
 }
+// on the test computer itself the buttons work without a token (ME-879)
+let ownComputer=false;
 function pairOffer(){
-  pairing().then(async r=>{const ok=r.ok&&(await r.json()).possible;$('pairbox').hidden=!ok;$('pairhint').hidden=ok||!!$('token').value}).catch(()=>{});
+  pairing().then(async r=>{const out=r.ok?await r.json():{};ownComputer=!!out.local;$('pairbox').hidden=!out.possible;$('pairhint').hidden=ownComputer||!!out.possible||!!$('token').value}).catch(()=>{});
 }
-$('token').addEventListener('change',pairOffer);
 $('pair').onclick=async()=>{
   const box=$('paircode');
   if(!box.hidden){box.hidden=true;box.replaceChildren();$('pair').setAttribute('aria-expanded','false');return}

@@ -32,7 +32,7 @@ class Pairing(unittest.TestCase):
     def test_this_computer_gets_the_link_and_the_code(self):
         watch = self.q.serve(allow_control=True)
         with unittest.mock.patch.object(link, "address", lambda: "192.168.0.99"):
-            self.assertEqual(self.get(show=""), (200, {"possible": True}))
+            self.assertEqual(self.get(show=""), (200, {"possible": True, "local": True}))
             status, out = self.get()
         self.assertEqual(status, 200)
         self.assertTrue(out["link"].startswith("http://192.168.0.99:"))
@@ -53,6 +53,26 @@ class Pairing(unittest.TestCase):
         self.assertFalse(server.own_machine("192.168.0.50", "192.168.0.99", "192.168.0.99:8765", None))
         self.assertTrue(server.own_machine("192.168.0.99", "192.168.0.99", "192.168.0.99:8765", None))
         self.assertTrue(server.own_machine("127.0.0.1", "127.0.0.1", own.split(".")[0] + ".local:8765", None))
+
+    def post(self, headers):
+        request = urllib.request.Request(self.q.url + "/api/control", data=json.dumps({"action": "pause"}).encode(),
+                                         headers=headers)
+        try:
+            with self.q.opener.open(request, timeout=20) as r:
+                return r.status
+        except urllib.error.HTTPError as e:
+            e.close()
+            return e.code
+
+    def test_the_page_on_this_computer_needs_no_token(self):
+        self.q.serve(allow_control=True)
+        own = {"Origin": self.q.url, "Content-Type": "application/json", "Sec-Fetch-Site": "same-origin"}
+        self.assertEqual(self.post(own), 200)
+        for other in ({"Origin": "http://evil.example"}, {"Origin": "null"}, {"Content-Type": "text/plain"},
+                      {"Sec-Fetch-Site": "cross-site"}, {"Host": "evil.example", "Origin": "http://evil.example"},
+                      {"X-Forwarded-For": "1.2.3.4"}):
+            self.assertEqual(self.post(dict(own, **other)), 401, other)
+        self.assertEqual(self.post({"Content-Type": "application/json"}), 401)  # no Origin
 
     def test_a_paired_device_can_pair_the_next(self):
         watch = self.q.serve(allow_control=True)

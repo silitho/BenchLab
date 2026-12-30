@@ -712,7 +712,7 @@ markiert, wo sie um mehr als 1,5 Bauern auseinanderliegen, und ein Klick auf die
 
 ## Das Token
 
-Mit `--allow-control` verlangen Anhalten, Fortsetzen und Umsortieren ein Token. Abtippen muss man es
+Mit `--allow-control` kann ein Browser auf dem Testrechner selbst ohne Weiteres anhalten, fortsetzen und umsortieren. Jedes andere Gerät braucht ein Token. Abtippen muss man es
 nicht:
 
 1. Den Server starten. Er gibt zwei Links aus, die das Token enthalten, einen für diesen Rechner und
@@ -734,7 +734,7 @@ man, indem man diese Datei löscht und den Server neu startet.
 
 ### iPad oder iPhone koppeln
 
-Öffne die Seite in einem Browser auf dem Testrechner selbst und drücke in der Ansicht „Warteschlange“ auf **Gerät koppeln**. Ein QR-Code mit dem Heimnetz-Link samt Token erscheint; scanne ihn mit der Kamera von iPad oder iPhone und öffne die Seite. Das Gerät hat dann die Tasten und behält sie mit `--keep-token`. Knopf und Code bekommen ein Browser auf dem Testrechner und ein Gerät, das das Token schon hat: Ein gekoppeltes iPad kann also das nächste Telefon koppeln. Wer gekoppelt ist, kann den Zugang damit weitergeben.
+Öffne die Seite in einem Browser auf dem Testrechner selbst und drücke in der Ansicht „Warteschlange“ auf **Gerät koppeln**. Ein QR-Code mit dem Heimnetz-Link samt Token erscheint; scanne ihn mit der Kamera von iPad oder iPhone und öffne die Seite. Das Gerät hat dann die Tasten und behält sie mit `--keep-token`. Der Testrechner selbst muss nicht gekoppelt werden. Ein Feld zum Eintippen des Tokens gibt es nicht; ein Rechner ohne Kamera öffnet den Link, den `server.py --link` anzeigt. Knopf und Code bekommen ein Browser auf dem Testrechner und ein Gerät, das das Token schon hat: Ein gekoppeltes iPad kann also das nächste Telefon koppeln. Wer gekoppelt ist, kann den Zugang damit weitergeben.
 
 ## Warteschlangendatei
 
@@ -759,7 +759,7 @@ Schätzungen stammen aus dem Tempo früherer Läufe und sind als solche gekennze
 ### Reihenfolge ändern
 
 Mit `server.py --queue <Datei> --allow-control` hat jeder wartende Test in der Ansicht Warteschlange
-die Knöpfe „Anfang“, „auf“, „ab“ und „Ende“. Das Token einmal eintragen (der Server gibt es beim Start aus). Die
+die Knöpfe „Anfang“, „auf“, „ab“ und „Ende“. Ein anderes Gerät als der Testrechner muss dafür einmal gekoppelt sein (siehe „iPad oder iPhone koppeln“). Die
 neue Reihenfolge wird in die Warteschlangendatei geschrieben; vorbereitete Läufe, die nicht darin
 standen, kommen als `{"folder": "..."}` dazu. Eine fehlende Datei wird angelegt, eine fehlerhafte
 bleibt unverändert.
@@ -808,7 +808,7 @@ Schalte es nicht ein, wo ein eigenes Skript Tests aus derselben Liste startet: e
   Bestätigungslauf in Wartestellung. Es hält nie etwas an.
 - Lässt sich ein Lauf nicht starten, hält der automatische Start an und die Seite zeigt den Grund,
   damit ein Fehler nicht die ganze Warteschlange verbraucht.
-- Der Knopf „Automatischen Start anhalten“ auf der Seite oder `"paused": true` in der Datei hält ihn an.
+- Der Schalter „Automatischer Start“ auf der Seite oder `"paused": true` in der Datei hält ihn an.
   Wird `queuerun.py` beendet, ist er aus; laufende Partien laufen weiter.
 - Ohne `nice` starten: Die Partien übernehmen seine Priorität.
 
