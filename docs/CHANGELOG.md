@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.39.3 (2026-12-30)
+
+- A prepared test (a Go match) with a running one behind it in the queue is no longer shown as presumably finished (ME-880).
+
 ## 0.39.2 (2026-12-30)
 
 - A browser on the test computer itself needs no token for the buttons; other web sites open in it stay outside (ME-879).

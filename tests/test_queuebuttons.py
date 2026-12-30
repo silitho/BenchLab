@@ -82,5 +82,18 @@ class Buttons(unittest.TestCase):
         self.assertFalse(os.path.exists(self.path))
 
 
+import queueplan  # noqa: E402
+
+
+class WaitingRun(unittest.TestCase):
+    def test_a_prepared_run_is_not_past_because_a_later_one_runs(self):
+        """ME-880"""
+        queue = {"items": [{"title": "Go", "folder": "go"}, {"title": "old"}, {"title": "chess", "folder": "chess"}]}
+        running = {"id": "chess", "running": True, "changed": 0, "stats": {"games": 2}}
+        out = queueplan.plan(queue, "/nonexistent", [running], [], False, waiting=[{"id": "go", "created": 0}])
+        states = {i["title"]: i["state"] for i in out["items"]}
+        self.assertEqual((states["Go"], states["old"]), ("geplant", "vermutlich erledigt"))
+
+
 if __name__ == "__main__":
     unittest.main()
