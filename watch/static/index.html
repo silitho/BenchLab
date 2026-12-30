@@ -60,7 +60,7 @@
 </div>
 <div class="view" id="v-queue" hidden>
 
-<section class="band" id="densesec" hidden><h2><span lang="de">Alle Tests auf einen Blick</span><span lang="en">All tests at a glance</span></h2><div id="dense" class="dense"></div></section>
+<section class="band" id="densesec" hidden><h2><span lang="de">Alle Tests auf einen Blick</span><span lang="en">All tests at a glance</span></h2><p class="densefilter"><span id="densekinds" role="group"></span> <input id="densesearch" type="search"></p><p id="densecount" class="dim tiny"></p><div id="dense" class="dense"></div><p id="densepages" class="logpages" hidden><button id="denseback" type="button"></button> <span id="densepage"></span> <button id="densenext" type="button"></button></p></section>
 
 <section class="band soft"><div class="titlebar"><h2><span lang="de">Warteschlange</span><span lang="en">Queue</span></h2><label id="showdonebox" class="switch" hidden><span lang="de">Fertige Tests anzeigen</span><span lang="en">Show finished tests</span><input id="showdone" type="checkbox" role="switch" checked></label></div><div id="chips" class="chips" role="group" aria-label="Filter" hidden><button type="button" data-only="all"><span lang="de">Alle</span><span lang="en">All</span></button><button type="button" data-only="run"><span lang="de">Läuft</span><span lang="en">Running</span></button><button type="button" data-only="plan"><span lang="de">Wartet</span><span lang="en">Waiting</span></button><button type="button" data-only="done"><span lang="de">Fertig</span><span lang="en">Finished</span></button></div>
 <div id="queuesum"></div>
