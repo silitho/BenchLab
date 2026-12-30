@@ -526,7 +526,7 @@ Match ausgeschrieben.
 ### Was die Seite zeigt
 
 Den Fortschritt, die laufenden Partien, die Tabelle (Punkte, Siege, Remis, Niederlagen, Prozent und
-Sonneborn-Berger) und die Kreuztabelle mit den letzten Ergebnissen jeder Paarung. Zeigt man auf ein
+Sonneborn-Berger) und die Kreuztabelle: je Paarung Punkte und Partien sowie die letzten 12 Ergebnisse. Zeigt man auf ein
 Feld, erscheinen die Punkte mit Weiß und mit Schwarz. Ein Rundenturnier ist nach Punkten geordnet,
 dann nach Sonneborn-Berger, Siegen und Name. Beim Gauntlet steht die geprüfte Engine oben, die
 anderen folgen nach ihren Punkten in Prozent. Die Zahlen auf der Testkarte und im Dashboard bleiben

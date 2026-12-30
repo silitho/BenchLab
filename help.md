@@ -509,7 +509,7 @@ same match written out in full.
 ### What the page shows
 
 The progress, the games being played, the standings (points, wins, draws, losses, score and
-Sonneborn-Berger) and the crosstable with the latest results of every pairing. Pointing at a cell
+Sonneborn-Berger) and the crosstable: per pairing the points and games, and the latest 12 results. Pointing at a cell
 shows the points with White and with Black. A round robin is ordered by points, then
 Sonneborn-Berger, wins and name. In a gauntlet the engine under test comes first and the others
 follow by their score. The figures on a test card and on the dashboard stay those of `--new` against

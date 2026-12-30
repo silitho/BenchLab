@@ -52,11 +52,12 @@ function crosstable(t){
     ...t.cells[i].map((c,j)=>{
       if(i===j)return el('td','self','');
       if(!c)return el('td','','–');
-      const td=el('td','',el('b','',points(c.points)),el('small','',c.games.slice(-12).map(g=>sign(g[0])).join('')));
+      const td=el('td','',el('b','',points(c.points),el('span','of',' / '+c.games.length)),
+        c.games.length>12&&el('small','last',T('letzte 12','last 12')),el('small','',c.games.slice(-12).map(g=>sign(g[0])).join('')));
       const colour=w=>c.games.filter(g=>g[1]===w).reduce((a,g)=>a+g[0],0),count=w=>c.games.filter(g=>g[1]===w).length;
       td.title=`${p.name} – ${t.players[j].name}: ${points(c.points)} / ${c.games.length}. `+(go(t)?T(`Mit Schwarz ${points(colour('w'))} / ${count('w')}, mit Weiß ${points(colour('b'))} / ${count('b')}. Punktabstand ${margin(c.margin)}.`,`As Black ${points(colour('w'))} / ${count('w')}, as White ${points(colour('b'))} / ${count('b')}. Margin ${margin(c.margin)}.`):T(`Mit Weiß ${points(colour('w'))} / ${count('w')}, mit Schwarz ${points(colour('b'))} / ${count('b')}.`,`As White ${points(colour('w'))} / ${count('w')}, as Black ${points(colour('b'))} / ${count('b')}.`));
       return td}),el('td','',el('b','',points(p.points)))));
-  return el('section','card',el('h2','',T('Kreuztabelle','Crosstable')),el('p','dim',T('Punkte der Zeile gegen die Spalte, darunter die letzten Partien (1, ½, 0).','Points of the row against the column, below them the latest games (1, ½, 0).')),
+  return el('section','card',el('h2','',T('Kreuztabelle','Crosstable')),el('p','dim',T('Punkte der Zeile gegen die Spalte / gespielte Partien. Darunter die höchstens 12 letzten Partien (1, ½, 0).','Points of the row against the column / games played. Below them at most the latest 12 games (1, ½, 0).')),
     el('div','scroll',el('table','cross',head,...rows)));
 }
 function status(t){

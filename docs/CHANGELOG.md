@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.25.4 (2026-12-30)
+
+- Tournament page: each crosstable cell shows the points and the number of games, says when only the latest 12 results are listed, and the name column is narrower on a phone (ME-818).
+
 ## 0.25.3 (2026-12-29)
 
 - Dashboard "Opponents" for Go: one tile per pairing with Elo and its course over the matches, as for chess (ME-777).
