@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.39.4. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.39.5. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -290,7 +290,7 @@ installed. The page is in German or English (WATCH-12).
 
 | Id | Requirement | Acceptance |
 |---|---|---|
-| DASH-01 | **Page:** `/dashboard` has the views overview, SPRT, SPSA, engine, opponents, games, ratings, Bayes and, with `--allow-control`, control, German or English, also on a phone, linked with the spectator page; both have the same bar at the top with the BenchLab logo, so it does not jump when changing. It loads nothing from other computers. | Page, script and style are served with status 200; every view renders without script errors and without sideways scrolling at 390 px width. |
+| DASH-01 | **Page:** `/dashboard` has the views overview, SPRT, SPSA, engine, opponents, games, ratings and Bayes, German or English, also on a phone, linked with the spectator page; both have the same bar at the top with the BenchLab logo, so it does not jump when changing. It loads nothing from other computers. | Page, script and style are served with status 200; every view renders without script errors and without sideways scrolling at 390 px width. |
 | DASH-02 | **Overview and SPRT:** overview with the running test, strength over the versions, tests of the last 7 days, speed, gains and setbacks and what comes next. Per SPRT the LLR curve with both bounds, games, Elo and a rough forecast while it runs. | A stored run with LLR above the upper bound is shown as accepted. |
 | DASH-03 | **SPSA:** per parameter start and current value, its course and whether it is settling (in the last fifth of the run it moved by at most 15 % of its whole range). | Three lines `iteration k/n:` give a curve per parameter. |
 | DASH-04 | **Engine health:** per stored test nodes per second, depth, time forfeits, crashes, hangs and illegal moves of the version under test. Without a console output the failures are unknown, not zero. | A match with "White loses on time" for the new program counts one time forfeit; without a log the count is empty. |

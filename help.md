@@ -390,7 +390,7 @@ the spectator page shows the history. Exit code: 0 stored, 2 it could not run.
 | `--cache` | | file that keeps figures of old matches, so the archive loads faster |
 | `--ordo` | ini, `PATH`, `<root>/tools/Ordo/ordo` | Ordo for the rating list |
 | `--events` | `events.json` beside `--cache` | file that keeps the messages |
-| `--allow-control` | off | let the dashboard start, stop and continue existing runs, and the page reorder the queue, with a token |
+| `--allow-control` | off | let the page start, stop, continue and delete runs and reorder the queue (with a token from other devices) |
 | `--keep-token` | off | with `--allow-control`: the same token again after a restart |
 | `--link` | | only show the links with the token of the server running on `--port` |
 | `--bot-log` | `<root>/lichess/lichess-bot/lichess_bot_auto_logs/lichess-bot.log` | log of lichess-bot |
@@ -657,9 +657,7 @@ as charts:
   really ahead of the next one).
 - **Bayes:** for state files of `bayes.py` whose name contains `bayes`: estimated strength along each
   parameter, its importance and the course of the search.
-- **Control:** only with `server.py --allow-control`. Starts prepared runs and stops or continues
-  others. It needs the token printed at the start (or set with the environment variable
-  `BENCHLAB_TOKEN`). The page runs without encryption: use it in a network you trust only.
+- Runs are started, paused and deleted on the Queue view of the spectator page, not on the dashboard.
 
 ### Current Elo
 

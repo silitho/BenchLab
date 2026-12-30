@@ -472,53 +472,12 @@ function ratingCard(r,go){
     el('p','dim',T('CFS: Wahrscheinlichkeit, dass der Platz wirklich vor dem nächsten liegt (Näherung aus den Fehlerbalken). Unter 95 % ist die Reihenfolge nicht gesichert.','CFS: chance that this rank really is ahead of the next one (approximated from the error bars). Below 95 % the order is not certain.')))];
 }
 
-// FR-38
-// on the test computer itself no token is needed (ME-879)
-let ownComputer=false;
-let token='';try{token=localStorage.getItem('benchlab-token')??''}catch(e){}
-// /dashboard#token=... works like the link of the spectator page
-function linkToken(){
-  const m=location.hash.match(/^#token=(.+)$/);if(!m)return;
-  token=decodeURIComponent(m[1]);try{localStorage.setItem('benchlab-token',token)}catch(e){}
-  history.replaceState(null,'',location.pathname+location.search+'#control');shown='';
-}
-function controlBoard(){
-  const list=el('div',''),message=asis(el('pre',''));message.hidden=true;
-  const input=asis(el('input',''));input.type='password';input.value=token;input.setAttribute('aria-label','Token');input.autocomplete='off';
-  const ask=async(action,run)=>{
-    const r=await fetch('api/control',{method:'POST',headers:{'Content-Type':'application/json',...(token&&{'X-BenchLab-Token':token})},body:JSON.stringify({action,run})});
-    if(!r.ok)throw r.status;return r.json();
-  };
-  const fill=async()=>{
-    if(!token&&!ownComputer)return;
-    try{
-      const {runs}=await ask('list');
-      const word={running:T('läuft','running'),prepared:T('vorbereitet','prepared'),stopped:T('beendet oder angehalten','ended or stopped')};
-      list.replaceChildren(table(T(['Lauf','Stand',''],['Run','State','']),runs.map(run=>{
-        const action=run.state==='running'?'stop':'resume',b=el('button','btn',action==='stop'?T('Anhalten','Stop'):run.state==='prepared'?T('Starten','Start'):T('Fortsetzen','Continue'));
-        b.type='button';b.onclick=async()=>{
-          if(!confirm(`${b.textContent}: ${run.id}?`))return;
-          b.disabled=true;
-          try{const out=await ask(action,run.id);message.hidden=false;message.textContent=out.message}catch(e){message.hidden=false;message.textContent=T('Fehlgeschlagen','Failed')}
-          fill();
-        };
-        return[kp(run.id),word[run.state],b]})));
-    }catch(e){list.replaceChildren(el('p','dim',e===401?T('Das Token stimmt nicht.','The token is wrong.'):T('Keine Antwort.','No answer.')))}
-  };
-  const form=el('form','filters',el('label','',el('span','label','Token'),input),el('button','btn',T('Läufe zeigen','Show runs')));
-  form.onsubmit=e=>{e.preventDefault();token=input.value.trim();try{localStorage.setItem('benchlab-token',token)}catch(x){}fill()};
-  fetch('api/pair',{cache:'no-store'}).then(async r=>{ownComputer=r.ok&&(await r.json()).local;if(ownComputer){form.remove();fill()}}).catch(()=>{});
-  fill();
-  return[card(T('Tests starten und anhalten','Start and stop tests'),T('Nur vorhandene Läufe: vorbereitete (sprt.py start --dry-run) und angehaltene. Am Testrechner selbst geht das ohne Weiteres; von anderen Geräten braucht es das Token („Gerät koppeln“ oder „server.py --link“).','Existing runs only: prepared ones (sprt.py start --dry-run) and stopped ones. On the test computer itself nothing else is needed; other devices need the token ("Pair a device" or "server.py --link").'),form,list,message)];
-}
-
 // Each view: what there is of chess and, below it and apart, what there is of Go.
 const chessOverview=s=>s.go_only?[]:overview(s);
-const TABS=[['overview',T('Übersicht','Overview'),chessOverview,goOverview],['sprt','SPRT',sprtBoard,goSprt],['spsa','SPSA',spsaBoard,goSpsa],['engine','Engine',engineBoard,goEngine],['opponents',T('Gegner','Opponents'),opponentBoard,goOpponents],['games',T('Partien','Games'),gamesBoard,goGames],['rating',T('Rangliste','Ratings'),ratingBoard,goRating],['bayes','Bayes',bayesBoard,goBayes],['control',T('Steuern','Control'),controlBoard]];
+const TABS=[['overview',T('Übersicht','Overview'),chessOverview,goOverview],['sprt','SPRT',sprtBoard,goSprt],['spsa','SPSA',spsaBoard,goSpsa],['engine','Engine',engineBoard,goEngine],['opponents',T('Gegner','Opponents'),opponentBoard,goOpponents],['games',T('Partien','Games'),gamesBoard,goGames],['rating',T('Rangliste','Ratings'),ratingBoard,goRating],['bayes','Bayes',bayesBoard,goBayes]];
 // The switch of the header (game.js) chooses the game; with one game only, what a view has of it
 function view([id,,chess,go],s){
   const own=chess(s),other=go?.(s)??[],game=Game.of(s.present);
-  if(id==='control')return own;
   const none=name=>[card(name,T('Hierzu gibt es noch keine Werte.','There are no figures for this yet.'))];
   if(game)return game==='go'?(other.length?other:none('Go')):own.length?own:none(T('Schach','Chess'));
   if(!other.length)return own.length?own:[card('Go',T('Noch keine Werte aus Go-Läufen.','No figures from Go matches yet.'))];
@@ -527,18 +486,16 @@ function view([id,,chess,go],s){
 let state=null,shown='';
 function show(){
   const tab=TABS.find(t=>'#'+t[0]===location.hash)??TABS[0];
-  // The control tab only exists if the server was started with --allow-control.
-  $('tabs').querySelector('[href="#control"]').hidden=!state?.control;
   for(const a of $('tabs').children)a.setAttribute('aria-current',a.hash==='#'+tab[0]?'page':'false');
   const on=$('tabs').querySelector('[aria-current=page]'),nav=$('tabs');
   nav.scrollLeft=Math.max(0,on.offsetLeft+on.offsetWidth-nav.clientWidth+16);
   if(!state)return;
-  const {time,machine,bot,lichess,...rest}=state,key=tab[0]+(tab[0]==='overview'?JSON.stringify(machine):'')+(tab[0]==='control'?'':tab[0]==='games'?JSON.stringify([rest.runs.map(r=>[r.id,r.stats.games]),rest.go_sources,rest.go.map(r=>[r.id,r.played])]):JSON.stringify(rest));
+  const {time,machine,bot,lichess,...rest}=state,key=tab[0]+(tab[0]==='overview'?JSON.stringify(machine):'')+(tab[0]==='games'?JSON.stringify([rest.runs.map(r=>[r.id,r.stats.games]),rest.go_sources,rest.go.map(r=>[r.id,r.played])]):JSON.stringify(rest));
   if(key===shown)return;shown=key;
   $('main').replaceChildren(...view(tab,state).filter(Boolean));
 }
 for(const [id,name] of TABS){const a=el('a','',name);a.href='#'+id;$('tabs').append(a)}
-addEventListener('hashchange',()=>{linkToken();show();scrollTo(0,0)});
+addEventListener('hashchange',()=>{show();scrollTo(0,0)});
 async function refresh(){
   if(!document.hidden)try{
     const r=await fetch('api/state?lang='+LANG,{cache:'no-store'});if(!r.ok)throw 0;
@@ -546,5 +503,5 @@ async function refresh(){
   }catch(e){$('offline').hidden=false}
   setTimeout(refresh,5000);
 }
-linkToken();show();refresh();
+show();refresh();
 })();

@@ -408,7 +408,7 @@ nicht laufen.
 | `--cache` | | Datei mit den Zahlen alter Matches, das Archiv lädt dann schneller |
 | `--ordo` | ini, `PATH`, `<root>/tools/Ordo/ordo` | Ordo für die Rangliste |
 | `--events` | `events.json` neben `--cache` | Datei, die die Meldungen behält |
-| `--allow-control` | aus | das Dashboard darf vorhandene Läufe starten, anhalten und fortsetzen, die Seite die Warteschlange umsortieren, mit Token |
+| `--allow-control` | aus | die Seite darf Läufe starten, anhalten, fortsetzen und löschen und die Warteschlange umsortieren (von anderen Geräten mit Token) |
 | `--keep-token` | aus | mit `--allow-control`: nach einem Neustart dasselbe Token |
 | `--link` | | nur die Links mit dem Token des auf `--port` laufenden Servers zeigen |
 | `--bot-log` | `<root>/lichess/lichess-bot/lichess_bot_auto_logs/lichess-bot.log` | Protokoll von lichess-bot |
@@ -683,10 +683,7 @@ Diagramme:
   (Wahrscheinlichkeit, dass ein Platz wirklich vor dem nächsten liegt).
 - **Bayes:** für Zustandsdateien von `bayes.py`, deren Name `bayes` enthält: geschätzte Stärke entlang
   jedes Parameters, seine Wichtigkeit und der Verlauf der Suche.
-- **Steuern:** nur mit `server.py --allow-control`. Startet vorbereitete Läufe und hält andere an oder
-  setzt sie fort. Braucht das Token, das beim Start ausgegeben wird (oder per Umgebungsvariable
-  `BENCHLAB_TOKEN` gesetzt ist). Die Seite ist unverschlüsselt: nur in einem Netz benutzen, dem du
-  vertraust.
+- Läufe werden in der Ansicht „Warteschlange“ der Zuschauerseite gestartet, angehalten und gelöscht, nicht im Dashboard.
 
 ### Aktuelle Elo
 

@@ -154,3 +154,4 @@ body[data-game=chess] :is(#ogssec,#ogsrecordsec){display:none!important}
 .wdl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}.wdl div{background:var(--bg);border-radius:6px;padding:6px 8px}.wdl dt{color:var(--dim);font-size:12px}.wdl dd{margin:0;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}
 .oppcard .oppversion,.oppcard .oppnote{margin:4px 0 0;font-size:14px;overflow-wrap:anywhere}.oppcard .oppnote{color:var(--dim)}
 .oppcard .curve{background:var(--bg)}.oppcard h4{margin:14px 0 6px;font-size:13px;color:var(--dim)}
+.cards:has(>.wide){display:flex;flex-wrap:wrap;align-items:stretch}.cards:has(>.wide)>*{flex:1 1 300px;min-width:0}.cards:has(>.wide)>.wide{flex-basis:100%}

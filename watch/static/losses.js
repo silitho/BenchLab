@@ -37,11 +37,13 @@ const phaseCard=(list,total)=>{
 };
 // Card of openings: the first five, the others folded
 const openingCards=(cardsBefore,list,make)=>{
-  const out=[cards([...cardsBefore,make(list.slice(0,5),false)])];
-  if(list.length>5){const more=el('details');more.append(el('summary',T(`Weitere Eröffnungen (${list.length-5})`,`More openings (${list.length-5})`)),cards([make(list.slice(5),true)]));out.push(more)}
+  // the openings have the longest lines: a row of their own, so that no card leaves a gap below another
+  const first=make(list.slice(0,5),false);first.classList.add('wide');
+  const out=[cards([...cardsBefore,first])];
+  if(list.length>5){const more=el('details');more.className='toggle';more.append(el('summary',T(`Weitere Eröffnungen (${list.length-5})`,`More openings (${list.length-5})`)),cards([make(list.slice(5),true)]));out.push(more)}
   return out;
 };
-const folded=(title,head,rows)=>{const list=el('details');list.append(el('summary',title),table(head,rows));return list};
+const folded=(title,head,rows)=>{const list=el('details');list.className='toggle';list.append(el('summary',title),table(head,rows));return list};
 // The turning move of the analysis done again (ME-838)
 const deeper=x=>{
   if(!x)return null;

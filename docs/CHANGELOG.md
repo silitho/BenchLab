@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.39.5 (2026-12-30)
+
+- The dashboard view "Control" with its token field is gone; the Queue view does its work (ME-882).
+- Losses: "More openings" and "All lost games" look like buttons that open, and the openings card has a row of its own, without the gap above them (ME-883).
+
 ## 0.39.4 (2026-12-30)
 
 - Results, Opponents: one card per opponent with Elo, wins, draws and losses; the engine's own UCI settings are written out in words (ME-881).
