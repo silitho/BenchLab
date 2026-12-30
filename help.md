@@ -483,7 +483,7 @@ notes stand above every view.
 
 | View | Heading | Content |
 | :-- | :-- | :-- |
-| Now | Running now | the running matches, each as a card with the latest expected end; button "Big screen" |
+| Now | Running now | the running matches, each as a card with the latest expected end |
 | Now | Current game on Lichess | current or last game of your bot: board, clocks, score, depth, nodes, expected line, score curve. Open while a game runs, else folded. Hidden without bot files |
 | Now | Next, Finished last, Strength, Lichess, Messages | beside the running test, short: the next three planned tests, the last three results, your engine's Elo, what the bot is doing, the messages |
 | Now | Current game on OGS | running or latest game of SiGo on OGS, from the folder of its games (`[ogs] games` in `benchlab.ini`, default `ogs/games`): Go board, players, clocks, last search, win chance. Finished games are under "Games" (source "OGS"), wins and losses under "Results". Hidden without games |
@@ -507,9 +507,6 @@ worth a look (a clear advantage that was not won, or a jump of the score); click
 move. "More figures" adds games per minute, expected end, LOS, draw ratio, game pairs, Elo and LLR
 curves, depth and speed per version, test conditions, the compare link, results by colour and
 opening, how games ended and game length.
-
-**Big screen** shows one live game in large and changes every 20 seconds.
-"Keep this game" keeps the current one, "Next" moves on, Escape closes.
 
 **Rating list:** computed at most every 10 minutes and not during a speed measurement. The oldest
 program is set to 0. A program that only won or only lost against the rest has no rating and is
@@ -593,7 +590,7 @@ The folder name is the title; a file `run.json` with `{"title": "..."}` next to 
 - **Spectator page:** board size, komi, rules, games, and for two engines wins, losses, Elo, LOS,
   LLR with its course and the verdict of the SPRT, points by colour, the average lead in Go points and
   the games being played on their boards: move number, last move (ring), who is to move and the
-  stones captured. The big screen shows these boards too.
+  stones captured.
 - **Tournament page:** matches of three or more engines, with standings and crosstable.
 
 The lead in points counts only games scored to the end, not resignations, time forfeits or failures.

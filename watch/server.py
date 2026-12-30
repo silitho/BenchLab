@@ -628,6 +628,19 @@ class Server(ThreadingHTTPServer):
         self.server_name, self.server_port = self.server_address[:2]
 
 
+def keep_warm(watch, pause=30):
+    """Builds the state now and then without a visitor (ME-856): the first look after a restart or a quiet
+    hour otherwise waits half a minute while the test folder is read from a busy disk. Not during a speed
+    measurement."""
+    while True:
+        try:
+            if not machine.measuring(machine.processes()):
+                watch.state(watch.language)
+        except Exception as e:  # the page must go on even if one look fails
+            print("WARNING: the state could not be built: %s" % e, flush=True)
+        time.sleep(pause)
+
+
 def show_link(port):
     data = link.saved(port)
     if not data or not link.running(data):
@@ -672,6 +685,7 @@ def main():
     except ValueError as e:
         sys.exit("ERROR: %s" % e)
     server.watch.events.start()
+    threading.Thread(target=keep_warm, args=(server.watch,), daemon=True).start()
     print("http://localhost:%d/" % a.port, flush=True)
     if server.watch.control:
         token = server.watch.control.token

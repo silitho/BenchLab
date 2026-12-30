@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.34.1 (2026-12-30)
+
+- The running test has more room and its figures no longer wrap; the big screen is gone; the filter buttons of the queue lead to their part of the list; the queue bar has straight edges again; the page answers quickly after a quiet time (ME-856).
+
 ## 0.34.0 (2026-12-30)
 
 - The games of SiGo on OGS are shown like those of the Lichess bot: running game, replay, record, note and load (ME-842). Set `[ogs] games` to the folder of the games.
