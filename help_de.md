@@ -427,9 +427,9 @@ Listen und Zahlen; Läufe mit `spsa` im Namen gelten als Abstimmung, nicht als T
 Für Live-Bretter eines eigenen Skripts fastchess mit
 `-log file=<Ordner>/live.log level=trace engine=true realtime=true` aufrufen.
 
-### Ereignisse
+### Protokoll
 
-Die Seite **Ereignisse** (im Menü ganz hinten) ist das Protokoll des Testordners: Zeit, Ereignis, Gerät, Test und Kommentar. Festgehalten werden angelegte, gestartete, angehaltene, zurückgesetzte, verschobene, gelöschte und beendete Tests (mit Ergebnis), Abstürze, Hänger, illegale Züge und Zeitüberschreitungen, das Ein- und Ausschalten des automatischen Starts, Geräte, die das Token zum ersten Mal verwenden, und neue BenchLab-Versionen. Man kann nach Art filtern und suchen; je Seite stehen 25 Einträge. Ein Test mit Partien ist ein Link dorthin. BenchLab behält die letzten 5.000 Einträge in `journal.ndjson` neben `events.json`. Die Logs in den Ordnern der Läufe bleiben unverändert.
+Die Seite **Protokoll** (im Menü ganz hinten) ist das Protokoll des Testordners: Zeit, Ereignis, Gerät, Test und Kommentar. Festgehalten werden angelegte, gestartete, angehaltene, zurückgesetzte, verschobene, gelöschte und beendete Tests (mit Ergebnis), Abstürze, Hänger, illegale Züge und Zeitüberschreitungen, das Ein- und Ausschalten des automatischen Starts, Geräte, die das Token zum ersten Mal verwenden, und neue BenchLab-Versionen. Man kann nach Art filtern und suchen; je Seite stehen 25 Einträge. Ein Test mit Partien ist ein Link dorthin. Ein Klick auf ein Ergebnis oder ein Problem klappt die Zahlen des Tests auf, bei Störungen auch die Zeilen dazu. BenchLab behält die letzten 5.000 Einträge in `journal.ndjson` neben `events.json`. Die Logs in den Ordnern der Läufe bleiben unverändert.
 
 ### Meldungen, Eröffnungsbilanz, Zugzeiten
 

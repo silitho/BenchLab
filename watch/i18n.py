@@ -53,7 +53,17 @@ def translate(value, lang):
 
 
 EN = {
+    'Siege': 'Wins',
+    'Niederlagen': 'Losses',
+    'Elo (95 %)': 'Elo (95 %)',
+    '%s ± %s': '%s ± %s',
+    '%s (Grenzen %s und %s)': '%s (bounds %s and %s)',
+    'Partiepaare': 'Game pairs',
+    'Neue Version': 'New version',
+    'Alte Version': 'Old version',
     # the log (ME-888)
+    'Test bestanden': 'Test passed',
+    'Test durchgefallen': 'Test failed',
     'Meldung': 'Message',
     'Neue BenchLab-Version': 'New BenchLab version',
     'Gerät gekoppelt': 'Device paired',

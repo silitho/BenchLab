@@ -37,14 +37,51 @@ def show(text, title):
 
 
 ENDED = ("ist beendet: ", "has ended: ")
+VERDICTS = (("angenommen. ", "accepted. ", "Test bestanden", "good"),
+            ("abgelehnt. ", "rejected. ", "Test durchgefallen", "bad"),
+            ("alle Partien gespielt. ", "all games played. ", "Test beendet", None))
 
 
-def short(text):
-    """An outcome without its "has ended:", for the log, which says that already."""
-    def cut(value, start):
-        value = value[len(start):] if value.startswith(start) else value
-        return value[:1].upper() + value[1:]
-    return Both(cut(str(text), ENDED[0]), cut(text.english(), ENDED[1]))
+def figures(value, start):
+    value = value[len(start):] if value[:len(start)].lower() == start.lower() else value
+    return value[:1].upper() + value[1:]
+
+
+def ending(outcome):
+    """(event, comment, tone, kind) of the log for an outcome "has ended: …" or "is no longer running …"."""
+    german, english = str(outcome), outcome.english()
+    if german.startswith(ENDED[0]):
+        rest, other = figures(german, ENDED[0]), figures(english, ENDED[1])
+        for de, en, event, tone in VERDICTS:
+            if rest.lower().startswith(de):
+                return Msg(event), Both(figures(rest, de), figures(other, en)), tone, "result"
+        return Msg("Test beendet"), Both(rest, other), None, "result"
+    rest, other = figures(german, "läuft nicht mehr, "), figures(english, "is no longer running, ")
+    return Msg("Test läuft nicht mehr"), Both(rest, other), "warn", "problem"
+
+
+def from_message(entry, titles):
+    """A "Meldung" that the first version of the log took over as one text, in the columns of the log;
+    None drops one about a run outside the test folder (of a test of BenchLab itself)."""
+    if (entry.get("event") or {}).get("de") != "Meldung":
+        return entry
+    german, english = entry["comment"]["de"], entry["comment"]["en"]
+    a = re.match(r"(Achtung, )?„(.*)“ (.*)$", german)
+    b = re.match(r'(Attention, )?"(.*)" (.*)$', english)
+    if not a or not b:
+        return entry
+    name = a.group(2)
+    if name.startswith(".."):
+        return None
+    if "/" in name:
+        name = next((t for n, t in titles.items() if n and t and (name == n or name.startswith(n + "/"))),
+                    name.rsplit("/", 1)[-1])
+    de, en = (re.sub(r"(\d)\.(\d+)(?= ±| Elo)", r"\1,\2", a.group(3)), b.group(3))
+    if a.group(1):
+        event, comment, tone, kind = Msg("Problem in Partien"), Both(figures(de, "meldet "), figures(en, "reports ")), "bad", "problem"
+    else:
+        event, comment, tone, kind = ending(Both(de, en))
+    return dict(entry, kind=kind, event=journal.both(event), test=name, comment=journal.both(comment), tone=tone)
 
 
 class Events:
@@ -71,6 +108,11 @@ class Events:
             for m in reversed(self.data["messages"]):
                 self.log.add("result", Msg("Meldung"), comment=Both(m["text"], m.get("en", m["text"])),
                              game=m.get("game"), when=m["time"])
+
+    def tidy(self):
+        """Once at the start of the server: the messages taken over get the columns of the log."""
+        titles = self.names()
+        self.log.convert(lambda e: from_message(e, titles))
 
     def save(self):
         if self.state_file:
@@ -153,13 +195,15 @@ class Events:
                 self.log.add("test", Msg("Test gestartet"), self.title(key, found[key]), game="go", run=key)
             for key in sorted(was_going - set(going)):
                 if key in found and key not in self.data["stopped"]:
-                    self.log.add("test", Msg("Test läuft nicht mehr"), self.title(key, found[key]), game="go", run=key)
+                    self.log.add("test", Msg("Test läuft nicht mehr"), self.title(key, found[key]), game="go", run=key,
+                                 details=self.details(found[key], tail=True))
         queue = self.queue() or {}
         paused, error = bool(queue.get("paused")), queue.get("error")
         if self.data["paused"] is not None and paused != self.data["paused"]:
             self.log.add("system", Msg("Automatischer Start aus") if paused else Msg("Automatischer Start ein"))
         if error and error != self.data["error"]:
-            self.log.add("problem", Msg("Automatischer Start: Fehler"), comment=str(error)[-300:])
+            self.log.add("problem", Msg("Automatischer Start: Fehler"), comment=str(error)[-300:], tone="bad",
+                         details={"facts": [], "lines": str(error).replace(root + os.sep, "").splitlines()[-8:]})
         with self.lock:
             self.data["known"], self.data["go_running"] = sorted(found), going
             self.data["paused"], self.data["error"] = paused, error
@@ -193,6 +237,67 @@ class Events:
         except (OSError, ValueError):
             return key
 
+    def details(self, folder, problems=False, tail=False):
+        """What the log keeps about a match besides its line (ME-891): the figures, and for a match that
+        went wrong the games that ended badly or the last lines of its output. Kept with the entry, so that
+        it is there when the folder is gone."""
+        facts, lines = [], []
+
+        def add(label, value):
+            if value not in (None, ""):
+                facts.append([journal.both(label), journal.both(value)])
+
+        def number(form, value):
+            return None if value is None else Both(Dec(form, value), Dec(form, value).plain)
+
+        try:
+            run = self.matches.make(folder, True)
+            if run:
+                run.update()
+                data = run.summary(None)
+                s, p = data["stats"], data["sprt"] or {}
+                add(Msg("Partien"), "%d / %d" % (s["games"], data["total"]) if data.get("total") else str(s["games"]))
+                if s.get("wins") is not None:
+                    add(Msg("Siege"), str(s["wins"]))
+                    add(Msg("Remis"), str(s["draws"]))
+                    add(Msg("Niederlagen"), str(s["losses"]))
+                if s.get("elo") is not None:
+                    add(Msg("Elo (95 %)"), Msg("%s ± %s", number("%+.1f", s["elo"]), number("%.1f", s["error"])))
+                if p.get("llr") is not None:
+                    add("LLR", Msg("%s (Grenzen %s und %s)", number("%.2f", p["llr"]), number("%.2f", p["lower"]),
+                                   number("%.2f", p["upper"])))
+                if s.get("penta"):
+                    add(Msg("Partiepaare"), "[%s]" % ", ".join(str(n) for n in s["penta"]))
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+        try:
+            with open(os.path.join(folder, "run.json"), encoding="utf-8") as f:
+                info = json.load(f)
+            add(Msg("Bedenkzeit"), str(info.get("tc") or ""))
+            add(Msg("Neue Version"), str(info.get("new") or ""))
+            against = ", ".join((info.get("opponents") or {}).values())
+            add(Msg("Alte Version"), "" if against else str(info.get("base") or ""))
+            add(Msg("Gegner"), against)
+        except (OSError, ValueError, AttributeError, TypeError):
+            pass
+        if problems or tail:
+            for name in ("output.txt", "match.log"):
+                try:
+                    with open(os.path.join(folder, name), "rb") as f:
+                        f.seek(0, os.SEEK_END)
+                        if tail:
+                            f.seek(max(0, f.tell() - 4000))
+                        else:
+                            f.seek(0)
+                        text = f.read().decode("utf-8", "replace").splitlines()
+                except OSError:
+                    continue
+                if problems:
+                    text = [x for x in text for m in [sources.FINISHED.match(x)] if m and analysis.problem(m.group(5))]
+                lines = [x.replace(self.matches.root + os.sep, "")[:300] for x in text if x.strip()][-8:]
+                break
+        return {"facts": facts, "lines": lines} if facts or lines else None
+
     def outcome(self, folder):
         """What became of a match that no longer runs."""
         run = self.matches.make(folder, True)
@@ -214,7 +319,8 @@ class Events:
     def optimizations(self, processes):
         """{key: iterations asked for} of the running Bayesian optimizations."""
         self.bayes.state(time.time())  # finds the state files; a command may name one without its folder
-        return {"bayes:" + b["id"]: b["total"] for b in self.bayes.runs(processes) if b["running"]}
+        return {"bayes:" + b["id"]: b["total"] for b in self.bayes.runs(processes)
+                if b["running"] and not b["id"].startswith("..") and not os.path.isabs(b["id"])}
 
     def searched(self, key, total):
         """What became of a Bayesian optimization that no longer runs."""
@@ -279,9 +385,9 @@ class Events:
                 outcome = self.outcome(folder)
                 out.append(Msg("„%s“ %s", self.title(key, folder), outcome))
                 if key not in self.data["stopped"]:  # stopped on the page: noted there
-                    done = str(outcome).startswith(ENDED[0])
-                    self.log.add("result" if done else "problem", Msg("Test beendet") if done else
-                                 Msg("Test läuft nicht mehr"), self.title(key, folder), short(outcome), game="chess", run=key)
+                    event, comment, tone, kind = ending(outcome)
+                    self.log.add(kind, event, self.title(key, folder), comment, game="chess", run=key, tone=tone,
+                                 details=self.details(folder, tail=tone == "warn"))
             else:
                 of_go += [len(out)] if key in go else []
                 out.append(Msg("Die Parameter-Abstimmung (%s) läuft nicht mehr.", key[5:]))
@@ -295,7 +401,8 @@ class Events:
                         self.data["told"].append([key, kind])
                         out.append(Msg("Achtung, „%s“ meldet %s.", self.title(key, folder), words[kind]))
                         self.log.add("problem", Msg("Problem in Partien"), self.title(key, folder), words[kind],
-                                     game="chess", run=key)
+                                     game="chess", run=key, tone="bad",
+                                     details=self.details(folder, problems=True))
         with self.lock:
             self.data["running"], self.data["missing"] = now, missing
             self.data["planned"] = {k: v for k, v in planned.items() if k in now}

@@ -410,9 +410,9 @@ left out of lists and figures; runs with `spsa` in their name are treated as tun
 For live boards of your own script add
 `-log file=<folder>/live.log level=trace engine=true realtime=true` to fastchess.
 
-### Events
+### Log
 
-The page **Events** (last in the menu) is the log of the test folder: time, event, device, test and comment. It notes tests that are created, started, stopped, reset, moved, deleted or finished (with the result), crashes, hangs, illegal moves and time forfeits, the automatic start being switched on or off, devices that use the token for the first time and new BenchLab versions. Choose a kind or search; 25 entries show at a time. A test that has games is a link to it. BenchLab keeps the last 5,000 entries in `journal.ndjson` beside `events.json`. The logs in the folders of the runs stay as they are.
+The page **Log** (last in the menu) is the log of the test folder: time, event, device, test and comment. It notes tests that are created, started, stopped, reset, moved, deleted or finished (with the result), crashes, hangs, illegal moves and time forfeits, the automatic start being switched on or off, devices that use the token for the first time and new BenchLab versions. Choose a kind or search; 25 entries show at a time. A test that has games is a link to it. Click a result or a problem to unfold the figures of the test and, for trouble, the lines about it. BenchLab keeps the last 5,000 entries in `journal.ndjson` beside `events.json`. The logs in the folders of the runs stay as they are.
 
 ### Messages, opening balance, move times
 
