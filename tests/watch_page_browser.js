@@ -64,8 +64,10 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
     check('WATCH-12 other browser languages get English', await fr.getAttribute('html', 'lang') === 'en' && /Finished tests/.test(await fr.evaluate(() => document.body.innerText)));
     await fr.close();
     await en.click('#lang');
+    check('WATCH-31 the menu lists both languages and marks the shown one', await en.locator('#langmenu button').allTextContents().then(t => t.join() === 'EN,DE') && await en.getAttribute('#langmenu [aria-current]', 'data-lang') === 'en');
+    await en.click('#langmenu [data-lang=de]');
     await en.locator('#finished details', { hasText: TITLE }).waitFor({ state: 'attached', timeout: 20000 });
-    check('WATCH-12 the button changes the language', /Beendete Tests/.test(await en.evaluate(() => document.body.innerText)));
+    check('WATCH-12 the menu changes the language', /Beendete Tests/.test(await en.evaluate(() => document.body.innerText)));
     await en.goto(base);
     await en.locator('#finished details', { hasText: TITLE }).waitFor({ state: 'attached', timeout: 20000 });
     check('WATCH-12 the choice is remembered', await en.getAttribute('html', 'lang') === 'de');

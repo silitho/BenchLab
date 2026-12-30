@@ -395,7 +395,7 @@ For live boards of your own script add
 
 ### Messages, opening balance, move times
 
-**Queue:** the check box "Show finished tests" leaves finished tests out. Estimated times more than a day ahead name only the part of the day. On a phone the overview figures show on "Now" only.
+**Queue:** the switch "Show finished tests" beside the heading leaves finished tests out. Estimated times more than a day ahead name only the part of the day. On a phone the overview figures show on "Now" only.
 
 **Messages:** when a test, a parameter tuning or a Bayesian optimization ends, or a running test reports time forfeits, crashes,
 hangs or illegal moves, this appears at the top of the page and, on macOS, as a notification. For this
@@ -429,7 +429,7 @@ before the turning moves can be downloaded as EPD (`sm` is the move played, not 
 ### Language
 
 The page is in English or German. It takes, in this order: `?lang=en` or `?lang=de` in the address,
-the choice made with the button at the top right (the browser remembers it), `[project] language` in
+the choice made in the language menu at the top right (`DE ▾` or `EN ▾`; the browser remembers it), `[project] language` in
 `benchlab.ini`, and otherwise the language of the browser (German for a German browser, else
 English). Titles, texts and names that you wrote yourself are not translated. Times are shown in the
 time zone of the device you look from. `api/state`, `api/run`, `api/game` and `api/archive` take
@@ -959,7 +959,7 @@ Rules:
 | Section and key | Default | Used by | Meaning |
 | :-- | :-- | :-- | :-- |
 | `[project] name` | `Engine` | page | name of your engine |
-| `[project] language` | empty | page | `de` or `en` for everyone who has not used the button; empty: language of the browser |
+| `[project] language` | empty | page | `de` or `en` for everyone who has not used the language menu; empty: language of the browser |
 | `[project] notifications` | `yes` | page | messages also as macOS notifications; `no`: on the page only |
 | `[project] repository_url` | empty | page | for "compare code" links, `<url>/compare/a...b` as on GitHub |
 | `[project] ticket_pattern` | `(?<![a-z])[a-z]{2,5}-\d{2,5}` | page | ticket numbers in titles, case is ignored |

@@ -489,6 +489,7 @@ class Handler(BaseHTTPRequestHandler):
              "/trends.js": (HERE, "static/trends.js", "text/javascript"),
              "/trends.css": (HERE, "static/trends.css", "text/css"),
              "/losses.js": (HERE, "static/losses.js", "text/javascript"),
+             "/lang.js": (HERE, "static/lang.js", "text/javascript"),
              "/dashboard": (HERE, "static/dashboard.html", "text/html"),
              "/tournament": (HERE, "static/tournament.html", "text/html"),
              "/tournament.js": (HERE, "static/tournament.js", "text/javascript"),

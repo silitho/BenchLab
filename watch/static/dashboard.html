@@ -13,11 +13,12 @@
 <body data-name="{{name}}">
 <header class="top">
 <div class="id"><img src="logo.svg" alt="" width="48" height="48"><div><span class="brand" translate="no">BenchLab <span class="ver">{{version}}</span></span><h1><span translate="no">{{name}}</span> – Dashboard</h1></div></div>
-<p><a href="tournament" id="tour">Tournaments</a><a href="./" id="live">Spectator page</a><button id="lang" type="button" translate="no">Deutsch</button></p>
+<p><a href="tournament" id="tour">Tournaments</a><a href="./" id="live">Spectator page</a><span class="langsel"><button id="lang" type="button" translate="no" aria-haspopup="true" aria-expanded="false">DE ▾</button><span id="langmenu" class="langmenu" hidden translate="no"><button type="button" data-lang="en">EN</button><button type="button" data-lang="de">DE</button></span></span></p>
 </header>
 <nav id="tabs"></nav>
 <p id="offline" hidden></p>
 <main id="main"></main>
 <script src="dashboard.js"></script>
+<script src="lang.js"></script>
 </body>
 </html>

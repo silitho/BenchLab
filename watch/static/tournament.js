@@ -8,8 +8,6 @@ let stored=null;try{stored=localStorage.getItem('lang')}catch(e){}
 const LANG=pick(new URLSearchParams(location.search).get('lang'))??pick(stored)??pick(document.documentElement.dataset.default)??(navigator.language.toLowerCase().startsWith('de')?'de':'en');
 const T=(de,en)=>LANG==='de'?de:en,LOCALE=T('de-DE','en-GB');
 document.documentElement.lang=LANG;
-$('lang').textContent=T('English','Deutsch');
-$('lang').onclick=()=>{const other=T('en','de');try{localStorage.setItem('lang',other)}catch(e){}const u=new URL(location.href);u.searchParams.set('lang',other);location.replace(u)};
 $('heading').textContent=T('Turniere','Tournaments');$('picklabel').textContent=T('Turnier','Tournament');
 $('live').textContent=T('Zuschauerseite','Spectator page');$('live').href='./?lang='+LANG;$('dash').href='dashboard?lang='+LANG;
 $('games').setAttribute('aria-label',T('Spiel','Game'));
