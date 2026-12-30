@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.40.4 (2026-12-31)
+
+- "All tests at a glance": on a tablet held sideways the figures stand next to the name of the test, no longer at the far right (ME-893).
+
 ## 0.40.3 (2026-12-30)
 
 - The BenchLab card on the start view says "Tests laufen mit BenchLab" ("Powered by BenchLab"), its two lines as high as the logo (ME-892).
