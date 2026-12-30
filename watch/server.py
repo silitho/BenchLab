@@ -15,6 +15,7 @@ import math
 import os
 import re
 import signal
+import socket
 import socketserver
 import subprocess
 import sys
@@ -22,7 +23,7 @@ import textwrap
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlsplit, quote
 
 from html import escape
 
@@ -47,6 +48,7 @@ import events
 import goeval
 import losses
 import openings
+import qr
 import sources
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -577,6 +579,21 @@ def local(address):
     return ip.is_private or ip.is_loopback or ip.is_link_local
 
 
+def own_machine(client, server, host, forwarded):
+    """Does this request come from a browser on the test computer itself (ME-873)? The address of the
+    caller has to be this computer's, and the name it asked for has to be one of this computer: a page
+    of somebody else that points its own name here (DNS rebinding) stays outside."""
+    ip = ipaddress.ip_address(client.split("%")[0])
+    ip = getattr(ip, "ipv4_mapped", None) or ip
+    if forwarded or not (ip.is_loopback or str(ip) == server):
+        return False
+    name = re.sub(r":\d+$", "", (host or "").strip().lower()).strip("[]")
+    names = {"localhost", "127.0.0.1", "::1", server, socket.gethostname().lower()}
+    names |= {n.split(".")[0] + ".local" for n in names if "." in n and n.endswith(".local")}
+    names.add(socket.gethostname().lower().split(".")[0] + ".local")
+    return name in names
+
+
 class Handler(BaseHTTPRequestHandler):
     FILES = {"/": (HERE, "static/index.html", "text/html"),
              "/watch.js": (HERE, "static/watch.js", "text/javascript"),
@@ -607,6 +624,8 @@ class Handler(BaseHTTPRequestHandler):
         watch = self.server.watch
         lang = parse_qs(url.query).get("lang", ["en"])[0]
         lang = lang if lang in LANGUAGES else "en"
+        if url.path == "/api/pair":
+            return self.pair(parse_qs(url.query).get("show") == ["1"])
         if url.path == "/api/state":
             return self.reply(watch.state(lang), "application/json")
         if url.path == "/api/tournament":
@@ -653,6 +672,23 @@ class Handler(BaseHTTPRequestHandler):
                 body = body.replace(b"{{version}}", benchlab_config.VERSION.encode())
             return self.reply(body, kind)
         self.send_error(404)
+
+    def pair(self, show):
+        """The link with the token as a QR code, for the browser on this computer only."""
+        control = self.server.watch.control
+        if not control or not own_machine(self.client_address[0], self.connection.getsockname()[0],
+                                          self.headers.get("Host"),
+                                          self.headers.get("X-Forwarded-For") or self.headers.get("Forwarded")):
+            return self.send_error(403)
+        address = link.address()
+        out = {"possible": bool(address)}
+        if show and address:
+            url = "http://%s:%d/#token=%s" % (address, self.server.server_port, quote(control.token, safe=""))
+            try:
+                out.update(link=url, svg=qr.svg(url))
+            except ValueError:  # a very long token of one's own
+                out.update(link=url)
+        self.reply(json.dumps(out).encode(), "application/json")
 
     def do_POST(self):
         """Only /api/control. The token header cannot be set by another web site without permission."""

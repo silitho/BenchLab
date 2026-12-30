@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.38.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.39.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -283,6 +283,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-45 | **One game at a time:** if there is something of chess and something of Go (tests, bot, queue), the header of every page has a switch "Chess \| Go" before the language menu; the browser keeps the choice. Spectator page, tournament page and dashboard then show only what belongs to the chosen game, and the queue counts and sums only its tests. With one game only there is no switch and everything is shown. | With Go runs only: no switch. With both: switching hides every list, board and figure of the other game. |
 | WATCH-46 | **Win rates of Go games:** with `[go] analyze` set, the page lets that GTP engine (`lz-analyze`) go through every finished Go game by itself, the game somebody looks at first. It does nothing while a test or a speed measurement runs and keeps the results beside the archive cache. The replay shows the win rate of Black as a curve and per move, and says so while it is still missing. | With Go runs only: no switch. With both: switching hides every list, board and figure of the other game. |
 | WATCH-47 | **Buttons of a test in the queue:** with `--allow-control`, a test that `sprt.py` or `gomatch.py` made can be started or continued, paused, reset to the beginning and deleted, each after a question (delete: two). Start is refused while something else tests or measures. A reset test is not started by the automatic start until Start is pressed. Results of a reset and folders of deleted tests are moved to `<root>/.geloescht`, not erased. Runs of other scripts have no buttons. | A prepared run is launched, paused, reset and deleted from the page; its games are found in the trash; another running test refuses the start. |
+| WATCH-48 | **Pairing:** with `--allow-control`, a browser on the test computer itself (its own address and name, not forwarded) gets the button "Pair a device", which shows the home network link with the token as a QR code. Every other caller is refused. | The request from the computer itself returns link and code; one from another address, under a foreign host name, forwarded or without control is refused; the code reads back as the link. |
 
 ## Dashboards (DASH)
 
