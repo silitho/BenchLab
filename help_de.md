@@ -425,6 +425,18 @@ wird höchstens alle 10 Minuten. Die Namen sind ungefähr: die nächstliegende S
 **Zugzeiten:** Beim Nachspielen zeigt ein Diagramm die Zeit je Zug, Weiß nach oben, Schwarz nach
 unten.
 
+**Alle Messungen** (Ergebnisse): jedes beendete Match ab 100 Partien mit Elo und 95-%-Bereich, auch
+verworfene Änderungen, und getrennt davon die Spielstärke gegen Engines mit bekannter Wertung
+(`[reference]`). Die Matches gehen von verschiedenen Ständen aus, ihre Werte lassen sich nicht addieren.
+
+**Eröffnungen** (Ergebnisse): wie die Engine je Eröffnung in Partien gegen andere Engines punktet,
+die Partien des Bots eingeschlossen. Jede Partie zählt einmal. Matches zweier eigener Versionen sagen
+darüber nichts und fehlen.
+
+**Ergebnisse auf Lichess** (Ergebnisse, mit Bot): Punkte nach Farbe, Zeitklasse, Gegnerwertung,
+Bewertung beim Verlassen des Buchs und Zahl der Buchzüge. Welches Buch geladen war, steht nicht in den
+gespeicherten Partien.
+
 **Verluste auf Lichess** (Ergebnisse, mit Bot): wo die verlorenen Partien des Bots gekippt sind. Der
 Kippzug ist der letzte eigene Zug, bevor die eigene Bewertung des Bots dauerhaft auf −1,5 Bauern oder
 darunter fiel; er muss nicht der Fehler sein. Gezählt nach Phase und Restzeit, dazu die Eröffnungen und

@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="watch.css">
 <link rel="stylesheet" href="header.css">
+<link rel="stylesheet" href="trends.css">
 </head>
 <body data-name="{{name}}" data-repository="{{repository}}">
 <header class="top">
@@ -66,6 +67,12 @@
 
 <section class="band" id="epdsec" hidden><h2><span lang="de">Teststellungen</span><span lang="en">Test positions</span></h2><div id="epd"></div></section>
 
+<section class="band" id="measuresec" hidden><h2><span lang="de">Alle Messungen</span><span lang="en">All measurements</span></h2><div id="measures"></div></section>
+
+<section class="band soft" id="openingsec" hidden><h2><span lang="de">Eröffnungen von {{name}}</span><span lang="en">{{name}}'s openings</span></h2><div id="openingscores"></div></section>
+
+<section class="band" id="botscoresec" hidden><h2><span lang="de">Ergebnisse auf Lichess</span><span lang="en">Results on Lichess</span></h2><div id="botscores"></div></section>
+
 <section class="band" id="lossessec" hidden><h2><span lang="de">Verluste auf Lichess</span><span lang="en">Losses on Lichess</span></h2><div id="losses"></div></section>
 
 <section class="band soft"><h2><span lang="de">Archiv</span><span lang="en">Archive</span></h2><p><button id="loadarchive" type="button" class="btn"><span lang="de">Archiv laden</span><span lang="en">Load archive</span></button></p><div id="archive"></div><div id="archiverun"></div></section>
@@ -97,5 +104,6 @@
 <div id="bigbox"></div></div>
 <script src="watch.js"></script>
 <script src="losses.js"></script>
+<script src="trends.js"></script>
 </body>
 </html>

@@ -408,6 +408,17 @@ only the pawn structure.
 
 **Move times:** when replaying a game, a chart shows the time per move, White upwards, Black downwards.
 
+**All measurements** (Results): every finished match of at least 100 games with its Elo and 95 % range,
+rejected changes too, and apart from them the strength against engines of known rating (`[reference]`).
+The matches start from different versions, so their figures do not add up.
+
+**Openings** (Results): how the engine scores per opening in games against other engines, the bot's
+games included. Each game counts once. Matches of two own versions say nothing about this and are
+left out.
+
+**Results on Lichess** (Results, with a bot): score by colour, time class, opponent rating, score on
+leaving the book and number of book moves. The saved games do not say which book was loaded.
+
 **Losses on Lichess** (Results, with a bot): where the bot's lost games turned. The turning move is the
 last own move before the bot's own score stayed at −1.5 pawns or below; it need not be the mistake.
 Counted by phase and by time left, with the openings and a list that opens each game. The positions

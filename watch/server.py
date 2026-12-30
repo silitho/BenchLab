@@ -37,6 +37,7 @@ import queuerun
 import ratings
 import strength
 import tournament
+import trends
 import tuning
 import analysis
 import balance
@@ -80,6 +81,8 @@ class Watch:
         self.events.names = self.queue_titles
         self.lock, self.writing = threading.Lock(), threading.Lock()
         self.lost = (None, None)
+        self.opened = trends.Openings()
+        self.scores = (None, None)
         self.at, self.data, self.bodies = 0, None, {}
         self.language = config.get("project", "language")
         self.games = {}
@@ -372,6 +375,30 @@ class Watch:
             data = self.lost[1]
             return losses.epd(data).encode() if lang is None else encode(data or {}, lang)
 
+    def trends(self, lang):
+        """Scores of the bot, every match with its Elo and the openings (ME-824 to ME-826)."""
+        with self.lock:
+            self.lichess.update()
+            games, account = self.lichess.games, self.bot.account
+            key = (self.lichess.tail.path, len(games))
+            if self.scores[0] != key:
+                self.scores = (key, trends.bot(games, account) if account else None)
+            history = [dict(r) for r in self.matches.archive(machine.measuring(machine.processes()))]
+            self.titles(history)
+            files = []
+            for r in history:
+                if not r.get("versus") or "fehlstart" in r["id"].lower():
+                    continue
+                for name in ("games.pgn", "match.pgn"):
+                    path = os.path.join(self.matches.root, r["id"], name)
+                    if os.path.isfile(path):
+                        files.append((path, trends.own_name(path)))
+                        break
+            if account and os.path.isfile(self.lichess.tail.path):
+                files.append((self.lichess.tail.path, account))
+            return encode({"bot": self.scores[1], "openings": self.opened.report(files),
+                           **trends.measurements(self.matches.root, history, self.reference)}, lang)
+
     def pgn(self, key, n=None):
         """(file name, bytes) of a match's PGN, or of one game of it."""
         with self.lock:
@@ -459,6 +486,8 @@ def local(address):
 class Handler(BaseHTTPRequestHandler):
     FILES = {"/": (HERE, "static/index.html", "text/html"),
              "/watch.js": (HERE, "static/watch.js", "text/javascript"),
+             "/trends.js": (HERE, "static/trends.js", "text/javascript"),
+             "/trends.css": (HERE, "static/trends.css", "text/css"),
              "/losses.js": (HERE, "static/losses.js", "text/javascript"),
              "/dashboard": (HERE, "static/dashboard.html", "text/html"),
              "/tournament": (HERE, "static/tournament.html", "text/html"),
@@ -488,6 +517,8 @@ class Handler(BaseHTTPRequestHandler):
             query = parse_qs(url.query)
             return self.reply(watch.tournaments(query.get("id", [""])[0], lang, query.get("game", [""])[0]),
                               "application/json")
+        if url.path == "/api/trends":
+            return self.reply(watch.trends(lang), "application/json")
         if url.path == "/api/losses":
             return self.reply(watch.losses(lang), "application/json")
         if url.path == "/api/losses.epd":
