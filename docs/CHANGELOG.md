@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.38.0 (2026-12-30)
+
+- Waiting tests also move to the top or to the end of the queue with one click; the buttons are now "first", "up", "down", "last" (ME-872).
+- With `--allow-control`, each prepared, running or paused test in the queue has buttons to start or continue, pause, stop (reset) and delete it, each after a question. Nothing is erased: results and deleted folders go to `<root>/.geloescht` (ME-872).
+
 ## 0.37.1 (2026-12-30)
 
 - The section with the planned tests is headed "Queue" again (ME-871).

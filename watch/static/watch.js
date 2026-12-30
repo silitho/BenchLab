@@ -911,10 +911,26 @@ function entry(item,i){
     box.append(track,el('b',num(done)+' %'));card.append(box);
   }
   if(state.queue.editable&&item.movable){
-    const waiting=state.queue.items.filter(x=>x.movable),at=waiting.indexOf(item),tools=el('div',null,'grouptools');
-    for(const [word,action,end] of [[T('▲ früher','▲ earlier'),'up',0],[T('▼ später','▼ later'),'down',waiting.length-1]]){
+    const waiting=state.queue.items.filter(x=>x.movable),at=waiting.indexOf(item),tools=el('div',null,'entrytools');
+    for(const [word,action,end] of [[T('⤒ Anfang','⤒ first'),'top',0],[T('▲ auf','▲ up'),'up',0],[T('▼ ab','▼ down'),'down',waiting.length-1],[T('⤓ Ende','⤓ last'),'bottom',waiting.length-1]]){
       const b=el('button',word);b.type='button';b.disabled=at===end;b.dataset.move=action;
       b.onclick=()=>change(action,item.key);tools.append(b);
+    }
+    card.append(tools);
+  }
+  // ME-872: start, pause, stop and delete, each after a question
+  if(state.queue.editable&&item.actions){
+    const tools=el('div',null,'entrytools'),name=item.title,running=item.state==='läuft';
+    const words={launch:item.resumes?T('▶ Weiter','▶ Continue'):T('▶ Start','▶ Start'),stop:T('❚❚ Pause','❚❚ Pause'),reset:T('■ Stop','■ Stop'),delete:T('✕ Löschen','✕ Delete')};
+    const ask={launch:()=>confirm(T(`„${name}“ jetzt ${item.resumes?'weiterlaufen lassen':'starten'}?`,`${item.resumes?'Continue':'Start'} "${name}" now?`)),
+      stop:()=>confirm(T(`„${name}“ anhalten? Die gespielten Partien bleiben, „Weiter“ macht an der Stelle weiter.`,`Pause "${name}"? The games played stay, "Continue" goes on from there.`)),
+      reset:()=>confirm(T(`„${name}“ beenden und auf Anfang setzen? Alle bisher gespielten Partien zählen dann nicht mehr.`,`End "${name}" and reset it? The games played so far no longer count.`)),
+      delete:()=>confirm(T(`„${name}“ mit allen Daten löschen?${running?' Der Test läuft gerade und wird beendet.':''}`,`Delete "${name}" with all its data?${running?' The test is running and will be ended.':''}`))
+        &&(prompt(T('Zur Sicherheit: Tippe LÖSCHEN ein.','To be sure: type DELETE.'))??'').trim().toUpperCase()===T('LÖSCHEN','DELETE')};
+    for(const action of item.actions){
+      const b=el('button',words[action]);b.type='button';b.dataset.action=action;
+      b.onclick=async()=>{if(!ask[action]())return;b.disabled=true;await change(action,item.folder);b.disabled=false};
+      tools.append(b);
     }
     card.append(tools);
   }
@@ -966,7 +982,8 @@ async function change(action,key){
   try{
     const r=await fetch('api/control',{method:'POST',headers:{'X-BenchLab-Token':token,'Content-Type':'application/json'},body:JSON.stringify({action,run:key??''})});
     if(!r.ok){say(r.status===401?T('Das Token stimmt nicht.','The token is wrong.'):T('Fehlgeschlagen.','Failed.'));return}
-    const out=await r.json();say(out.done?'':out.message);
+    const out=await r.json(),text=out.done?'':out.message.startsWith('busy: ')?T('Nicht gestartet: Es läuft schon ein Test oder eine Messung. Zwei Tests gleichzeitig verfälschen beide Ergebnisse.','Not started: a test or measurement is already running. Two tests at once spoil both results.'):out.message;
+    say(text);if(text&&['launch','stop','reset','delete'].includes(action))alert(text);
     try{localStorage.setItem('benchlab-token',token)}catch(e){}
     state=Game.state(await (await fetch(api('state'),{cache:'no-store'})).json());queue();summary();
   }catch(e){say(T('Keine Antwort.','No answer.'))}

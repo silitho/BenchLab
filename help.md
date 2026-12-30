@@ -726,9 +726,22 @@ Estimates come from the speed of earlier runs and are marked as estimates.
 ### Changing the order
 
 With `server.py --queue <file> --allow-control` every waiting test on the Queue view has the buttons
-"earlier" and "later". Enter the token once (it is printed when the server starts). The new order is
+"first", "up", "down" and "last". Enter the token once (it is printed when the server starts). The new order is
 written to the queue file; prepared runs that were not in it are added as `{"folder": "..."}`. A
 missing queue file is created, a broken one is left as it is.
+
+### Start, pause, stop and delete
+
+With `--allow-control` a test in the queue that `sprt.py` or `gomatch.py` made has these buttons, each asks before it does anything:
+
+| Button | Effect |
+| :-- | :-- |
+| Start, Continue | starts a prepared test, or goes on with a paused one. Refused while another test or a speed measurement runs |
+| Pause | ends the program of the test; the games played stay |
+| Stop | ends the test and resets it to the beginning. The automatic start leaves it alone until you press Start |
+| Delete | ends the test and takes its folder and its queue entry away; asks twice, the second time you type DELETE |
+
+Nothing is erased: the results of a stopped test and deleted folders are moved to `<root>/.geloescht/`, from where you can move them back or remove them for good. Tests that your own scripts run have no buttons.
 
 ### Starting in this order
 

@@ -207,6 +207,48 @@ class Watch:
         queue["auto"] = {"active": queuerun.running(self.queue), "paused": bool(data.get("paused")),
                          "error": data.get("error")}
         queue["editable"] = bool(self.control)
+        for item in queue["items"] if self.control else ():
+            # ME-872: buttons only for runs that sprt.py or gomatch.py made; others have their own scripts
+            folder = self.control.folder(item["folder"]) if item.get("folder") else None
+            if folder:
+                state = self.control.describe(folder)["state"]
+                finished = item.get("state") in ("erledigt", "vermutlich erledigt")
+                item["actions"] = ["stop", "reset", "delete"] if state == "running" else [] if finished \
+                    else ["launch", "reset", "delete"] if state == "stopped" else ["launch", "delete"]
+                item["resumes"] = state == "stopped"
+
+    def manage(self, action, key):
+        """(done, message) for "launch" (start or continue), "reset" and "delete" of a run in the queue."""
+        if action == "launch":
+            if not self.control.folder(key):
+                return False, "no such run"
+            reason = queuerun.busy(self.control.root)
+            if reason:  # two timed tests at once spoil both results
+                return False, "busy: " + reason
+            done, message = self.control.act("resume", key)
+        else:
+            done, message = getattr(self.control, action)(key)
+        if done and self.queue:
+            with self.writing:
+                try:
+                    data = queuerun.read(self.queue)
+                    entries = [e for e in data["items"] if e.get("folder") == key]
+                    if action == "delete":
+                        data["items"] = [e for e in data["items"] if e.get("folder") != key]
+                    elif action == "reset":  # or the automatic start would take it up again at once
+                        if not entries:
+                            data["items"].append({"folder": key})
+                            entries = data["items"][-1:]
+                        for e in entries:
+                            e["hold"] = True
+                    else:
+                        for e in entries:
+                            e.pop("hold", None)
+                    queuerun.write(self.queue, data)
+                except (OSError, ValueError) as e:
+                    return False, str(e)
+        self.at = 0
+        return done, message
 
     def change_queue(self, action, key):
         """(done, message) for "up", "down", "pause" and "continue" from the page."""
@@ -215,11 +257,11 @@ class Watch:
         with self.writing:
             try:
                 data = queuerun.read(self.queue)
-                if action in ("up", "down"):
+                if action in ("up", "down", "top", "bottom"):
                     self.at = 0
                     self.state()
                     queue = self.data["queue"] or {"items": []}
-                    items = queueplan.reorder(queue["items"], data["items"], key, -1 if action == "up" else 1)
+                    items = queueplan.reorder(queue["items"], data["items"], key, {"up": -1, "down": 1, "top": -10**6, "bottom": 10**6}[action])
                     if items is None:
                         return False, "this test cannot move there"
                     data["items"] = items
@@ -632,8 +674,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(400)
         if action == "list":
             out = {"runs": control.runs()}
-        elif action in ("up", "down", "pause", "continue"):
+        elif action in ("up", "down", "top", "bottom", "pause", "continue"):
             done, message = self.server.watch.change_queue(action, run)
+            out = {"done": done, "message": message}
+        elif action in ("launch", "reset", "delete"):
+            done, message = self.server.watch.manage(action, run)
             out = {"done": done, "message": message}
         else:
             done, message = control.act(action, run)

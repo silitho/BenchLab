@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.37.1. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.38.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -152,7 +152,7 @@ distributing games over several computers.
   whose games are all lost by faults ends it with an error. The dashboard shows these tunings under "Go".
 
 ## Queue order (QUEUE)
-- QUEUE-1 With `--allow-control` a waiting test can be moved one place earlier or later; the order is
+- QUEUE-1 With `--allow-control` a waiting test can be moved one place up or down, or to the top or the end; the order is
   kept in the queue file, other content of the file stays, and it decides what starts next.
 - QUEUE-2 Changing the queue needs `--allow-control` and the token.
 - QUEUE-3 A queue file that cannot be read is not overwritten.
@@ -282,6 +282,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-44 | **All tests at a glance:** the Tests view begins with one line per stored match, running ones first, then by latest game: LLR with its bounds (or Elo), name, date, code comparison, time control, games, wins, losses, draws and game pairs; green passed or clearly better, red failed or clearly worse, yellow running. The name opens the match. Go matches stand in the same kind of list: LLR with its bounds or Elo, board size and time, games, wins, losses, draws and pairs; the name of a finished one opens its games for replay. | `tests/test_dense.py`: the archive holds what a line needs; the lines in the browser. |
 | WATCH-45 | **One game at a time:** if there is something of chess and something of Go (tests, bot, queue), the header of every page has a switch "Chess \| Go" before the language menu; the browser keeps the choice. Spectator page, tournament page and dashboard then show only what belongs to the chosen game, and the queue counts and sums only its tests. With one game only there is no switch and everything is shown. | With Go runs only: no switch. With both: switching hides every list, board and figure of the other game. |
 | WATCH-46 | **Win rates of Go games:** with `[go] analyze` set, the page lets that GTP engine (`lz-analyze`) go through every finished Go game by itself, the game somebody looks at first. It does nothing while a test or a speed measurement runs and keeps the results beside the archive cache. The replay shows the win rate of Black as a curve and per move, and says so while it is still missing. | With Go runs only: no switch. With both: switching hides every list, board and figure of the other game. |
+| WATCH-47 | **Buttons of a test in the queue:** with `--allow-control`, a test that `sprt.py` or `gomatch.py` made can be started or continued, paused, reset to the beginning and deleted, each after a question (delete: two). Start is refused while something else tests or measures. A reset test is not started by the automatic start until Start is pressed. Results of a reset and folders of deleted tests are moved to `<root>/.geloescht`, not erased. Runs of other scripts have no buttons. | A prepared run is launched, paused, reset and deleted from the page; its games are found in the trash; another running test refuses the start. |
 
 ## Dashboards (DASH)
 
