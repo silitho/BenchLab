@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.26.0 (2026-12-30)
+
+- Spectator page, view Results: where the lost games of the Lichess bot turned, by phase and time left, with openings, a list that opens each game and the positions as EPD; also on the command line with `watch/losses.py` (ME-823).
+
 ## 0.25.5 (2026-12-30)
 
 - Messages: the end of a Bayesian optimization is reported too, also one that stops before its last iteration (ME-819).

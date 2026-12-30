@@ -406,6 +406,13 @@ only the pawn structure.
 
 **Move times:** when replaying a game, a chart shows the time per move, White upwards, Black downwards.
 
+**Losses on Lichess** (Results, with a bot): where the bot's lost games turned. The turning move is the
+last own move before the bot's own score stayed at −1.5 pawns or below; it need not be the mistake.
+Counted by phase and by time left, with the openings and a list that opens each game. The positions
+before the turning moves can be downloaded as EPD (`sm` is the move played, not a solution). It needs
+`[bot] account` and the games lichess-bot saves (`[bot] pgn`). On the command line:
+`python3 watch/losses.py games.pgn --account mybot --epd losses.epd`.
+
 ### Language
 
 The page is in English or German. It takes, in this order: `?lang=en` or `?lang=de` in the address,
