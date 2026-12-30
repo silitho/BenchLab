@@ -579,6 +579,21 @@ def local(address):
     return ip.is_private or ip.is_loopback or ip.is_link_local
 
 
+def own_names():
+    """The names of this computer: its host name, that name under ".local", and on macOS the Bonjour
+    name, which need not be the same ("Mac-mini-of-Ann" while the router calls it "MiniofAnn")."""
+    full = socket.gethostname().lower()
+    names = {full, full.split(".")[0] + ".local"}
+    try:
+        bonjour = subprocess.run(["scutil", "--get", "LocalHostName"], capture_output=True, text=True,
+                                 timeout=5).stdout.strip().lower()
+    except (OSError, subprocess.TimeoutExpired):
+        bonjour = ""
+    if bonjour:
+        names.add(bonjour + ".local")
+    return names
+
+
 def own_machine(client, server, host, forwarded):
     """Does this request come from a browser on the test computer itself (ME-873)? The address of the
     caller has to be this computer's, and the name it asked for has to be one of this computer: a page
@@ -588,10 +603,7 @@ def own_machine(client, server, host, forwarded):
     if forwarded or not (ip.is_loopback or str(ip) == server):
         return False
     name = re.sub(r":\d+$", "", (host or "").strip().lower()).strip("[]")
-    names = {"localhost", "127.0.0.1", "::1", server, socket.gethostname().lower()}
-    names |= {n.split(".")[0] + ".local" for n in names if "." in n and n.endswith(".local")}
-    names.add(socket.gethostname().lower().split(".")[0] + ".local")
-    return name in names
+    return name in {"localhost", "127.0.0.1", "::1", server} | own_names()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -674,12 +686,18 @@ class Handler(BaseHTTPRequestHandler):
         self.send_error(404)
 
     def pair(self, show):
-        """The link with the token as a QR code, for the browser on this computer only."""
+        """The link with the token as a QR code: for the browser on this computer, and for a device that
+        has the token already (ME-875)."""
         control = self.server.watch.control
-        if not control or not own_machine(self.client_address[0], self.connection.getsockname()[0],
-                                          self.headers.get("Host"),
-                                          self.headers.get("X-Forwarded-For") or self.headers.get("Forwarded")):
+        if not control:
             return self.send_error(403)
+        token = self.headers.get("X-BenchLab-Token")
+        if not (token and control.allowed(token)):
+            if token:
+                time.sleep(1)  # slows down guessing
+            if not own_machine(self.client_address[0], self.connection.getsockname()[0], self.headers.get("Host"),
+                               self.headers.get("X-Forwarded-For") or self.headers.get("Forwarded")):
+                return self.send_error(403)
         address = link.address()
         out = {"possible": bool(address)}
         if show and address:

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.39.1 (2026-12-30)
+
+- A device that is already paired can pair further devices (ME-875).
+- "Pair a device" also appears when the page is opened under the Mac's ".local" name; other devices get a line saying where to pair (ME-874).
+
 ## 0.39.0 (2026-12-30)
 
 - "Pair a device": on the test computer itself the Queue view shows the link with the token as a QR code, to scan with a phone or tablet (ME-873).

@@ -734,7 +734,7 @@ man, indem man diese Datei löscht und den Server neu startet.
 
 ### iPad oder iPhone koppeln
 
-Öffne die Seite in einem Browser auf dem Testrechner selbst und drücke in der Ansicht „Warteschlange“ auf **Gerät koppeln**. Ein QR-Code mit dem Heimnetz-Link samt Token erscheint; scanne ihn mit der Kamera von iPad oder iPhone und öffne die Seite. Das Gerät hat dann die Tasten und behält sie mit `--keep-token`. Knopf und Code bekommt nur ein Browser auf dem Testrechner.
+Öffne die Seite in einem Browser auf dem Testrechner selbst und drücke in der Ansicht „Warteschlange“ auf **Gerät koppeln**. Ein QR-Code mit dem Heimnetz-Link samt Token erscheint; scanne ihn mit der Kamera von iPad oder iPhone und öffne die Seite. Das Gerät hat dann die Tasten und behält sie mit `--keep-token`. Knopf und Code bekommen ein Browser auf dem Testrechner und ein Gerät, das das Token schon hat: Ein gekoppeltes iPad kann also das nächste Telefon koppeln. Wer gekoppelt ist, kann den Zugang damit weitergeben.
 
 ## Warteschlangendatei
 

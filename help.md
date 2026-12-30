@@ -705,7 +705,7 @@ it in a network you trust only. To replace a kept token, delete that file and re
 
 ### Pair a phone or tablet
 
-Open the page in a browser on the test computer itself and press **Pair a device** on the Queue view. A QR code with the link in the home network and the token appears; scan it with the camera of the iPad or phone and open the page. That device then has the buttons, and keeps them with `--keep-token`. The button and the code are only given to a browser on the test computer.
+Open the page in a browser on the test computer itself and press **Pair a device** on the Queue view. A QR code with the link in the home network and the token appears; scan it with the camera of the iPad or phone and open the page. That device then has the buttons, and keeps them with `--keep-token`. The button and the code are given to a browser on the test computer and to a device that has the token already, so a paired iPad can pair the next phone. Whoever is paired can therefore pass the access on.
 
 ## Queue file
 

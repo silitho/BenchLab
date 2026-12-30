@@ -999,12 +999,20 @@ function automaticStart(q){
   $('tokenform').hidden=!q.editable;
   $('pause').textContent=a.paused?T('Automatischen Start fortsetzen','Continue the automatic start'):T('Automatischen Start anhalten','Pause the automatic start');
 }
-// ME-873: on the test computer itself, the link with the token as a QR code for a phone or tablet
-fetch('api/pair',{cache:'no-store'}).then(async r=>{if(r.ok&&(await r.json()).possible)$('pairbox').hidden=false}).catch(()=>{});
+// ME-873: on the test computer itself, and on a device that has the token (ME-875), the link with the
+// token as a QR code for a further phone or tablet
+function pairing(show){
+  const token=$('token').value.trim();
+  return fetch(show?'api/pair?show=1':'api/pair',{cache:'no-store',headers:token?{'X-BenchLab-Token':token}:{}});
+}
+function pairOffer(){
+  pairing().then(async r=>{const ok=r.ok&&(await r.json()).possible;$('pairbox').hidden=!ok;$('pairhint').hidden=ok||!!$('token').value}).catch(()=>{});
+}
+$('token').addEventListener('change',pairOffer);
 $('pair').onclick=async()=>{
   const box=$('paircode');
   if(!box.hidden){box.hidden=true;box.replaceChildren();$('pair').setAttribute('aria-expanded','false');return}
-  const r=await fetch('api/pair?show=1',{cache:'no-store'}).catch(()=>null);if(!r?.ok)return;
+  const r=await pairing(true).catch(()=>null);if(!r?.ok)return;
   const out=await r.json();
   // drawn inline: the page's security policy allows no data: pictures. The server makes it from numbers only.
   if(out.svg){const code=el('div',null,'qr');code.innerHTML=out.svg;code.setAttribute('role','img');code.setAttribute('aria-label',T('QR-Code zum Koppeln','QR code to pair a device'));box.append(code)}
@@ -1162,7 +1170,7 @@ async function refresh(){
   setTimeout(refresh,3000);
 }
 board($('rboard'),START);
-addEventListener('hashchange',()=>{linkToken();view();scrollTo(0,0)});linkToken();view();
+addEventListener('hashchange',()=>{linkToken();pairOffer();view();scrollTo(0,0)});linkToken();pairOffer();view();
 refresh();setInterval(clocks,500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-got>5000)fetch(api('state')).then(r=>r.json()).then(s=>{state=s;got=Date.now();bot()}).catch(()=>{})});
 })();
