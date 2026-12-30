@@ -41,6 +41,7 @@ import trends
 import tuning
 import analysis
 import balance
+import evals
 import events
 import losses
 import openings
@@ -75,6 +76,8 @@ class Watch:
         openings.use(config.get("paths", "opening_names") or None)
         self.balance = balance.Balance()
         beside = os.path.dirname(os.path.abspath(a.cache)) if a.cache else None
+        self.evaluations = evals.Evaluations(config.get("paths", "evaluation_engine"),
+                                             beside and os.path.join(beside, "evaluations.json"))
         self.events = events.Events(sources.Matches(a.root), tuning.Tunings(self.matches.root),
                                     getattr(a, "events", None) or (beside and os.path.join(beside, "events.json")),
                                     "BenchLab – " + self.name, config.get("project", "notifications") == "yes")
@@ -129,7 +132,8 @@ class Watch:
                 folders = [os.path.join(self.matches.root, r["id"]) for r in history
                            if "spsa" not in r["id"].lower() and "fehlstart" not in r["id"].lower()]
                 rated = self.ratings.state(folders, host["measuring"])
-                balanced = self.balance.state(folders, host["measuring"])
+                balanced = balance.judged(self.balance.state(folders, host["measuring"]), self.evaluations,
+                                          host["measuring"])
                 go_runs = self.go.plan_rows({r["id"] for r in go if r["running"]}, host["measuring"])
                 queue = queueplan.plan(self.read_queue(), self.matches.root, runs, history + go_runs,
                                        host["measuring"], self.matches.waiting, tunings, optimizing)

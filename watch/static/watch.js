@@ -389,18 +389,27 @@ let balanced='';
 function balance(){
   const b=state.balance;$('balancesec').hidden=!b;
   const key=JSON.stringify(b);if(!b||key===balanced)return;balanced=key;
+  // + is good for White; below half a pawn the position counts as level
+  const verdict=e=>{if(!e)return null;
+    if(e.mate!=null)return T(`Matt in ${Math.abs(e.mate)} für ${e.mate>0?'Weiß':'Schwarz'}`,`mate in ${Math.abs(e.mate)} for ${e.mate>0?'White':'Black'}`);
+    const v=e.cp/100,side=v>0?T('Weiß','White'):T('Schwarz','Black');
+    return(v>0?'+':v<0?'−':'')+num(Math.abs(v),2)+' ('+(Math.abs(e.cp)<50?T('ausgeglichen','level'):Math.abs(e.cp)<150?T(`${side} etwas besser`,`${side} slightly better`):T(`schief, ${side} klar besser`,`lopsided, ${side} clearly better`))+')'};
   const cards=(title,rows,none)=>{
     const out=[el('h3',title)];if(!rows.length)return[...out,el('p',none,'tiny')];
     const grid=el('div',null,'games small');grid.style.setProperty('--n',Math.min(6,Math.max(4,b.drawish.length,b.onesided.length)));
     for(const r of rows){const card=el('div',null,'game'),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
       svg.setAttribute('class','board');svg.setAttribute('viewBox','0 0 800 800');svg.setAttribute('role','img');svg.setAttribute('aria-label',r.name);board(svg,r.fen);
-      card.append(asis(el('p',r.name,'strong')),svg,el('p',T(`${r.games} Partien: ${r.white} × Weiß, ${r.draws} × Remis, ${r.black} × Schwarz · ${r.fen.split(' ')[1]==='w'?'Weiß':'Schwarz'} am Zug`,`${r.games} games: ${r.white} × White, ${r.draws} × draw, ${r.black} × Black · ${r.fen.split(' ')[1]==='w'?'White':'Black'} to move`),'tiny'));grid.append(card)}
+      card.append(asis(el('p',r.name,'strong')),svg,el('p',T(`${r.games} Partien: ${r.white} × Weiß, ${r.draws} × Remis, ${r.black} × Schwarz · ${r.fen.split(' ')[1]==='w'?'Weiß':'Schwarz'} am Zug`,`${r.games} games: ${r.white} × White, ${r.draws} × draw, ${r.black} × Black · ${r.fen.split(' ')[1]==='w'?'White':'Black'} to move`),'tiny'));
+      if(r.eval)card.append(el('p',(b.engine??'Engine')+': '+verdict(r.eval),'tiny eval'));
+      grid.append(card)}
     return[...out,grid];
   };
   $('balance').replaceChildren(
+    el('p',T('Stellungen, aus denen über alle Partien auffällig oft Remis herauskommt (mindestens 75 %) oder eine Seite viel häufiger gewinnt. Sie zeigen wenig darüber, welche Version stärker ist, und lassen sich aus den Testeröffnungen streichen.','Positions that, over all games, are drawn strikingly often (at least 75 %) or won by one side far more often. They say little about which version is stronger and can be taken out of the test openings.')),
+    el('p',T(`Gezeigt ab ${b.enough} Partien je Stellung. Auch dann kann Zufall dahinterstecken: auffällig, nicht bewiesen.${b.engine?' Die Bewertung der Engine zeigt, ob die Stellung selbst schief ist (+ gut für Weiß).':''}`,`Shown from ${b.enough} games per position. Even then it may be chance: striking, not proven.${b.engine?' The evaluation of the engine shows whether the position itself is lopsided (+ is good for White).':''}`),'tiny'),
     el('p',T(`${b.games.toLocaleString(LOCALE)} Partien aus ${b.positions.toLocaleString(LOCALE)} Startstellungen, davon ${b.often.toLocaleString(LOCALE)} mit mindestens ${b.enough} Partien.`,`${b.games.toLocaleString(LOCALE)} games from ${b.positions.toLocaleString(LOCALE)} start positions, ${b.often.toLocaleString(LOCALE)} of them with at least ${b.enough} games.`)),
-    ...cards(T('Fast nur Remis','Almost only draws'),b.drawish,T('Keine Stellung mit genug Partien ist fast nur Remis.','No position with enough games is almost only drawn.')),
-    ...cards(T('Einseitig','One-sided'),b.onesided,T('Keine Stellung mit genug Partien ist deutlich einseitig.','No position with enough games is clearly one-sided.')),
+    ...cards(T('Fast nur Remis','Almost only draws'),b.drawish,T(`Keine Stellung mit mindestens ${b.enough} Partien ist fast nur Remis.`,`No position with at least ${b.enough} games is almost only drawn.`)),
+    ...cards(T('Einseitig','One-sided'),b.onesided,T(`Keine Stellung mit mindestens ${b.enough} Partien ist deutlich einseitig.`,`No position with at least ${b.enough} games is clearly one-sided.`)),
     el('h3',T('Nach Eröffnung (ungefähr)','By opening (approximate)')),
     table(T(['Eröffnung','Partien','Remis','Punkte für Weiß'],['Opening','Games','Draws','Score for White']),b.families.map(f=>[kp(f.name),f.games.toLocaleString(LOCALE),num(f.draw)+' %',num(f.white)+' %'])),
     el('p',T('„ähnlich …“ ist die nächstliegende bekannte Stellung (höchstens drei Figuren stehen anders), sonst beschreibt der Name nur den Bauernaufbau.','"like …" is the nearest known position (at most three pieces stand differently), otherwise the name only describes the pawn structure.'),'tiny'));

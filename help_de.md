@@ -418,7 +418,9 @@ macOS als Mitteilung. Dafür sieht der Server einmal je Minute nach, auch wenn n
 hat.
 
 **Eröffnungsbilanz** (Ergebnisse): welche Startstellungen über alle gespeicherten Partien fast nur
-remis oder einseitig ausgehen, mit kleinen Brettern. Eine Stellung zählt ab 4 Partien; neu gerechnet
+remis oder einseitig ausgehen, mit kleinen Brettern. Eine Stellung zählt ab 8 Partien, auch dann kann es Zufall sein. Mit
+`[paths] evaluation_engine` (eine UCI-Engine) bekommt jede gezeigte Stellung deren Bewertung in Tiefe 18,
+einmal gerechnet, mit einem Thread und niedriger Priorität; neu gerechnet
 wird höchstens alle 10 Minuten. Die Namen sind ungefähr: die nächstliegende Stellung aus
 `[paths] opening_names`, ohne die Datei nur der Bauernaufbau.
 
@@ -1003,6 +1005,7 @@ Regeln:
 | `[paths] fastchess` | leer | `sprt.py`, `check.py` | fastchess-Programm |
 | `[paths] qapla` | leer | `check.py` | Programm qapla-engine-tester |
 | `[paths] ordo` | leer | Seite | Ordo-Programm |
+| `[paths] evaluation_engine` | leer | Seite | UCI-Engine, die die Stellungen der Eröffnungsbilanz bewertet, zum Beispiel Stockfish |
 | `[paths] opening_names` | leer | Seite | benannte Stellungen für die Eröffnungsbilanz: eine TSV-Datei von `lichess-org/chess-openings` oder Zeilen `{"ECO", "Name", "Züge"},` |
 | `[paths] openings` | leer | `sprt.py` | EPD-Datei statt `sprt/openings.epd` |
 | `[paths] runs` | leer | `sprt.py` | Ordner für Läufe statt `runs/` unter dem aktuellen Ordner |

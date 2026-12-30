@@ -9,7 +9,7 @@ import openings
 
 TAG = re.compile(r'^\[(FEN|Result) "(.*)"\]')
 COLUMN = {"1-0": 0, "1/2-1/2": 1, "0-1": 2}
-ENOUGH = 4  # games before a single position says anything
+ENOUGH = 8  # games before a single position says anything
 
 
 def count(path):
@@ -40,6 +40,16 @@ def count(path):
 def row(fen, wdl):
     n = sum(wdl)
     return {"fen": fen, "name": openings.label(fen), "games": n, "white": wdl[0], "draws": wdl[1], "black": wdl[2]}
+
+
+def judged(result, evaluations, now_measuring):
+    """The figures with the evaluation of each shown position, as far as the engine has got."""
+    if not result or not evaluations or not evaluations.engine:
+        return result
+    shown = result["onesided"] + result["drawish"]
+    found = evaluations.get([r["fen"] for r in shown], now_measuring)
+    with_eval = {key: [dict(r, eval=found.get(r["fen"])) for r in result[key]] for key in ("onesided", "drawish")}
+    return dict(result, **with_eval, engine=evaluations.name)
 
 
 def summarize(positions):

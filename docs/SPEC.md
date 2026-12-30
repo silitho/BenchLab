@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.27.4. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.27.5. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -246,7 +246,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-14 | **Finished tests** are one line with name, verdict, Elo and a mark for problems; the card opens on a click and stays open across renewals. | The line of a finished test has no card until it is clicked. |
 | WATCH-15 | **Test computer:** the Now view and the overview of the dashboard show load, cores, memory and the CPU time per program group as bars. | In the browser the Now view has a bar once the CPU time is measured. |
 | WATCH-16 | **Messages:** when a test, a parameter tuning or a Bayesian optimization ends, or a running test reports time forfeits, crashes, hangs or illegal moves, the page says so once, and on macOS a notification unless `[project] notifications = no`. A test is only called ended if it is still gone a minute later. Messages are kept in a file. An optimization that stops before its last iteration says how far it came. | A time forfeit gives one warning; the end of the run one message after the second round; a new server still has it. |
-| WATCH-17 | **Opening balance:** start positions of all stored games that are almost only drawn (at least 75 %) or one-sided (score 25 points or more from 50 %), from 4 games, with small boards. | Four draws from one position and four White wins from another appear in the right list; a full row of boards fills the width, with room between them. |
+| WATCH-17 | **Opening balance:** start positions of all stored games that are almost only drawn (at least 75 %) or one-sided (score 25 points or more from 50 %), from 8 games, with small boards; the page says what this is for and that it may be chance. | Four draws from one position and four White wins from another appear in the right list; a full row of boards fills the width, with room between them. |
 | WATCH-18 | **Names of start positions:** the nearest position of `[paths] opening_names` (at most three pieces elsewhere), else what the pawns show. | A position of the file gets its name, in TSV and in C++ form; without a file the pawn structure. |
 | WATCH-19 | **Move times:** the replay shows the time of the move and a chart of all, White upwards, Black downwards. | The chart appears with the replayed game. |
 | WATCH-20 | **Version:** every page (spectator page, dashboard, tournament page) names the version of BenchLab in the header at the top. | Each page shows the version of README and CHANGELOG. |
@@ -263,6 +263,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-31 | **Language menu:** every page has a button in the header that names the shown language (`DE ▾`, `EN ▾`); it opens a list with EN and DE, the shown one marked. A click elsewhere or Escape closes it. | The list has EN and DE with the current one marked; choosing the other one changes the language. |
 | WATCH-32 | **Game on Lichess and replay, compact:** the board is at most 340 px wide and the moves are running text with move numbers, not a table with one row per move. | At 1200 px several move pairs stand in one line. |
 | WATCH-33 | **Durations:** spectator page and dashboard name every duration in days, hours and minutes; without a whole day in hours and minutes, under an hour in minutes. | 2403 minutes read "1 day 16 h 3 min", 436 minutes "7 h 16 min". |
+| WATCH-34 | **Evaluation of start positions:** with `[paths] evaluation_engine` every position shown in the opening balance carries the engine\'s evaluation seen from White (depth 18, one thread, lowest priority, kept in `evaluations.json` beside the cache, none while a speed measurement runs). Without it none is shown. | An engine reporting +30 with Black to move gives −30; a second start asks no engine. |
 
 ## Dashboards (DASH)
 
