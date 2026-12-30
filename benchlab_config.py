@@ -8,7 +8,7 @@ import os
 import re
 import shlex
 
-VERSION = "0.34.1"  # also in README, SPEC and CHANGELOG
+VERSION = "0.35.0"  # also in README, SPEC and CHANGELOG
 
 DEFAULTS = {
     "project": {"name": "Engine", "repository_url": "", "ticket_pattern": r"(?<![a-z])[a-z]{2,5}-\d{2,5}",
