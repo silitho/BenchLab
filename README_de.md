@@ -59,11 +59,17 @@ zu werden.
 **Zuschauerseite** (`watch/server.py`, deutsch oder englisch nach dem Browser, andere Sprachen über die
 Übersetzung des Browsers):
 
-- oben eine Kurzübersicht, darunter vier Reiter: Jetzt, Warteschlange, Ergebnisse, Partien
+- ein Menü mit Jetzt, Tests, Turniere, Ergebnisse, Partien und Protokoll (auf dem Handy unten); Warnungen
+  stehen über jeder Ansicht
+- alle Tests auf einen Blick, eine Zeile je Test, mit Filter, Suche und Blättern
+- ein Protokoll, was passiert ist: Tests angelegt, gestartet, angehalten und beendet, Probleme und neue Versionen
+- ein Schalter „Schach | Go“, wenn es Tests zu beiden Spielen gibt; mit `[ogs] games` auch die Partien von
+  SiGo auf OGS
 - laufende Partien mit Live-Brettern, Uhren, Bewertung, Tiefe und Hauptvariante
 - je Test: Partien, Siege, Remis, Niederlagen, Elo, nElo, SPRT-Verlauf, Warnungen, auffällige Partien
 - Fortschritt über alle Tests, Rangliste (mit Ordo), Archiv, Nachspielen und PGN-Download
-- Warteschlange mit geschätzter Dauer, Abstimmungskurven, Auslastung des Rechners
+- Warteschlange mit geschätzter Dauer und auf Wunsch automatischem Start (`--autostart`), Abstimmungskurven,
+  Auslastung des Rechners
 - auf Wunsch die laufende Partie deines Lichess-Bots und wo seine verlorenen Partien gekippt sind (Phase,
   Restzeit, Eröffnungen, Stellungen als EPD, auf Wunsch mit qapla nachgerechnet) und wo er gewonnene Stellungen verschenkt hat
 - alle Matches mit Elo, die Eröffnungen deiner Engine gegen andere Engines, die Ergebnisse deines Bots und im
@@ -94,7 +100,8 @@ laufende Partien auf dem Brett auf der Zuschauerseite, Turniere auf der Turniers
 
 **Dashboards** (`/dashboard` der Zuschauerseite): Übersicht, laufender SPRT, SPSA-Parameter,
 Engine-Zustand, Ergebnisse gegen fremde Engines, Partienliste mit Filtern und Kreuztabelle, Rangliste
-mit Fehlerbalken, Bayes-Optimierung und, mit `--allow-control`, Läufe starten und anhalten.
+mit Fehlerbalken und Bayes-Optimierung. Tests werden in der Warteschlange der Zuschauerseite gestartet und
+angehalten.
 
 **KI-Anbindung** (`mcp/benchlab_mcp.py`): ein MCP-Server, über den eine KI sieht, was läuft, die
 Ergebnisse und die Warteschlange liest und, wenn du es erlaubst, Matches startet und anhält.
@@ -116,15 +123,15 @@ zweier Fassungen (`history/diverge.py`), Perft-Fehler bis zum Zug eingegrenzt.
 
 ## Von der Seite aus steuern
 
-Mit `--allow-control` kann die Seite Läufe anhalten und fortsetzen und die Warteschlange umsortieren.
-Ohne Abtippen: Der Server gibt einen Link aus, der das Token einträgt, `python3 watch/server.py --link`
-zeigt ihn wieder, und `--keep-token` behält das Token über Neustarts. Den Link nicht weitergeben.
-Siehe [Das Token](help_de.md#das-token).
+Mit `--allow-control` kann die Warteschlange Tests starten, fortsetzen, pausieren, stoppen (zurücksetzen),
+löschen und umsortieren. Ein Browser auf dem Testrechner braucht dafür nichts weiter. Ein anderes Gerät wird
+per QR-Code gekoppelt oder öffnet einen Link, der das Token trägt: Der Server gibt ihn aus,
+`python3 watch/server.py --link` zeigt ihn wieder, und `--keep-token` behält das Token über Neustarts. Den
+Link nicht weitergeben. Siehe [Das Token](help_de.md#das-token).
 
 ## Grenzen
 
 Die Seite hat keine Anmeldung
-und antwortet nur privaten Netzen; nur das Starten und Anhalten von Läufen (`--allow-control`) verlangt
-ein Token. Unter Linux und macOS getestet.
+und antwortet nur privaten Netzen; Änderungen (`--allow-control`) verlangen von anderen Geräten ein Token. Unter Linux und macOS getestet.
 
 Lizenz: GPL 3, siehe [LICENSE](LICENSE). Genutzte, nicht enthaltene Programme: [THIRD_PARTY.md](THIRD_PARTY.md).

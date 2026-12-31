@@ -409,6 +409,8 @@ nicht laufen.
 | `--ordo` | ini, `PATH`, `<root>/tools/Ordo/ordo` | Ordo für die Rangliste |
 | `--events` | `events.json` neben `--cache` | Datei, die die Meldungen behält |
 | `--allow-control` | aus | die Seite darf Läufe starten, anhalten, fortsetzen und löschen und die Warteschlange umsortieren (von anderen Geräten mit Token) |
+| `--autostart` | aus | mit `--queue`: Tests der Warteschlange von selbst starten |
+| `--autostart-interval` | 30 | Sekunden zwischen zwei Blicken von `--autostart` |
 | `--keep-token` | aus | mit `--allow-control`: nach einem Neustart dasselbe Token |
 | `--link` | | nur die Links mit dem Token des auf `--port` laufenden Servers zeigen |
 | `--bot-log` | `<root>/lichess/lichess-bot/lichess_bot_auto_logs/lichess-bot.log` | Protokoll von lichess-bot |
