@@ -144,7 +144,14 @@ function queueCard(s){
 // Go has its own figures, apart from those of chess
 function goTiles(s){
   const live=s.go.filter(r=>r.running),r=live[0],count=v=>s.go_week.filter(x=>x===v).length;
+  const now=s.strength;
   return el('div','tiles',
+      tile(now?T('Aktuelle Elo · ','Current Elo · ')+now.version:T('Aktuelle Elo','Current Elo'),
+        now?`${now.against?signed(now.elo,0):num(now.elo,0)} ± ${num(now.error,0)}`:'–',
+        !now?T('Noch kein Lauf mit 40 Partien gegen ein anderes Programm.','No match of 40 games against another program yet.')
+          :(now.against?T('Abstand zu ','difference to ')+now.against
+            :T('gegen ','against ')+now.opponents.map(o=>`${o.name} @ ${o.rating}`).join(', '))
+          +` · ${num(now.games,0)} ${T('Partien','games')} · ${T('gemessen','measured')} ${day(now.date)}`),
       r?tile(T('Läuft gerade · ','Running now · ')+r.title,r.duel&&!r.no_sprt?'LLR '+num(r.duel.llr,2):num(r.played,0)+' '+T('Partien','games'),
           `${num(r.played,0)}${r.total?' / '+num(r.total,0):''} ${T('Partien','games')}${r.duel?` · ${signed(r.duel.elo)} ± ${num(r.duel.margin)} Elo`:''}${live.length>1?T(` · dazu ${live.length-1} weitere`,` · and ${live.length-1} more`):''}`)
        :tile(T('Läuft gerade','Running now'),T('Nichts','Nothing'),T('Kein Match aktiv.','No match is active.')),

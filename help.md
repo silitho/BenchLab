@@ -110,6 +110,7 @@ changing something:
 | `test_tools.py` | calibration, rating levels, time control by speed, Chess960 and the other tools, dashboard views |
 | `test_icons.py` | the tab and home screen icons of the pages |
 | `test_strength.py` | the current Elo from a match against engines of known rating |
+| `test_go_home.py` | Go on the start page: strength, finished matches |
 | `test_queue.py` | order of the queue, starting the next test, version on the page |
 | `test_token.py` | the token of the page and the links that enter it |
 | `test_watch_page.py` | the spectator page on a made-up test folder: figures, warnings, replay, live boards, queue, rating list, bot; in the browser too |
@@ -507,7 +508,7 @@ notes stand above every view.
 | :-- | :-- | :-- |
 | Now | Running now | the running matches, each as a card with the latest expected end |
 | Now | Current game on Lichess | current or last game of your bot: board, clocks, score, depth, nodes, expected line, score curve. Open while a game runs, else folded. Hidden without bot files |
-| Now | Next, Finished last, Strength, Lichess, Messages | beside the running test, short: the next three planned tests, the last three results, your engine's Elo, what the bot is doing, the messages |
+| Now | Next, Finished last, Strength, Lichess or OGS, Messages | beside the running test, short: the next three planned tests, the last three results, your engine's Elo, what the bot is doing, the messages |
 | Now | Current game on OGS | running or latest game of SiGo on OGS, from the folder of its games (`[ogs] games` in `benchlab.ini`, default `ogs/games`): Go board, players, clocks, last search, win chance. Finished games are under "Games" (source "OGS"), wins and losses under "Results". Hidden without games |
 | Tests | All tests at a glance | one line per stored match, running ones first: LLR or Elo (green passed, red failed, yellow running), name, date, code comparison, time control, games, wins/losses/draws and pairs; the name opens the match; Go matches are listed the same way, a finished one opens its games. Narrow the list with All, Running, Passed, Failed or Open, or search it by title, folder, commit or date; 25 tests show at a time |
 | Now | The test computer | load and cores in the heading; below, memory and the CPU time of test games, bot, page and everything else |
@@ -682,6 +683,10 @@ as charts:
 - Runs are started, paused and deleted on the Queue view of the spectator page, not on the dashboard.
 
 ### Current Elo
+
+In Go the engine under test is the first program of a match (at least 40 games; "neu" against "alt"
+does not count). With the opponent's rating in `[reference]` the value is the Elo, otherwise the Elo
+difference to that opponent.
 
 The overview of the dashboard and of the spectator page name the strength of your engine: the version,
 the Elo with its 95 % range and the date of the match; the dashboard also the opponents, games and time
