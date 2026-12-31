@@ -344,15 +344,17 @@ function liveGame(g){
     player(node,colour,name,null,t,turn);return node;
   };
   const head=el('p',`${T('Partie','Game')} ${g.number}`,'strong');if(g.san)head.append(' · ',kp(Math.ceil(g.plies/2)+(g.plies%2?'. ':'… ')+g.san));
-  card.append(head,bar('black',g.black),svg,bar('white',g.white),el('p',material(g.fen),'tiny'));
+  card.append(head,bar('black',g.black),svg,bar('white',g.white),el('p',material(g.fen),'tiny mat'));
+  // the curve stands above the lines that come and go, at the same height in every card
+  const chart=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  chart.setAttribute('class','curve');chart.setAttribute('viewBox','0 0 600 160');chart.setAttribute('preserveAspectRatio','none');
+  curve(chart,g.curve,g.plies,null,(g.clock.turn!=='b')===(g.plies%2===0));card.append(chart);
   for(const [c,label] of [['w',T('Weiß','White')],['b',T('Schwarz','Black')]]){
     const s=g.search[c];if(!s)continue;
     card.append(el('p',`${label}: ${value(s)} · ${T('Tiefe','depth')} ${s.depth??'–'}${s.nps?' · '+rate(s.nps):''}`,'line'));
     if(s.pv)card.append(asis(el('p',s.pv,'pv')));
   }
-  const chart=document.createElementNS('http://www.w3.org/2000/svg','svg');
-  chart.setAttribute('class','curve');chart.setAttribute('viewBox','0 0 600 160');chart.setAttribute('preserveAspectRatio','none');
-  curve(chart,g.curve,g.plies,null,(g.clock.turn!=='b')===(g.plies%2===0));card.append(chart);return card;
+  return card;
 }
 // From the drift of the LLR so far; only a rough guide, the LLR is a random walk
 function forecast(run){
