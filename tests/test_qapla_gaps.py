@@ -98,8 +98,8 @@ class Trial(Folder):
         self.assertIn("Another result than the game really had: 1", done.stdout)
 
 
-class Again(Folder):
-    """WATCH-37 with a stub in place of qapla-engine-tester: it sees the bot (White) fine until move 2."""
+class AgainQapla(Folder):
+    """WATCH-37 with --qapla, a stub in place of qapla-engine-tester: it sees the bot (White) fine until move 2."""
 
     def setUp(self):
         super().setUp()
@@ -137,6 +137,76 @@ class Again(Folder):
     def test_watch37_missing_tool(self):
         os.remove(os.path.join(self.dir, "qapla"))
         self.assertEqual(self.analyse().returncode, 2)
+
+
+class Again(Folder):
+    """WATCH-37 without qapla: a stub engine that sees the bot (White) fine until its second move and
+    writes down what it was asked."""
+
+    def setUp(self):
+        super().setUp()
+        stub = ('#!%s\nimport sys\n'
+                'log = open(%r, "a")\n'
+                'ply = 0\n'
+                'for line in sys.stdin:\n'
+                '    log.write(line)\n'
+                '    words = line.split()\n'
+                '    if words[0] == "uci":\n'
+                '        print("id name Stub\\noption name Hash type spin default 16 min 1 max 512\\n"\n'
+                '              "option name OwnBook type check default true\\nuciok")\n'
+                '    elif words[0] == "isready":\n'
+                '        print("readyok")\n'
+                '    elif words[0] == "position":\n'
+                '        ply = len(words) - words.index("moves") - 1 if "moves" in words else 0\n'
+                '    elif words[0] == "go":\n'
+                '        print("info depth 9 score cp %%d pv a2a3" %% (20, 10, -30, 300, -310, 320, -330, 340)[ply])\n'
+                '        print("info depth 10 score cp 0 upperbound")\n'
+                '        print("bestmove " + ("d2d4" if ply == 2 else "a2a3"))\n'
+                '    elif words[0] == "quit":\n'
+                '        break\n'
+                '    sys.stdout.flush()\n') % (PYTHON, os.path.join(self.dir, "asked"))
+        os.chmod(put(self.dir, "engine", stub), 0o755)
+        self.pgn = put(self.dir, "games.pgn", game("Bot", "A", "0-1", [0.2, -2.0, -5.0, -5.0]))
+
+    def analyse(self):
+        return self.run_tool(LOSSES, "games.pgn", "--account", "Bot", "--analyse", "engine", "--movetime", "10")
+
+    def asked(self):
+        with open(os.path.join(self.dir, "asked")) as f:
+            return f.read().splitlines()
+
+    def test_watch37_from_the_last_move_back_with_one_hash(self):
+        done = self.analyse()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        asked = self.asked()
+        plies = [len(x.split(" moves ")[1].split()) if " moves " in x else 0
+                 for x in asked if x.startswith("position")]
+        self.assertGreater(len(plies), 2)
+        self.assertEqual(plies, sorted(plies, reverse=True))
+        self.assertEqual(plies[-1], 0)
+        self.assertEqual(sum(x == "ucinewgame" for x in asked), 1)
+        self.assertIn("setoption name OwnBook value false", asked)
+
+    def test_watch37_turning_move_without_qapla(self):
+        done = self.analyse()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        source = sources.PgnFile(self.pgn)
+        source.update()
+        data = losses.report(source.games, "Bot", losses.load_analysis(losses.analysis_file(self.pgn)))
+        deep = data["rows"][0]["deep"]
+        self.assertEqual((deep["move"], deep["san"], deep["best"]), (2, "Nf3", "d4"))
+
+    def test_watch37_a_second_call_computes_nothing(self):
+        self.analyse()
+        first = self.asked()
+        self.assertEqual(self.analyse().returncode, 0)
+        self.assertEqual(self.asked(), first)
+
+    def test_watch37_engine_that_ends(self):
+        put(self.dir, "engine", "#!/bin/sh\nexit 1\n")
+        done = self.analyse()
+        self.assertEqual(done.returncode, 2, done.stdout)
+        self.assertIn("ERROR", done.stderr)
 
 
 if __name__ == "__main__":

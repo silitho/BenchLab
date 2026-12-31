@@ -4,7 +4,7 @@ Testwerkzeuge für UCI-Schachengines: herausfinden, ob eine Änderung die Engine
 Tests live im Heimnetz verfolgen, Suchkonstanten abstimmen und das Tempo auf einem ruhigen Rechner
 messen. Python 3.9 oder neuer, nur Standardbibliothek (die Abstimmung braucht zusätzlich
 `python-chess`). macOS und Linux. Unter Windows
-nur über [WSL2](INSTALL_de.md#windows-mit-wsl2-ungetestet), das ist ungetestet. Version 0.40.8.
+nur über [WSL2](INSTALL_de.md#windows-mit-wsl2-ungetestet), das ist ungetestet. Version 0.40.9.
 
 [Webseite](https://silitho.github.io/BenchLab/de/) · [English](README.md) · [Installation](INSTALL_de.md) · [Hilfe](help_de.md) · [Anforderungen](docs/SPEC.md) · [Änderungen](docs/CHANGELOG.md)
 
@@ -71,7 +71,7 @@ zu werden.
 - Warteschlange mit geschätzter Dauer und auf Wunsch automatischem Start (`--autostart`), Abstimmungskurven,
   Auslastung des Rechners
 - auf Wunsch die laufende Partie deines Lichess-Bots und wo seine verlorenen Partien gekippt sind (Phase,
-  Restzeit, Eröffnungen, Stellungen als EPD, auf Wunsch mit qapla nachgerechnet) und wo er gewonnene Stellungen verschenkt hat
+  Restzeit, Eröffnungen, Stellungen als EPD, auf Wunsch nachgerechnet) und wo er gewonnene Stellungen verschenkt hat
 - alle Matches mit Elo, die Eröffnungen deiner Engine gegen andere Engines, die Ergebnisse deines Bots und im
   Dashboard der Einfluss der Werte einer Bayes-Optimierung
 

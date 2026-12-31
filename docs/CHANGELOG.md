@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.40.9 (2026-12-31)
+
+- Lost games of the Lichess bot: `watch/losses.py --analyse ENGINE` no longer needs qapla-engine-tester. BenchLab has the engine compute each game from the last move back to the first itself. `--qapla PROGRAM` still lets qapla do it; `[paths] qapla` and the `PATH` are not used for this any more (ME-903).
+
 ## 0.40.8 (2026-12-31)
 
 - Spectator page: a link to a section (such as "playing on Lichess") now lands right below the bar at the top, not with a wide gap under it (ME-901).
