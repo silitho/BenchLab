@@ -2,6 +2,11 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.40.8 (2026-12-31)
+
+- Spectator page: a link to a section (such as "playing on Lichess") now lands right below the bar at the top, not with a wide gap under it (ME-901).
+- Tests: the browser test of the spectator page follows the six menu entries, the opening balance in its own tab and the menu line in the bar (ME-901).
+
 ## No new version (2026-12-31)
 
 - Docs: requirements and feature requests name the Linear issue and the state of every entry; the changelog names the missing issues (ME-899).
