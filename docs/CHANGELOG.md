@@ -10,6 +10,10 @@ Everything listed here is done. The Linear issue of each change stands in bracke
 - New `bench/depth.py`: compares nodes, time, selective depth and best moves of two builds at a fixed depth (ME-908).
 - Engine check: the perft comparison works with Stockfish, which answers `isready` before the count is printed (ME-909).
 
+## 0.41.1 (2026-12-31)
+
+- Tournament page: the last column of the crosstable is no longer cut off. Long engine names and results wrap; if very many engines make the table scroll anyway, the points stay in sight (ME-913).
+
 ## 0.41.0 (2026-12-31)
 
 - Bayesian optimization (`bayes.py`, `gotune.py bayes`): the uncertainty of an iteration comes from its game pairs (both games of an opening), not from single games. Older state files are continued and shown as before (ME-910).
