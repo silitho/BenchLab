@@ -116,6 +116,7 @@ nach Änderungen ausführen:
 | `test_tools.py` | Eichlauf, Elo-Stufen, Bedenkzeit nach Rechnertempo, Chess960 und die weiteren Werkzeuge, Ansichten des Dashboards |
 | `test_icons.py` | die Symbole der Seiten für Tab und Home-Bildschirm |
 | `test_strength.py` | die aktuelle Elo aus einem Match gegen Engines mit bekannter Wertung |
+| `test_go_home.py` | Go auf der Startseite: Spielstärke, beendete Läufe |
 | `test_queue.py` | Reihenfolge der Warteschlange, Start des nächsten Tests, Version auf der Seite |
 | `test_token.py` | das Token der Seite und die Links, die es eintragen |
 | `test_watch_page.py` | die Zuschauerseite an einem nachgestellten Testordner: Zahlen, Warnungen, Nachspielen, Live-Bretter, Warteschlange, Rangliste, Bot; auch im Browser |
@@ -533,7 +534,7 @@ Hinweise stehen über jeder Ansicht.
 | :-- | :-- | :-- |
 | Jetzt | Läuft gerade | die laufenden Matches, je als Karte mit dem spätesten erwarteten Ende |
 | Jetzt | Laufende Partie auf Lichess | laufende oder letzte Partie deines Bots: Brett, Uhren, Bewertung, Tiefe, Knoten, erwartete Zugfolge, Bewertungskurve. Während einer Partie offen, sonst zugeklappt. Ohne Bot-Dateien ausgeblendet |
-| Jetzt | Als Nächstes, Zuletzt beendet, Spielstärke, Lichess, Meldungen | kurz neben dem laufenden Test: die nächsten drei geplanten Tests, die letzten drei Ergebnisse, die Elo deiner Engine, was der Bot tut, die Meldungen |
+| Jetzt | Als Nächstes, Zuletzt beendet, Spielstärke, Lichess oder OGS, Meldungen | kurz neben dem laufenden Test: die nächsten drei geplanten Tests, die letzten drei Ergebnisse, die Elo deiner Engine, was der Bot tut, die Meldungen |
 | Jetzt | Laufende Partie auf OGS | laufende oder letzte Partie von SiGo auf OGS aus dem Ordner seiner Partien (`[ogs] games` in `benchlab.ini`, sonst `ogs/games`): Go-Brett, Spieler, Uhren, letzte Suche, Gewinnchance. Beendete Partien stehen unter „Partien“ (Quelle „OGS“), Siege und Niederlagen unter „Ergebnisse“. Ohne Partien ausgeblendet |
 | Tests | Alle Tests auf einen Blick | eine Zeile je gespeichertem Match, laufende zuerst: LLR oder Elo (grün bestanden, rot durchgefallen, gelb läuft), Name, Datum, Code-Vergleich, Bedenkzeit, Partien, Siege/Niederlagen/Remis und Partiepaare; der Name öffnet das Match; Go-Läufe stehen ebenso darin, ein beendeter öffnet seine Partien. Die Liste lässt sich mit Alle, Läuft, Bestanden, Durchgefallen und Offen filtern und nach Titel, Ordner, Commit oder Datum durchsuchen; je Seite stehen 25 Tests |
 | Jetzt | Der Testrechner | Last und Kerne in der Überschrift; darunter Arbeitsspeicher und Rechenzeit von Testpartien, Bot, Seite und allem anderen |
@@ -711,6 +712,10 @@ Diagramme:
 - Läufe werden in der Ansicht „Warteschlange“ der Zuschauerseite gestartet, angehalten und gelöscht, nicht im Dashboard.
 
 ### Aktuelle Elo
+
+Bei Go ist die Engine im Test das erste Programm eines Laufs (mindestens 40 Partien; „neu“ gegen „alt“
+zählt nicht). Steht die Wertung des Gegners unter `[reference]`, ist der Wert die Elo, sonst der
+Elo-Abstand zu diesem Gegner.
 
 Die Übersicht des Dashboards und der Zuschauerseite nennen die Stärke deiner Engine: die Version, die
 Elo mit ihrem 95-%-Bereich und das Datum des Matches, das Dashboard auch Gegner, Partien und Bedenkzeit.

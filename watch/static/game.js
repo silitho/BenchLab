@@ -36,8 +36,8 @@ const Game=(()=>{
     const out={...s,tuning:(s.tuning??[]).filter(mine),bayes:(s.bayes??[]).filter(mine),
       optimizing:(s.optimizing??[]).filter(o=>goSearches.has(o.id)===go),
       events:(s.events??[]).filter(e=>(e.game==='go')===go),queue:queue(s.queue,go)};
-    Object.assign(out,go?{go_only:true,runs:[],lichess:[],bot:null,has_bot:false,sources:[],progress:[],ratings:null,epd:[],balance:null,versions:[],health:[],opponents:[],strength:null}
-      :{go_only:false,go:[],go_sources:[],go_week:[],go_board:null,ogs:null,ogs_games:[],ogs_record:null});
+    Object.assign(out,go?{go_only:true,runs:[],lichess:[],bot:null,has_bot:false,sources:[],progress:[],ratings:null,epd:[],balance:null,versions:[],health:[],opponents:[],strength:s.go_strength??null}
+      :{go_only:false,go:[],go_last:[],go_sources:[],go_week:[],go_board:null,ogs:null,ogs_games:[],ogs_record:null});
     return out;
   }
   // The queue of one game, with its own sum; start and end of a test stay as the computer will run it

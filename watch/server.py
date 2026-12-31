@@ -172,6 +172,8 @@ class Watch:
                 self.titles(go_board["matches"])
                 self.titles(go_board["opponents"])
                 go_board["ratings"] = self.go_ratings.state(go_rated, host["measuring"])
+                go_running = {r["id"] for r in go if r["running"]}
+                go_strength = self.go.strength(self.reference, go_running, host["measuring"])
                 self.data = {"time": time.time(), "bot": self.bot.state_json(), "machine": host,
                                         "has_bot": has_bot, "go_only": go_only,
                                         "present": {"chess": bool(chess), "go": has_go},
@@ -179,6 +181,7 @@ class Watch:
                                         "go_board": go_board if self.go.find() or go_tuned else None,
                                         "runs": runs,
                                         "go": go,
+                                        "go_last": self.titles(self.go.last(go_running, host["measuring"])),
                                         "go_sources": self.titles([{"id": k, "title": self.go_title(k)}
                                                                    for k in sorted(self.go.find())]),
                                         "lichess": finished,
@@ -191,7 +194,8 @@ class Watch:
                                         "balance": balanced, "events": self.events.messages(),
                                         "versions": versions, "health": self.engine_history(history),
                                         "opponents": self.opponent_history(history),
-                                        "strength": self.strength(history, runs),
+                                        "strength": go_strength if go_only else self.strength(history, runs),
+                                        "go_strength": go_strength,
                                         "bayes": bayes,
                                         "optimizing": [o for o in optimizing if o["running"]],
                                         "control": bool(self.control)}

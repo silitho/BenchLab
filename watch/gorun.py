@@ -11,6 +11,7 @@ import time
 
 import analysis
 import sources
+import strength
 import tournament
 from i18n import Msg
 
@@ -494,6 +495,45 @@ class GoMatches:
             if games:
                 rated.append((run.path, changed, games))
         return {"engines": engines, "opponents": opponents, "matches": matches}, rated
+
+    def last(self, running, measuring, count=3):
+        """WATCH-52: the latest matches that are not running, however old, newest first."""
+        out = []
+        for key, (_, _, changed) in sorted(self.find().items(), key=lambda kv: kv[1][2], reverse=True):
+            if key in running or "fehlstart" in key.lower():
+                continue
+            run = self.runs.get(key) if measuring else self.get(key)
+            if run:
+                summary = run.summary(False)
+                out.append({k: summary.get(k) for k in ("id", "title", "changed", "verdict", "sprt", "duel")})
+                if len(out) == count:
+                    break
+        return out
+
+    def strength(self, reference, running, measuring):
+        """DASH-18: how strong the engine under test is, the first engine of a match. With the rating of
+        an opponent known (reference: name in lower case -> rating) as for chess; else the newest
+        difference to the opponent it played most, marked by "against". Running matches do not count,
+        nor do tests of "neu" against "alt". None without such a match."""
+        rated, apart = [], None
+        for key, run, changed in self.every(measuring):
+            names = run.start.get("engines") or []
+            if key in running or not names or names[0] in OWN:
+                continue
+            own, rows = names[0], []
+            for row in run.versus():
+                if own == row["engine"] and row["opponent"] not in OWN:
+                    rows.append((row["opponent"], row["wins"], row["draws"], row["losses"], row))
+                elif own == row["opponent"] and row["engine"] not in OWN:
+                    turned = None if row["elo"] is None else -row["elo"]
+                    rows.append((row["engine"], row["losses"], row["draws"], row["wins"], {**row, "elo": turned}))
+            rated.append({"version": own, "date": changed, "tc": None, "versus": [r[:4] for r in rows], "levels": {}})
+            long_ = [r for r in rows if r[4]["games"] >= strength.MINIMUM and r[4]["elo"] is not None]
+            if long_:  # oldest first, so the newest stays
+                name, _, _, _, row = max(long_, key=lambda r: r[4]["games"])
+                apart = {"version": own, "elo": round(row["elo"]), "error": round(row["error"]),
+                         "games": row["games"], "date": changed, "tc": None, "against": name}
+        return strength.current(rated, reference) or apart
 
     def week(self, current, measuring, days=7):
         """The verdict of every match that is not running and changed in the last days, one entry each."""

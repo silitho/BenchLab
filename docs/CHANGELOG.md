@@ -7,6 +7,11 @@ Everything listed here is done. The Linear issue of each change stands in bracke
 - Ready-made package: each release now has a ZIP for macOS and Linux with BenchLab and fastchess. Unpack, start `start.sh` (on macOS `start.command`), done; only Python 3.9 or newer is needed (ME-912).
 - The start script uses `server.py --open`, which opens the page in the browser (ME-912).
 
+## 0.42.1 (2026-12-31)
+
+- Go has its strength figure too: on the spectator page and in the Go overview of the dashboard. With the opponent's rating in `[reference]` it is the engine's Elo, otherwise the Elo difference to that opponent (ME-923).
+- Start page for Go: "Finished last" shows verdict and Elo, older matches stand there when nothing is new, and a box beside it shows the game of SiGo on OGS (ME-924).
+
 ## 0.42.0 (2026-12-31)
 
 - Test positions: mates in N (`dm`) are evaluated and counted as found, longer, shorter or missed; `--go-mate` searches them with `go mate N` (ME-905).
