@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.40.6. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.40.7. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 ## Purpose and scope
@@ -305,7 +305,7 @@ installed. The page is in German or English (WATCH-12).
 | DASH-12 | **Ratings:** error bars, CFS over the next rank, White's score and draw ratio. | A clear gap gives CFS 100 %. |
 | DASH-13 | **Control is off:** without `--allow-control` the server accepts no change. | POST is refused with 403. |
 | DASH-14 | **Control:** with it, existing runs below the test folder can be started, stopped and continued with `sprt.py`, only with the token. | Without or with a wrong token 401; paths outside the folder and other actions are refused. |
-| DASH-16 | **Current Elo:** the overview of the dashboard and of the spectator page name the rating of the engine under test from its newest finished match with at least 40 games against opponents of known rating: version, value with 95 % range, date; the dashboard also opponents with their ratings, games and time control. The rating of an opponent comes from the run (`sprt.py --levels`) or from `[reference]` in benchlab.ini (engine name = rating). Opponents without one do not count; there is no value without such a match or if every point went one way. | 30 wins and 20 losses against an opponent of 3000 give 3070 with a range of 98; without a known rating no value. |
+| DASH-16 | **Current Elo:** the overview of the dashboard and of the spectator page name the rating of the engine under test from its newest finished match with at least 40 games against opponents of known rating: version, value with 95 % range, date; the dashboard also opponents with their ratings, games and time control. The rating of an opponent comes from the run (`sprt.py --levels`) or from `[reference]` in benchlab.ini (engine name = rating). Opponents without one do not count, nor does a match in which the engine under test was held back on purpose (`UCI_LimitStrength=true`, a node speed or evaluation blur limit, a lowered skill level); there is no value without such a match or if every point went one way. | 30 wins and 20 losses against an opponent of 3000 give 3070 with a range of 98; without a known rating no value. |
 | DASH-05 | **Opponents:** per match against other engines and per opponent games, wins, draws, losses, score and Elo with 95 % range; no Elo if all points went one way. | A run with `opponents` in run.json and 1 win, 1 draw against one opponent gives score 75 % and Elo +190.8; a run without gives no rows. |
 
 ## Tools (TOOL)

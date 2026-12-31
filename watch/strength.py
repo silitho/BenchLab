@@ -1,6 +1,7 @@
 """The current rating of the engine under test, from its latest match against opponents of known rating."""
 
 import math
+import re
 
 MINIMUM = 40  # games against rated opponents; a short try-out must not replace a real measurement
 
@@ -26,6 +27,10 @@ def estimate(rows):
     return round(low), round(1.959964 * math.sqrt(variance) / slope)
 
 
+# options that hold the engine under test back on purpose: such a match says nothing about its strength
+THROTTLED = re.compile(r"UCI_LimitStrength=true|NpsLimit=[1-9]|EvalBlur=[1-9]|Skill Level=(?!20\b)\d", re.IGNORECASE)
+
+
 def current(matches, reference):
     """The figures of the newest match that has at least MINIMUM games against rated opponents.
 
@@ -33,6 +38,8 @@ def current(matches, reference):
     "levels": {opponent: rating}}]; reference: {opponent name in lower case: rating}. A rating of the
     match itself (sprt.py --levels) goes before the one of benchlab.ini. None without such a match."""
     for match in sorted(matches, key=lambda m: m["date"], reverse=True):
+        if THROTTLED.search(match.get("version") or ""):
+            continue
         rows = []
         for name, wins, draws, losses in match["versus"]:
             rating = match["levels"].get(name, reference.get(name.lower()))

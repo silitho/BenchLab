@@ -694,7 +694,9 @@ Diagramme:
 Die Übersicht des Dashboards und der Zuschauerseite nennen die Stärke deiner Engine: die Version, die
 Elo mit ihrem 95-%-Bereich und das Datum des Matches, das Dashboard auch Gegner, Partien und Bedenkzeit.
 Der Wert stammt aus dem neuesten beendeten Match mit mindestens 40 Partien gegen Engines, deren Wertung
-BenchLab kennt:
+BenchLab kennt. Ein Match, in dem deine Engine absichtlich gebremst war (`UCI_LimitStrength=true`,
+`NpsLimit`, `EvalBlur`, gesenktes `Skill Level`), zählt nicht. Die
+Wertungen kommen so zu BenchLab:
 
 - `sprt.py start --levels 2800,3000 …` kennt die Wertungen aus den Stufen, oder
 - du nennst sie in der benchlab.ini, mit dem Namen, den die Engine meldet:

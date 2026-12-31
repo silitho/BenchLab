@@ -668,7 +668,9 @@ as charts:
 The overview of the dashboard and of the spectator page name the strength of your engine: the version,
 the Elo with its 95 % range and the date of the match; the dashboard also the opponents, games and time
 control. It comes from the newest finished match with at least 40 games against engines whose rating
-BenchLab knows:
+BenchLab knows. A match in which your engine was held back on purpose (`UCI_LimitStrength=true`,
+`NpsLimit`, `EvalBlur`, a lowered `Skill Level`) does not count.
+BenchLab learns the ratings like this:
 
 - `sprt.py start --levels 2800,3000 …` knows the ratings from the levels, or
 - you name them in benchlab.ini, with the name the engine reports:
