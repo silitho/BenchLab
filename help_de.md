@@ -693,8 +693,12 @@ Jede Seite nennt oben die Version von BenchLab. `http://<Rechner>:8765/dashboard
 Diagramme:
 
 - **Übersicht:** die aktuelle Elo deiner Engine (siehe unten), der laufende Test, die Stärke über die Versionen (aus `history.py series`, sonst die
-  Summe der angenommenen SPRT-Tests, das ist eine Obergrenze), die Tests der letzten 7 Tage, das Tempo,
+  Summe der angenommenen SPRT-Tests, das ist eine Obergrenze) mit dem 95-%-Bereich als Band und Releases als
+  großen Ringen (ein Umschalter zeigt stattdessen den Schritt je Version), die Rückschritt-Suche (siehe
+  Versionen), die Tests der letzten 7 Tage, das Tempo,
   Gewinne und Rückschritte und was als Nächstes kommt.
+- **Jedes Diagramm:** Darauf zeigen, antippen oder die Pfeiltasten zeigen den nächsten Wert mit Bereich und
+  Partien. Steht ein einzelner Test dahinter, führt ein Klick (oder „Test öffnen“ im Hinweisfeld) dorthin.
 - **SPRT:** LLR-Kurve mit beiden Grenzen, Partien, Elo und eine grobe Schätzung, wann eine Grenze
   erreicht wird; Partiepaare (pentanomial), LOS, nElo; Zeit, Tiefe und Knoten je Zugnummer.
 - **SPSA:** wie weit sich jeder Parameter bewegt hat, in Schrittweiten (`c_end` aus der Zustandsdatei
@@ -999,14 +1003,15 @@ dazu. Dein Checkout bleibt unverändert. Gebaute Programme werden aufgehoben und
 
 **series** lässt jede Revision gegen die davor spielen, `--games` Partien (400), und zeigt die
 Elo-Differenzen und ihre Summe. Sie stehen in `--file` (`versions.json`); im Testordner ausgeführt,
-zeigt die Zuschauerseite sie an. Die Summe mehrerer Messungen hat einen größeren Fehler als jede
-einzelne.
+zeigen Zuschauerseite und Dashboard sie an. Die Summe mehrerer Messungen hat einen größeren Fehler als
+jede einzelne: das Band der Kurve ist dieser Fehler. Eine Revision mit einem Tag wie `v1.2` gilt als Release.
 
 **bisect** halbiert die Commits zwischen `--good` und `--bad`, bis der erste schlechte gefunden ist.
 Ein Commit ist gut, wenn er gegen `--good` einen SPRT ohne Rückschritt besteht (höchstens
 `--max-games`, 20000). Mit `--check BEFEHL` entscheidet stattdessen dein Shell-Befehl: `{engine}`
 wird durch das Programm ersetzt, Rückgabewert 0 heißt gut. Entschiedene Commits merkt sich
-`--state` (`bisect.json`).
+`--state` (`bisect.json`). Im Testordner gestartet, zeigt das Dashboard den Stand der Suche (`--state` muss dann ein Name wie
+`bisect*.json` sein).
 
 Beide kennen `--tc` (`10+0.1`), `--concurrency` (halbe Kernzahl), `--openings` und `--fastchess`. Die
 Einstellungen kommen aus `benchlab.ini` im aktuellen Ordner. Rückgabewert: 0 fertig, 2 konnte nicht

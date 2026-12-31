@@ -2,6 +2,12 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.44.0 (2026-12-31)
+
+- Dashboard: pointing at a chart or tapping it shows name, value, 95 % range and games; a click leads to the test (ME-930).
+- Dashboard: the curve of the versions has its 95 % range as a band, marks releases and can show the step of each version instead of the sum. The spectator page shows the band too (ME-931).
+- Dashboard: new card "Regression search" for `history.py bisect`: which commits are good, bad or still open, and the first bad one (ME-932).
+
 ## No new version (2026-12-31)
 
 - Wiki: `tools/build_wiki.py` builds again; a link to the requirements section of the installation guide now leads to its wiki page (ME-925).

@@ -443,7 +443,7 @@ function versions(){
   const list=state.versions??[];$('versionsec').hidden=!list.length;
   const key=JSON.stringify(list);if(key===versioned)return;versioned=key;
   const parts=[];
-  if(list.length>1)parts.push(chart(T('Summe seit der ersten Version (Elo)','Sum since the first version (Elo)'),list.map((v,i)=>[i+1,v.total]),[[0,T('Null','Zero')]],T('Version','Version')));
+  if(list.length>1)parts.push(chart(T('Summe seit der ersten Version (Elo)','Sum since the first version (Elo)'),list.map((v,i)=>[i+1,v.total,Math.sqrt(list.slice(1,i+1).reduce((a,b)=>a+(b.error??0)**2,0))]),[[0,T('Null','Zero')]],T('Version','Version')));
   parts.push(table(T(['Version','Elo zur vorigen','± (95 %)','Summe','Partien'],['Version','Elo to the one before','± (95 %)','Sum','Games']),[...list].reverse().map(v=>[kp(v.label),v.games&&v.elo!=null?signed(v.elo,0):'–',v.games&&v.error!=null?num(v.error,0):'–',signed(v.total,0),v.games])));
   $('versions').replaceChildren(...parts);
 }

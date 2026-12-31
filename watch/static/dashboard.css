@@ -51,3 +51,19 @@ nav a[hidden]{display:none}
 table.stack td{display:block;border:0;padding:0;white-space:normal;overflow-wrap:anywhere}table.stack td::before{content:attr(data-label);display:block;font-size:12px;color:var(--dim)}table.stack td.wide{order:-1;grid-column:1/-1;font-weight:600}table.stack td.wide::before{display:none}}
 @media(max-width:600px){.card table:not(.stack):not(.cross):not(.standings) :is(th,td){white-space:normal}}
 .chart i.tried{width:5px;height:5px;background:currentColor;opacity:.35;box-shadow:none;border:0}
+.chart{outline-offset:4px}.chart.linked{cursor:pointer}
+.chart i.release{width:17px;height:17px;margin:-8px 0 0 -8px;box-shadow:0 0 0 3px var(--accent)}
+.chart b.mark{position:absolute;top:0;bottom:0;width:1px;background:var(--dim);pointer-events:none}
+.chart .tip{position:absolute;z-index:2;width:max-content;max-width:min(260px,90%);transform:translate(var(--x),calc(-100% - 12px));padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.chart .tip b{display:block}.chart .tip a{display:inline-block;margin-top:4px;padding:4px 0;color:inherit;font-weight:600}
+.chart b.mark[hidden],.chart .tip[hidden]{display:none}
+.switch{margin:6px 0}.switch .btn[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#1f282d}
+.track-commits{display:flex;flex-wrap:wrap;gap:3px;margin:12px 0}
+.track-commits i,.keys i{width:14px;height:14px;border-radius:50%;border:2px solid var(--dim)}
+.track-commits i.good,.keys i.good{border-color:var(--up)}
+.track-commits i.bad,.keys i.bad{border-color:var(--down);border-radius:3px}
+.track-commits i.tested.good{background:var(--up)}.track-commits i.tested.bad{background:var(--down)}
+.track-commits i.open,.keys i.open{border-style:dashed}
+.track-commits i.testing,.keys i.testing{border-color:var(--ink);background:var(--accent)}
+.track-commits i.culprit,.keys i.culprit{border-color:var(--ink);background:var(--down);border-radius:3px}
+.keys{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0;color:var(--dim)}.keys small{display:inline-flex;align-items:center;gap:5px}

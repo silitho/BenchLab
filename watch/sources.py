@@ -1,6 +1,7 @@
 """Readers for what the running tests leave on disk. Everything is read only, and only file growth."""
 
 import ast
+import glob
 import json
 import math
 import os
@@ -496,14 +497,69 @@ def epd_history(root):
         return []
 
 
+# A label like v1.2 or 0.3.1: what history.py stored before it noted releases itself
+RELEASE = re.compile(r"v?\d+(\.\d+)+")
+
+
 def version_history(root):
     """The versions measured by history/history.py series, oldest first."""
     try:
         with open(os.path.join(root, "versions.json"), encoding="utf-8") as f:
             keys = ("label", "elo", "error", "total", "games")
-            return [{k: e[k] for k in keys} for e in json.load(f)]
+            return [{**{k: e[k] for k in keys}, "commit": e.get("commit"), "against": e.get("against"),
+                     "release": e["release"] if "release" in e
+                     else e["label"] if RELEASE.fullmatch(str(e["label"])) else None}
+                    for e in json.load(f)]
     except (OSError, ValueError, KeyError, TypeError):
         return []
+
+
+def version_tests(versions, history):
+    """Adds to each version the match folder that measured it: the newest one of series with its two commits."""
+    found = {}
+    for r in sorted(history, key=lambda r: r.get("changed", 0)):
+        code = r.get("code") or {}
+        if os.path.basename(r["id"]).startswith("version_"):
+            found[code.get("new"), code.get("base")] = r["id"]
+    for v in versions:
+        v["id"] = found.get((v["commit"], v["against"])) if v["commit"] else None
+
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+    except PermissionError:
+        return True
+    except (OSError, TypeError, OverflowError):
+        return False
+    return True
+
+
+def bisect_states(root, most=3):
+    """The searches of history.py bisect in bisect*.json, the latest first: every commit between the good
+    and the bad revision with what is known of it."""
+    out = []
+    files = sorted(glob.glob(os.path.join(glob.escape(root), "bisect*.json")), key=os.path.getmtime, reverse=True)
+    for path in files:
+        try:
+            with open(path, encoding="utf-8") as f:
+                state = json.load(f)
+            commits, results = state["commits"], state["results"]
+            known = [results.get(c["sha"]) for c in commits]
+            # everything up to the latest good one is good, everything from the first bad one on is bad
+            low = max((i for i, good in enumerate(known) if good is True), default=-1)
+            high = next((i for i in range(low + 1, len(known)) if known[i] is False), len(known) - 1)
+            found = high - low == 1
+            running = not found and alive(state.get("pid"))
+            rows = [{"sha": c["sha"], "subject": c["subject"], "tested": c["sha"] in results,
+                     "status": "good" if i <= low else "culprit" if found and i == high
+                     else "bad" if i >= high else "testing" if running and c["sha"] == state.get("testing")
+                     else "open"} for i, c in enumerate(commits)]
+            out.append({"good": state["good_name"], "bad": state["bad_name"], "running": running, "commits": rows,
+                        "tested": sum(r["tested"] for r in rows), "left": 0 if found else high - low})
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            continue
+    return out[:most]
 
 
 class Matches:

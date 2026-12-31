@@ -548,6 +548,35 @@ class History(Folder):
         again = self.run_tool(*args)  # decided commits are remembered
         self.assertNotIn("testing", again.stdout)
 
+    def test_dash19_the_page_gets_the_regression_search(self):
+        import sources
+        repo = self.repo(["good"] * 4 + ["bad"] * 3)
+        args = [self.TOOL, "bisect", "--repo", repo, "--build", "true", "--binary", "engine", "--good", "r1",
+                "--bad", "r7", "--check"]
+        # a check that fails to build a decision at the second commit: the search stops half-way
+        stop = "if [ -e once ]; then kill $PPID; fi; touch once; grep -q good {engine}"
+        self.run_tool(*args, stop)
+        search = sources.bisect_states(self.dir)[0]
+        self.assertEqual((search["good"], search["bad"], search["running"], search["tested"]), ("r1", "r7", False, 1))
+        self.assertEqual([c["subject"] for c in search["commits"]], ["change %d" % i for i in range(2, 8)])
+        self.assertIn("open", [c["status"] for c in search["commits"]])
+        p = self.run_tool(*args, "grep -q good {engine}")
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        search = sources.bisect_states(self.dir)[0]
+        self.assertEqual([c["status"] for c in search["commits"]], ["good"] * 3 + ["culprit"] + ["bad"] * 2)
+        self.assertEqual(search["left"], 0)
+
+    def test_dash18_releases_and_the_match_of_a_version(self):
+        import sources
+        rows = [{"label": "v1.2", "elo": 0, "error": 0, "total": 0, "games": 0, "commit": "a" * 40},
+                {"label": "main", "elo": 5, "error": 9, "total": 5, "games": 40, "commit": "b" * 40,
+                 "against": "a" * 40}]
+        put(self.dir, "versions.json", json.dumps(rows))
+        versions = sources.version_history(self.dir)
+        sources.version_tests(versions, [{"id": "runs/version_1", "changed": 1,
+                                          "code": {"new": "b" * 40, "base": "a" * 40}}])
+        self.assertEqual([(v["release"], v["id"]) for v in versions], [("v1.2", None), (None, "runs/version_1")])
+
     def test_hist2_series(self):
         repo = self.repo(["a", "b"])
         fastchess = script(self.dir, "fc", '''print("Finished game 1 (new vs base): 1-0 {White mates}")
@@ -559,6 +588,7 @@ print("Finished game 2 (base vs new): 1/2-1/2 {Draw by 3-fold repetition}")
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         import sources
         rows = sources.version_history(self.dir)
+        self.assertEqual([r["release"] for r in rows], [None, None])  # tags r1, r2 are no version numbers
         self.assertEqual([r["label"] for r in rows], ["r1", "r2"])
         self.assertEqual((rows[1]["elo"], rows[1]["total"], rows[1]["games"]), (191, 191, 2))
 

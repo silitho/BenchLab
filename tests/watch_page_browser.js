@@ -79,6 +79,14 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
       check(`DASH-08 the filter "${label}" keeps its choice`, value == null || await box.inputValue() === value);
     }
     check('DASH-08 filters without script errors', errors.length === 0, errors);
+    await dash.goto(base + 'dashboard#overview');
+    const chart = dash.locator('.cols .chart').first();
+    await chart.waitFor({ timeout: 20000 });
+    await chart.focus();
+    const tip = chart.locator('.tip');
+    check('DASH-17 a chart names the value and links its test', /Elo/.test(await tip.innerText()) && /\?lang=en&test=.+#results$/.test(await tip.locator('a').getAttribute('href')), await tip.innerText());
+    await dash.keyboard.press('ArrowLeft');
+    check('DASH-17 the arrow keys move along the values', await tip.isVisible() && errors.length === 0, errors);
     await dash.close();
     for (const width of [1200, 390]) {
       const view = await (await browser.newContext({ locale: 'de-DE', viewport: { width, height: 800 } })).newPage();

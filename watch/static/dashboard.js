@@ -35,14 +35,49 @@ const table=(head,rows)=>el('div','scroll',el('table',head.length>4&&head.every(
 const SVG='http://www.w3.org/2000/svg';
 const node=(name,attrs)=>{const e=document.createElementNS(SVG,name);for(const k in attrs)e.setAttribute(k,attrs[k]);return e};
 
-// A line chart. points: [{x, y, error?, cls?}], rules: [[y, label]] horizontal lines. dots: mark every point.
-function chart(points,{rules=[],dots=false,digits=1,height=220,from,to,label,second=[],names,band=false,scatter=[]}={}){
+const testLink=id=>id?`./?lang=${LANG}&test=${encodeURIComponent(id)}#results`:null;
+// The tooltip that is open, so that it is still there after the page has drawn its figures again
+const held={key:null,i:0};
+const closeTips=()=>{held.key=null;for(const n of document.querySelectorAll('.chart .tip,.chart .mark'))n.hidden=true};
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.chart'))closeTips()});
+// ME-930: pointing at a chart shows the nearest value; a click leads to its test
+function hover(box,points,x,y,key,lines,link){
+  const mark=el('b','mark'),tip=el('div','tip');let at=-1,touch=false;
+  mark.hidden=tip.hidden=true;tip.setAttribute('aria-live','polite');box.append(mark,tip);box.tabIndex=0;
+  const put=i=>{
+    at=i;held.key=key;held.i=i;
+    const p=points[i],left=x(p.x),href=link(p),a=href&&el('a','',T('Test öffnen ›','Open the test ›'));
+    if(a)a.href=href;
+    mark.style.left=left+'%';tip.style.left=left+'%';tip.style.top=y(p.y)+'%';tip.style.setProperty('--x',-left+'%');
+    tip.replaceChildren(...lines(p,i).map((t,n)=>el(n?'div':'b','',t)),...a?[a]:[]);
+    mark.hidden=tip.hidden=false;box.classList.toggle('linked',!!href);
+  };
+  const nearest=e=>{const r=box.getBoundingClientRect(),to=(e.clientX-r.left)/r.width*100;
+    let best=0;points.forEach((p,i)=>{if(Math.abs(x(p.x)-to)<Math.abs(x(points[best].x)-to))best=i});return best};
+  box.onpointerdown=e=>{touch=e.pointerType==='touch'};
+  box.onpointermove=e=>{if(!e.target.closest('.tip'))put(nearest(e))};
+  // A finger "leaves" when it is lifted; the tooltip stays until something else is tapped
+  box.onpointerleave=e=>{if(e.pointerType!=='touch')closeTips()};
+  box.onclick=e=>{if(e.target.closest('.tip'))return;const i=nearest(e);put(i);const href=link(points[i]);if(href&&!touch)location.href=href};
+  box.onfocus=()=>{if(at<0)put(points.length-1)};
+  box.onkeydown=e=>{
+    const step={ArrowLeft:-1,ArrowRight:1}[e.key];
+    if(step){e.preventDefault();put(Math.max(0,Math.min(points.length-1,(at<0?points.length-1:at+step))))}
+    else if(e.key==='Escape')closeTips();
+    else if(e.key==='Enter'&&at>=0&&e.target===box&&link(points[at]))location.href=link(points[at]);
+  };
+  if(held.key===key&&points[held.i])put(held.i);
+}
+
+// A line chart. points: [{x, y, error?, cls?, tip?, href?}], rules: [[y, label]] horizontal lines. dots: mark every point.
+// Tooltip: tip is its lines, the first one the heading; href (of the point or the chart) is where a click leads.
+function chart(points,{rules=[],dots=false,digits=1,height=220,from,to,label,second=[],names,band=false,scatter=[],href,key}={}){
   if(!points.length)return el('p','dim',T('Noch keine Werte.','No values yet.'));
   const ys=points.flatMap(p=>[p.y-(p.error??0),p.y+(p.error??0)]).concat(second.map(p=>p.y),scatter.map(p=>p.y),rules.map(r=>r[0]));
   let lo=Math.min(...ys),hi=Math.max(...ys);const pad=(hi-lo||1)*.12;lo-=pad;hi+=pad;
   const x0=Math.min(points[0].x,second[0]?.x??Infinity),x1=Math.max(points[points.length-1].x,second[second.length-1]?.x??-Infinity),x=v=>x1===x0?50:(v-x0)/(x1-x0)*100,y=v=>100-(v-lo)/(hi-lo)*100;
   const box=el('div','chart'),svg=node('svg',{viewBox:'0 0 100 100',preserveAspectRatio:'none','aria-hidden':'true'});
-  box.style.setProperty('--h',height+'px');box.setAttribute('role','img');
+  box.style.setProperty('--h',height+'px');box.setAttribute('role','group');
   const last=points[points.length-1];
   box.setAttribute('aria-label',`${label??''} ${T('letzter Wert','latest value')} ${num(last.y,digits)}`);
   svg.append(node('line',{x1:0,x2:100,y1:100,y2:100}));
@@ -56,6 +91,8 @@ function chart(points,{rules=[],dots=false,digits=1,height=220,from,to,label,sec
   for(const p of scatter){const d=el('i','tried');d.style.left=x(p.x)+'%';d.style.top=y(p.y)+'%';box.append(d)}
   for(const [v,text] of rules)if(text){const s=el('span','',text);s.style.top=y(v)+'%';box.append(s)}
   for(const p of dots?points:[last]){const d=el('i',p.cls??'');d.style.left=x(p.x)+'%';d.style.top=y(p.y)+'%';box.append(d)}
+  const value=v=>num(v,digits);
+  hover(box,points,x,y,key??label??'',p=>p.tip??[p.name??String(p.label??value(p.x)),value(p.y)+(p.error!=null?' ± '+value(p.error):'')],p=>p.href??href??null);
   const wrap=el('div','',box);
   if(names)wrap.append(el('div','legend',el('span','one',kp(names[0])),el('span','two',kp(names[1]))));
   if(from!=null||to!=null)wrap.append(el('div','ends',el('span','',from??''),el('span','',to??'')));
@@ -63,6 +100,8 @@ function chart(points,{rules=[],dots=false,digits=1,height=220,from,to,label,sec
 }
 
 const testName=r=>r.title??r.id.split('/').pop();
+// Tooltip of one match against another program
+const matchTip=r=>({href:testLink(r.id),tip:[r.title??r.version??(r.id?testName(r):''),`${signed(r.elo,0)} ± ${num(r.error,0)} Elo`,`${day(r.date)} · ${num(r.games,0)} ${T('Partien','games')} · ${r.wins} / ${r.draws} / ${r.losses}`]});
 const sprts=s=>s.runs.filter(r=>r.sprt);
 const decided=r=>r.sprt.llr==null?null:r.sprt.llr>=r.sprt.upper?'accepted':r.sprt.llr<=r.sprt.lower?'rejected':null;
 // Forecast from the drift of the LLR so far; the LLR is a random walk, so this is rough.
@@ -106,10 +145,15 @@ function overview(s){
   const running=s.runs.filter(r=>r.running),run=sprts(s).find(r=>r.running),week=s.time-7*86400;
   const recent=s.progress.filter(r=>r.date>week),count=v=>recent.filter(r=>r.verdict===v).length;
   // Measured versions (history.py series) if there are any, otherwise the sum of the accepted tests.
-  let sum=0;const measured=s.versions.length>1;
-  const curve=measured?s.versions.map((v,i)=>({x:i,y:v.total,cls:i?tone(v.elo):'',name:v.label}))
-    :s.progress.filter(r=>r.verdict==='angenommen').map((r,i)=>({x:i+1,y:sum+=r.elo,cls:'up',name:testName(r)}));
-  if(!measured&&curve.length)curve.unshift({x:0,y:0,name:T('Start','Start')});
+  // The errors of separate measurements add up as squares: that is the band of a sum.
+  let sum=0,square=0;const measured=s.versions.length>1,band=e=>Math.sqrt(square+=(e??0)**2);
+  const curve=measured?s.versions.map((v,i)=>{const error=band(i?v.error:0),release=v.release?T('Release ','Release ')+v.release:null;
+      return{x:i,y:v.total,error,name:v.label,cls:(i?tone(v.elo):'')+(v.release?' release':''),href:testLink(v.id),
+        tip:[v.label,release,i&&v.games?T('Zur vorigen: ','To the one before: ')+`${signed(v.elo,0)} ± ${num(v.error,0)} Elo`:null,T('Summe: ','Sum: ')+`${signed(v.total,0)} ± ${num(error,0)} Elo`,v.games?`${num(v.games,0)} ${T('Partien','games')}`:null].filter(Boolean)}})
+    :s.progress.filter(r=>r.verdict==='angenommen').map((r,i)=>{sum+=r.elo;const error=band(r.error);
+      return{x:i+1,y:sum,error,cls:'up',name:testName(r),href:testLink(r.id),
+        tip:[testName(r),`${signed(r.elo)} ± ${num(r.error)} Elo · ${num(r.games,0)} ${T('Partien','games')}`,T('Summe: ','Sum: ')+`${signed(sum,0)} ± ${num(error,0)} Elo`,day(r.date)]}});
+  if(!measured&&curve.length)curve.unshift({x:0,y:0,error:0,name:T('Start','Start')});
   const health=[...s.health].reverse().filter(h=>h.nps);
   const now=s.strength;
   const tiles=el('div','tiles',
@@ -129,11 +173,40 @@ function overview(s){
   });
   return[tiles,el('div','cols',
     el('section','card wide',el('h2','',measured?T('Elo je Version','Elo per version'):T('Summe der angenommenen Änderungen','Sum of accepted changes')),
-      chart(curve,{rules:[[0,'']],dots:true,digits:0,height:280,from:curve[0]?.name,to:curve[curve.length-1]?.name,label:'Elo'}),
-      measured&&table(T(['Version','Elo zur vorigen','± (95 %)','Summe'],['Version','Elo to the one before','± (95 %)','Sum']),[...s.versions].reverse().map(v=>[v.label,v.games?signed(v.elo,0):'–',v.games?num(v.error,0):'–',signed(v.total,0)]))),
+      measured&&versionSwitch(),
+      chart(measured&&perStep?curve.map((p,i)=>({...p,y:i?s.versions[i].elo??0:0,error:i?s.versions[i].error??0:0})):curve,
+        {rules:[[0,'']],dots:true,band:!(measured&&perStep),digits:0,height:280,from:curve[0]?.name,to:curve[curve.length-1]?.name,label:'Elo'}),
+      curve.length>1&&el('p','dim',(measured&&perStep?T('Je Version der Abstand zur vorigen, mit 95-%-Bereich.','Per version the difference to the one before, with its 95 % range.')
+        :T('Das Band ist der 95-%-Bereich der Summe; er wächst mit jedem Schritt.','The band is the 95 % range of the sum; it grows with every step.'))
+        +(s.versions.some(v=>v.release)&&measured?T(' Große Ringe: Releases.',' Large rings: releases.'):'')),
+      measured&&table(T(['Version','Elo zur vorigen','± (95 %)','Summe'],['Version','Elo to the one before','± (95 %)','Sum']),[...s.versions].reverse().map(v=>[v.release?el('b','',v.release===v.label?v.label:`${v.label} (${v.release})`):v.label,v.games?signed(v.elo,0):'–',v.games?num(v.error,0):'–',signed(v.total,0)]))),
     el('section','card narrow',el('h2','',T('Gewinne und Rückschritte','Gains and setbacks')),events.length?el('ol','events',...events):el('p','dim',T('Noch kein entschiedener Test.','No decided test yet.')))),
+    ...(s.bisect??[]).map(bisectCard),
     machineCard(s.machine),
     queueCard(s)];
+}
+// ME-931: the curve shows the sum since the first version or the step of each version
+let perStep=false;
+function versionSwitch(){
+  return el('div','buttons switch',...[[false,T('Summe','Sum')],[true,T('Je Version','Per version')]].map(([step,text])=>{
+    const b=el('button','btn',text);b.type='button';b.setAttribute('aria-pressed',String(perStep===step));
+    b.onclick=()=>{perStep=step;shown='';show()};return b}));
+}
+// ME-932: the search for the commit that made the engine weaker (history.py bisect)
+function bisectCard(b){
+  const words={good:T('gut','good'),bad:T('schlecht','bad'),open:T('noch offen','still open'),testing:T('wird geprüft','being tested'),culprit:T('erster schlechter Commit','first bad commit')};
+  const dots=b.commits.map(c=>{const d=el('i',c.status+(c.tested?' tested':''));d.title=`${c.sha.slice(0,7)} ${c.subject}: ${words[c.status]}${c.tested?T(' (geprüft)',' (tested)'):''}`;return d});
+  const track=el('div','track-commits',...dots);track.setAttribute('role','img');
+  track.setAttribute('aria-label',T(`${b.commits.length} Commits, ${b.left} noch offen`,`${b.commits.length} commits, ${b.left} still open`));
+  const found=b.commits.find(c=>c.status==='culprit');
+  const state=found?T('Gefunden','Found'):b.running?T('läuft','running'):T('angehalten','stopped');
+  const tested=b.commits.filter(c=>c.tested||c.status==='testing'||c.status==='culprit');
+  return el('section','card bisect',el('h2','',T('Rückschritt-Suche','Regression search')),
+    el('p','dim',`${state} · ${T('gut','good')}: ${b.good} · ${T('schlecht','bad')}: ${b.bad} · ${num(b.commits.length,0)} Commits · ${num(b.tested,0)} ${T('geprüft','tested')}${found?'':` · ${num(b.left,0)} ${T('noch offen','still open')}`}`),
+    found&&el('p','strong',T('Erster schlechter Commit: ','First bad commit: '),asis(el('span','',`${found.sha.slice(0,12)} ${found.subject}`))),
+    track,
+    el('div','keys',...['good','bad','open','testing','culprit'].map(k=>el('small','',el('i',k),words[k]))),
+    tested.length?table(['Commit',T('Beschreibung','Description'),T('Ergebnis','Result')],[...tested].reverse().map(c=>[kp(c.sha.slice(0,7)),kp(c.subject),words[c.status]])):null);
 }
 
 function queueCard(s){
@@ -174,7 +247,7 @@ function goSprt(s){
         tile('Elo',signed(d.elo,0),d.margin==null?'':`± ${num(d.margin,0)} (95 %) · LOS ${d.los==null?'–':num(100*d.los)+' %'}`,tone(d.elo))),
       pairs(d.pairs),
       el('h3','',T('LLR-Verlauf bis zur Grenze','LLR on its way to a bound')),
-      chart(curve,{rules:[[p.upper,T('angenommen','accepted')],[0,''],[p.lower,T('abgelehnt','rejected')]],digits:2,height:260,
+      chart(curve.map(c=>({...c,tip:[T('Partie ','Game ')+num(c.x,0),'LLR '+num(c.y,2)]})),{href:testLink(r.id),key:'llr '+r.id,rules:[[p.upper,T('angenommen','accepted')],[0,''],[p.lower,T('abgelehnt','rejected')]],digits:2,height:260,
         from:curve.length>1?T('Partie ','Game ')+curve[0].x:'',to:curve.length?T('Partie ','Game ')+curve[curve.length-1].x:'',label:'LLR'}));
   });
 }
@@ -224,7 +297,7 @@ function goOpponents(s){
   if(!rows.length)return[];
   return[el('div','tiles',...goPairs(rows).map(list=>{
       const first=list[0],last=list[list.length-1],name=`${first.engine} – ${first.opponent}`;
-      const points=list.map((r,i)=>({x:i,y:r.elo,error:r.error,cls:tone(r.elo)})).filter(p=>p.y!=null);
+      const points=list.map((r,i)=>({x:i,y:r.elo,error:r.error,cls:tone(r.elo),...matchTip(r)})).filter(p=>p.y!=null);
       return el('section','card',el('h2','',kp(name)),el('span','big '+tone(last.elo),last.elo==null?num(last.score)+' %':signed(last.elo,0)+' Elo'),
         el('p','dim',`${last.title} · ${last.wins} / ${last.draws} / ${last.losses}`),
         chart(points,{rules:[[0,'']],dots:true,digits:0,height:150,from:day(first.date),to:day(last.date),label:name}));
@@ -250,7 +323,7 @@ function sprtBoard(s){
         tile(T('Höchstens bis zur Partiegrenze','At most up to the game limit'),duration(run.pace?.remaining_minutes)??'–',forecast(run)??(run.pace?.per_minute?num(run.pace.per_minute)+T(' Partien je Minute',' games per minute'):''))),
       pentanomial(st),
       el('h3','',T('LLR-Verlauf bis zur Grenze','LLR on its way to a bound')),
-      chart(curve,{rules:[[p.upper,T('angenommen','accepted')],[0,''],[p.lower,T('abgelehnt','rejected')]],digits:2,height:260,
+      chart(curve.map(c=>({...c,tip:[T('Partie ','Game ')+num(c.x,0),'LLR '+num(c.y,2)]})),{href:testLink(run.id),key:'llr '+run.id,rules:[[p.upper,T('angenommen','accepted')],[0,''],[p.lower,T('abgelehnt','rejected')]],digits:2,height:260,
         from:curve.length>1?T('Partie ','Game ')+curve[0].x:'',to:curve.length?T('Partie ','Game ')+curve[curve.length-1].x:'',label:'LLR'}),
       ...perMove(run));
   });
@@ -274,7 +347,8 @@ function perMove(run){
   const one=(title,index,digits,scale=1)=>{
     const [a,b]=rows.map(([,v])=>v.filter(r=>r[index]!=null).map(r=>({x:r[0],y:r[index]/scale})));
     if(!a.length)return null;
-    return el('section','card',el('h3','',title),chart(a,{second:b,names:b&&rows.map(r=>r[0]),digits,height:150,from:T('Zug ','Move ')+a[0].x,to:T('Zug ','Move ')+a[a.length-1].x,label:title}));
+    const other=new Map((b??[]).map(p=>[p.x,p.y])),tipped=a.map(p=>({...p,tip:[T('Zug ','Move ')+p.x,`${rows[0][0]}: ${num(p.y,digits)}`,other.has(p.x)?`${rows[1][0]}: ${num(other.get(p.x),digits)}`:null].filter(Boolean)}));
+    return el('section','card',el('h3','',title),chart(tipped,{href:testLink(run.id),key:title+run.id,second:b,names:b&&rows.map(r=>r[0]),digits,height:150,from:T('Zug ','Move ')+a[0].x,to:T('Zug ','Move ')+a[a.length-1].x,label:title}));
   };
   return[el('h3','',T('Je Zugnummer','By move number')),el('div','tiles',one(T('Zeit je Zug (s)','Time per move (s)'),1,2),one(T('Suchtiefe','Search depth'),2,1),one(T('Knoten je Zug (Tausend)','Nodes per move (thousands)'),3,0,1000))];
 }
@@ -328,7 +402,7 @@ function crossTable(box,run){
   const cell=v=>{if(!v)return'–';const n=v[0]+v[1]+v[2];return`${num(v[0]+v[1]/2)} / ${num(n,0)} (${v[0]}-${v[1]}-${v[2]})`};
   const nm=n=>run.names?.[n]??n;
   const courses=Object.entries(c.course).map(([name,points])=>el('section','card',el('h3','',T('gegen ','against '),kp(nm(name))),
-    chart(points.map(([x,y])=>({x,y})),{rules:[[50,'50 %']],digits:1,height:130,from:T('Partie 1','Game 1'),to:T('Partie ','Game ')+points[points.length-1][0],label:name})));
+    chart(points.map(([x,y])=>({x,y,tip:[T('Partie ','Game ')+x,num(y)+' %']})),{href:testLink(run.id),key:'course '+run.id+name,rules:[[50,'50 %']],digits:1,height:130,from:T('Partie 1','Game 1'),to:T('Partie ','Game ')+points[points.length-1][0],label:name})));
   box.replaceChildren(el('section','card',el('h2','',T('Kreuztabelle','Crosstable')),el('p','dim',T('Punkte der Zeile gegen die Spalte, in Klammern Siege, Remis, Niederlagen.','Points of the row against the column, in brackets wins, draws, losses.')),
     table(['',...c.engines.map(n=>kp(nm(n)))],c.engines.map((name,i)=>[kp(nm(name)),...c.cells[i].map(cell)])),
     el('h3','',T(`Punkteverlauf von „${run.engines[0]}“ in %`,`Score of "${run.engines[0]}" over time in %`)),el('div','tiles',...courses)));
@@ -406,7 +480,7 @@ function engineBoard(s){
   if(s.go_only)return[];
   if(!rows.length)return[none(T('Engine-Zustand','Engine health'),T('Noch keine gespeicherten Tests.','No stored tests yet.'))];
   const series=(key,title,digits,scale=1)=>{
-    const points=rows.map((r,i)=>({x:i,y:r[key]==null?null:r[key]/scale})).filter(p=>p.y!=null);
+    const points=rows.map((r,i)=>({x:i,y:r[key]==null?null:r[key]/scale,href:testLink(r.id),tip:[testName(r),r[key]==null?'':`${title}: ${num(r[key]/scale,digits)}`,`${day(r.date)} · ${r.version??''} · ${num(r.games,0)} ${T('Partien','games')}`]})).filter(p=>p.y!=null);
     return el('section','card',el('h2','',title),chart(points,{dots:points.length<40,digits,height:170,from:day(rows[0].date),to:day(rows[rows.length-1].date),label:title}));
   };
   const failures=r=>r.time==null?null:r.time+r.crash+r.stall+r.illegal;
@@ -427,7 +501,7 @@ function opponentBoard(s){
   const names=[...new Set(s.opponents.map(o=>o.opponent))].sort();
   return[el('div','tiles',...names.map(name=>{
       const rows=s.opponents.filter(o=>o.opponent===name),last=rows[rows.length-1];
-      const points=rows.map((r,i)=>({x:i,y:r.elo,error:r.error,cls:tone(r.elo)})).filter(p=>p.y!=null);
+      const points=rows.map((r,i)=>({x:i,y:r.elo,error:r.error,cls:tone(r.elo),...matchTip(r)})).filter(p=>p.y!=null);
       return el('section','card',el('h2','',kp(name)),el('span','big '+tone(last.elo),last.elo==null?num(last.score)+' %':signed(last.elo,0)+' Elo'),
         el('p','dim',`${last.version??testName(last)} · ${last.wins} / ${last.draws} / ${last.losses}`),
         chart(points,{rules:[[0,'']],dots:true,digits:0,height:150,from:day(rows[0].date),to:day(last.date),label:name}));
