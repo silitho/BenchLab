@@ -665,8 +665,11 @@ Every page names the version of BenchLab at the top. `http://<computer>:8765/das
 as charts:
 
 - **Overview:** the current Elo of your engine (see below), the running test, strength over the versions (from `history.py series`, otherwise the
-  sum of the accepted SPRT tests, which is an upper limit), tests of the last 7 days, speed, gains and
+  sum of the accepted SPRT tests, which is an upper limit) with the 95 % range as a band and releases as large
+  rings (a switch shows the step of each version instead), the search for a regression (see Versions), tests of the last 7 days, speed, gains and
   setbacks, and what comes next.
+- **Every chart:** pointing at it, tapping it or the arrow keys show the nearest value with its range and games.
+  Where one test stands behind it, a click (or "Open the test" in the tooltip) leads there.
 - **SPRT:** LLR curve with both bounds, games, Elo and a rough guess when a bound will be reached; game
   pairs (pentanomial), LOS, nElo; time, depth and nodes by move number.
 - **SPSA:** how far every parameter moved, in step sizes (`c_end` of the state file in the same folder),
@@ -961,12 +964,14 @@ it. Your checkout is not changed. Built programs are kept and used again.
 
 **series** plays every revision against the one before it, `--games` games (400), and prints the Elo
 differences and their sum. They are stored in `--file` (`versions.json`); run it in the test folder
-and the spectator page shows them. The sum of several measurements has a larger error than each one.
+and the spectator page and the dashboard show them. The sum of several measurements has a larger error than each
+one: the band of the curve is that error. A revision with a tag like `v1.2` counts as a release.
 
 **bisect** halves the commits between `--good` and `--bad` until it has found the first bad one. A
 commit is good if it passes a non-regression SPRT against `--good` (at most `--max-games`, 20000).
 With `--check COMMAND` your own shell command decides instead: `{engine}` is replaced by the
-program, exit code 0 means good. Decided commits are remembered in `--state` (`bisect.json`).
+program, exit code 0 means good. Decided commits are remembered in `--state` (`bisect.json`). Run it in the test folder, and the dashboard shows how far the search is (`--state` must then be a
+name like `bisect*.json`).
 
 Both take `--tc` (`10+0.1`), `--concurrency` (half the cores), `--openings` and `--fastchess`. The
 settings come from `benchlab.ini` in the current folder. Exit code: 0 done, 2 it could not run or a

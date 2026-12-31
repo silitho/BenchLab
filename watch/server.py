@@ -150,6 +150,8 @@ class Watch:
                     self.automatic_start(queue)
                 tests = sources.epd_history(self.matches.root)
                 versions = sources.version_history(self.matches.root)
+                sources.version_tests(versions, history)
+                bisect = sources.bisect_states(self.matches.root)
                 has_bot = os.path.isfile(self.bot.tail.path) or bool(games)
                 prepared = {w["id"] for w in self.matches.waiting if w.get("go")}
                 ogs_game, ogs_games, ogs_record = self.ogs.state()
@@ -157,7 +159,7 @@ class Watch:
                 go_tuned = [t for t in tunings + bayes if t.get("go")]  # spsa/gotune.py
                 chess = (runs or [r for r in history if r["id"] not in prepared] or has_bot
                          or len(go_tuned) < len(tunings + bayes)
-                         or tests or versions or [w for w in self.matches.waiting if not w.get("go")]
+                         or tests or versions or bisect or [w for w in self.matches.waiting if not w.get("go")]
                          or [i for i in (queue or {}).get("items", []) if i.get("folder") and i["folder"] not in gos])
                 has_go = bool(gos or go_tuned or ogs_game)
                 go_only = has_go and not chess
@@ -192,7 +194,7 @@ class Watch:
                                         "queue": queue, "tuning": tunings,
                                         "progress": progress, "ratings": rated, "epd": tests,
                                         "balance": balanced, "events": self.events.messages(),
-                                        "versions": versions, "health": self.engine_history(history),
+                                        "versions": versions, "bisect": bisect, "health": self.engine_history(history),
                                         "opponents": self.opponent_history(history),
                                         "strength": go_strength if go_only else self.strength(history, runs),
                                         "go_strength": go_strength,
@@ -339,7 +341,7 @@ class Watch:
                     spread = 1.959964 * math.sqrt(max(0.0, (wins + draws / 4) / games - score * score) / games)
                     elo = round(analysis.elo(score), 1)
                     error = round((analysis.elo(score + spread) - analysis.elo(score - spread)) / 2, 1)
-                out.append({"opponent": name, "version": r.get("new"), "title": r.get("title"), "date": r["changed"],
+                out.append({"id": r["id"], "opponent": name, "version": r.get("new"), "title": r.get("title"), "date": r["changed"],
                             "games": games, "wins": wins, "draws": draws, "losses": losses,
                             "score": round(100 * score, 1), "elo": elo, "error": error})
         return out

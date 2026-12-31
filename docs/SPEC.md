@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.43.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.44.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 State (31.12.2026): every statement is implemented. Behind each one, ✓ means done, followed by the
@@ -350,6 +350,9 @@ installed. The page is in German or English (WATCH-12).
 | DASH-13 | **Control is off:** without `--allow-control` the server accepts no change. | POST is refused with 403. | ✓ 0.9.0 · ME-545 |
 | DASH-14 | **Control:** with it, existing runs below the test folder can be started, stopped and continued with `sprt.py`, only with the token. | Without or with a wrong token 401; paths outside the folder and other actions are refused. | ✓ 0.9.0 · ME-545 |
 | DASH-16 | **Current Elo:** the overview of the dashboard and of the spectator page name the rating of the engine under test from its newest finished match with at least 40 games against opponents of known rating: version, value with 95 % range, date; the dashboard also opponents with their ratings, games and time control. The rating of an opponent comes from the run (`sprt.py --levels`) or from `[reference]` in benchlab.ini (engine name = rating). Opponents without one do not count, nor does a match in which the engine under test was held back on purpose (`UCI_LimitStrength=true`, a node speed or evaluation blur limit, a lowered skill level); there is no value without such a match or if every point went one way. | 30 wins and 20 losses against an opponent of 3000 give 3070 with a range of 98; without a known rating no value. | ✓ 0.17.0 · ME-744, ME-898 |
+| DASH-17 | **Pointing at a chart:** pointing, tapping or the arrow keys show the nearest value of a dashboard chart with what belongs to it (name or game, value, 95 % range, games); where one test stands behind it, a click, Enter or the link in the tooltip opens that test. | On the overview the tooltip of a test names it and its link leads to `?test=<run>`; the tooltip stays when the page is drawn again. | ✓ 0.44.0 · ME-930 |
+| DASH-18 | **Version curve:** the sum over the versions (or over the accepted tests) has its 95 % range as a band, errors added as squares; releases (a tag like `v1.2` on the commit, or such a label) have a large ring; a switch shows the step of each version with its own range instead. A click opens the match of `series` that measured the version, if its folder is there. | `series` notes the release of a tagged commit; the page gets it and the match folder. | ✓ 0.44.0 · ME-931 |
+| DASH-19 | **Regression search:** the overview shows the search of `history.py bisect` from the `bisect*.json` of the test folder: every commit of the range as good, bad, still open, being tested or first bad one, and a list of the tested ones. | Half-way through, the tested commits and the open ones are told apart; at the end the first bad commit is named. | ✓ 0.44.0 · ME-932 |
 | DASH-05 | **Opponents:** per match against other engines and per opponent games, wins, draws, losses, score and Elo with 95 % range; no Elo if all points went one way. | A run with `opponents` in run.json and 1 win, 1 draw against one opponent gives score 75 % and Elo +190.8; a run without gives no rows. | ✓ 0.7.0 · ME-523 |
 
 ## Tools (TOOL)

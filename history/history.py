@@ -27,6 +27,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import jsonout  # noqa: E402
+RELEASE = re.compile(r"v?\d+(\.\d+)+")  # a tag like v1.2 or 0.3.1
 SPRT = os.path.join(os.path.dirname(HERE), "sprt", "sprt.py")
 RESULT = re.compile(r"^new vs .*: (\d+) games, \+(\d+) =(\d+) -(\d+), [\d.]+ %(?:, Elo ([+-]\d+) \+/- (\d+))?", re.M)
 
@@ -103,7 +104,8 @@ def series(a):
     binaries = [build(a, s) for s in shas]
     stored = load(a.file, [])
     total = 0.0
-    rows = [{"label": a.revs[0], "commit": shas[0], "elo": 0, "error": 0, "total": 0, "games": 0}]
+    first = next((t for t in git(a.repo, "tag", "--points-at", shas[0]).split() if RELEASE.fullmatch(t)), None)
+    rows = [{"label": a.revs[0], "commit": shas[0], "elo": 0, "error": 0, "total": 0, "games": 0, "release": first}]
     for i in range(1, len(shas)):
         old = next((e for e in stored if e["commit"] == shas[i] and e.get("against") == shas[i - 1]
                     and e.get("tc") == a.tc and e["games"] >= a.games), None)
@@ -119,6 +121,8 @@ def series(a):
             row = {"label": a.revs[i], "commit": shas[i], "against": shas[i - 1], "tc": a.tc,
                    "games": int(n), "elo": int(elo) if elo else None, "error": int(error) if error else None,
                    "time": int(time.time())}
+        tags = git(a.repo, "tag", "--points-at", shas[i]).split()
+        row["release"] = next((t for t in tags if RELEASE.fullmatch(t)), None)
         total += row["elo"] or 0  # one side won everything: no Elo figure for this step
         row["total"] = round(total)
         rows.append(row)
@@ -149,6 +153,12 @@ def bisect(a):
     state = load(a.state, {})
     if (state.get("good"), state.get("bad")) != (good, bad):
         state = {"good": good, "bad": bad, "results": {}}
+    # what the page shows: the names, every commit in the range and the one being tested
+    subjects = dict(line.split(" ", 1) if " " in line else (line, "") for line in git(
+        a.repo, "log", "--ancestry-path", "--format=%H %s", "%s..%s" % (good, bad)).splitlines())
+    state.update(good_name=a.good, bad_name=a.bad, pid=os.getpid(), testing=None,
+                 commits=[{"sha": s, "subject": subjects.get(s, "")} for s in commits])
+    save(a.state, state)
     binary_good = None if a.check else build(a, good)
     low, high = -1, len(commits) - 1  # commits[low] is good (-1: --good), commits[high] is bad
     while high - low > 1:
@@ -156,7 +166,10 @@ def bisect(a):
         sha = commits[mid]
         if sha not in state["results"]:
             print("\n%d commits left, testing %s" % (high - low - 1, git(a.repo, "log", "-1", "--oneline", sha)), flush=True)
+            state["testing"] = sha
+            save(a.state, state)
             state["results"][sha] = is_good(a, sha, good, binary_good)
+            state["testing"] = None
             save(a.state, state)
         if state["results"][sha]:
             low = mid
