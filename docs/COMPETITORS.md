@@ -1,6 +1,6 @@
 # Testframeworks für Schachengines im Vergleich
 
-Stand: 27.12.2026 (BenchLab 0.14.0); qapla-engine-tester am 30.12.2026 neu geprüft (0.7.0, BenchLab 0.27.6, [eigener Abschnitt](#qapla-engine-tester-070-gegen-benchlab-30122026)). Grundlage sind README, Dokumentation und teils Quelltext der Projekte;
+Stand: 27.12.2026 (BenchLab 0.14.0), die Spalte BenchLab am 31.12.2026 mit 0.40.7 durchgesehen; qapla-engine-tester am 30.12.2026 neu geprüft (0.7.0, BenchLab 0.27.6, [eigener Abschnitt](#qapla-engine-tester-070-gegen-benchlab-30122026)). Grundlage sind README, Dokumentation und teils Quelltext der Projekte;
 „?“ heißt nicht geprüft.
 Selbst ausprobiert (Linux, SiCE von `main`) wurden nur `fastchess --compliance`,
 `qapla-engine-tester --test` und ein kurzer SPRT mit Banksia. Daraus abgeleitete Wünsche stehen in [FEATURE_Request.md](FEATURE_Request.md).
@@ -154,27 +154,27 @@ eine von Michael eingefügte Zusammenfassung, die SiCE-SPEC samt Tests und die [
 
 | Testart | SiCE | BenchLab | Anmerkung | Feature Request |
 |---|---|---|---|---|
-| Perft mit Referenzwerten (auch Kiwipete) | ✓ | ✓ | SPEC TOOL-02, NFR-01; BenchLab im Prüflauf seit 0.5.0 | FR-17 (umgesetzt) |
-| `bench`-Knotenzahl als Fingerabdruck | ✓ | ✓ | SPEC TOOL-01, CI auf drei Systemen; BenchLab prüft sie seit 0.3.0 vor dem SPRT | FR-2 (umgesetzt) |
-| Zeitnot | ✓ | ✓ | SiCE-Zeittests; BenchLab Stresstest mit 1 ms und Zeitverluste im Match | FR-18 (umgesetzt) |
-| Volle Hashtabelle unter Last | – | ◐ | BenchLab sucht im Stresstest mit 1 MB Hash, kein Dauerlasttest | FR-18 (umgesetzt) |
+| Perft mit Referenzwerten (auch Kiwipete) | ✓ | ✓ | SPEC TOOL-02, NFR-01; BenchLab im Prüflauf seit 0.5.0 | FR-17 (umgesetzt), ME-504 |
+| `bench`-Knotenzahl als Fingerabdruck | ✓ | ✓ | SPEC TOOL-01, CI auf drei Systemen; BenchLab prüft sie seit 0.3.0 vor dem SPRT | FR-2 (umgesetzt), ME-489 |
+| Zeitnot | ✓ | ✓ | SiCE-Zeittests; BenchLab Stresstest mit 1 ms und Zeitverluste im Match | FR-18 (umgesetzt), ME-505 |
+| Volle Hashtabelle unter Last | – | ◐ | BenchLab sucht im Stresstest mit 1 MB Hash, kein Dauerlasttest | FR-18 (umgesetzt), ME-505 |
 | Mattbewertungen | ✓ | – | SRC-05, Mattlöser; engine-eigene Tests | keiner |
-| Ungültige UCI-Eingaben (Fuzzing) | ✓ | ✓ | SiCE ERR-07, 10 000 Zeilen; BenchLab Stresstest | FR-18 (umgesetzt) |
+| Ungültige UCI-Eingaben (Fuzzing) | ✓ | ✓ | SiCE ERR-07, 10 000 Zeilen; BenchLab Stresstest | FR-18 (umgesetzt), ME-505 |
 | Speicher- und Thread-Prüfer (Sanitizer, Valgrind) | ✓ | – | gehört zur Engine, nicht in BenchLab | keiner |
 | SPRT | ✓ | ✓ | | |
-| Feste Partienzahl und Gauntlet | ◐ | ✓ | BenchLab seit 0.4.0 | FR-3 (umgesetzt) |
-| STC, danach LTC | – | ✓ | BenchLab seit 0.4.0 mit `--ltc` | FR-4 (umgesetzt) |
-| Feste Knotenzahl oder Tiefe im Match | ◐ | ✓ | BenchLab seit 0.4.0 | FR-6 (umgesetzt) |
-| Eröffnungssätze | ✓ | ✓ | EPD | FR-11 (PGN) |
-| Teststellungen Win at Chess | ✓ | ✓ | SiCE 300 Stellungen, NFR-04; BenchLab `epd.py` mit eigener Datei | FR-9 (umgesetzt) |
-| Bratko-Kopec, LCT II, Strategic Test Suite | – | ◐ | auswertbar, die Dateien liegen nicht bei (Lizenz vorher prüfen) | FR-9 (umgesetzt) |
+| Feste Partienzahl und Gauntlet | ◐ | ✓ | BenchLab seit 0.4.0 | FR-3 (umgesetzt), ME-491 |
+| STC, danach LTC | – | ✓ | BenchLab seit 0.4.0 mit `--ltc` | FR-4 (umgesetzt), ME-492 |
+| Feste Knotenzahl oder Tiefe im Match | ◐ | ✓ | BenchLab seit 0.4.0 | FR-6 (umgesetzt), ME-493 |
+| Eröffnungssätze | ✓ | ✓ | EPD | FR-11 (PGN), ME-498 |
+| Teststellungen Win at Chess | ✓ | ✓ | SiCE 300 Stellungen, NFR-04; BenchLab `epd.py` mit eigener Datei | FR-9 (umgesetzt), ME-496 |
+| Bratko-Kopec, LCT II, Strategic Test Suite | – | ◐ | auswertbar, die Dateien liegen nicht bei (Lizenz vorher prüfen) | FR-9 (umgesetzt), ME-496 |
 | Statische Bewertung an Stellungen | ✓ | – | `eval`-Tests | keiner |
-| SPSA | ✓ | ✓ | | FR-5 |
+| SPSA | ✓ | ✓ | | FR-5, ME-490 |
 | Texel-Tuning | ✓ | ◐ | SiCE `tuner`; BenchLab sammelt nur die Stellungen | FR-15 (umgesetzt) |
 | NNUE-Training | – | – | bewusst: SiCE ist ohne NNUE (ZIEL-01) | keiner |
 | Match-Statistik (Elo, LOS, Pentanomial) | ✓ | ✓ | über fastchess | |
 | Rangliste | – | ✓ | Ordo | |
-| Wertung auf Rating-Listen (CCRL) | ◐ | – | nur Schätzung; als Idee ME-347 im Backlog | FR-3 |
+| Wertung auf Rating-Listen (CCRL) | ◐ | – | nur Schätzung; als Idee ME-347 im Backlog | FR-3, ME-491 |
 | Partien gegen Menschen und Bots (Server) | ✓ | ◐ | Lichess-Bot; BenchLab zeigt ihn an | |
 | Protokoll und Profiling | ◐ | – | Debug-Log, `speedtest`; kein fester Profiling-Ablauf | keiner |
 | Such-Statistiken (Trefferquoten der Heuristiken) | – | – | nichts gefunden | keiner |
@@ -182,6 +182,11 @@ eine von Michael eingefügte Zusammenfassung, die SiCE-SPEC samt Tests und die [
 
 Zur eingefügten Zusammenfassung: Texel-Tuning ist schneller als SPSA, ersetzt es aber nicht. Texel passt
 die Bewertung an, SPSA die Suche.
+
+Seit diesem Vergleich kamen in BenchLab dazu (nicht gegen die anderen Werkzeuge geprüft): Turnierseite mit
+Rundenturnier und Kreuztabelle (ME-734), Go-Läufe (ME-752 ff.), Auswertung der Lichess-Verluste (ME-823,
+ME-832, ME-838), Testübersicht mit Filter und Suche (ME-857, ME-889), Starten, Pausieren und Löschen aus der
+Warteschlange (ME-872), Koppeln per QR-Code (ME-873) und das Protokoll (ME-888).
 
 ## Zusammenfassung: Abdeckung und Testarten
 

@@ -391,6 +391,8 @@ the spectator page shows the history. Exit code: 0 stored, 2 it could not run.
 | `--ordo` | ini, `PATH`, `<root>/tools/Ordo/ordo` | Ordo for the rating list |
 | `--events` | `events.json` beside `--cache` | file that keeps the messages |
 | `--allow-control` | off | let the page start, stop, continue and delete runs and reorder the queue (with a token from other devices) |
+| `--autostart` | off | with `--queue`: start the tests of the queue by themselves, see [Starting in this order](#starting-in-this-order) |
+| `--autostart-interval` | 30 | seconds between two looks of `--autostart` |
 | `--keep-token` | off | with `--allow-control`: the same token again after a restart |
 | `--link` | | only show the links with the token of the server running on `--port` |
 | `--bot-log` | `<root>/lichess/lichess-bot/lichess_bot_auto_logs/lichess-bot.log` | log of lichess-bot |
