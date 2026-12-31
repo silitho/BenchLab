@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.40.5 (2026-12-31)
+
+- The clocks above and below the boards stay inside their boxes; a long player name takes two lines, a limited strength reads "@ 1600"; on narrow boards the word for the colour is left out, the dot shows it (ME-894).
+- The score curves of the running games stand at the same height and no longer jump: they come before the engines' lines (ME-895).
+
 ## 0.40.4 (2026-12-31)
 
 - "All tests at a glance": on a tablet held sideways the figures stand next to the name of the test, no longer at the far right (ME-893).

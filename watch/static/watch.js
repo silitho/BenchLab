@@ -259,7 +259,8 @@ function curve(svg,points,plies,mark,first,pick){
 const clock=s=>s==null?'':`${s>=3600?Math.floor(s/3600)+':':''}${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 function player(node,colour,name,extra,time,turn){
   node.dataset.colour=colour;asis(node.children[0]);
-  node.children[0].textContent=name??'';node.children[1].textContent=[colour==='white'?T('Weiß','White'):T('Schwarz','Black'),extra].filter(Boolean).join(' · ');node.children[2].textContent=clock(time);
+  // a limited strength is written as "@ 1600", so that it fits next to the clock
+  node.children[0].textContent=(name??'').replace(/ UCI_LimitStrength=true UCI_Elo=(\d+)/,' @ $1');node.children[0].title=name??'';node.children[1].textContent=[colour==='white'?T('Weiß','White'):T('Schwarz','Black'),extra].filter(Boolean).join(' · ');node.children[2].textContent=clock(time);
   node.classList.toggle('turn',!!turn);
 }
 
@@ -343,15 +344,17 @@ function liveGame(g){
     player(node,colour,name,null,t,turn);return node;
   };
   const head=el('p',`${T('Partie','Game')} ${g.number}`,'strong');if(g.san)head.append(' · ',kp(Math.ceil(g.plies/2)+(g.plies%2?'. ':'… ')+g.san));
-  card.append(head,bar('black',g.black),svg,bar('white',g.white),el('p',material(g.fen),'tiny'));
+  card.append(head,bar('black',g.black),svg,bar('white',g.white),el('p',material(g.fen),'tiny mat'));
+  // the curve stands above the lines that come and go, at the same height in every card
+  const chart=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  chart.setAttribute('class','curve');chart.setAttribute('viewBox','0 0 600 160');chart.setAttribute('preserveAspectRatio','none');
+  curve(chart,g.curve,g.plies,null,(g.clock.turn!=='b')===(g.plies%2===0));card.append(chart);
   for(const [c,label] of [['w',T('Weiß','White')],['b',T('Schwarz','Black')]]){
     const s=g.search[c];if(!s)continue;
     card.append(el('p',`${label}: ${value(s)} · ${T('Tiefe','depth')} ${s.depth??'–'}${s.nps?' · '+rate(s.nps):''}`,'line'));
     if(s.pv)card.append(asis(el('p',s.pv,'pv')));
   }
-  const chart=document.createElementNS('http://www.w3.org/2000/svg','svg');
-  chart.setAttribute('class','curve');chart.setAttribute('viewBox','0 0 600 160');chart.setAttribute('preserveAspectRatio','none');
-  curve(chart,g.curve,g.plies,null,(g.clock.turn!=='b')===(g.plies%2===0));card.append(chart);return card;
+  return card;
 }
 // From the drift of the LLR so far; only a rough guide, the LLR is a random walk
 function forecast(run){
