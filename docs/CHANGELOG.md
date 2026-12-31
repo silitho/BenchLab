@@ -2,6 +2,11 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## VERSION (2026-12-31)
+
+- Ready-made package: each release now has a ZIP for macOS and Linux with BenchLab and fastchess. Unpack, start `start.sh` (on macOS `start.command`), done; only Python 3.9 or newer is needed (ME-912).
+- The start script uses `server.py --open`, which opens the page in the browser (ME-912).
+
 ## 0.41.0 (2026-12-31)
 
 - Bayesian optimization (`bayes.py`, `gotune.py bayes`): the uncertainty of an iteration comes from its game pairs (both games of an opening), not from single games. Older state files are continued and shown as before (ME-910).

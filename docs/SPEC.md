@@ -335,6 +335,7 @@ installed. The page is in German or English (WATCH-12).
 | TOOL-08 | **Training positions:** self-play with fixed nodes; positions with result and score; continues after a stop. | A cut off line is removed, earlier positions stay. | ✓ 0.9.0 · ME-546 |
 | TOOL-09 | **JSON:** with `--json` the commands print one object with `exit`, `output` and their figures. | `status --json` of a run parses. | ✓ 0.9.0 · ME-542 |
 | TOOL-10 | **GitHub Action:** `action.yml` builds fastchess, checks the engine and optionally runs a short SPRT that fails only on rejection or an unusable run. | The workflow `action.yml`: SiCE passes with and without SPRT, an engine that moves illegally fails. | ✓ 0.9.0 · ME-543, ME-759 |
+| TOOL-11 | **Ready-made package:** each release has a ZIP per platform (macOS and Linux, x86_64 and arm64) with BenchLab and fastchess; `start.sh` (macOS also `start.command`) creates the test folder, starts the page and opens it. Python 3.9 or newer is the only requirement. | Unpacked as a user does it, the page answers and a short match runs with the fastchess of the package (`packaging/smoke.sh`). | ✓ VERSION · ME-912 |
 
 ## AI access (MCP)
 - MCP-1 `mcp/benchlab_mcp.py` is a Model Context Protocol server on standard input and output: protocol

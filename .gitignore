@@ -11,3 +11,4 @@ builds/
 versions.json
 bisect.json
 bayes_state.json
+dist/
