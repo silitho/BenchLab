@@ -54,7 +54,7 @@ LANG = {
                       ("Fehlersuche", ["Fehlersuche"])]),
 }
 
-pages, anchors = {}, {}
+pages, anchors, whole = {}, {}, {}
 for lang, d in LANG.items():
     help_, install = sections(read(d["help"])), sections(read(d["install"]))
     used = [h for _, hs in d["pages"] for h in hs]
@@ -62,6 +62,8 @@ for lang, d in LANG.items():
     pages[d["req"]] = (lang, d["help"], install.pop(d["req_head"]).replace("## 1. ", "## "))
     pages[d["inst"]] = (lang, d["install"], ("Step 1: [Requirements](Requirements)\n\n" if lang == "en" else
                                              "Schritt 1: [Voraussetzungen](Voraussetzungen)\n\n") + "\n".join(install.values()))
+    # A link to the section that has a page of its own leads to that page.
+    whole[(d["install"], anchor(d["req_head"]))] = d["req"]
     for name, heads in d["pages"]:
         pages[name] = (lang, d["help"], "\n".join(help_[h] for h in heads))
 pages["Specification"] = ("en", "docs/SPEC.md", read("docs/SPEC.md").split("\n", 1)[1].lstrip())
@@ -83,6 +85,8 @@ def links(name, source, text):
             return m.group(0)
         file, _, frag = target.partition("#")
         file = file or source
+        if (file, frag) in whole:
+            return "](%s)" % whole[(file, frag)]
         if frag:
             page = anchors[(file, frag)]
             return "](%s#%s)" % ("" if page == name else page, frag)

@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## No new version (2026-12-31)
+
+- Wiki: `tools/build_wiki.py` builds again; a link to the requirements section of the installation guide now leads to its wiki page (ME-925).
+
 ## 0.43.0 (2026-12-31)
 
 - Ready-made package: each release now has a ZIP for macOS and Linux with BenchLab and fastchess. Unpack, start `start.sh` (on macOS `start.command`), done; only Python 3.9 or newer is needed (ME-912).
