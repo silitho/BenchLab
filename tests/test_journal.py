@@ -105,6 +105,26 @@ class Log(unittest.TestCase):
         self.assertEqual([(e["event"], e["test"], e["comment"], e["tone"]) for e in got],
                          [("Test bestanden", "A", "370 Partien, +66,5 ± 20,9 Elo.", "good")])
 
+    def test_watch50_a_go_match_that_has_ended_is_not_called_aborted(self):  # ME-958
+        def match(name, *more):
+            self.run_folder(name)
+            lines = ['{"type":"start","engines":["new","old"],"size":9}',
+                     '{"type":"game_end","game":1,"black":"new","white":"old","result":"B+R","winner":"new"}', *more]
+            with open(os.path.join(self.dir, name, "events.ndjson"), "w", encoding="utf-8") as f:
+                f.write("\n".join(lines) + "\n")
+        match("done", '{"type":"finished","verdict":"none"}')
+        match("passed", '{"type":"finished","verdict":"H1"}')
+        match("cut")
+        old = journal.Journal(self.path)  # entries as versions before 0.44.2 wrote them
+        for name in ("done", "passed", "cut"):
+            old.add("problem", "Test läuft nicht mehr", "Test " + name, game="go", run=name, tone="warn")
+        box = self.box()
+        box.tidy()  # once at the start of the server
+        entries = {e["test"]: (e["event"], e["kind"], e["tone"]) for e in box.log.entries("en")}
+        self.assertEqual(entries, {"Test done": ("Test finished", "result", None),
+                                   "Test passed": ("Test passed", "result", "good"),
+                                   "Test cut": ("Test aborted", "problem", "warn")})
+
     def test_the_details_of_an_entry(self):
         self.run_folder("t")
         with open(os.path.join(self.dir, "t", "run.json"), "w", encoding="utf-8") as f:
