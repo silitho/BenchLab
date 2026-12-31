@@ -186,6 +186,21 @@ For round robin, gauntlet, knockout and Swiss tournaments.
   own settings apart from the same engine without them; if the engine under test has its own time
   control or node or depth limit, the tournament does not count for the current Elo (DASH-16). **[planned · ME-954]**
 
+## Openings from Polyglot books (OPEN)
+
+For round robin, gauntlet, knockout and Swiss tournaments; a book of a single engine is SET-2.
+
+- OPEN-1 `--openings FILE.bin` of a tournament takes a Polyglot book. BenchLab itself draws the start
+  positions from it (fastchess reads EPD and PGN only): from the start position, each move by its
+  weight in the book, up to `--book-depth` plies (16 by default) or until the book has no move. Every
+  pairing and pair of games gets its position as with an EPD file (SPRT-6). **[planned · ME-956]**
+- OPEN-2 The positions are different from each other as long as the book allows; if it has fewer than
+  needed, they repeat and `start` says so. The draw uses a seed kept with the run, so `resume`, tie-breaks
+  and a repeated run with that seed get the same positions. A file that is not a Polyglot book or has
+  no move for the start position ends the start with an error. **[planned · ME-956]**
+- OPEN-3 The tournament form offers the `.bin` files of the folder `books/` of the test folder beside
+  the built-in openings, with the depth; it takes no other path (FORM-2). **[planned · ME-956]**
+
 ## Go matches (GO)
 - GO-1 A folder of the test folder with an `events.ndjson` of `sigo-match` (`--events`, first line a
   `start` event) is a Go match. It is read only, only file growth is read, and it is never listed as a
