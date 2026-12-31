@@ -1,5 +1,9 @@
 # Changelog
 
+## No new version (2026-12-31)
+
+- Website: all pictures taken anew with the new layout, Go among the pictures of the home page and of the Features page, news on the new layout, the texts on the token brought up to date (ME-900).
+
 ## 0.40.7 (2026-12-31)
 
 - The Elo of your engine no longer comes from a match in which it was held back on purpose (limited strength, node speed, evaluation blur, skill level) (ME-898).
