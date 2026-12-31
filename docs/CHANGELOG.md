@@ -6,6 +6,8 @@ Everything listed here is done. The Linear issue of each change stands in bracke
 
 - Specification: knockout and Swiss tournaments and a form for new tournaments are specified (KO, SWISS, FORM, TOURN-8 to TOURN-10), not built yet (ME-948 to ME-953).
 
+- Specification: settings per engine (SET), adjudication rules in the tournament form (FORM-6) and two games per pairing as the Swiss default, not built yet (ME-954, ME-955, ME-949).
+
 ## 0.44.0 (2026-12-31)
 
 - Dashboard: pointing at a chart or tapping it shows name, value, 95 % range and games; a click leads to the test (ME-930).

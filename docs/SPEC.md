@@ -135,14 +135,14 @@ BenchLab seeds, draws and scores; fastchess only plays the single matches. Chess
 ## Swiss tournaments (SWISS)
 
 - SWISS-1 `tournament ENGINE ENGINE ENGINE … --swiss ROUNDS` starts a Swiss tournament of 3 or more
-  engines over 1 to (engines − 1) rounds. `--games` is the number of games per pairing, 1 by default.
+  engines over 1 to (engines − 1) rounds. `--games` is the number of games per pairing, 2 by default.
   KO-5 and KO-6 apply; `status` shows the standings and exits with 0 after the last round. **[planned · ME-949]**
 - SWISS-2 The first round pairs the upper half of the seeding (KO-2) with the lower half. Later rounds
   pair within equal points, upper half against lower half, moving an engine down where needed. No two
   engines meet twice; if no such pairing exists, the tournament ends early and says so. **[planned · ME-949]**
-- SWISS-3 With one game per pairing the engine that had White less often gets White (at equal counts
-  the higher seed alternates), and nobody gets the same colour three times in a row where another
-  pairing allows it. With more games the colours alternate on the same opening. **[planned · ME-949]**
+- SWISS-3 With two or more games per pairing the colours alternate on the same opening. With one game
+  per pairing the engine that had White less often gets White (at equal counts the higher seed
+  alternates), and nobody gets the same colour three times in a row where another pairing allows it. **[planned · ME-949]**
 - SWISS-4 With an odd number the lowest placed engine without a bye so far sits out and gets the
   points of a won pairing. **[planned · ME-949]**
 - SWISS-5 Order: points, Buchholz (sum of the opponents' points), Sonneborn-Berger, wins, name. The
@@ -152,7 +152,8 @@ BenchLab seeds, draws and scores; fastchess only plays the single matches. Chess
 
 - FORM-1 With `--allow-control` and the token the tournament page has a form "New tournament": name,
   kind (round robin, gauntlet, knockout, Swiss), engines, rounds (Swiss only), games per pairing or
-  match, time control, openings, games at the same time, threads and hash. Without control there is
+  match (Swiss: 2 by default), time control, openings, games at the same time, threads and hash, the
+  settings per engine (SET) and the adjudication rules (FORM-6). Without control there is
   no form and the server refuses the request (DASH-13, DASH-14). **[planned · ME-951]**
 - FORM-2 The engines offered are the executable files in the folder `engines/` of the test folder
   (`[paths] engines` changes it). The page takes no other path and uploads nothing; the server accepts
@@ -164,6 +165,26 @@ BenchLab seeds, draws and scores; fastchess only plays the single matches. Chess
   prepares the run (KO-6). **[planned · ME-951]**
 - FORM-5 The form is the only way the page creates a run; it is an exception to PAGE-3 and WATCH-01
   ("starts no engine") that exists only with `--allow-control`. **[planned · ME-951]**
+- FORM-6 The form sets the rules that end a game early (SPRT-19): resign (moves, score) or off, draw
+  (from move, moves, score) or off, preset to the defaults of `start`; and Syzygy tables (SPRT-10) on or
+  off, using the folder `[paths] tablebases`. Without that folder the switch is not offered. **[planned · ME-955]**
+
+## Settings per engine (SET)
+
+For round robin, gauntlet, knockout and Swiss tournaments.
+
+- SET-1 Every engine of a tournament can have its own threads, hash, time control, node or depth
+  limit and opening book; what is not set comes from the settings of the tournament. On the command
+  line `--set "ENGINE:threads=2,hash=128,tc=10+0.1"` (also `nodes=`, `depth=`, `book=`), once per
+  engine; the form has the same fields per chosen engine. **[planned · ME-954]**
+- SET-2 A book is used through the engine's own UCI options `OwnBook` and `BookFile`; an engine
+  without them is refused. The form offers the files of the folder `books/` of the test folder only. **[planned · ME-954]**
+- SET-3 An unknown engine or setting, or a value outside its limits, ends the start with an error
+  before a run folder is created. Threads of all games at the same time beyond the cores of the
+  computer are warned about. **[planned · ME-954]**
+- SET-4 Status, page and PGN name the settings that differ. The rating list shows an engine with its
+  own settings apart from the same engine without them; if the engine under test has its own time
+  control or node or depth limit, the tournament does not count for the current Elo (DASH-16). **[planned · ME-954]**
 
 ## Go matches (GO)
 - GO-1 A folder of the test folder with an `events.ndjson` of `sigo-match` (`--events`, first line a
