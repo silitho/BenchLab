@@ -3,7 +3,8 @@
 Version 0.44.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
-State (31.12.2026): every statement is implemented. Behind each one, ✓ means done, followed by the
+State (31.12.2026): every statement is implemented except those marked *planned*, which are specified
+but not built yet. Behind each one, ✓ means done, followed by the
 version that introduced it and the Linear issues that introduced or later changed it. Open issues that
 are not yet requirements are listed in `docs/FEATURE_Request.md`.
 
@@ -98,6 +99,71 @@ distributing games over several computers.
   header (WATCH-45); without a named tournament the default is one of the game asked for (`game=`). **[✓ 0.25.2 · ME-775, ME-866]**
 - TOURN-6 The figures of the engine under test (test card, dashboard) count its own games only, also
   in a round robin. **[✓ 0.16.0 · ME-734]**
+- TOURN-8 A knockout shows a tree instead of the crosstable: one column per round, per match both
+  engines, their points and single results; who advanced is bold, the running match is highlighted,
+  tie-breaks and byes are named. On a phone the rounds stand one below the other. **[planned · ME-950]**
+- TOURN-9 A Swiss tournament shows standings with points, games, wins, draws, losses, Buchholz and
+  Sonneborn-Berger, and below them the pairings round by round (board, White, Black, result or state),
+  chosen with one button per round; the running or latest round is shown first. **[planned · ME-950]**
+- TOURN-10 Knockout and Swiss tournaments keep the progress of TOURN-4, the list of finished games
+  with replay (WATCH-39) and the PGN download of all games; the list names round and match or board. **[planned · ME-950]**
+
+## Knockout tournaments (KO)
+
+BenchLab seeds, draws and scores; fastchess only plays the single matches. Chess only.
+
+- KO-1 `tournament ENGINE ENGINE ENGINE … --knockout` starts a knockout of 3 to 64 engines; the first
+  one named is the engine under test. The match options of `start` apply. `--games` is the number of
+  games per match, even, 4 by default. `--knockout`, `--swiss` and `--gauntlet` exclude each other. **[planned · ME-948]**
+- KO-2 Engines are seeded by their rating in `[reference]`; those without one follow in the order
+  named. The draw is the usual one (1 against the last, 1 and 2 can only meet in the final). If the
+  number is not a power of two, the highest seeds have a bye in the first round. **[planned · ME-948]**
+- KO-3 All games of a match are played, each opening with both colours. Who has more points advances.
+  On a tie two more games with a new opening follow, at most three times; if it is still a tie, the
+  higher seed advances, and status and page say so. **[planned · ME-948]**
+- KO-4 A round starts when every match of the round before is decided. `--concurrency` is the number
+  of games at the same time. The final decides the winner; there is no match for third place. **[planned · ME-948]**
+- KO-5 The tournament is one run: one run folder with copies of all programs and one `games.pgn` with
+  every game, tagged with round and match. `status` shows the rounds and exits with 0 once the winner
+  is known. `stop` and `resume` (SPRT-5) continue without playing a finished game again. **[planned · ME-948]**
+- KO-6 `--dry-run` prepares the tournament; it waits in the queue like any prepared run, with duration
+  estimated from the games without tie-breaks, and the queue buttons (WATCH-47) work on it. **[planned · ME-948]**
+- KO-7 Every game of a knockout or Swiss tournament counts in the rating list (WATCH-09). For the
+  current Elo (DASH-16) a tournament counts as one match of the engine under test: its games against
+  opponents of known rating, at least 40. Byes are not games. **[planned · ME-952]**
+
+## Swiss tournaments (SWISS)
+
+- SWISS-1 `tournament ENGINE ENGINE ENGINE … --swiss ROUNDS` starts a Swiss tournament of 3 or more
+  engines over 1 to (engines − 1) rounds. `--games` is the number of games per pairing, 1 by default.
+  KO-5 and KO-6 apply; `status` shows the standings and exits with 0 after the last round. **[planned · ME-949]**
+- SWISS-2 The first round pairs the upper half of the seeding (KO-2) with the lower half. Later rounds
+  pair within equal points, upper half against lower half, moving an engine down where needed. No two
+  engines meet twice; if no such pairing exists, the tournament ends early and says so. **[planned · ME-949]**
+- SWISS-3 With one game per pairing the engine that had White less often gets White (at equal counts
+  the higher seed alternates), and nobody gets the same colour three times in a row where another
+  pairing allows it. With more games the colours alternate on the same opening. **[planned · ME-949]**
+- SWISS-4 With an odd number the lowest placed engine without a bye so far sits out and gets the
+  points of a won pairing. **[planned · ME-949]**
+- SWISS-5 Order: points, Buchholz (sum of the opponents' points), Sonneborn-Berger, wins, name. The
+  next round is drawn when the round before is complete; the same results give the same draw. **[planned · ME-949]**
+
+## Tournament form (FORM)
+
+- FORM-1 With `--allow-control` and the token the tournament page has a form "New tournament": name,
+  kind (round robin, gauntlet, knockout, Swiss), engines, rounds (Swiss only), games per pairing or
+  match, time control, openings, games at the same time, threads and hash. Without control there is
+  no form and the server refuses the request (DASH-13, DASH-14). **[planned · ME-951]**
+- FORM-2 The engines offered are the executable files in the folder `engines/` of the test folder
+  (`[paths] engines` changes it). The page takes no other path and uploads nothing; the server accepts
+  names from that list only. The first engine chosen is the engine under test, and the form shows which. **[planned · ME-951]**
+- FORM-3 The form says before the start how many rounds and games come out. The server checks every
+  value as `sprt.py` does (SPRT-2) and within limits, passes it as a single argument without a shell,
+  and names what is wrong. **[planned · ME-951]**
+- FORM-4 "Start now" is refused while something else tests or measures (WATCH-47); "Add to the queue"
+  prepares the run (KO-6). **[planned · ME-951]**
+- FORM-5 The form is the only way the page creates a run; it is an exception to PAGE-3 and WATCH-01
+  ("starts no engine") that exists only with `--allow-control`. **[planned · ME-951]**
 
 ## Go matches (GO)
 - GO-1 A folder of the test folder with an `events.ndjson` of `sigo-match` (`--events`, first line a
