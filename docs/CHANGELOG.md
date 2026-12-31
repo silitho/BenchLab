@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.40.6 (2026-12-31)
+
+- "Now": the page no longer jumps while you watch a game: the section you look at stays where it is, and the cards of the running games keep their height (ME-897).
+
 ## 0.40.5 (2026-12-31)
 
 - The clocks above and below the boards stay inside their boxes; a long player name takes two lines, a limited strength reads "@ 1600"; on narrow boards the word for the colour is left out, the dot shows it (ME-894).

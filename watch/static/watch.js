@@ -350,9 +350,9 @@ function liveGame(g){
   chart.setAttribute('class','curve');chart.setAttribute('viewBox','0 0 600 160');chart.setAttribute('preserveAspectRatio','none');
   curve(chart,g.curve,g.plies,null,(g.clock.turn!=='b')===(g.plies%2===0));card.append(chart);
   for(const [c,label] of [['w',T('Weiß','White')],['b',T('Schwarz','Black')]]){
-    const s=g.search[c];if(!s)continue;
-    card.append(el('p',`${label}: ${value(s)} · ${T('Tiefe','depth')} ${s.depth??'–'}${s.nps?' · '+rate(s.nps):''}`,'line'));
-    if(s.pv)card.append(asis(el('p',s.pv,'pv')));
+    // both programs keep their two places, so that the card stays as high as it is
+    const s=g.search[c];
+    card.append(el('p',s?`${label}: ${value(s)} · ${T('Tiefe','depth')} ${s.depth??'–'}${s.nps?' · '+rate(s.nps):''}`:`${label}: –`,'line'),asis(el('p',s?.pv??'','pv')));
   }
   return card;
 }
@@ -1211,7 +1211,11 @@ async function refresh(){
   if(!document.hidden)try{
     const r=await fetch(api('state'),{cache:'no-store'});if(!r.ok)throw 0;
     state=Game.state(await r.json());got=Date.now();$('offline').hidden=true;
+    // what stands above may grow or shrink: the section looked at stays where it is
+    const middle=innerHeight/2,held=[...document.querySelectorAll('.view section')].find(e=>{const b=e.getBoundingClientRect();return b.height&&b.top<=middle&&b.bottom>middle});
+    const was=held?.getBoundingClientRect().top;
     summary();home();bot();ogsBot();runs();progress();testsuites();versions();events();balance();machine();queue();sources();opponents();health();allGames();dense();linked();view();
+    if(held&&scrollY>0){const moved=held.getBoundingClientRect().top-was;if(moved)scrollBy({top:moved,behavior:'instant'})}
   }catch(e){$('offline').hidden=false}
   setTimeout(refresh,3000);
 }
