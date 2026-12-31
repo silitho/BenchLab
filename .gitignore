@@ -11,3 +11,5 @@ builds/
 versions.json
 bisect.json
 bayes_state.json
+# local notes, not for the repository
+docs/COMPETITORS_Crucible.md
