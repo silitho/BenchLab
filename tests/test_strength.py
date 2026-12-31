@@ -39,6 +39,14 @@ class Current(unittest.TestCase):
         short = match(3, [["Ref", 6, 0, 4]], version="Mine 3")
         self.assertEqual(strength.current([old, new, short], {"ref": 3000})["version"], "Mine 2")
 
+    def test_dash16_a_match_with_a_held_back_engine_does_not_count(self):
+        full = match(1, [["Ref", 30, 0, 20]], version="Mine UCI_LimitStrength=false NpsLimit=0 OwnBook=false")
+        for held in ("UCI_LimitStrength=true UCI_Elo=1600", "UCI_LimitStrength=false NpsLimit=15000", "EvalBlur=40",
+                     "Skill Level=3"):
+            small = match(2, [["Ref", 20, 0, 30]], version="Mine " + held)
+            self.assertEqual(strength.current([full, small], {"ref": 3000})["elo"], 3070, held)
+            self.assertIsNone(strength.current([small], {"ref": 3000}), held)
+
     def test_dash16_no_value_if_all_points_went_one_way(self):
         self.assertIsNone(strength.current([match(1, [["Ref", 50, 0, 0]])], {"ref": 3000}))
 

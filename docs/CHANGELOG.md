@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.40.7 (2026-12-31)
+
+- The Elo of your engine no longer comes from a match in which it was held back on purpose (limited strength, node speed, evaluation blur, skill level) (ME-898).
+
 ## 0.40.6 (2026-12-31)
 
 - "Now": the page no longer jumps while you watch a game: the section you look at stays where it is, and the cards of the running games keep their height (ME-897).
