@@ -1,6 +1,6 @@
 # Testframeworks für Schachengines im Vergleich
 
-Stand: 31.12.2026. BenchLab ist mit **Version 0.40.9** und dem Linear-Backlog verglichen. Die anderen Werkzeuge sind auf dem Stand vom 27.12.2026 (qapla-engine-tester 0.7.0: 30.12.2026). Grundlage sind README, Dokumentation und teils Quelltext der Projekte; selbst ausprobiert (Linux, SiCE von `main`) wurden nur `fastchess --compliance`, `qapla-engine-tester --test` und ein kurzer SPRT mit Banksia. Wünsche stehen in [FEATURE_Request.md](FEATURE_Request.md).
+Stand: 31.12.2026. BenchLab ist mit **Version 0.42.0** und dem Linear-Backlog verglichen. Die anderen Werkzeuge sind auf dem Stand vom 27.12.2026 (qapla-engine-tester 0.7.0: 30.12.2026). Grundlage sind README, Dokumentation und teils Quelltext der Projekte; selbst ausprobiert (Linux, SiCE von `main`) wurden nur `fastchess --compliance`, `qapla-engine-tester --test` und ein kurzer SPRT mit Banksia. Wünsche stehen in [FEATURE_Request.md](FEATURE_Request.md).
 
 - [Feature-Vergleich](#feature-vergleich)
 - [Was andere haben und BenchLab fehlt](#was-andere-haben-und-benchlab-fehlt)
@@ -181,6 +181,8 @@ Diese Punkte stehen nicht in den Tabellen oben. Bei den anderen Werkzeugen sind 
 - **Partieregeln:** eigene Bedenkzeit je Seite, feste Zeit je Zug, einstellbare Schwellen für Aufgabe und Remis mit Probelauf (ME-839, ME-840)
 - **Prüfen des Testaufbaus:** Eichlauf, Einordnung gegen `UCI_Elo`-Stufen, Warnung bei Fremdlast, Prüfung der Eröffnungsdatei, Tempovergleich zweier Builds, erste Abweichung zweier Fassungen (ME-535 bis ME-541)
 - **Skripte und CI:** JSON-Ausgabe und GitHub Action (ME-542, ME-543)
+- **Prüfungen der Engine:** Mattaufgaben in EPD-Suiten (ME-905), Sanitizer-Meldungen und gespeichertes UCI-Protokoll (ME-906), gespiegelte Stellungen bekommen dieselbe statische Bewertung (ME-907), Suchvergleich zweier Builds bei fester Tiefe (ME-908)
+- **Bayes-Optimierung:** bis zu acht Werte, logarithmische Bereiche und Auswahlwerte (ME-911)
 - **Go:** Läufe von `sigo-match` anzeigen, SPSA und Bayes für SiGo (ME-752, ME-767)
 
 ## Was andere haben und BenchLab fehlt
@@ -201,17 +203,7 @@ Die Liste ist nicht vollständig: Sie nennt, was beim Vergleich aufgefallen ist.
 
 ## Geplant in BenchLab
 
-Aus dem Linear-Backlog. Nichts davon ist in 0.40.9 enthalten, deshalb zählt es in den Tabellen noch nicht mit.
-
-| Geplant | Issue | Stand |
-|---|---|---|
-| Mattaufgaben in EPD-Suiten auswerten (`dm`) | ME-905 | in Arbeit |
-| Sanitizer-Meldungen erkennen, UCI-Protokoll im Prüflauf speichern | ME-906 | in Arbeit |
-| Statische Bewertung auf Spiegelsymmetrie prüfen | ME-907 | in Arbeit |
-| Suchvergleich zweier Builds bei fester Tiefe | ME-908 | in Arbeit |
-| Eröffnungsbücher auswählen und nachladen | ME-886 | Idee, nicht freigegeben |
-
-Ob die anderen Werkzeuge diese vier Prüfungen haben, ist nicht geprüft. Eröffnungsbücher kann heute jedes Werkzeug mit EPD oder PGN vorgeben; EngineBattle liest auch Polyglot.
+Offen ist im Linear-Backlog nur eine Funktion: Eröffnungsbücher auswählen und nachladen (ME-886, Idee, nicht freigegeben). Eröffnungsbücher kann heute jedes Werkzeug mit EPD oder PGN vorgeben; EngineBattle liest auch Polyglot.
 
 Die übrigen offenen Issues (ME-596, ME-598, ME-604) betreffen die Organisation, keine Funktionen.
 
@@ -244,7 +236,7 @@ Die übrigen offenen Issues (ME-596, ME-598, ME-604) betreffen die Organisation,
 
 ## Abgleich der Testarten
 
-Geprüft am 26.12.2026 (BenchLab-Spalte: Stand 31.12.2026, 0.40.9; ◷ = geplant, noch nicht enthalten) gegen die [Übersicht im Chess Programming Wiki](https://www.chessprogramming.org/Engine_Testing), eine von Michael eingefügte Zusammenfassung, die SiCE-SPEC samt Tests und die [SPEC von BenchLab](SPEC.md). „SiCE“ meint das SiCE-Repository (Befehle, Tests, Werkzeuge). ✓ vorhanden, ◐ teilweise, – fehlt.
+Geprüft am 26.12.2026 (BenchLab-Spalte: Stand 31.12.2026, 0.42.0) gegen die [Übersicht im Chess Programming Wiki](https://www.chessprogramming.org/Engine_Testing), eine von Michael eingefügte Zusammenfassung, die SiCE-SPEC samt Tests und die [SPEC von BenchLab](SPEC.md). „SiCE“ meint das SiCE-Repository (Befehle, Tests, Werkzeuge). ✓ vorhanden, ◐ teilweise, – fehlt.
 
 | Testart | SiCE | BenchLab | Feature Request |
 |---|:---:|:---:|---|
@@ -252,9 +244,9 @@ Geprüft am 26.12.2026 (BenchLab-Spalte: Stand 31.12.2026, 0.40.9; ◷ = geplant
 | `bench`-Knotenzahl als Fingerabdruck | ✓ | ✓ | FR-2<br>ME-489 |
 | Zeitnot | ✓ | ✓ | FR-18<br>ME-505 |
 | Volle Hashtabelle unter Last | – | ◐ | FR-18<br>ME-505 |
-| Mattbewertungen | ✓ | – ◷ | ME-905 |
+| Mattbewertungen | ✓ | ✓ | ME-905 |
 | Ungültige UCI-Eingaben (Fuzzing) | ✓ | ✓ | FR-18<br>ME-505 |
-| Speicher- und Thread-Prüfer (Sanitizer, Valgrind) | ✓ | – ◷ | ME-906 |
+| Speicher- und Thread-Prüfer (Sanitizer, Valgrind) | ✓ | ◐ | ME-906 |
 | SPRT | ✓ | ✓ |  |
 | Feste Partienzahl und Gauntlet | ◐ | ✓ | FR-3<br>ME-491 |
 | STC, danach LTC | – | ✓ | FR-4<br>ME-492 |
@@ -262,7 +254,7 @@ Geprüft am 26.12.2026 (BenchLab-Spalte: Stand 31.12.2026, 0.40.9; ◷ = geplant
 | Eröffnungssätze | ✓ | ✓ | FR-11<br>ME-498 |
 | Teststellungen Win at Chess | ✓ | ✓ | FR-9<br>ME-496 |
 | Bratko-Kopec, LCT II, Strategic Test Suite | – | ◐ | FR-9<br>ME-496 |
-| Statische Bewertung an Stellungen | ✓ | – ◷ | ME-907 |
+| Statische Bewertung an Stellungen | ✓ | ◐ | ME-907 |
 | SPSA | ✓ | ✓ | FR-5<br>ME-490 |
 | Texel-Tuning | ✓ | ◐ | FR-15 |
 | NNUE-Training | – | – |  |
@@ -270,11 +262,11 @@ Geprüft am 26.12.2026 (BenchLab-Spalte: Stand 31.12.2026, 0.40.9; ◷ = geplant
 | Rangliste | – | ✓ |  |
 | Wertung auf Rating-Listen (CCRL) | ◐ | – | FR-3<br>ME-491 |
 | Partien gegen Menschen und Bots (Server) | ✓ | ◐ |  |
-| Protokoll und Profiling | ◐ | – ◷ | ME-906 |
-| Such-Statistiken (Trefferquoten der Heuristiken) | – | – ◷ | ME-908 |
+| Protokoll und Profiling | ◐ | ◐ | ME-906 |
+| Such-Statistiken (Trefferquoten der Heuristiken) | – | – | ME-908 |
 | Ähnlichkeit zu anderen Engines | – | – |  |
 
-Die mit FR- genannten Wünsche sind umgesetzt. ME-905 bis ME-908 sind in Arbeit.
+Die genannten Wünsche und Issues sind umgesetzt.
 
 **Anmerkungen**
 
@@ -282,24 +274,24 @@ Die mit FR- genannten Wünsche sind umgesetzt. ME-905 bis ME-908 sind in Arbeit.
 - **`bench`-Knotenzahl als Fingerabdruck:** SPEC TOOL-01, CI auf drei Systemen; BenchLab prüft sie seit 0.3.0 vor dem SPRT
 - **Zeitnot:** SiCE-Zeittests; BenchLab Stresstest mit 1 ms und Zeitverluste im Match
 - **Volle Hashtabelle unter Last:** BenchLab sucht im Stresstest mit 1 MB Hash, kein Dauerlasttest
-- **Mattbewertungen:** SRC-05, Mattlöser; engine-eigene Tests
+- **Mattbewertungen:** SiCE SRC-05, Mattlöser; BenchLab wertet `dm` in EPD-Suiten aus (seit 0.42.0)
 - **Ungültige UCI-Eingaben (Fuzzing):** SiCE ERR-07, 10 000 Zeilen; BenchLab Stresstest
-- **Speicher- und Thread-Prüfer (Sanitizer, Valgrind):** den Build macht die Engine; geplant ist, dass der Prüflauf Sanitizer-Meldungen erkennt (ohne Valgrind)
+- **Speicher- und Thread-Prüfer (Sanitizer, Valgrind):** den Build macht die Engine; der Prüflauf von BenchLab erkennt Sanitizer-Meldungen (seit 0.42.0, ohne Valgrind)
 - **Feste Partienzahl und Gauntlet:** BenchLab seit 0.4.0
 - **STC, danach LTC:** BenchLab seit 0.4.0 mit `--ltc`
 - **Feste Knotenzahl oder Tiefe im Match:** BenchLab seit 0.4.0
 - **Eröffnungssätze:** EPD
 - **Teststellungen Win at Chess:** SiCE 300 Stellungen, NFR-04; BenchLab `epd.py` mit eigener Datei
 - **Bratko-Kopec, LCT II, Strategic Test Suite:** auswertbar, die Dateien liegen nicht bei (Lizenz vorher prüfen)
-- **Statische Bewertung an Stellungen:** `eval`-Tests
+- **Statische Bewertung an Stellungen:** BenchLab prüft nur die Spiegelsymmetrie (seit 0.42.0), keine Sollwerte
 - **Texel-Tuning:** SiCE `tuner`; BenchLab sammelt nur die Stellungen
 - **NNUE-Training:** bewusst: SiCE ist ohne NNUE (ZIEL-01)
 - **Match-Statistik (Elo, LOS, Pentanomial):** über fastchess
 - **Rangliste:** Ordo
 - **Wertung auf Rating-Listen (CCRL):** nur Schätzung; als Idee ME-347 im Backlog
 - **Partien gegen Menschen und Bots (Server):** Lichess-Bot; BenchLab zeigt ihn an
-- **Protokoll und Profiling:** SiCE mit Debug-Log und `speedtest`; geplant ist nur das Speichern des UCI-Protokolls im Prüflauf, kein Profiling
-- **Such-Statistiken (Trefferquoten der Heuristiken):** nur die Engine kennt sie; geplant ist der Vergleich von Knoten, Zeit und bestem Zug bei fester Tiefe
+- **Protokoll und Profiling:** SiCE mit Debug-Log und `speedtest`; BenchLab speichert das UCI-Protokoll des Prüflaufs (seit 0.42.0), kein Profiling
+- **Such-Statistiken (Trefferquoten der Heuristiken):** nur die Engine kennt sie; BenchLab vergleicht Knoten, Zeit und bester Zug bei fester Tiefe (seit 0.42.0), aber keine Trefferquoten
 - **Ähnlichkeit zu anderen Engines:** für SiCE bisher kein Bedarf
 
 Zur eingefügten Zusammenfassung: Texel-Tuning ist schneller als SPSA, ersetzt es aber nicht. Texel passt die Bewertung an, SPSA die Suche.
@@ -344,7 +336,7 @@ Von 27 Features und 12 Testarten:
 
 ## qapla-engine-tester 0.7.0 gegen BenchLab
 
-Der genaue Vergleich vom 30.12.2026 (qapla `7f9c956` gegen BenchLab 0.27.6, unter Linux mit SiCE ausprobiert), hier auf BenchLab 0.40.9 gebracht.
+Der genaue Vergleich vom 30.12.2026 (qapla `7f9c956` gegen BenchLab 0.27.6, unter Linux mit SiCE ausprobiert), hier auf BenchLab 0.42.0 gebracht.
 
 - Der Prüflauf von BenchLab läuft mit qapla 0.7.0 unverändert und bestand: 24 Prüfungen, bei SiCE 140 Optionen ohne Verstoß.
 - Neu in qapla 0.7.0: Partienachanalyse, Chess960, je Engine eine eigene Bedenkzeitart, CLOP zeigt den Einfluss jedes Werts, Qapla-Bücher.
@@ -352,7 +344,7 @@ Der genaue Vergleich vom 30.12.2026 (qapla `7f9c956` gegen BenchLab 0.27.6, unte
 **Was qapla weiter besser kann**
 
 - **Systeme:** Windows ohne WSL2, ein fertiges Programm ohne weitere Pakete. BenchLab braucht Python und fastchess.
-- **Verhalten der Engine:** viele Prüfungen zu Protokoll, Zeit, Ponder und `info`-Zeilen. BenchLab nutzt dafür qapla und ergänzt Perft und Stresstest.
+- **Verhalten der Engine:** viele Prüfungen zu Protokoll, Zeit, Ponder und `info`-Zeilen. BenchLab nutzt dafür qapla und ergänzt Perft, Stresstest, Spiegelsymmetrie und Sanitizer-Meldungen.
 - **Nachanalyse:** ganze PGN-Dateien. BenchLab rechnet nur verlorene Bot-Partien nach.
 - **Bedenkzeit und Protokolle:** Uhr mit Zugzahl, Ponder, XBoard.
 - **Ohne Zusatzprogramm:** eigene Partiesteuerung.
