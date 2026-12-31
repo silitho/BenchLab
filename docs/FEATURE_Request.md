@@ -201,6 +201,8 @@ Ohne FR-Nummer. Fehlerbehebungen und reine Testarbeiten stehen nicht hier, sonde
 | ME-838 | Verlorene Bot-Partien rückwärts nachrechnen | erledigt (0.29.0) |
 | ME-839 | Eigene Bedenkzeit je Seite und feste Zeit je Zug | erledigt (0.29.0) |
 | ME-840 | Einstellbare Schwellen für Aufgabe und Remis | erledigt (0.29.0) |
+| ME-910 | Bayes-Optimierung wertet Partiepaare | erledigt (0.41.0) |
+| ME-911 | Bayes-Optimierung mit bis zu acht Werten, log-Bereichen und Auswahlwerten | erledigt (0.41.0) |
 
 ### Go
 

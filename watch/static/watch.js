@@ -918,7 +918,11 @@ function runCurves(run){
 }
 function bayesCurves(b){
   const grid=el('div',null,'params');
-  for(const p of b.params)grid.append(chart(`${p.name}: Start ${fine(p.start)}, ${T('am besten','best')} ${fine(p.best)}`,p.line,[[50,T('gleich stark','even')]],'',[fine(p.line[0][0]),fine(p.line[p.line.length-1][0]),true],p.tried??[]));
+  for(const p of b.params){
+    const at=x=>p.log?Math.log(x):x,shown=v=>p.choices?v:fine(v),ends=p.choices?[p.choices[0],p.choices[p.choices.length-1]]:[fine(p.line[0][0]),fine(p.line[p.line.length-1][0])];
+    grid.append(chart(`${p.name}: Start ${shown(p.start)}, ${T('am besten','best')} ${shown(p.best)}`,p.line.map(([x,y,e])=>[at(x),y,e]),[[50,T('gleich stark','even')]],'',[...ends,true],(p.tried??[]).map(([x,y])=>[at(x),y])));
+    if(p.choices)grid.lastChild.append(asis(el('p',p.choices.join(' · '),'tiny')));
+  }
   return[el('p',T('Geschätzte Punkte in % gegen die Startwerte, mit 95-%-Bereich. Die Punkte sind die gemessenen Runden.','Estimated score in % against the start values, with the 95 % range. The dots are the measured iterations.'),'tiny'),grid,
     chart(T('Verlauf der Suche: bisher beste Punkte','Course of the search: best score so far'),b.course.map(([x,,y])=>[x,y]),[[50,T('gleich stark','even')]],T('Runde','Iteration'),null,b.course.map(([x,y])=>[x,y]))];
 }

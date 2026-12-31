@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.40.9. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.41.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 State (31.12.2026): every statement is implemented. Behind each one, ✓ means done, followed by the
@@ -151,7 +151,7 @@ distributing games over several computers.
   tile with its latest Elo and the course over its matches, seen from the same engine. Ratings: with Ordo
   over the finished games of engines with their own names (not "neu" and "alt"). **[✓ 0.23.0 · ME-766, ME-774, ME-777, ME-866]**
 - GO-12 `spsa/gotune.py` tunes settings of `sigo` with `--set` by SPSA (`name,value,min,max,c_end[,r_end]`)
-  or Bayesian optimization (one to three, `name,min,max,start`); `sigo-match` plays every step, settings may
+  or Bayesian optimization (at most eight, `name,min,max,start[,log]`); `sigo-match` plays every step, settings may
   be fractions. The state file is written after each step and continues the run. A match that fails or
   whose games are all lost by faults ends it with an error. The dashboard shows these tunings under "Go". **[✓ 0.24.0 · ME-767]**
 
@@ -220,7 +220,16 @@ distributing games over several computers.
   spectator page shows them. *(page checked by hand)* **[✓ 0.6.0 · ME-500]**
 
 ## Bayesian optimization (BAYES)
-- BAYES-1 `bayes.py` takes one to three UCI options and moves towards the values with the best score. **[✓ 0.6.0 · ME-501]**
+- BAYES-1 `bayes.py` takes UCI options (at most eight) and moves towards the values with the best score. **[✓ 0.6.0 · ME-501, ME-911]**
+- BAYES-2 The two games of one opening with swapped colours count as one measurement: the uncertainty of
+  an iteration comes from its game pairs, so pairs that cancel out leave less of it than pairs that are
+  won or lost as a whole. State files without pairs can be continued and shown. The same holds for
+  `gotune.py bayes`. **[✓ 0.41.0 · ME-910]**
+- BAYES-3 A range can be logarithmic (`name,min,max[,start],log`, `min` above 0): equal factors weigh
+  the same, so 16 to 64 counts as much as 64 to 256. **[✓ 0.41.0 · ME-911]**
+- BAYES-4 A setting can be a choice (`name,a|b|c[,start]`), also a check (`true|false`) or combo option;
+  a value the engine does not take is refused. Page, dashboard and MCP show choices by their names. **[✓ 0.41.0 · ME-911]**
+- BAYES-5 Four to eight settings are accepted and searched; more are refused. **[✓ 0.41.0 · ME-911]**
 
 ## Tuning positions (POS)
 - POS-1 `positions.py` writes quiet positions with the result of their game, each once, and leaves out

@@ -35,17 +35,33 @@ def seconds(etime):
 
 
 def read(path):
-    """(params, observations) of a state file, or None if it is something else."""
+    """(params, observations) of a state file, or None if it is something else. An observation is
+    (values, score, games) and, from 0.41.0, the game pairs by their points."""
     try:
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
-        params = [{k: p[k] for k in ("name", "min", "max", "start")} for p in data["params"]]
         number = float if data.get("go") else int
-        observations = [([number(x) for x in v], float(s), int(n)) for v, s, n in data["observations"]]
-    except (OSError, ValueError, KeyError, TypeError):
-        return None
-    if not 1 <= len(params) <= 3 or not observations or any(p["max"] <= p["min"] for p in params) \
-            or any(len(v) != len(params) or n < 1 for v, _, n in observations):
+        params = []
+        for p in data["params"]:
+            if "choices" in p:
+                params.append({"name": p["name"], "choices": [str(c) for c in p["choices"]], "start": str(p["start"])})
+            else:
+                params.append({k: p[k] for k in ("name", "min", "max", "start")})
+                if p.get("log"):
+                    params[-1]["log"] = True
+        if not 1 <= len(params) <= bayes.MAX_PARAMS or not data["observations"]:
+            return None
+        if any(("choices" not in p and p["max"] <= p["min"]) or (p.get("log") and p["min"] <= 0) for p in params):
+            return None
+        observations = []
+        for row in data["observations"]:
+            values, score, games = row[:3]
+            if len(values) != len(params) or int(games) < 1:
+                return None
+            values = [str(x) if "choices" in p else number(x) for p, x in zip(params, values)]
+            pairs = [[int(n) for n in row[3]]] if len(row) > 3 else []
+            observations.append((values, float(score), int(games), *pairs))
+    except (OSError, ValueError, KeyError, TypeError, IndexError):
         return None
     return params, observations
 
@@ -60,31 +76,41 @@ def is_go(path):
 
 
 def view(params, observations):
-    """Best values, one cut through the estimated landscape per parameter and the course of the search."""
-    scaled = [(bayes.unit(params, v), s, n) for v, s, n in observations]
+    """Best values, one cut through the estimated landscape per parameter and the course of the search.
+    A row of a cut is [value, score in %, 95 % range]; for a choice the value is its position in
+    "choices", also in the measured dots."""
+    scaled = bayes.scaled(params, observations)
     predict = bayes.model(scaled)
     best, _ = bayes.best_point(params, scaled, random.Random(1))
     cuts = []
     for i, p in enumerate(params):
-        whole = not isinstance(p["min"], float)
-        xs = sorted({(round if whole else lambda x: round(x, 6))(p["min"] + (p["max"] - p["min"]) * k / (POINTS - 1))
-                     for k in range(POINTS)})
+        choices = p.get("choices")
+        if choices:
+            xs = choices
+        else:
+            xs = sorted({bayes.value_at(p, k / (POINTS - 1)) for k in range(POINTS)})
+
+        def position(value):
+            return choices.index(value) if choices else value
         line = []
         for x in xs:
             point = best[:i] + [x] + best[i + 1:]
             mean, deviation = predict(bayes.unit(params, point))
-            line.append([x, round(100 * (0.5 + mean), 2), round(196 * deviation, 2)])
+            line.append([position(x), round(100 * (0.5 + mean), 2), round(196 * deviation, 2)])
         means = [row[1] for row in line]
-        cuts.append({"name": p["name"], "start": p["start"], "best": best[i], "line": line,
-                     "effect": round(max(means) - min(means), 2),
-                     "tried": [[v[i], round(100 * s, 1)] for v, s, _ in observations]})
+        cut = {"name": p["name"], "start": p["start"], "best": best[i], "line": line,
+               "effect": round(max(means) - min(means), 2),
+               "tried": [[position(o[0][i]), round(100 * o[1], 1)] for o in observations
+                         if not choices or o[0][i] in choices]}
+        cut.update({k: p[k] for k in ("choices", "log") if k in p})
+        cuts.append(cut)
     total = sum(c["effect"] for c in cuts)
     for c in cuts:
         c["share"] = round(100 * c["effect"] / total) if total else None
     course, top = [], 0.0
-    for i, (_, score, _) in enumerate(observations, 1):
-        top = max(top, 100 * score)
-        course.append([i, round(100 * score, 1), round(top, 1)])
+    for i, o in enumerate(observations, 1):
+        top = max(top, 100 * o[1])
+        course.append([i, round(100 * o[1], 1), round(top, 1)])
     return {"params": cuts, "course": course, "iterations": len(observations)}
 
 
@@ -150,11 +176,11 @@ class Views:
             name = os.path.relpath(path, self.root) if path else found["--state"]
             out[name] = {"id": name, "folder": os.path.dirname(name), "running": True, "elapsed": elapsed,
                          "iteration": len(observations), "total": total,
-                         "games": sum(n for _, _, n in observations), "total_games": total * pairs * 2}
+                         "games": sum(o[2] for o in observations), "total_games": total * pairs * 2}
         for path in self.found:
             name = os.path.relpath(path, self.root)
             data = None if name in out else read(path)
             if data:
                 out[name] = {"id": name, "folder": os.path.dirname(name), "running": False,
-                             "games": sum(n for _, _, n in data[1])}
+                             "games": sum(o[2] for o in data[1])}
         return list(out.values())
