@@ -259,7 +259,8 @@ function curve(svg,points,plies,mark,first,pick){
 const clock=s=>s==null?'':`${s>=3600?Math.floor(s/3600)+':':''}${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 function player(node,colour,name,extra,time,turn){
   node.dataset.colour=colour;asis(node.children[0]);
-  node.children[0].textContent=name??'';node.children[1].textContent=[colour==='white'?T('Weiß','White'):T('Schwarz','Black'),extra].filter(Boolean).join(' · ');node.children[2].textContent=clock(time);
+  // a limited strength is written as "@ 1600", so that it fits next to the clock
+  node.children[0].textContent=(name??'').replace(/ UCI_LimitStrength=true UCI_Elo=(\d+)/,' @ $1');node.children[0].title=name??'';node.children[1].textContent=[colour==='white'?T('Weiß','White'):T('Schwarz','Black'),extra].filter(Boolean).join(' · ');node.children[2].textContent=clock(time);
   node.classList.toggle('turn',!!turn);
 }
 
