@@ -3,6 +3,11 @@
 #pick{margin:0}
 .cross th,.cross td{text-align:center;padding:6px 8px;border:1px solid var(--line)}
 .cross th.name,.cross td.name{text-align:left;position:sticky;left:0;background:var(--card)}
+/* Long engine names and long rows of results wrap, so the table fits its card. With very many engines it still
+   scrolls sideways; the names and the points then stay in sight. */
+.cross th.name,.cross td.name{white-space:normal;overflow-wrap:anywhere;min-width:11em}
+.cross td small{white-space:normal;word-break:break-all;min-width:6.5ch;margin:auto}
+@media (min-width:601px){.cross tr>:last-child{position:sticky;right:0;background:var(--card)}}
 .cross td.self{background:var(--soft)}
 .cross td b{display:block}.cross td small{display:block;color:var(--dim);letter-spacing:2px}
 .cross td small.last{letter-spacing:0}

@@ -31,7 +31,7 @@ import queueplan  # noqa: E402
 import sources  # noqa: E402
 
 # Python programs that test or measure; "sprt.py" is busy unless it only looks.
-TOOLS = ("spsa.py", "gotune.py", "bayes.py", "datagen.py", "speed.py", "parallel.py", "quiet.py", "epd.py", "check.py",
+TOOLS = ("spsa.py", "gotune.py", "bayes.py", "datagen.py", "speed.py", "depth.py", "parallel.py", "quiet.py", "epd.py", "check.py",
          "history.py")
 # These only name a program in their arguments; what they start shows up as a process of its own.
 ONLOOKERS = ("sh", "bash", "zsh", "dash", "grep", "pgrep", "tail", "less", "vim", "nano", "man", "ssh")

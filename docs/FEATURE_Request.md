@@ -203,6 +203,10 @@ Ohne FR-Nummer. Fehlerbehebungen und reine Testarbeiten stehen nicht hier, sonde
 | ME-840 | Einstellbare Schwellen für Aufgabe und Remis | erledigt (0.29.0) |
 | ME-910 | Bayes-Optimierung wertet Partiepaare | erledigt (0.41.0) |
 | ME-911 | Bayes-Optimierung mit bis zu acht Werten, log-Bereichen und Auswahlwerten | erledigt (0.41.0) |
+| ME-905 | Mattaufgaben (dm) in Testsätzen auswerten | erledigt (0.42.0) |
+| ME-906 | Sanitizer-Meldungen erkennen und UCI-Protokoll im Prüflauf | erledigt (0.42.0) |
+| ME-907 | Statische Bewertung auf Spiegelsymmetrie prüfen | erledigt (0.42.0) |
+| ME-908 | Suchvergleich zweier Builds bei fester Tiefe | erledigt (0.42.0) |
 
 ### Go
 

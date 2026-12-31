@@ -12,8 +12,11 @@ class Gone(Exception):
 
 
 class Engine:
-    def __init__(self, path, args=(), timeout=20):
+    def __init__(self, path, args=(), timeout=20, log=None):
+        """log: a file that gets every line sent (>) and received (<), appended."""
         self.timeout = timeout
+        self.log = open(log, "a", encoding="utf-8", errors="replace") if log else None
+        self.lock = threading.Lock()
         self.process = subprocess.Popen([path, *args], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                         stderr=subprocess.STDOUT)
         self.lines = queue.Queue()
@@ -26,10 +29,18 @@ class Engine:
 
     def _read(self):
         for raw in self.process.stdout:
-            self.lines.put(raw.decode("utf-8", "replace").strip())
+            line = raw.decode("utf-8", "replace").strip()
+            self._note("< " + line)
+            self.lines.put(line)
         self.lines.put(None)
 
+    def _note(self, text):
+        with self.lock:
+            if self.log and not self.log.closed:
+                self.log.write(text[:1000] + "\n")
+
     def send(self, text):
+        self._note("> " + text)
         try:
             self.process.stdin.write(text.encode("utf-8", "replace") + b"\n")
             self.process.stdin.flush()
@@ -64,7 +75,8 @@ class Engine:
     def close(self):
         try:
             self.send("quit")
-            self.process.wait(timeout=3)
+            # with a log the output at the end matters (a leak report takes a while)
+            self.process.wait(timeout=60 if self.log else 3)
         except (Gone, subprocess.TimeoutExpired):
             self.process.kill()
             self.process.wait()
@@ -74,3 +86,6 @@ class Engine:
                 pipe.close()
             except OSError:
                 pass
+        with self.lock:
+            if self.log:
+                self.log.close()

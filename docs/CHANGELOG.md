@@ -2,10 +2,22 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
-## VERSION (2026-12-31)
+## 0.43.0 (2026-12-31)
 
 - Ready-made package: each release now has a ZIP for macOS and Linux with BenchLab and fastchess. Unpack, start `start.sh` (on macOS `start.command`), done; only Python 3.9 or newer is needed (ME-912).
 - The start script uses `server.py --open`, which opens the page in the browser (ME-912).
+
+## 0.42.0 (2026-12-31)
+
+- Test positions: mates in N (`dm`) are evaluated and counted as found, longer, shorter or missed; `--go-mate` searches them with `go mate N` (ME-905).
+- Engine check: a sanitizer report in the engine's output fails the check; what perft and the stress test exchanged with the engine is kept (ME-906).
+- Engine check: mirrored positions must get the same static evaluation from `eval`; `--no-eval` leaves it out (ME-907).
+- New `bench/depth.py`: compares nodes, time, selective depth and best moves of two builds at a fixed depth (ME-908).
+- Engine check: the perft comparison works with Stockfish, which answers `isready` before the count is printed (ME-909).
+
+## 0.41.1 (2026-12-31)
+
+- Tournament page: the last column of the crosstable is no longer cut off. Long engine names and results wrap; if very many engines make the table scroll anyway, the points stay in sight (ME-913).
 
 ## 0.41.0 (2026-12-31)
 

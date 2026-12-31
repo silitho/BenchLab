@@ -4,7 +4,7 @@ Test tools for UCI chess engines: find out whether a change makes your engine st
 tests live in your home network, tune search constants and measure speed on a quiet machine.
 Python 3.9 or newer, standard library only (tuning also needs `python-chess`). macOS and Linux. On Windows only through
 [WSL2](INSTALL.md#windows-with-wsl2-untested), which is untested.
-Version 0.41.0.
+Version 0.43.0.
 
 [Website](https://silitho.github.io/BenchLab/) · [Deutsch](README_de.md) · [Installation](INSTALL.md) · [Help](help.md) · [Requirements](docs/SPEC.md) · [Changelog](docs/CHANGELOG.md)
 
@@ -47,9 +47,11 @@ test takes. Before a match it runs `bench` on both programs, so that a wrong or 
 
 **Engine check** (`check/check.py`): protocol, options and time handling, with
 `fastchess --compliance` and, if installed, qapla-engine-tester, plus perft against known node
-counts and a stress test with broken input and very short time.
+counts, a stress test with broken input and very short time, the symmetry of the static evaluation and
+sanitizer reports.
 
-**Test positions** (`epd/epd.py`): runs an EPD suite and keeps the solved positions per version.
+**Test positions** (`epd/epd.py`): runs an EPD suite and keeps the solved positions per version, mates in N
+(`dm`) included.
 
 **Chess960**: matches, engine check, replay and live boards (`--chess960`).
 
@@ -107,7 +109,7 @@ bars and Bayesian optimization. Tests are started and stopped in the queue of th
 reads the results and the queue and, if you allow it, starts and stops matches.
 
 **Checking the setup**: calibration run, rating against `UCI_Elo` levels, warning about foreign load,
-opening file check (`sprt/openings.py`), speed comparison of two builds (`bench/speed.py`), the first
+opening file check (`sprt/openings.py`), speed comparison of two builds (`bench/speed.py`), search comparison at a fixed depth (`bench/depth.py`), the first
 different move of two versions (`history/diverge.py`), perft differences narrowed to the move.
 
 **Training positions** (`tune/datagen.py`): from self-play at a fixed number of nodes.
