@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.41.1 (2026-12-31)
+
+- Tournament page: the last column of the crosstable is no longer cut off. Long engine names and results wrap; if very many engines make the table scroll anyway, the points stay in sight (ME-913).
+
 ## 0.41.0 (2026-12-31)
 
 - Bayesian optimization (`bayes.py`, `gotune.py bayes`): the uncertainty of an iteration comes from its game pairs (both games of an opening), not from single games. Older state files are continued and shown as before (ME-910).

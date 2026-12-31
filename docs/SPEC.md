@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.41.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.41.1. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 State (31.12.2026): every statement is implemented. Behind each one, ✓ means done, followed by the
