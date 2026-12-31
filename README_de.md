@@ -4,7 +4,7 @@ Testwerkzeuge für UCI-Schachengines: herausfinden, ob eine Änderung die Engine
 Tests live im Heimnetz verfolgen, Suchkonstanten abstimmen und das Tempo auf einem ruhigen Rechner
 messen. Python 3.9 oder neuer, nur Standardbibliothek (die Abstimmung braucht zusätzlich
 `python-chess`). macOS und Linux. Unter Windows
-nur über [WSL2](INSTALL_de.md#windows-mit-wsl2-ungetestet), das ist ungetestet. Version 0.41.1.
+nur über [WSL2](INSTALL_de.md#windows-mit-wsl2-ungetestet), das ist ungetestet. Version 0.42.0.
 
 [Webseite](https://silitho.github.io/BenchLab/de/) · [English](README.md) · [Installation](INSTALL_de.md) · [Hilfe](help_de.md) · [Anforderungen](docs/SPEC.md) · [Änderungen](docs/CHANGELOG.md)
 
@@ -48,10 +48,11 @@ schätzt ein Befehl die Dauer. Vor dem Match läuft `bench` in beiden Programmen
 
 **Engine-Prüflauf** (`check/check.py`): Protokoll, Optionen und Zeitverhalten, mit
 `fastchess --compliance` und, falls installiert, qapla-engine-tester, dazu Perft gegen bekannte
-Knotenzahlen und ein Stresstest mit kaputten Eingaben und sehr wenig Zeit.
+Knotenzahlen, ein Stresstest mit kaputten Eingaben und sehr wenig Zeit, die Symmetrie der statischen
+Bewertung und Sanitizer-Meldungen.
 
 **Teststellungen** (`epd/epd.py`): rechnet einen EPD-Testsatz und merkt sich die gelösten Stellungen
-je Version.
+je Version, auch Mattaufgaben (`dm`).
 
 **Gleichzeitige Partien** (`bench/parallel.py`): wie viele Partien der Rechner spielt, ohne langsamer
 zu werden.
@@ -113,7 +114,7 @@ Ergebnisse und die Warteschlange liest und, wenn du es erlaubst, Matches startet
 angepasst (`sprt.py nps`, `reference_nps`).
 
 **Aufbau prüfen**: Eichlauf, Einordnung gegen `UCI_Elo`-Stufen, Warnung bei Fremdlast, Prüfung der
-Eröffnungsdatei (`sprt/openings.py`), Tempovergleich zweier Builds (`bench/speed.py`), erste Abweichung
+Eröffnungsdatei (`sprt/openings.py`), Tempovergleich zweier Builds (`bench/speed.py`), Suchvergleich bei fester Tiefe (`bench/depth.py`), erste Abweichung
 zweier Fassungen (`history/diverge.py`), Perft-Fehler bis zum Zug eingegrenzt.
 
 **Trainingsstellungen** (`tune/datagen.py`): aus Selbstspiel mit fester Knotenzahl.

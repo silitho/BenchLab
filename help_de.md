@@ -318,7 +318,7 @@ Findet Fehler im Verhalten einer Engine, ohne ein Match. Sinnvoll vor einer Ver�
 
 Er führt `fastchess --compliance` aus (Start, UCI-Befehle, Stellungen) und, falls installiert,
 [qapla-engine-tester](https://github.com/Mangar2/qapla-engine-tester) `--test` (Optionen,
-Zeitverhalten, Partien gegen sich selbst). Danach prüft BenchLab selbst zwei Dinge:
+Zeitverhalten, Partien gegen sich selbst). Danach prüft BenchLab selbst Folgendes:
 
 - **Perft**: zählt die Stellungen von sechs bekannten Teststellungen und vergleicht sie mit den
   [veröffentlichten Zahlen](https://www.chessprogramming.org/Perft_Results). Eine Abweichung heißt:
@@ -326,6 +326,16 @@ Zeitverhalten, Partien gegen sich selbst). Danach prüft BenchLab selbst zwei Di
 - **Stresstest**: kaputte und zufällige Befehle, Uhren mit 1 ms, `stop` direkt nach `go infinite`,
   eine Suche mit 1 MB Hash und eine Partie mit 400 Zügen. Die Engine muss am Leben bleiben und mit
   legalen Zügen antworten.
+- **Symmetrie der Bewertung**: kennt die Engine den Befehl `eval` (mit einer Zeile
+  `Eval (side to move): N` oder Stockfishs `Final evaluation`), müssen zwölf Stellungen und ihre
+  Spiegelbilder (Reihen gespiegelt, Farben getauscht) gleich bewertet werden. Eine Abweichung deutet
+  auf einen Term, der Weiß und Schwarz verschieden behandelt. Bei anderen Engines übersprungen;
+  `--no-eval` für eine Engine, die das so soll.
+- **Sanitizer-Meldungen**: jede Meldung von AddressSanitizer, LeakSanitizer,
+  UndefinedBehaviorSanitizer, ThreadSanitizer oder MemorySanitizer in der Ausgabe der Engine lässt den
+  Prüflauf durchfallen, auch wenn die Engine weiterläuft. BenchLab baut die Engine nicht: baue sie
+  selbst mit dem Sanitizer (zum Beispiel `-fsanitize=address,undefined`) und gib dieses Programm bei
+  `--engine` an. Ein solcher Build ist langsam, dann ist `--perft-depth 3` sinnvoll.
 
 | Option | Vorgabe | Bedeutung |
 | :-- | :-- | :-- |
@@ -339,11 +349,13 @@ Zeitverhalten, Partien gegen sich selbst). Danach prüft BenchLab selbst zwei Di
 | `--timeout` | 3600 | Sekunden je Werkzeug; fastchess bekommt höchstens 600 |
 | `--perft-depth` | 4 | Tiefe des Perft-Vergleichs, 0 lässt ihn weg; tiefer dauert viel länger |
 | `--no-stress` | aus | den Stresstest weglassen |
+| `--no-eval` | aus | die Symmetrie der Bewertung weglassen |
 | `--chess960` | aus | zusätzlich Perft in sechs Chess960-Stellungen mit Rochaden vergleichen |
 | `--config` | `benchlab.ini` | Einstellungsdatei |
 
-`[engine] args` wird an die Engine weitergegeben. Die Ausgabe beider Werkzeuge und `summary.txt`
-liegen in `checks/<name>_<Datum>_<Zeit>/`. Rückgabewert: 0 bestanden, 1 die Engine ist in einer
+`[engine] args` wird an die Engine weitergegeben. Die Ausgabe beider Werkzeuge, `summary.txt` und was an die
+Engine ging und was sie antwortete (`perft.log`, `stress.log`, `eval.log`) liegen in
+`checks/<name>_<Datum>_<Zeit>/`. Rückgabewert: 0 bestanden, 1 die Engine ist in einer
 Prüfung durchgefallen, 2 eine Prüfung konnte nicht laufen. Ein nicht installiertes Werkzeug wird
 als übersprungen genannt. Mit 10 Partien dauert ein Lauf wenige Minuten.
 
@@ -371,7 +383,10 @@ Rechner: Ergebnisse mit Vorsicht nehmen und die Spielstärke auf einem ruhigen R
 
 Ein Testsatz ist eine Datei im EPD-Format: je Zeile eine Stellung mit dem besten Zug (`bm`) oder
 einem zu vermeidenden Zug (`am`), zum Beispiel Win at Chess, Bratko-Kopec oder die Strategic Test
-Suite. BenchLab liefert keinen mit; nimm einen, dessen Lizenz dir passt. Die Zahl gelöster
+Suite. BenchLab liefert keinen mit; nimm einen, dessen Lizenz dir passt. Zeilen mit `dm N` (Matt in N
+Zügen) werden auch gelesen: eine solche Stellung ist gelöst, wenn die letzte Wertung der Engine
+`mate N` ist und der Zug zu `bm` und `am` passt, falls angegeben. Das Ergebnis zählt gefundene,
+längere, kürzere und nicht gefundene Matts. Die Zahl gelöster
 Stellungen zeigt Taktik- oder Endspielpatzer zwischen Versionen. Ob eine Version stärker ist, sagt
 sie nicht: dafür ist der SPRT da.
 
@@ -387,7 +402,8 @@ sie nicht: dafür ist der SPRT da.
 | `--depth`, `--nodes` | | stattdessen feste Tiefe oder Knoten (nur eine der drei Angaben) |
 | `--hash` | 16 | Hashtabelle in MB |
 | `--concurrency` | 1 | gleichzeitige Stellungen |
-| `--timeout` | 600 | Sekunden je Stellung bei `--depth` oder `--nodes` |
+| `--go-mate` | aus | Stellungen mit `dm` mit `go mate N` suchen (kann nicht jede Engine) |
+| `--timeout` | 600 | Sekunden je Stellung bei `--depth`, `--nodes` oder `--go-mate` |
 | `--history` | `epd_history.json` | Datei mit allen Läufen |
 | `--config` | `benchlab.ini` | Einstellungsdatei, vor `run` angeben |
 
@@ -1072,6 +1088,18 @@ zeigt die Knoten je Sekunde jedes Prozesses und den Verlust gegenüber einem ein
 Beide Programme durchsuchen dieselben vier Stellungen mit fester Knotenzahl, abwechselnd und nie
 gleichzeitig. Die Antwort ist der Unterschied in Knoten je Sekunde mit 95-%-Bereich. Es warnt, wenn
 andere Programme den Prozessor belegen.
+
+### Suche zweier Builds vergleichen
+
+    depth.py --new PROGRAMM --base PROGRAMM [--depth 10] [--positions DATEI] [--hash 64] [--timeout 600]
+
+`bench/depth.py` lässt beide Programme dieselben Stellungen mit `go depth N` auf einem Thread
+durchsuchen, jede Stellung nach `ucinewgame`. Es zeigt je Stellung und insgesamt Knoten, Zeit,
+selektive Tiefe und besten Zug beider, dazu das Verhältnis der Knoten neu zu alt und wie viele beste
+Züge sich geändert haben. `--positions` nimmt statt der sechs Perft-Stellungen eine EPD- oder
+FEN-Datei, `--timeout` sind Sekunden je Stellung, `--config` nennt eine Einstellungsdatei. Weniger
+Knoten für dieselbe Tiefe machen eine Engine nicht stärker: das sagt nur ein SPRT. Rückgabewert:
+0 verglichen, 2 konnte nicht laufen.
 
 ## Einstellungsdatei benchlab.ini
 

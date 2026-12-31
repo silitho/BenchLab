@@ -304,7 +304,7 @@ Finds errors in how an engine behaves, without a match. Use it before a release.
 
 It runs `fastchess --compliance` (start, UCI commands, positions) and, if it is installed,
 [qapla-engine-tester](https://github.com/Mangar2/qapla-engine-tester) `--test` (options, time
-handling, games against itself). Then BenchLab checks two things itself:
+handling, games against itself). Then BenchLab checks the following itself:
 
 - **perft**: counts the positions of six well known test positions and compares them with the
   [published numbers](https://www.chessprogramming.org/Perft_Results). A difference means a bug in
@@ -312,6 +312,15 @@ handling, games against itself). Then BenchLab checks two things itself:
 - **stress test**: broken and random commands, clocks with 1 ms, `stop` right after `go infinite`,
   a search with 1 MB hash and a game of 400 moves. The engine must stay alive and answer with legal
   moves.
+- **symmetry of the evaluation**: if the engine has the command `eval` (with a line
+  `Eval (side to move): N`, or Stockfish's `Final evaluation`), twelve positions and their mirror images
+  (ranks flipped, colours swapped) must get the same value. A difference points to a term that treats
+  White and Black differently. Skipped for other engines; `--no-eval` for an engine that is meant to.
+- **sanitizer reports**: any report of AddressSanitizer, LeakSanitizer, UndefinedBehaviorSanitizer,
+  ThreadSanitizer or MemorySanitizer in the engine's output fails the check, even if the engine goes on.
+  BenchLab does not build the engine: build it with the sanitizer yourself (for example
+  `-fsanitize=address,undefined`) and give that program to `--engine`. Such a build is slow, so
+  `--perft-depth 3` is a good choice.
 
 | Option | Default | Meaning |
 | :-- | :-- | :-- |
@@ -325,10 +334,12 @@ handling, games against itself). Then BenchLab checks two things itself:
 | `--timeout` | 3600 | seconds for each tool; fastchess gets at most 600 |
 | `--perft-depth` | 4 | depth of the perft comparison, 0 leaves it out; deeper takes much longer |
 | `--no-stress` | off | leave out the stress test |
+| `--no-eval` | off | leave out the symmetry of the evaluation |
 | `--chess960` | off | also compare perft in six Chess960 positions with castling |
 | `--config` | `benchlab.ini` | settings file |
 
-`[engine] args` is passed to the engine. The output of both tools and `summary.txt` are kept in
+`[engine] args` is passed to the engine. The output of both tools, `summary.txt` and what was sent to
+the engine and answered (`perft.log`, `stress.log`, `eval.log`) are kept in
 `checks/<name>_<date>_<time>/`. Exit code: 0 passed, 1 the engine failed a check, 2 a check could
 not run. A tool that is not installed is listed as skipped. With 10 games a run takes a few minutes.
 
@@ -354,7 +365,9 @@ care and confirm strength on a quiet machine.
 
 A test suite is a file in EPD format: one position per line with the best move (`bm`) or a move to
 avoid (`am`), for example Win at Chess, Bratko-Kopec or the Strategic Test Suite. BenchLab
-brings no suite; take one whose licence you accept. The number of solved positions shows tactical
+brings no suite; take one whose licence you accept. Lines with `dm N` (mate in N moves) are read as
+well: such a position is solved if the engine's last score is `mate N` and the move agrees with `bm`
+and `am`, if given. The result counts the mates found, longer, shorter and not found. The number of solved positions shows tactical
 or endgame blunders between versions. It does not tell whether a version is stronger: that is what
 an SPRT is for.
 
@@ -370,7 +383,8 @@ an SPRT is for.
 | `--depth`, `--nodes` | | fixed depth or nodes instead (give only one of the three) |
 | `--hash` | 16 | hash table in MB |
 | `--concurrency` | 1 | positions at the same time |
-| `--timeout` | 600 | seconds per position with `--depth` or `--nodes` |
+| `--go-mate` | off | search positions with `dm` with `go mate N` (not every engine can) |
+| `--timeout` | 600 | seconds per position with `--depth`, `--nodes` or `--go-mate` |
 | `--history` | `epd_history.json` | file with all runs |
 | `--config` | `benchlab.ini` | settings file, given before `run` |
 
@@ -1034,6 +1048,17 @@ engine prints no speed.
 Both programs search the same four positions with a fixed number of nodes, in turns and never at the
 same time. The answer is the difference in nodes per second with its 95 % range. It warns if other
 programs use the processor.
+
+### Comparing the search of two builds
+
+    depth.py --new PROGRAM --base PROGRAM [--depth 10] [--positions FILE] [--hash 64] [--timeout 600]
+
+`bench/depth.py` lets both programs search the same positions with `go depth N` on one thread, each
+position after `ucinewgame`. It shows per position and in total the nodes, the time, the selective
+depth and the best move of both, then the ratio of the nodes new to base and how many best moves
+changed. `--positions` takes an EPD or FEN file instead of the six perft positions, `--timeout` is in
+seconds per position, `--config` names a settings file. Fewer nodes for the same depth do not make an
+engine stronger: only an SPRT tells that. Exit code: 0 compared, 2 it could not run.
 
 ## Settings file benchlab.ini
 

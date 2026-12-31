@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.41.1. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.42.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 State (31.12.2026): every statement is implemented. Behind each one, ✓ means done, followed by the
@@ -199,19 +199,42 @@ distributing games over several computers.
   and keeps their output and a summary in its own folder. **[✓ 0.3.0 · ME-488]**
 - CHECK-2 Exit code: 0 passed, 1 the engine failed a check, 2 a check could not run. **[✓ 0.3.0 · ME-488]**
 - CHECK-3 If the engine counts with `go perft` or `perft`, `check.py` compares six positions with
-  the published node counts and reports every difference; otherwise the step is skipped. **[✓ 0.5.0 · ME-504]**
+  the published node counts and reports every difference; otherwise the step is skipped. A count that
+  is printed after `readyok`, as Stockfish does it, counts too. **[✓ 0.5.0, 0.42.0 · ME-504, ME-909]**
 - CHECK-4 The stress test fails if the engine ends, stops answering or gives an illegal move after
   broken input, very short time, `stop`, the smallest hash or a long game. **[✓ 0.5.0 · ME-505]**
+- CHECK-5 A report of AddressSanitizer, LeakSanitizer, UndefinedBehaviorSanitizer, ThreadSanitizer or
+  MemorySanitizer anywhere in the engine's output, also after `quit`, fails the check and is quoted in
+  the summary, even if the engine goes on working. BenchLab does not build the engine. **[✓ 0.42.0 · ME-906]**
+- CHECK-6 The folder of the check keeps what was sent to the engine and what it answered during perft
+  (`perft.log`, `perft960.log`) and the stress test (`stress.log`). **[✓ 0.42.0 · ME-906]**
+- CHECK-7 If the engine shows its static evaluation with `eval` (a line `Eval (side to move): N` or
+  Stockfish's `Final evaluation … (white side)`), `check.py` compares a set of positions with their
+  mirror images (ranks flipped, colours and side to move swapped): the value for the side to move must
+  be the same, and every difference is reported with both FENs. Otherwise the step is skipped;
+  `--no-eval` leaves it out. The exchange is kept in `eval.log`. **[✓ 0.42.0 · ME-907]**
 
 ## Test positions (EPD)
 - EPD-1 `epd.py run` counts a position as solved if the move is among `bm` (when given) and not among
   `am`, stores the run per suite, limit and label and names the differences to the run before. **[✓ 0.5.0 · ME-496]**
 - EPD-2 The history is shown by `epd.py history` and on the spectator page. *(page checked by hand)* **[✓ 0.5.0 · ME-496]**
 - EPD-3 A suite that cannot be read is refused and nothing is stored. **[✓ 0.5.0 · ME-496]**
+- EPD-4 `dm N` (mate in N) is evaluated: the position is solved if the last exact score of the search
+  is `score mate N` and the move agrees with `bm` and `am`, if given. The summary counts found, longer,
+  shorter and missed mates. `--go-mate` searches these positions with `go mate N`. A `dm` that is not a
+  positive whole number is refused as in EPD-3. **[✓ 0.42.0 · ME-905]**
 
 ## Games at the same time (PAR)
 - PAR-1 `parallel.py` measures `bench` with 1 to n processes and recommends the largest n whose mean
   speed loss is within `--loss`; without a speed in the output it ends with code 2. **[✓ 0.5.0 · ME-495]**
+
+## Search comparison of two builds (DEPTH)
+- DEPTH-1 `bench/depth.py --new A --base B` lets both programs search the same positions with
+  `go depth N` on one thread, each position after `ucinewgame`, and reports per position and in total
+  the nodes, the time, the selective depth and the best move of both, the ratio of the nodes new to base
+  and the number of positions with a different best move. **[✓ 0.42.0 · ME-908]**
+- DEPTH-2 The positions are BenchLab's own perft positions or, with `--positions`, an EPD or FEN file.
+  A program that reports no node count or a file that cannot be read ends with exit code 2. **[✓ 0.42.0 · ME-908]**
 
 ## Versions (HIST)
 - HIST-1 `history.py bisect` names the first bad commit between `--good` and `--bad` and remembers
