@@ -40,6 +40,20 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
     await page.click('#views a[href="#now"]');
     check('WATCH-01 the page asks only its own server', [...hosts].join() === '127.0.0.1', [...hosts]);
     check('WATCH-11 no script errors', errors.length === 0, errors);
+    // WATCH-50 with WATCH-45: with chess and Go, the chosen page of the log stays when the page refreshes its figures
+    const log = await (await browser.newContext({ locale: 'de-DE' })).newPage();
+    log.on('pageerror', e => errors.push(e.message));
+    await log.route('**/api/log*', r => r.fulfill({ json: { entries: Array.from({ length: 60 }, (_, i) => ({ time: 1e9 - i, kind: 'test', event: 'E' + i, test: 'T' + i })) } }));
+    await log.route('**/api/state*', async r => { const res = await r.fetch(), json = await res.json(); json.present = { chess: true, go: true }; await r.fulfill({ response: res, json }); });
+    await log.goto(base + '#log');
+    await log.locator('.gamesel').waitFor({ state: 'attached', timeout: 20000 });
+    await log.locator('#logpages:not([hidden])').waitFor({ timeout: 20000 });
+    await log.click('#lognext');
+    await log.click('#lognext');
+    for (let i = 0; i < 2; i++) await log.waitForResponse(/api\/state/, { timeout: 30000 });
+    await log.waitForTimeout(500);
+    check('WATCH-50 the log stays on its page', /Seite 3 von 3/.test(await log.textContent('#logpage')), await log.textContent('#logpage'));
+    await log.context().close();
     const en = await (await browser.newContext({ locale: 'en-US', viewport: { width: 1200, height: 900 } })).newPage();
     en.on('pageerror', e => errors.push(e.message));
     await en.goto(base);

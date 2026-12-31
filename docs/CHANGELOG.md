@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.44.1 (2026-12-31)
+
+- Log: it no longer jumps back to the first page while you read older entries. This happened when there was something of chess and of Go (ME-957).
+
 ## No new version (2026-12-31)
 
 - Specification: knockout and Swiss tournaments and a form for new tournaments are specified (KO, SWISS, FORM, TOURN-8 to TOURN-10), not built yet (ME-948 to ME-953).

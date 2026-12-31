@@ -25,7 +25,9 @@ const Game=(()=>{
       document.querySelector('header.top .langsel').before(bar);
     }
     if(bar)bar.hidden=!both;
-    if(both)document.body.dataset.game=chosen;else delete document.body.dataset.game;
+    // Written only when it changes: a write with the same value counts as a change for those who watch it (ME-957)
+    const shown=both?chosen:undefined;
+    if(document.body.dataset.game!==shown){if(shown)document.body.dataset.game=shown;else delete document.body.dataset.game}
     return both?chosen:'';
   }
   // The state of the server without what belongs to the other game
