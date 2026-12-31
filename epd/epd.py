@@ -5,7 +5,8 @@
     python3 epd/epd.py history
 
 Every line of a suite has a position and the best moves (bm) or moves to avoid (am), as in the
-suites Win at Chess, Bratko-Kopec or the Strategic Test Suite. No suite comes with BenchLab;
+suites Win at Chess, Bratko-Kopec or the Strategic Test Suite, or a mate in N moves (dm N): solved
+if the engine's last score is 'mate N'. --go-mate searches those with 'go mate N'. No suite comes with BenchLab;
 check the licence of the file you use. Results are added to epd_history.json in the current folder,
 which the spectator page shows. They compare tactics and endgames between versions and do not
 replace an SPRT.
@@ -31,6 +32,8 @@ from uciproc import Engine, Gone  # noqa: E402
 
 HISTORY = "epd_history.json"
 OPERATION = re.compile(r'\s*(\w+)\s+((?:"[^"]*"|[^;"])*);')
+SCORE = re.compile(r"\bscore (cp|mate) (-?\d+)(?! (?:lower|upper)bound)\b")
+OTHER_LINE = re.compile(r"\bmultipv (?!1\b)")
 
 
 def uci_move(move):
@@ -38,7 +41,7 @@ def uci_move(move):
 
 
 def read_suite(path):
-    """[{id, fen, bm: {uci}, am: {uci}}]; a line that cannot be read is an error."""
+    """[{id, fen, bm: {uci}, am: {uci}, dm: N or None}]; a line that cannot be read is an error."""
     positions = []
     with open(path, encoding="utf-8", errors="replace") as f:
         for number, line in enumerate(f, 1):
@@ -57,10 +60,13 @@ def read_suite(path):
                     moves[key] = {uci_move(board.from_san(san)) for san in operations.get(key, "").split()}
                 except (ValueError, IndexError) as e:
                     raise ValueError("%s line %d: %s" % (path, number, e)) from None
-            if not moves["bm"] and not moves["am"]:
-                raise ValueError("%s line %d: neither bm nor am" % (path, number))
+            mate = operations.get("dm")
+            if mate is not None and not (mate.isdigit() and int(mate) > 0):
+                raise ValueError("%s line %d: dm needs a positive number" % (path, number))
+            if not moves["bm"] and not moves["am"] and mate is None:
+                raise ValueError("%s line %d: none of bm, am and dm" % (path, number))
             name = operations.get("id", "").strip('"') or "line %d" % number
-            positions.append({"id": name, "fen": fen, **moves})
+            positions.append({"id": name, "fen": fen, "dm": mate and int(mate), **moves})
     if not positions:
         raise ValueError("no positions in " + path)
     return positions
@@ -70,8 +76,16 @@ def solved(position, move):
     return (not position["bm"] or move in position["bm"]) and move not in position["am"]
 
 
-def search_all(engine_path, args, positions, go, limit, hash_mb, concurrency):
-    """The engine's move for every position (None if it failed to answer)."""
+def mate_kind(position, score):
+    """found, longer, shorter or missed for a position with dm; score is ("cp"|"mate", n) or None."""
+    if not score or score[0] != "mate" or score[1] <= 0:
+        return "missed"
+    return "found" if score[1] == position["dm"] else "longer" if score[1] > position["dm"] else "shorter"
+
+
+def search_all(engine_path, args, positions, go, limit, hash_mb, concurrency, mate_limit=None):
+    """(move, last exact score) for every position; the move is None if the engine failed to answer.
+    mate_limit: seconds for 'go mate N' on positions with dm instead of go."""
     local, engines, lock = threading.local(), [], threading.Lock()
 
     def one(position):
@@ -86,12 +100,17 @@ def search_all(engine_path, args, positions, go, limit, hash_mb, concurrency):
             engine.send("ucinewgame")
             engine.ready()
             engine.send("position fen " + position["fen"])
-            engine.send(go)
-            words = engine.until(lambda x: x.startswith("bestmove"), limit)[-1].split()
-            return words[1].lower() if len(words) > 1 else None
+            mate = mate_limit and position["dm"]
+            engine.send("go mate %d" % mate if mate else go)
+            lines = engine.until(lambda x: x.startswith("bestmove"), mate_limit if mate else limit)
+            scores = [m for x in lines if x.startswith("info ") and not x.startswith("info string")
+                      and not OTHER_LINE.search(x) for m in [SCORE.search(x)] if m]
+            score = (scores[-1].group(1), int(scores[-1].group(2))) if scores else None
+            words = lines[-1].split()
+            return (words[1].lower() if len(words) > 1 else None), score
         except (Gone, OSError):
             local.engine = None  # start a new one for the next position
-            return None
+            return None, None
 
     try:
         with cf.ThreadPoolExecutor(concurrency) as pool:
@@ -121,18 +140,27 @@ def run(a, config):
         ms = a.movetime or 1000
         go, limit, text = "go movetime %d" % ms, ms / 1000 + 20, "%d ms" % ms
     positions = read_suite(a.suite)
+    if a.go_mate and any(p["dm"] for p in positions):
+        text += ", go mate"
     path = os.path.abspath(a.engine)
     probe = Engine(path, config.engine_args())
     name = probe.name
     probe.close()
-    moves = search_all(path, config.engine_args(), positions, go, limit, a.hash, max(1, a.concurrency))
-    failed = [p["id"] for p, m in zip(positions, moves) if m is None or not solved(p, m)]
+    answers = search_all(path, config.engine_args(), positions, go, limit, a.hash, max(1, a.concurrency),
+                         a.timeout if a.go_mate else None)
+    moves = [m for m, _ in answers]
+    mates = [(p, mate_kind(p, score)) for p, (_, score) in zip(positions, answers) if p["dm"]]
+    kinds = {p["id"]: kind for p, kind in mates}
+    failed = [p["id"] for p, m in zip(positions, moves)
+              if m is None or not solved(p, m) or (p["dm"] and kinds[p["id"]] != "found")]
     silent = sum(m is None for m in moves)
     if silent == len(positions):
         raise ValueError("the engine answered no position")
     entry = {"suite": os.path.basename(a.suite), "engine": name, "label": a.label or name, "limit": text,
              "time": int(time.time()), "positions": len(positions), "solved": len(positions) - len(failed),
              "no_answer": silent, "failed": failed}
+    if mates:
+        entry["mates"] = {k: sum(kind == k for _, kind in mates) for k in ("found", "longer", "shorter", "missed")}
     history = load_history(a.history)
     before = [e for e in history if (e.get("suite"), e.get("limit")) == (entry["suite"], text)]
     history.append(entry)
@@ -140,6 +168,8 @@ def run(a, config):
         json.dump(history, f, indent=1)
     os.replace(a.history + ".tmp", a.history)
     print("%s, %s, %s: %d of %d solved" % (entry["suite"], entry["label"], text, entry["solved"], len(positions)))
+    if mates:
+        print("Mates: %(found)d found, %(longer)d longer, %(shorter)d shorter, %(missed)d not found" % entry["mates"])
     if silent:
         print("%d positions without an answer" % silent)
     if before:
@@ -170,14 +200,16 @@ def main():
     sub = p.add_subparsers(dest="command", required=True)
     r = sub.add_parser("run", help="run a suite and store the result")
     r.add_argument("--engine", required=True)
-    r.add_argument("--suite", required=True, help="EPD file with bm or am")
+    r.add_argument("--suite", required=True, help="EPD file with bm, am or dm")
     r.add_argument("--label", help="name of the version (default: the engine's name)")
     r.add_argument("--movetime", type=int, help="milliseconds per position (default 1000)")
     r.add_argument("--depth", type=int)
     r.add_argument("--nodes", type=int)
     r.add_argument("--hash", type=int, default=16)
     r.add_argument("--concurrency", type=int, default=1)
-    r.add_argument("--timeout", type=int, default=600, help="seconds per position with --depth or --nodes")
+    r.add_argument("--go-mate", action="store_true", help="search positions with dm with 'go mate N'")
+    r.add_argument("--timeout", type=int, default=600,
+                   help="seconds per position with --depth, --nodes or --go-mate")
     r.set_defaults(run_command=run)
     h = sub.add_parser("history", help="show the stored runs")
     h.set_defaults(run_command=history)

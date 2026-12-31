@@ -1,4 +1,5 @@
-"""Perft against known node counts and a stress test with broken input, used by check.py."""
+"""Perft against known node counts, a stress test with broken input and the symmetry of the static
+evaluation, used by check.py."""
 
 import os
 import random
@@ -33,8 +34,19 @@ PERFT960 = [
 TOTAL = re.compile(r"^(?:nodes(?: searched)?|total nodes|total)\s*[:=]?\s*(\d+)\b", re.I)
 
 
-def perft_count(engine, command, fen, depth, timeout):
-    """Node count the engine reports for 'go perft' or 'perft', or None if it has no such command."""
+def late_count(engine, lines, wait):
+    """Some engines (Stockfish) answer isready before the count is printed: waits for the total."""
+    if any(map(TOTAL.match, lines)):
+        return lines
+    try:
+        return lines + engine.until(TOTAL.match, wait)
+    except Gone:  # nothing more: the engine does not have the command
+        return lines
+
+
+def perft_count(engine, command, fen, depth, timeout, late=None):
+    """Node count the engine reports for 'go perft' or 'perft', or None if it has no such command.
+    late: seconds to wait for a count that comes after 'readyok' (default: timeout)."""
     engine.send("position fen " + fen)
     engine.send("%s %d" % (command, depth))
     engine.send("isready")
@@ -42,6 +54,7 @@ def perft_count(engine, command, fen, depth, timeout):
     if lines[-1].startswith("bestmove"):  # it searched instead of counting
         engine.until(lambda x: x == "readyok", timeout)
         return None
+    lines = late_count(engine, lines, late or timeout)
     found = [int(m.group(1)) for m in map(TOTAL.match, lines) if m]
     return found[-1] if found else None
 
@@ -66,7 +79,7 @@ def divide(engine, command, fen, depth, timeout):
     engine.send("position fen " + fen)
     engine.send("%s %d" % (command, depth))
     engine.send("isready")
-    lines = engine.until(lambda x: x == "readyok", timeout)
+    lines = late_count(engine, engine.until(lambda x: x == "readyok", timeout), timeout)
     return {m.group(1).lower(): int(m.group(2)) for m in map(DIVIDE.match, lines) if m}
 
 
@@ -101,11 +114,11 @@ def first_wrong_depth(engine, command, fen, counts, depth, timeout):
     return depth
 
 
-def perft(path, args, depth=4, timeout=120, chess960=False):
+def perft(path, args, depth=4, timeout=120, chess960=False, log=None):
     """("passed" | "failed" | "skipped", [notes]). depth is capped by the known counts per position."""
     engine = None
     try:
-        engine = Engine(path, args)
+        engine = Engine(path, args, log=log)
         positions = PERFT960 if chess960 else PERFT
         if chess960:
             if "UCI_Chess960" not in engine.options:
@@ -113,7 +126,7 @@ def perft(path, args, depth=4, timeout=120, chess960=False):
             engine.send("setoption name UCI_Chess960 value true")
         command = None
         for candidate in ("go perft", "perft"):
-            if perft_count(engine, candidate, PERFT[0][1], 2, 30) is not None:
+            if perft_count(engine, candidate, PERFT[0][1], 2, 30, late=2) is not None:
                 command = candidate
                 break
         if not command:
@@ -169,13 +182,13 @@ def best_move(engine, board_fen, go, timeout):
         raise Gone("illegal answer '%s' to '%s' in %s" % (line, go, board_fen))
 
 
-def stress(path, args, search_ms=3000, seed=1):
+def stress(path, args, search_ms=3000, seed=1, log=None):
     """("passed" | "failed", [notes]): broken input, tiny clocks and the smallest hash must not break the engine."""
     rng = random.Random(seed)
     start, middle = PERFT[0][1], PERFT[1][1]
     engine, step = None, "start"
     try:
-        engine = Engine(path, args)
+        engine = Engine(path, args, log=log)
 
         step = "broken commands"
         for line in BROKEN + [random_line(rng) for _ in range(200)]:
@@ -212,3 +225,91 @@ def stress(path, args, search_ms=3000, seed=1):
     finally:
         if engine:
             engine.close()
+
+
+# Own positions for the evaluation, beside those of PERFT: middle game, endgames, unequal material.
+EVAL_EXTRA = [
+    "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 0 5",
+    "r2q1rk1/pp2bppp/2n1pn2/3p4/3P1B2/2NBPN2/PP3PPP/R2Q1RK1 b - - 0 10",
+    "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1",
+    "8/5pk1/6p1/8/3B4/6P1/5PK1/2n5 w - - 0 1",
+    "6k1/5ppp/8/8/8/8/1q3PPP/R2R2K1 w - - 0 1",
+    "8/8/4k3/1p6/1P2R3/4K3/8/5r2 b - - 0 1",
+]
+OWN_EVAL = re.compile(r"^Eval \(side to move\):\s*([+-]?\d+(?:\.\d+)?)")
+STOCKFISH_EVAL = re.compile(r"^Final evaluation:?\s+([+-]?\d+(?:\.\d+)?)\s+\(white side\)")
+
+
+def mirror(fen):
+    """The same position seen from the other side: ranks flipped, colours and side to move swapped."""
+    board, side, castle, ep, *rest = fen.split()
+    castle = "".join(sorted(castle.swapcase(), key=lambda c: (c.islower(), "KQABCDEFGH".find(c.upper())))) or "-"
+    if ep != "-":
+        ep = ep[0] + str(9 - int(ep[1]))
+    return " ".join(["/".join(reversed(board.split("/"))).swapcase(), "b" if side == "w" else "w", castle, ep, *rest])
+
+
+def static_eval(engine, fen, timeout):
+    """The static evaluation for the side to move, or None if 'eval' shows none."""
+    engine.send("position fen " + fen)
+    engine.send("eval")
+    engine.send("isready")
+    value = None
+    for line in engine.until(lambda x: x == "readyok", timeout):
+        own, other = OWN_EVAL.match(line), STOCKFISH_EVAL.match(line)
+        if own:
+            value = float(own.group(1))
+        elif other:
+            value = float(other.group(1)) * (1 if fen.split()[1] == "w" else -1)
+    return value
+
+
+def symmetry(path, args, timeout=30, log=None):
+    """("passed" | "failed" | "skipped", [notes]): a position and its mirror image must be worth the same."""
+    engine, answered = None, False
+    try:
+        engine = Engine(path, args, log=log)
+        compared, wrong = 0, []
+        for fen in [f for _, f, _ in PERFT] + EVAL_EXTRA:
+            other = mirror(fen)
+            a, b = static_eval(engine, fen, timeout), static_eval(engine, other, timeout)
+            answered = answered or a is not None or b is not None
+            if a is None or b is None:  # no eval at all, or none in check
+                continue
+            compared += 1
+            if a != b:
+                wrong.append("%g in %s, %g in %s" % (a, fen, b, other))
+        if wrong:
+            return "failed", ["%d of %d positions differ from their mirror image" % (len(wrong), compared)] + wrong[:5]
+        if not compared:
+            return "skipped", ["the engine shows no static evaluation with 'eval'"]
+        return "passed", ["%d positions are worth the same mirrored" % compared]
+    except (Gone, OSError) as e:
+        # an engine that never showed an evaluation does not have the command
+        return ("failed" if answered else "skipped"), [str(e)]
+    finally:
+        if engine:
+            engine.close()
+
+
+# AddressSanitizer, LeakSanitizer, ThreadSanitizer, MemorySanitizer and UndefinedBehaviorSanitizer
+SANITIZER = re.compile(r"(ERROR|WARNING): (HWAddress|Address|Leak|Thread|Memory)Sanitizer\b"
+                       r"|SUMMARY: UndefinedBehaviorSanitizer|\S:\d+:\d+: runtime error: ")
+
+
+def sanitizer(folder):
+    """("passed" | "failed", [notes]): reports in everything the tools and BenchLab kept of the engine."""
+    found = []
+    for name in sorted(os.listdir(folder)):
+        path = os.path.join(folder, name)
+        if not os.path.isfile(path):
+            continue
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                if SANITIZER.search(line) and not line.startswith("> "):
+                    report = "%s: %s" % (name, line.strip().removeprefix("< ")[:300])
+                    if report not in found:
+                        found.append(report)
+    if found:
+        return "failed", found[:10] + (["%d more" % (len(found) - 10)] if len(found) > 10 else [])
+    return "passed", ["none in the engine's output"]

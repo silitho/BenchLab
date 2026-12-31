@@ -3,15 +3,16 @@
 
 Runs fastchess --compliance and, if it is installed, qapla-engine-tester --test
 (https://github.com/Mangar2/qapla-engine-tester) and keeps their output. Then it compares perft node
-counts with known values (if the engine can count) and stresses the engine with broken input, very
-short time and the smallest hash table.
+counts with known values (if the engine can count), stresses the engine with broken input, very
+short time and the smallest hash table and, if the engine has 'eval', compares mirrored positions.
+A sanitizer report anywhere in the engine's output fails the check.
 
     python3 check/check.py --engine build/engine
     python3 check/check.py --engine build/engine --games 40 --tc 10+0.1
     python3 check/check.py --engine build/engine --chess960
 
 Every check has its own folder checks/<name>_<time>/ below the current folder with summary.txt and
-the output of the tools. Settings come from benchlab.ini ([engine] args, [paths] fastchess, qapla).
+the output of the tools and what was said to the engine. Settings come from benchlab.ini ([engine] args, [paths] fastchess, qapla).
 Exit code: 0 = passed, 1 = the engine failed a check, 2 = a check could not run."""
 
 import argparse
@@ -102,6 +103,7 @@ def main():
     p.add_argument("--perft-depth", type=int, default=4, help="depth of the perft comparison, 0 to leave it out")
     p.add_argument("--chess960", action="store_true", help="also compare perft in Chess960 positions")
     p.add_argument("--no-stress", action="store_true", help="leave out the stress test")
+    p.add_argument("--no-eval", action="store_true", help="leave out the symmetry of the evaluation")
     p.add_argument("--timeout", type=int, default=3600, help="seconds for each tool")
     a = p.parse_args()
     config = benchlab_config.load(a.config, os.getcwd())
@@ -130,11 +132,17 @@ def main():
         results.append(("qapla-engine-tester --test", ("skipped", ["not installed"])))
 
     if a.perft_depth > 0:
-        results.append(("perft against known counts", probe.perft(engine, config.engine_args(), a.perft_depth)))
+        results.append(("perft against known counts", probe.perft(engine, config.engine_args(), a.perft_depth,
+                                                                 log=os.path.join(out, "perft.log"))))
     if a.chess960:
-        results.append(("Chess960 perft", probe.perft(engine, config.engine_args(), max(1, a.perft_depth), chess960=True)))
+        results.append(("Chess960 perft", probe.perft(engine, config.engine_args(), max(1, a.perft_depth), chess960=True,
+                                                    log=os.path.join(out, "perft960.log"))))
     if not a.no_stress:
-        results.append(("stress test", probe.stress(engine, config.engine_args())))
+        results.append(("stress test", probe.stress(engine, config.engine_args(), log=os.path.join(out, "stress.log"))))
+    if not a.no_eval:
+        results.append(("eval symmetry", probe.symmetry(engine, config.engine_args(),
+                                                        log=os.path.join(out, "eval.log"))))
+    results.append(("sanitizer reports", probe.sanitizer(out)))  # last: it reads what the others kept
 
     states = [state for _, (state, _) in results]
     code = 1 if "failed" in states else 2 if "not run" in states else 0

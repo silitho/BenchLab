@@ -2,6 +2,14 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.41.0 (2026-12-31)
+
+- Test positions: mates in N (`dm`) are evaluated and counted as found, longer, shorter or missed; `--go-mate` searches them with `go mate N` (ME-905).
+- Engine check: a sanitizer report in the engine's output fails the check; what perft and the stress test exchanged with the engine is kept (ME-906).
+- Engine check: mirrored positions must get the same static evaluation from `eval`; `--no-eval` leaves it out (ME-907).
+- New `bench/depth.py`: compares nodes, time, selective depth and best moves of two builds at a fixed depth (ME-908).
+- Engine check: the perft comparison works with Stockfish, which answers `isready` before the count is printed (ME-909).
+
 ## 0.40.9 (2026-12-31)
 
 - Lost games of the Lichess bot: `watch/losses.py --analyse ENGINE` no longer needs qapla-engine-tester. BenchLab has the engine compute each game from the last move back to the first itself. `--qapla PROGRAM` still lets qapla do it; `[paths] qapla` and the `PATH` are not used for this any more (ME-903).
