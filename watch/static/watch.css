@@ -7,6 +7,10 @@
 .games{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:24px;margin:8px 0}
 .game.go p.strong,.game.go p.move,.game.go .pl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.game.go p{margin:0}.game.go p.move{font-variant-numeric:tabular-nums;margin-bottom:4px}.game.go .pl span{flex:0 1 auto;margin-right:auto;min-width:0}.game.go .pl b{flex:0 1 auto;min-width:0}
 .game{min-width:0}.game .board{display:block;width:100%;aspect-ratio:1;border-radius:6px}.game .curve{height:100px;margin-top:8px}
+html{overflow-anchor:none}
+/* the lines of a live Lichess game change with every move: their room stays the same */
+#pv,#lmaterial{line-height:1.4;height:4.2em;overflow:hidden}
+.game p.line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.game:not(.go) p.pv{line-height:1.4;height:2.8em;overflow:hidden}
 .game p.mat{line-height:1.4;height:4.2em;overflow:hidden}.game:not(.go) p.strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media(min-width:601px){.game p.mat{margin-bottom:0}}
 .game .pl b{font-size:17px}.game:not(.go){container-type:inline-size}@container (max-width:320px){.game p.mat{height:5.6em}.game:not(.go) .pl span{display:none}.game:not(.go) .pl time{margin-left:auto}}.game:not(.go) .pl{gap:8px}.game:not(.go) .pl b{font-size:15px;line-height:1.25;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.game .pl time{background:var(--bg);font-size:19px}.game .pl.turn time{background:var(--accent)}
 .game p.line{margin:6px 0 0;font-size:14px;line-height:1.4;font-variant-numeric:tabular-nums}.game p.pv{margin:2px 0 0;font-size:13px;color:var(--dim)}.e{fill:var(--eye)}
