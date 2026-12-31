@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## No new version (2026-12-31)
+
+- Website: all pictures taken anew with the new layout, Go among the pictures of the home page and of the Features page, news on the new layout, the texts on the token brought up to date (ME-900).
+
 ## 0.40.8 (2026-12-31)
 
 - Spectator page: a link to a section (such as "playing on Lichess") now lands right below the bar at the top, not with a wide gap under it (ME-901).
