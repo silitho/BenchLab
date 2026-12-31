@@ -18,7 +18,6 @@ Exit code: 0 = passed, 1 = the engine failed a check, 2 = a check could not run.
 import argparse
 import os
 import re
-import shutil
 import subprocess
 import sys
 import time
@@ -33,7 +32,7 @@ RESULT = re.compile(r"^(PASS|FAIL) +(.*?)\s*$")
 
 
 def find(option, configured, name):
-    path = option or configured or shutil.which(name)
+    path = option or configured or benchlab_config.which(name)
     if path and os.path.isfile(path) and os.access(path, os.X_OK):
         return os.path.abspath(path)
     if option or configured:

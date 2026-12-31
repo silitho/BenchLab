@@ -4,6 +4,34 @@
 
 Die Befehle legen alles nebeneinander in deinen Benutzerordner. Andere Orte gehen auch.
 
+## Fertiges Paket
+
+Der kurze Weg: laden, entpacken, starten. Jedes [Release](https://github.com/silitho/BenchLab/releases/latest)
+hat ein ZIP mit BenchLab und fastchess für macOS (`macos-arm64` für Apple-Chips, `macos-x86_64` für
+Intel) und Linux (`linux-x86_64`, `linux-arm64`). Vorhanden sein muss nur Python 3.9 oder neuer
+(siehe [Voraussetzungen](#1-voraussetzungen); Compiler und git braucht es nicht).
+
+Linux:
+
+    unzip BenchLab-*-linux-*.zip
+    ./BenchLab-*-linux-*/start.sh
+
+macOS: mit Doppelklick entpacken. Das Paket ist nicht bei Apple signiert, deshalb sperrt macOS
+Heruntergeladenes. Wenn du ihm vertraust, nimm die Markierung einmal im Terminal weg und öffne dann
+`start.command` mit Doppelklick:
+
+    xattr -dr com.apple.quarantine ~/Downloads/BenchLab-*-macos-*
+
+Das Startskript legt den Testordner `~/enginetests` an (ein anderer: `start.sh /pfad/zum/ordner`),
+öffnet die Seite im Browser und zeigt den Befehl, der einen Test startet. Optionen der Seite lassen
+sich anhängen, zum Beispiel `--port 8766` oder `--allow-control`.
+
+Zum Aktualisieren das neue Paket entpacken und den alten Ordner löschen, sobald kein Test daraus mehr
+läuft oder wartet. Der Testordner bleibt. Die Abstimmung braucht weiterhin
+[python-chess](#5-python-chess-nur-für-die-abstimmung).
+
+Die Schritte unten sind der andere Weg, aus dem Quelltext.
+
 ## 1. Voraussetzungen
 
 | | macOS | Debian, Ubuntu |

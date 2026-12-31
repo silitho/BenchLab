@@ -4,6 +4,33 @@
 
 The commands put everything next to each other in your home folder. Other places work as well.
 
+## Ready-made package
+
+The short way: download, unpack, start. Each [release](https://github.com/silitho/BenchLab/releases/latest)
+has a ZIP with BenchLab and fastchess for macOS (`macos-arm64` for Apple silicon, `macos-x86_64` for
+Intel) and Linux (`linux-x86_64`, `linux-arm64`). Only Python 3.9 or newer has to be there
+(see [Requirements](#1-requirements); a compiler and git are not needed).
+
+Linux:
+
+    unzip BenchLab-*-linux-*.zip
+    ./BenchLab-*-linux-*/start.sh
+
+macOS: unpack with a double click. The package is not signed with Apple, so macOS blocks what was
+downloaded. If you trust it, take the mark off once in Terminal, then open `start.command` with a
+double click:
+
+    xattr -dr com.apple.quarantine ~/Downloads/BenchLab-*-macos-*
+
+The start script creates the test folder `~/enginetests` (another one: `start.sh /path/to/folder`),
+opens the page in the browser and shows the command that starts a test. Options of the page can be
+added, such as `--port 8766` or `--allow-control`.
+
+To update, unpack the new package and delete the old folder once no test from it is running or
+waiting. The test folder stays. Tuning still needs [python-chess](#5-python-chess-only-for-tuning).
+
+The steps below are the other way, from the source.
+
 ## 1. Requirements
 
 | | macOS | Debian, Ubuntu |

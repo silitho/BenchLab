@@ -76,7 +76,7 @@ def fail(text):
 
 
 def find_fastchess(path):
-    path = path or CONFIG.get("paths", "fastchess") or shutil.which("fastchess")
+    path = path or CONFIG.get("paths", "fastchess") or benchlab_config.which("fastchess")
     if not path or not os.access(path, os.X_OK):
         fail("fastchess not found (%s); use --fastchess" % path)
     return os.path.abspath(path)

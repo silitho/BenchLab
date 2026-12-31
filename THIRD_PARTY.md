@@ -1,6 +1,8 @@
 # Third-party programs
 
-Nothing below is included; the tools call these programs if you install them.
+Nothing below is part of the source; the tools call these programs if you install them. The ready-made
+packages of a release also contain fastchess, built from its tag named in `.github/workflows/release.yml`,
+with its licence in `bin/fastchess-LICENSE.txt`.
 
 | Program | Used by | Licence |
 | :-- | :-- | :-- |

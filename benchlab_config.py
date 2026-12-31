@@ -7,8 +7,9 @@ import configparser
 import os
 import re
 import shlex
+import shutil
 
-VERSION = "0.42.1"  # also in README, SPEC and CHANGELOG
+VERSION = "0.43.0"  # also in README, SPEC and CHANGELOG
 
 DEFAULTS = {
     "project": {"name": "Engine", "repository_url": "", "ticket_pattern": r"(?<![a-z])[a-z]{2,5}-\d{2,5}",
@@ -26,6 +27,11 @@ DEFAULTS = {
 PATHS = {"paths": ("fastchess", "qapla", "ordo", "openings", "runs", "opening_names",
                    "evaluation_engine"), "bot": ("log", "pgn"),
          "ogs": ("games",)}
+
+
+def which(name):
+    """A program from the PATH, else from bin/ of BenchLab (the ready-made package brings fastchess)."""
+    return shutil.which(name) or shutil.which(name, path=os.path.join(os.path.dirname(os.path.abspath(__file__)), "bin"))
 
 
 class Config:

@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.42.1. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.43.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 State (31.12.2026): every statement is implemented. Behind each one, ✓ means done, followed by the
@@ -366,6 +366,7 @@ installed. The page is in German or English (WATCH-12).
 | TOOL-08 | **Training positions:** self-play with fixed nodes; positions with result and score; continues after a stop. | A cut off line is removed, earlier positions stay. | ✓ 0.9.0 · ME-546 |
 | TOOL-09 | **JSON:** with `--json` the commands print one object with `exit`, `output` and their figures. | `status --json` of a run parses. | ✓ 0.9.0 · ME-542 |
 | TOOL-10 | **GitHub Action:** `action.yml` builds fastchess, checks the engine and optionally runs a short SPRT that fails only on rejection or an unusable run. | The workflow `action.yml`: SiCE passes with and without SPRT, an engine that moves illegally fails. | ✓ 0.9.0 · ME-543, ME-759 |
+| TOOL-11 | **Ready-made package:** each release has a ZIP per platform (macOS and Linux, x86_64 and arm64) with BenchLab and fastchess; `start.sh` (macOS also `start.command`) creates the test folder, starts the page and opens it. Python 3.9 or newer is the only requirement. | Unpacked as a user does it, the page answers and a short match runs with the fastchess of the package (`packaging/smoke.sh`). | ✓ 0.43.0 · ME-912 |
 
 ## AI access (MCP)
 - MCP-1 `mcp/benchlab_mcp.py` is a Model Context Protocol server on standard input and output: protocol
