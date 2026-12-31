@@ -15,6 +15,7 @@ sys.path.append(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__f
 import analysis
 import bayesview
 import control
+import gorun
 import journal
 import sources
 from i18n import Both, Dec, Msg
@@ -57,7 +58,30 @@ def ending(outcome):
                 return Msg(event), Both(figures(rest, de), figures(other, en)), tone, "result"
         return Msg("Test beendet"), Both(rest, other), None, "result"
     rest, other = figures(german, "läuft nicht mehr, "), figures(english, "is no longer running, ")
-    return Msg("Test läuft nicht mehr"), Both(rest, other), "warn", "problem"
+    return Msg("Test abgebrochen"), Both(rest, other), "warn", "problem"
+
+
+def go_ending(folder):
+    """(event, comment, tone, kind) of the log for a Go match that no longer runs: sigo-match writes "finished"
+    with its verdict at a normal end; without it the match was cut off (ME-958)."""
+    run = gorun.GoRun("", folder)
+    run.update()
+    if run.verdict is None:
+        return Msg("Test abgebrochen"), None, "warn", "problem"
+    event, tone = {"H1": ("Test bestanden", "good"), "H0": ("Test durchgefallen", "bad")}.get(run.verdict, ("Test beendet", None))
+    games = len(run.games)
+    return Msg(event), Msg("%d %s.", games, Msg("Partie") if games == 1 else Msg("Partien")), tone, "result"
+
+
+def renamed(entry, root):
+    """An entry "Test läuft nicht mehr" of before 0.44.2 gets the name it would have now (ME-958)."""
+    if (entry.get("event") or {}).get("de") != "Test läuft nicht mehr":
+        return entry
+    event, comment, tone, kind = Msg("Test abgebrochen"), None, "warn", "problem"
+    if entry.get("game") == "go" and entry.get("run"):
+        event, comment, tone, kind = go_ending(os.path.join(root, entry["run"]))
+    return dict(entry, kind=kind, event=journal.both(event), tone=tone,
+                comment=journal.both(comment) or entry.get("comment"))
 
 
 def from_message(entry, titles):
@@ -113,6 +137,7 @@ class Events:
         """Once at the start of the server: the messages taken over get the columns of the log."""
         titles = self.names()
         self.log.convert(lambda e: from_message(e, titles))
+        self.log.convert(lambda e: renamed(e, self.matches.root))
 
     def save(self):
         if self.state_file:
@@ -195,8 +220,9 @@ class Events:
                 self.log.add("test", Msg("Test gestartet"), self.title(key, found[key]), game="go", run=key)
             for key in sorted(was_going - set(going)):
                 if key in found and key not in self.data["stopped"]:
-                    self.log.add("test", Msg("Test läuft nicht mehr"), self.title(key, found[key]), game="go", run=key,
-                                 details=self.details(found[key], tail=True))
+                    event, comment, tone, kind = go_ending(found[key])
+                    self.log.add(kind, event, self.title(key, found[key]), comment, game="go", run=key, tone=tone,
+                                 details=self.details(found[key], tail=tone == "warn"))
         queue = self.queue() or {}
         paused, error = bool(queue.get("paused")), queue.get("error")
         if self.data["paused"] is not None and paused != self.data["paused"]:

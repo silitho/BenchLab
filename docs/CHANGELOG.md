@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.44.2 (2026-12-31)
+
+- Log: a Go match that ends normally now says "Test finished" (or passed, failed) instead of "Test no longer running". A test that was cut off says "Test aborted". Old entries are renamed too (ME-958).
+
 ## 0.44.1 (2026-12-31)
 
 - Log: it no longer jumps back to the first page while you read older entries. This happened when there was something of chess and of Go (ME-957).
