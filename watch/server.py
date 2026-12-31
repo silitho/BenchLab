@@ -21,6 +21,7 @@ import subprocess
 import sys
 import textwrap
 import threading
+import webbrowser
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit, quote
@@ -854,6 +855,7 @@ def main():
     p.add_argument("--autostart", action="store_true",
                    help="with --queue: also start the prepared tests in the order of the queue (queuerun.py)")
     p.add_argument("--autostart-interval", type=float, default=30, help="seconds between two looks of --autostart")
+    p.add_argument("--open", action="store_true", help="open the page in the browser of this computer")
     p.add_argument("--link", action="store_true", help="only show the link with the token of the server on --port")
     a = p.parse_args()
     if a.link:
@@ -889,6 +891,11 @@ def main():
     for name in ("SIGTERM", "SIGHUP"):
         if hasattr(signal, name) and signal.getsignal(getattr(signal, name)) != signal.SIG_IGN:
             signal.signal(getattr(signal, name), lambda *_: sys.exit(0))
+    if a.open:  # the socket listens already, so the browser gets an answer
+        url = "http://localhost:%d/" % a.port
+        if server.watch.control:
+            url = link.links(a.port, server.watch.control.token)[0].split(": ", 1)[1]
+        threading.Thread(target=webbrowser.open, args=(url,), daemon=True).start()
     starter = None
     if a.autostart:
         starter = subprocess.Popen([sys.executable, os.path.join(HERE, "queuerun.py"), "--root", a.root,
