@@ -2,6 +2,11 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.42.1 (2026-12-31)
+
+- Go has its strength figure too: on the spectator page and in the Go overview of the dashboard. With the opponent's rating in `[reference]` it is the engine's Elo, otherwise the Elo difference to that opponent (ME-923).
+- Start page for Go: "Finished last" shows verdict and Elo, older matches stand there when nothing is new, and a box beside it shows the game of SiGo on OGS (ME-924).
+
 ## 0.42.0 (2026-12-31)
 
 - Test positions: mates in N (`dm`) are evaluated and counted as found, longer, shorter or missed; `--go-mate` searches them with `go mate N` (ME-905).

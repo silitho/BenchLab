@@ -678,6 +678,11 @@ function queueLink(){
   b.onclick=()=>{goView('queue',$('queue').closest('section'));dense().then(()=>$('queue').closest('section').scrollIntoView())};
   return b;
 }
+// WATCH-52: verdict and gain of a finished Go match, as shortVerdict and the Elo of a chess test
+function goDone(r){
+  const d=r.duel,label=r.verdict==='H1'?T('angenommen','accepted'):r.verdict==='H0'?T('abgelehnt','rejected'):r.sprt?T('ohne Entscheidung','no decision'):T('Match','Match');
+  return brief(r.title,[el('span',label,'badge off'),...d?.wins&&d?.losses?[el('b',signed(d.elo))]:[]],toView('results'));
+}
 // The column beside the running test: what comes, what came out, how strong the engine is
 function home(){
   const q=state.queue;
@@ -687,14 +692,17 @@ function home(){
   $('nextlist').replaceChildren(...next.map(i=>brief(i.title,i.start?[el('span',when(i.start),'dim')]:[])),queueLink());
   const elo=s=>s?.elo==null?[]:[el('b',signed(s.elo))];
   let last=[...state.runs.filter(r=>!r.running).map(r=>brief(explain(r).title,[el('span',shortVerdict(r),'badge off'),...elo(r.stats)],toView('results'))),
-    ...state.go.filter(r=>!r.running).map(r=>brief(r.title,[],toView('results')))];
-  // Nothing in the last three days: the latest stored SPRT tests
-  if(!last.length)last=[...state.progress??[]].reverse().map(r=>brief(r.title??r.id.split('/').pop(),[el('span',T(r.verdict,{angenommen:'accepted',abgelehnt:'rejected'}[r.verdict]??'no decision'),'badge off'),...elo(r)],toView('results')));
+    ...state.go.filter(r=>!r.running).map(goDone)];
+  // Nothing in the last three days: the latest stored SPRT tests and Go matches
+  if(!last.length)last=[...[...state.progress??[]].reverse().map(r=>brief(r.title??r.id.split('/').pop(),[el('span',T(r.verdict??'ohne Entscheidung',{angenommen:'accepted',abgelehnt:'rejected'}[r.verdict]??'no decision'),'badge off'),...elo(r)],toView('results'))),
+    ...(state.go_last??[]).map(goDone)];
   $('lastsec').hidden=!last.length;
   $('lastlist').replaceChildren(...last.slice(0,3),more_(T('Alle Ergebnisse','All results'),'results'));
   const e=state.strength;$('strengthsec').hidden=!e;
-  if(e)$('strength').replaceChildren(el('p',`${num(e.elo,0)} ± ${num(e.error,0)}`,'figure'),
-    el('p',`Elo · ${e.version??''} · ${new Date(e.date*1000).toLocaleDateString(LOCALE,{day:'2-digit',month:'2-digit'})}`,'dim'));
+  // DASH-18: without a known rating of the opponent, a Go engine has only its distance to that one
+  if(e)$('strength').replaceChildren(el('p',`${e.against?signed(e.elo,0):num(e.elo,0)} ± ${num(e.error,0)}`,'figure'),
+    el('p',`Elo${e.against?` ${T('gegenüber','against')} ${e.against}`:''} · ${e.version??''} · ${new Date(e.date*1000).toLocaleDateString(LOCALE,{day:'2-digit',month:'2-digit'})}`,'dim'));
+  ogsNow();
   const g=state.bot;$('lichessec').hidden=!state.has_bot;
   if(state.has_bot){
     const open_=()=>{$('botfold').open=true;$('botsec').scrollIntoView()};
@@ -702,6 +710,14 @@ function home(){
     $('lichessnow').replaceChildren(el('p',!g?T('Zurzeit keine Partie.','No game at the moment.'):g.over?`${T('Letzte Partie','Last game')}: ${result}`:T(`${NAME} spielt gerade`,`${NAME} is playing`),'strong'),
       ...g?[(()=>{const b=el('button',T('Partie ansehen','Show the game'),'link');b.type='button';b.onclick=open_;return b})()]:[]);
   }
+}
+// WATCH-52: the counterpart of the Lichess box for SiGo on OGS
+function ogsNow(){
+  const g=state.ogs;$('ogsnowsec').hidden=!g;if(!g)return;
+  const other=g.own?g[g.own==='b'?'white':'black'].name:'';
+  const came=g.over&&g.own&&g.winner?`${g.winner===g.own?T('gewonnen','won'):T('verloren','lost')} ${T('gegen','against')} ${other}`:'';
+  const show=el('button',T('Partie ansehen','Show the game'),'link');show.type='button';show.onclick=()=>{$('ogsfold').open=true;$('ogssec').scrollIntoView()};
+  $('ogsnow').replaceChildren(el('p',!g.over?T(`${ogsName()} spielt gerade`,`${ogsName()} is playing`):`${T('Letzte Partie','Last game')}${came?': '+came:''}`,'strong'),show);
 }
 // ME-848: the results come in tabs; opponents and engine health moved here from the dashboard
 function resultTab(tab){

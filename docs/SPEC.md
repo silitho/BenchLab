@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.42.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.42.1. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 State (31.12.2026): every statement is implemented. Behind each one, ✓ means done, followed by the
@@ -154,6 +154,13 @@ distributing games over several computers.
   or Bayesian optimization (at most eight, `name,min,max,start[,log]`); `sigo-match` plays every step, settings may
   be fractions. The state file is written after each step and continues the run. A match that fails or
   whose games are all lost by faults ends it with an error. The dashboard shows these tunings under "Go". **[✓ 0.24.0 · ME-767]**
+- GO-17 The strength of GO is shown as for chess (DASH-16), on the spectator page and in the Go overview
+  of the dashboard, never summed or mixed with chess. The engine under test is the first engine of a
+  match; running matches and tests of "neu" against "alt" do not count. With an opponent of known rating
+  (`[reference]` in benchlab.ini) and at least 40 such games the value is the rating, computed as in
+  DASH-16. Without one it is the difference to the opponent of the newest match with at least 40 games
+  against it, named as such, with the Elo and range of that match; no value if every point went one way.
+  **[✓ 0.42.1 · ME-923]**
 
 ## Queue order (QUEUE)
 - QUEUE-1 With `--allow-control` a waiting test can be moved one place up or down, or to the top or the end; the order is
@@ -323,6 +330,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-49 | **No token on the test computer:** with `--allow-control`, the server accepts a change without the token only from its own page in a browser on the computer itself: the computer's address and name, not forwarded, the page's own origin, sent as JSON. No page may show it in a frame. | The own page without a token is accepted; another origin, no origin, another content type, a foreign host name or a forwarded request is refused. | ✓ 0.39.2 · ME-878, ME-879 |
 | WATCH-50 | **Log:** the last entry of the menu, "Log" (German "Protokoll"), lists what has happened, newest first, with time, event, device, test and comment: a test created, started, stopped, reset, moved, deleted or finished (with its result), crashes, hangs, illegal moves and time forfeits, an error of the automatic start and its being switched on or off, a device that uses the token for the first time, and a new version of BenchLab. The device is the kind of device that did it on the page, never its address. Single games are not listed. The entries are grouped by day; a coloured label says what happened (a test passed or failed by name). The list can be narrowed by kind and searched and shows 25 entries a page; on narrow screens each entry stands below the one before. A test that still has games is a link to it. An entry about a result or a problem unfolds on a click: games, wins, draws, losses, Elo, LLR with its bounds, game pairs, time control and versions, for trouble the games that ended badly or the last lines of the output; this is kept with the entry, so it stays when the folder is gone. The server keeps the last 5,000 entries (`journal.ndjson` beside the file of the messages); the page offers nothing to delete them. The logs of the single runs stay as they are; what happened before the log existed is not added, except the messages kept so far. |  | ✓ 0.40.0 · ME-888, ME-890, ME-891, ME-901 |
 | WATCH-51 | **Finding a test:** "All tests at a glance" can be narrowed by result (all, running, passed, failed, open, as the colour of the line says) and searched by title, folder, commit and date. It shows 25 tests a page, running ones first, then the newest; the buttons to page appear only when the list is longer than a page. The number of tests found is named. |  | ✓ 0.40.1 · ME-889 |
+| WATCH-52 | **Go beside the running match:** "Finished last" names for a Go match its verdict (accepted, rejected, no decision, or "Match" without SPRT) and the Elo of the two engines, unless every point went one way; without a finished test in the last three days it lists the latest older Go matches. With games of OGS a box beside it says whether SiGo plays now, or how its last game ended, and leads to it. | A match finished long ago is still listed; an SPRT that passed reads as accepted; with a running OGS game the box says so. | ✓ 0.42.1 · ME-924 |
 
 ## Dashboards (DASH)
 
