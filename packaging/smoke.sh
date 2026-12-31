@@ -13,13 +13,16 @@ BENCHLAB_NO_OPEN=1 "$package/start.sh" "$work/tests" --port 8799 >server.log 2>&
 server=$!
 trap 'kill $server 2>/dev/null || true' EXIT
 for i in 1 2 3 4 5 6 7 8 9 10; do
-    curl -fsS -o page.html http://localhost:8799/ && break
+    curl -fs -o page.html http://localhost:8799/ && break
     sleep 1
 done
 grep -qi '<html' page.html || { cat server.log; exit 1; }
 cd "$work/tests"
+# A copy of the engine is kept with each run, so the test engine is called through a small script.
+printf '#!/bin/sh\nexec python3 "%s/tests/fake_engine.py"\n' "$package" >"$work/engine"
+chmod +x "$work/engine"
 code=0
-python3 "$package/sprt/sprt.py" start --new "$package/tests/fake_engine.py" --base "$package/tests/fake_engine.py" \
+python3 "$package/sprt/sprt.py" start --new "$work/engine" --base "$work/engine" \
     --name smoke --tc 2+0.05 --max-games 4 --concurrency 2 --no-bench --no-live --wait || code=$?
 test "$code" = 0 || test "$code" = 3
 grep -r "$package/bin/fastchess" runs/*/*.json >/dev/null
