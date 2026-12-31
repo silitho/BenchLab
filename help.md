@@ -455,17 +455,18 @@ before the turning moves can be downloaded as EPD (`sm` is the move played, not 
 `[bot] account` and the games lichess-bot saves (`[bot] pgn`). On the command line:
 `python3 watch/losses.py games.pgn --account mybot --epd losses.epd`.
 
-**Analysing the lost games again.** The bot's score only shows what it saw during the game. With
-[qapla-engine-tester](https://github.com/Mangar2/qapla-engine-tester) 0.7.0 or later an engine computes
-each lost game from the last move back to the first, so that it already knows the end when it reaches
-the move that decided it:
+**Analysing the lost games again.** The bot's score only shows what it saw during the game. BenchLab
+can have a UCI engine compute each lost game from the last move back to the first, without clearing its
+hash table in between, so that it already knows the end when it reaches the move that decided it:
 
     python3 ~/benchlab/watch/losses.py games.pgn --account mybot --analyse engine --movetime 500
 
 The page then has a column “Analysed again” with the turning move found this way and, where it differs,
 the better move. The figures are kept beside the games (`games.pgn.analysis.json`); a later call only
-computes the new losses. `--concurrency` (1) games run at the same time, `--qapla` names the program
-(default: `[paths] qapla`, then `PATH`). The analysis uses the processor: do not run it during a test.
+computes the new losses. Each position gets `--movetime` milliseconds (500), one thread and 128 MB of
+hash; `--concurrency` (1) games run at the same time. With `--qapla PROGRAM`
+[qapla-engine-tester](https://github.com/Mangar2/qapla-engine-tester) 0.7.0 or later does the analysis
+instead. The analysis uses the processor: do not run it during a test.
 
 ### Language
 

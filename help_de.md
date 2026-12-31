@@ -477,18 +477,19 @@ eine Liste, die jede Partie öffnet. Die Stellungen vor den Kippzügen gibt es a
 speichert (`[bot] pgn`). Auf der Kommandozeile:
 `python3 watch/losses.py games.pgn --account meinbot --epd losses.epd`.
 
-**Verlorene Partien nachrechnen.** Die Bewertung des Bots zeigt nur, was er während der Partie sah. Mit
-[qapla-engine-tester](https://github.com/Mangar2/qapla-engine-tester) ab 0.7.0 rechnet eine Engine jede
-verlorene Partie vom letzten Zug rückwärts nach und kennt so das Ende schon, wenn sie beim entscheidenden
-Zug ankommt:
+**Verlorene Partien nachrechnen.** Die Bewertung des Bots zeigt nur, was er während der Partie sah.
+BenchLab kann eine UCI-Engine jede verlorene Partie vom letzten Zug rückwärts nachrechnen lassen, ohne
+dazwischen ihre Hashtabelle zu leeren. So kennt sie das Ende schon, wenn sie beim entscheidenden Zug
+ankommt:
 
     python3 ~/benchlab/watch/losses.py games.pgn --account meinbot --analyse engine --movetime 500
 
 Die Seite hat dann eine Spalte „Nachgerechnet“ mit dem so gefundenen Kippzug und, wo er abweicht, dem
 besseren Zug. Die Zahlen liegen neben den Partien (`games.pgn.analysis.json`); ein späterer Aufruf rechnet
-nur die neuen Verluste. `--concurrency` (1) Partien laufen gleichzeitig, `--qapla` nennt das Programm
-(Voreinstellung: `[paths] qapla`, dann `PATH`). Die Analyse belegt den Prozessor: nicht während eines
-Tests starten.
+nur die neuen Verluste. Jede Stellung bekommt `--movetime` Millisekunden (500), einen Thread und 128 MB
+Hash; `--concurrency` (1) Partien laufen gleichzeitig. Mit `--qapla PROGRAMM` rechnet stattdessen
+[qapla-engine-tester](https://github.com/Mangar2/qapla-engine-tester) ab 0.7.0. Die Analyse belegt den
+Prozessor: nicht während eines Tests starten.
 
 ### Sprache
 
