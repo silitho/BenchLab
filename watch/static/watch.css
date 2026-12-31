@@ -85,7 +85,7 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 .soft .curve{background:var(--bg)}
 button.link{border:0;background:none;padding:6px 0;text-align:left;text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:4px;color:inherit}
 .overview{padding-top:20px;padding-bottom:20px}.overview .nums{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.overview .nums dd{font-size:18px;overflow-wrap:break-word;hyphens:auto;min-width:0}.notice{margin-top:8px;font-weight:700}
-.view .band,.box{scroll-margin-top:96px}
+.view .band,.box{scroll-margin-top:12px}
 .done{border-bottom:1px solid var(--line)}.done>summary{gap:6px 12px;flex-wrap:wrap;margin:0;padding:8px 0}.done>summary::before{content:"▸";color:var(--dim)}.done[open]>summary::before{content:"▾"}
 .done .name{flex:1 1 200px;overflow-wrap:anywhere}.done .elo{font-weight:400;font-variant-numeric:tabular-nums}.done .bad{color:#d5402b}.done .run{border:0;padding-top:0}.done .run>h3{display:none}
 #machine .nums{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
