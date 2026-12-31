@@ -2,6 +2,11 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.41.0 (2026-12-31)
+
+- Bayesian optimization (`bayes.py`, `gotune.py bayes`): the uncertainty of an iteration comes from its game pairs (both games of an opening), not from single games. Older state files are continued and shown as before (ME-910).
+- Bayesian optimization: up to eight settings instead of three, logarithmic ranges (`name,min,max[,start],log`) and choices (`name,a|b|c`, also check and combo options of the engine). Page and dashboard show them (ME-911).
+
 ## 0.40.9 (2026-12-31)
 
 - Lost games of the Lichess bot: `watch/losses.py --analyse ENGINE` no longer needs qapla-engine-tester. BenchLab has the engine compute each game from the last move back to the first itself. `--qapla PROGRAM` still lets qapla do it; `[paths] qapla` and the `PATH` are not used for this any more (ME-903).

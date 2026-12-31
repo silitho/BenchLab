@@ -101,6 +101,7 @@ changing something:
 
 | File | What it checks |
 | :-- | :-- |
+| `test_bayes.py` | the Bayesian optimization: game pairs, logarithmic ranges, choices, more settings |
 | `test_bayes_queue.py` | a Bayesian optimization in the queue |
 | `test_benchlab.py` | settings file, preparing SPRT runs, bench check and exit codes, page basics, dashboards, speed measurement, tuning, engine check, test positions, games at once, versions, Bayesian optimization, tuning positions, events, AI access, documentation |
 | `test_tournament.py` | round robin, standings, crosstable, tournament page |
@@ -854,15 +855,28 @@ test folder.
 
 ### Bayesian optimization of a few values
 
-    bayes.py --engine PROGRAM --param name,min,max[,start] [--param ...] [options]
+    bayes.py --engine PROGRAM --param PARAM [--param ...] [options]
 
-For one to three UCI options. Each iteration plays `--pairs` game pairs (16) of the engine with some
-values against the same engine with the start values. A Gaussian process estimates the score over
-the whole range and picks the next values where it could be highest. Without a start value the
-option's default is used. Other options: `--iterations` (40), `--tc` (`5+0.05`), `--concurrency`
-(cores minus one), `--hash` (16), `--openings` (EPD file), `--state` (`bayes_state.json`, continues
-a run), `--seed` (1). It needs `python-chess`. The percentage is the estimated score against the
-start values with its uncertainty; with few games it is large. Confirm the result with an SPRT.
+For a few UCI options, best one to three and at most eight; for more use `spsa.py`. A `PARAM` is
+
+| Form | Meaning |
+| :-- | :-- |
+| `name,min,max[,start]` | a whole number in this range |
+| `name,min,max[,start],log` | a range searched by factors (`min` above 0): 16 to 64 counts as much as 64 to 256 |
+| `name,a\|b\|c[,start]` | one of these choices, also for a check (`false\|true`) or combo option |
+
+Without a start value the option's default is used. Put quotes around a choice, because the shell
+reads `|` itself: `--param "Style,solid|wild"`.
+
+Each iteration plays `--pairs` game pairs (16) of the engine with some values against the same engine
+with the start values. A Gaussian process estimates the score over the whole range and picks the next
+values where it could be highest. The two games of a pair start from the same opening with colours
+swapped, and the uncertainty of an iteration is taken from the pairs, not from single games. Other
+options: `--iterations` (40), `--tc` (`5+0.05`), `--concurrency` (cores minus one), `--hash` (16),
+`--openings` (EPD file), `--state` (`bayes_state.json`, continues a run, also one of an older
+version), `--seed` (1). It needs `python-chess`. The percentage is the estimated score against the
+start values with its uncertainty; with few games it is large. With many settings more iterations
+are needed. Confirm the result with an SPRT.
 
 ### Tuning the Go engine of SiGo
 
@@ -876,8 +890,8 @@ neither SiGo nor `python-chess` is needed beyond the two programs. Their paths m
     python3 spsa/gotune.py bayes --match /path/to/sigo-match --engine "/path/to/sigo --playouts 500" \
         --param c_puct,0.05,1.5,0.3 --iterations 40
 
-For `spsa` a `--param` is `name,value,min,max,c_end[,r_end]` (`r_end` 0.002), for `bayes` (one to three
-settings) `name,min,max,start`. `expand_visits`, `max_nodes`, `widen_initial`, `threads`, `batch` and `cache`
+For `spsa` a `--param` is `name,value,min,max,c_end[,r_end]` (`r_end` 0.002), for `bayes` (at most eight
+settings) `name,min,max,start[,log]`. `expand_visits`, `max_nodes`, `widen_initial`, `threads`, `batch` and `cache`
 stay whole numbers, all others are fractions; settings that are on or off cannot be tuned.
 
 | Option | Default | Meaning |
