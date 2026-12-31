@@ -12,6 +12,7 @@ its configuration, keeps the match running in the background and reads the resul
     python3 sprt/sprt.py start --new build/engine --opponent /opt/other --games 400    # match, gauntlet
     python3 sprt/sprt.py preview --test small --tc 10+0.1                             # how long will it take?
     python3 sprt/sprt.py tournament build/engine /opt/a /opt/b                       # everyone against everyone
+    python3 sprt/sprt.py tournament build/engine /opt/a /opt/b /opt/c --knockout     # or --swiss 3
     python3 sprt/sprt.py start --new build/engine --base build-old/engine --chess960   # Chess960
     python3 sprt/sprt.py nps --engine build/engine                                    # speed of this computer
     python3 sprt/sprt.py start --new a --base b --tc 6+0.06 --new-tc 12+0.12          # one side gets more time
@@ -47,8 +48,11 @@ sys.path.insert(3, HERE)
 import adjudication  # noqa: E402
 import analysis  # noqa: E402
 import benchlab_config  # noqa: E402
+import cup  # noqa: E402
+import cupplan  # noqa: E402
 import jsonout  # noqa: E402
 import load as machine_load  # noqa: E402
+import polyglot  # noqa: E402
 import sources  # noqa: E402
 import speed  # noqa: E402
 import tournament  # noqa: E402
@@ -277,13 +281,121 @@ def count_openings(path):
     return n, int(pgn)
 
 
-def engine_entry(name, cmd, folder, args, options, a, tc=None):
-    tc = tc or a.tc
+SETTINGS = ("threads", "hash", "tc", "nodes", "depth", "book")
+BOOK_OPTIONS = ("BookFile", "MainBookFile")  # the name of the file option differs between engines
+
+
+def uci_options(path, args=None):
+    """{option: (smallest, largest) or (None, None)} of an engine."""
+    try:
+        out = subprocess.run([path, *(CONFIG.engine_args() if args is None else args)], input="uci\nquit\n",
+                             capture_output=True, text=True, errors="replace", timeout=20).stdout
+    except (OSError, subprocess.TimeoutExpired) as e:
+        fail("engine does not answer: %s (%s)" % (path, e))
+    found = {}
+    for line in out.splitlines():
+        m = re.match(r"option name (.+?) type \w+(.*)$", line.strip())
+        if m:
+            low, high = re.search(r"\bmin (-?\d+)", m.group(2)), re.search(r"\bmax (-?\d+)", m.group(2))
+            found[m.group(1)] = (low and int(low.group(1)), high and int(high.group(1)))
+    return found
+
+
+def engine_settings(a, names):
+    """--set "ENGINE:key=value,..." as [{key: value}], one per engine (the engine under test first).
+    ENGINE is the program as named, its file name or its UCI name."""
+    programs = [a.new] + a.opponent
+    result = [{} for _ in programs]
+    for text in a.sets:
+        m = re.match(r"(.+?):((?:%s)=.*)$" % "|".join(SETTINGS), text)
+        if not m:
+            fail('--set wants "ENGINE:key=value,..." with %s: %s' % (", ".join(SETTINGS), text))
+        wanted = m.group(1)
+        for match in (lambda p, n: p == wanted or os.path.abspath(p) == os.path.abspath(wanted),
+                      lambda p, n: os.path.basename(p) == wanted,
+                      lambda p, n: n.lower() == wanted.lower()):
+            found = [i for i, (p, n) in enumerate(zip(programs, names)) if match(p, n)]
+            if found:
+                break
+        if not found:
+            fail("--set: no engine %s in this tournament" % wanted)
+        if len(found) > 1:
+            fail("--set: %s names more than one engine; give its path" % wanted)
+        i = found[0]
+        if result[i]:
+            fail("--set: %s is set twice" % wanted)
+        options = None
+        for part in m.group(2).split(","):
+            key, _, value = part.partition("=")
+            key, value = key.strip(), value.strip()
+            if key not in SETTINGS or not value or key in result[i]:
+                fail("--set %s: unknown or repeated setting %s" % (wanted, part))
+            if options is None:
+                options = uci_options(os.path.abspath(programs[i]), None if i == 0 else [])
+            if key in ("threads", "hash", "nodes", "depth"):
+                if not re.fullmatch(r"\d{1,12}", value) or int(value) < 1:
+                    fail("--set %s: %s must be a whole number of at least 1" % (wanted, key))
+                value = int(value)
+                option = {"threads": "Threads", "hash": "Hash"}.get(key)
+                if option:
+                    low, high = options.get(option, (None, None))
+                    if option not in options and value != 1:
+                        fail("--set %s: the engine has no option %s" % (wanted, option))
+                    if low is not None and value < low or high is not None and value > high:
+                        fail("--set %s: %s must be from %s to %s for this engine" % (wanted, key, low, high))
+            elif key == "tc":
+                parse_tc(value)
+            else:
+                book = [o for o in BOOK_OPTIONS if o in options]
+                if "OwnBook" not in options or not book:
+                    fail("--set %s: the engine has no options OwnBook and BookFile for a book of its own" % wanted)
+                if not os.path.isfile(value):
+                    fail("--set %s: file not found: %s" % (wanted, value))
+                value = os.path.abspath(value)
+                result[i]["book_option"] = book[0]
+            result[i][key] = value
+    return result
+
+
+def settings_text(a, own):
+    """The settings of an engine that differ from those of the tournament (SPEC SET-4)."""
+    usual = {"threads": a.threads, "hash": a.hash, "tc": a.tc, "nodes": a.nodes, "depth": a.depth}
+    return ", ".join("%s=%s" % (k, os.path.basename(own[k]) if k == "book" else own[k])
+                     for k in SETTINGS if k in own and own[k] != usual.get(k))
+
+
+def seeding(ids, names):
+    """Player ids, best seed first: by rating in [reference], the others follow in the order named."""
+    reference = CONFIG.ratings()
+    return [i for _, i in sorted(((-reference.get(n.lower(), float("-inf")), n_), i)
+                                 for n_, (i, n) in enumerate(zip(ids, names)))]
+
+
+def openings_needed(a):
+    """How many different start positions the tournament can use at most."""
+    n = len(a.opponent) + 1
+    if a.cup == "knockout":
+        return (n - 1) * (a.games // 2 + cupplan.EXTRA)
+    if a.cup == "swiss":
+        return a.swiss * (n // 2) * ((a.games + 1) // 2)
+    return max(1, a.games // 2) if a.games else 1000
+
+
+def engine_entry(name, cmd, folder, args, options, a, tc=None, own=None):
+    own = own or {}
+    options = dict(options)
+    if "threads" in own:
+        options["Threads"] = str(own["threads"])
+    if "hash" in own:
+        options["Hash"] = str(own["hash"])
+    if "book" in own:
+        options.update({"OwnBook": "true", own["book_option"]: own["book"]})
+    tc = own.get("tc") or tc or a.tc
     clock = scaled_tc(tc, a.scale) if tc else {"time": 0, "increment": 0, "fixed_time": 0, "moves": 0, "timemargin": 0}
     return {"name": name, "dir": folder, "cmd": cmd, "args": args, "restart": False,
             "options": [[k, v] for k, v in options.items()], "variant": int(a.chess960),
             "limit": {"tc": clock,
-                      "nodes": a.nodes or 0, "plies": a.depth or 0}}
+                      "nodes": own.get("nodes") or a.nodes or 0, "plies": own.get("depth") or a.depth or 0}}
 
 
 def pairings(engines, round_robin):
@@ -301,7 +413,8 @@ def write_config(a, out):
 
     own = lambda name, extra: engine_entry(name, os.path.join(out, "engine-" + name), out,
                                            CONFIG.get("engine", "args"), options(extra), a,
-                                           a.new_tc if name == "new" else a.base_tc)
+                                           a.new_tc if name == "new" else a.base_tc,
+                                           a.settings[0] if name == "new" and a.settings else None)
     engines = [own("new", a.new_option)]
     if a.base:
         engines.append(own("base", a.base_option))
@@ -309,10 +422,11 @@ def write_config(a, out):
     for i, path in enumerate(a.opponent, 1):
         path = os.path.abspath(path)
         level = {"UCI_LimitStrength": "true", "UCI_Elo": str(a.levels[i - 1])} if a.levels else {}
-        engines.append(engine_entry("opp%d" % i, path, os.path.dirname(path), "", {**options([]), **level}, a))
+        engines.append(engine_entry("opp%d" % i, path, os.path.dirname(path), "", {**options([]), **level}, a,
+                                    own=a.settings[i] if a.settings else None))
     n = pairings(len(engines), a.round_robin)
     games = a.games or a.max_games
-    rounds = max(1, games // 2 // n)
+    rounds = 1 if a.cup else max(1, games // 2 // n)
     resign, draw = a.resign_rule, a.draw_rule
     cfg = {
         "resign": {"enabled": bool(resign), "move_count": (resign or adjudication.RESIGN)[0],
@@ -343,10 +457,12 @@ def write_config(a, out):
         "log": {"file": os.path.join(out, "fastchess.log"), "level": 2 if a.no_live else 1, "append_file": True,
                 "compress": False, "realtime": True, "engine_coms": not (a.no_live or a.events)},
         "engines": engines, "stats": {}}
+    if a.cup:
+        cfg["cup"] = dict(a.plan, total=cupplan.planned_games(a.plan))
     for name in ("state.json", "initial.json"):  # initial.json: start of a confirmation run
         with open(os.path.join(out, name), "w", encoding="utf-8") as f:
             json.dump(cfg, f, indent=2)
-    if 2 * rounds * n > 4 * positions:
+    if not a.cup and 2 * rounds * n > 4 * positions:
         print("Note: %d games with only %d positions, each one will be used several times"
               % (2 * rounds * n, positions))
 
@@ -401,7 +517,9 @@ def launch(out, wait):
             print("WARNING: other programs use %d %% of a core (%s); the result may suffer" % (total, machine_load.describe(used)))
     cmd = [info["fastchess"], "-config", "file=" + os.path.join(out, "state.json"),
            "outname=" + os.path.join(out, "state.json")]
-    if info.get("events"):  # moves and evaluations for the spectator page
+    if info.get("cup"):  # cup.py lets fastchess play the games one by one
+        cmd = [sys.executable, os.path.join(HERE, "cup.py"), "run", os.path.join(out, "state.json")]
+    elif info.get("events"):  # moves and evaluations for the spectator page
         cmd += ["-events", "file=" + os.path.join(out, "events.ndjson"), "info=true", "interval=500"]
     with open(os.path.join(out, "output.txt"), "ab") as log:
         start_of_run = log.tell()
@@ -613,8 +731,94 @@ def clock_lines(out):
     return text
 
 
+def cup_lines(state, names):
+    """The rounds of a knockout or Swiss tournament as text."""
+    def who(i):
+        return names.get(i, i) if i else "?"
+
+    text = []
+    for r in state["rounds"]:
+        text.append(r["name"] + ":")
+        for m in r["matches"]:
+            if m["by"] == "bye":
+                text.append("  %s has a bye" % who(m["winner"]))
+                continue
+            line = "  %s - %s" % (who(m["a"]), who(m["b"]))
+            if any(g["result"] for g in m["games"]):
+                line += "  %g : %g" % tuple(m["score"])
+            if m["by"] == "seed":
+                line += "  (still level after %d games, %s advances as the higher seed)" % (len(m["games"]), who(m["winner"]))
+            elif m["by"] == "tiebreak":
+                line += "  (%s advances after a tie-break)" % who(m["winner"])
+            elif m["winner"]:
+                line += "  (%s advances)" % who(m["winner"])
+            text.append(line)
+        if r.get("bye"):
+            text.append("  %s sits out and gets the points of a won pairing" % who(r["bye"]))
+    for i, row in enumerate(state["table"], 1):
+        if i == 1:
+            text.append("Standings (points, Buchholz, Sonneborn-Berger):")
+        text.append("%2d. %s: %g points from %d games, +%d =%d -%d, %g, %g"
+                    % (i, who(row["id"]), row["points"], row["games"], row["wins"], row["draws"], row["losses"],
+                       row["buchholz"], row["sb"]))
+    return text
+
+
+def cup_report(out, info, cfg):
+    plan, running = cfg["cup"], running_pid(out) is not None
+    results = cup.read_results(os.path.join(out, "games.pgn"))
+    state = cupplan.progress(plan, results)
+    names = plan["names"]
+    total = max(cupplan.planned_games(plan), len(results) + len(state["pending"]))
+    kind = "knockout" if plan["kind"] == "knockout" else "Swiss tournament over %d rounds" % plan["rounds"]
+    text = ["%s: %s of %d engines, %d games per %s, engine under test: %s"
+            % (os.path.basename(out), kind, len(plan["seeds"]), plan["games"],
+               "match" if plan["kind"] == "knockout" else "pairing", info["new"]),
+            "%s, %d of %d games played" % (info["tc"], len(results), total)]
+    if info.get("scale"):
+        text.append("Time control scaled by %.3f for this computer (%d nodes per second, reference %d)"
+                    % (info["scale"], info["measured_nps"], info["reference_nps"]))
+    text += cup_lines(state, names)
+    bad = 0
+    try:
+        with open(os.path.join(out, "output.txt"), encoding="utf-8", errors="replace") as f:
+            lines = f.read().splitlines()
+    except OSError:
+        lines = []
+    for line in lines:
+        m = FINISHED.match(line)
+        if m:
+            reason = m.group(3).lower()
+            side = m.group(1) if reason.startswith("white") else m.group(2)
+            if side == "new" and "on time" not in reason and any(b in reason for b in BAD_ENDINGS):
+                bad += 1
+    text += clock_lines(out)
+    text += load_lines(out)
+    if state["early"]:
+        text.append(state["early"])
+    if bad:
+        code = 2
+        text.append("NOT USABLE: %d games ended by a crash, a hang or an illegal move of the engine under test" % bad)
+    elif state["done"]:
+        code = 0
+        text.append("FINISHED: winner %s" % names.get(state["winner"], state["winner"]))
+    else:
+        code = 3
+        text.append("NO DECISION: " + ("still running" if running else "stopped; continue with resume"))
+    jsonout.add(run=out, code=code, running=running, winner=names.get(state["winner"]) if state["done"] else None,
+                games=len(results))
+    text = "\n".join(text)
+    if not running:
+        with open(os.path.join(out, "summary.txt"), "w", encoding="utf-8") as f:
+            f.write(text + "\n")
+    print(text)
+    return code
+
+
 def report(out):
     info, cfg = load(out, "run.json"), load(out, "state.json")
+    if info.get("cup"):
+        return cup_report(out, info, cfg)
     sprt, running = cfg["sprt"], running_pid(out) is not None
     block, llr, percent, completed = [], None, 0.0, False
     fixed = not sprt["enabled"]
@@ -743,7 +947,8 @@ def prepare_arguments(a):
         fail("--round-robin needs at least two --opponent and no --levels")
     if a.opponent and not a.games:
         fail("--opponent needs --games; an SPRT compares two versions")
-    if a.games is not None and (a.games < 2 or a.games // 2 < max(1, pairings(len(a.opponent) + 1, a.round_robin))):
+    if not a.cup and a.games is not None and (
+            a.games < 2 or a.games // 2 < max(1, pairings(len(a.opponent) + 1, a.round_robin))):
         fail("--games must allow one game pair per pairing")
     if a.games and (a.elo0 is not None or a.elo1 is not None or a.ltc):
         fail("--games plays a fixed number; --elo0, --elo1 and --ltc belong to an SPRT")
@@ -801,8 +1006,21 @@ def tournament_match(a):
     if len(a.engines) < 3:
         fail("a tournament needs three or more engines; for two use start")
     engines = [e if os.path.isfile(e) else shutil.which(e) or e for e in a.engines]
-    a.new, a.opponent, a.round_robin = engines[0], engines[1:], not a.gauntlet
-    if a.games is None:
+    a.cup = "knockout" if a.knockout else "swiss" if a.swiss is not None else None
+    a.new, a.opponent, a.round_robin = engines[0], engines[1:], not (a.gauntlet or a.cup)
+    if a.cup == "knockout":
+        if len(engines) > 64:
+            fail("a knockout has 3 to 64 engines")
+        a.games = 4 if a.games is None else a.games
+        if a.games < 2 or a.games % 2:
+            fail("--games of a knockout is the number of games per match: even and at least 2")
+    elif a.cup == "swiss":
+        if not 1 <= a.swiss <= cupplan.swiss_rounds_limit(len(engines)):
+            fail("--swiss wants 1 to %d rounds for %d engines" % (len(engines) - 1, len(engines)))
+        a.games = 2 if a.games is None else a.games
+        if a.games < 1:
+            fail("--games of a Swiss tournament is the number of games per pairing: at least 1")
+    elif a.games is None:
         a.games = GAMES_PER_PAIRING * pairings(len(engines), a.round_robin)
     return start(a)
 
@@ -828,6 +1046,13 @@ def start(a):
         fail("--name may contain letters, digits, '.', '_' and '-' only")
     fastchess = find_fastchess(a.fastchess)
     a.events = not a.no_live and writes_events(fastchess)
+    book = a.openings.lower().endswith(".bin")
+    if book and not a.tournament:
+        fail("a Polyglot book (.bin) is for tournaments; give an EPD or PGN file")
+    if book and a.chess960:
+        fail("a Polyglot book cannot be used with --chess960")
+    if a.book_depth < 1 or a.book_depth > 200:
+        fail("--book-depth must be from 1 to 200")
     for path in [a.new, a.openings] + ([a.base] if a.base else []) + a.opponent:
         if not os.path.isfile(path):
             fail("file not found: " + path)
@@ -837,9 +1062,24 @@ def start(a):
         names = uci_name(os.path.abspath(a.new), chess960=a.chess960), None
     others = {"opp%d" % i: uci_name(os.path.abspath(x), [], a.chess960) for i, x in enumerate(a.opponent, 1)}
     levels = {"opp%d" % i: level for i, level in enumerate(a.levels or [], 1)}
+    uci_names = [names[0], *others.values()]
+    a.settings = engine_settings(a, uci_names) if a.sets else []
+    if a.settings:
+        most = max(own.get("threads", a.threads) for own in a.settings)
+        if a.concurrency * most > (os.cpu_count() or 1):
+            print("WARNING: %d games at a time with up to %d threads are more than the %d cores of this computer"
+                  % (a.concurrency, most, os.cpu_count() or 1))
     others = {k: "%s @ %d" % (v, levels[k]) if k in levels else v for k, v in others.items()}
     if a.base and not a.calibrate and digest(a.new) == digest(a.base) and a.new_option == a.base_option:
         print("Note: both programs are the same file with the same options")
+    positions, seed = None, None
+    if book:
+        seed = a.seed if a.seed is not None else time.time_ns() % 2 ** 63
+        needed = openings_needed(a)
+        positions = polyglot.positions(a.openings, needed, a.book_depth, seed)
+        if len(positions) < needed:
+            print("Note: the book gives only %d different positions for %d, they will repeat"
+                  % (len(positions), needed))
     benches = check_bench(a)
     a.scale, measured, reference = time_scale(a)
     out = os.path.join(runs_folder(), "%s_%s" % (a.name, time.strftime("%Y%m%d_%H%M%S")))
@@ -848,10 +1088,38 @@ def start(a):
         target = os.path.join(out, "engine-" + name)
         shutil.copy2(source, target)
         os.chmod(target, 0o755)
+    source = a.openings
+    if positions:
+        a.openings = os.path.join(out, "openings.epd")
+        with open(a.openings, "w", encoding="utf-8") as f:
+            f.write("".join(p + "\n" for p in positions))
+    ids = ["new", *others]
+    shown = dict(zip(ids, uci_names))
+    shown["new"] = " ".join([names[0]] + a.new_option)
+    set_texts = {i: settings_text(a, own) for i, own in zip(ids, a.settings) if settings_text(a, own)}
+    for i, text in set_texts.items():
+        shown[i] += " [%s]" % text
+    if a.cup:
+        kind = ".pgn" if a.openings.lower().endswith(".pgn") else ".epd"
+        if not positions:
+            shutil.copyfile(a.openings, os.path.join(out, "openings" + kind))
+            a.openings = os.path.join(out, "openings" + kind)
+        # two programs with the same name are told apart by their file in the tournament
+        programs = dict(zip(ids, [a.new] + a.opponent))
+        told = {i: n if list(shown.values()).count(n) == 1 else "%s (%s)" % (n, os.path.basename(programs[i]))
+                for i, n in shown.items()}
+        seen = {}
+        for i, n in told.items():  # the same file twice
+            seen[n] = seen.get(n, 0) + 1
+            if seen[n] > 1:
+                told[i] = "%s #%d" % (n, seen[n])
+        a.plan = {"kind": a.cup, "seeds": seeding(ids, uci_names), "games": a.games,
+                  "rounds": a.swiss or 0, "openings": "openings" + kind, "names": told}
     write_config(a, out)
+    others = {k: shown[k] for k in others}
     with open(os.path.join(out, "run.json"), "w", encoding="utf-8") as f:
         json.dump({"fastchess": fastchess, "events": a.events, "tc": limit_text(a), "ltc": a.ltc, "opponents": others or None,
-                   "new": " ".join([names[0]] + a.new_option),
+                   "new": shown["new"],
                    "base": " ".join([names[1]] + a.base_option) if a.base else ", ".join(others.values()),
                    "new_sha256": digest(a.new), "base_sha256": digest(a.base) if a.base else None,
                    "new_bench": benches[0], "base_bench": benches[1],
@@ -859,7 +1127,11 @@ def start(a):
                    "base_rev": {"commit": a.base_rev} if a.base_rev else a.base and revision(a.base),
                    "title": a.title, "text": a.text, "calibrate": a.calibrate, "levels": levels or None,
                    "load_check": not a.no_load_check, "chess960": a.chess960,
-                   "scale": a.scale, "measured_nps": measured, "reference_nps": reference}, f, indent=2)
+                   "scale": a.scale, "measured_nps": measured, "reference_nps": reference,
+                   "cup": a.cup, "settings": set_texts or None,
+                   "handicap": bool(a.settings and set(a.settings[0]) & {"tc", "nodes", "depth"}),
+                   "book": os.path.abspath(source) if book else None, "seed": seed,
+                   "book_depth": a.book_depth if book else None}, f, indent=2)
     jsonout.add(run=out, scale=a.scale, measured_nps=measured)
     print("Folder: " + os.path.relpath(out))
     return 0 if a.dry_run else launch(out, a.wait)
@@ -869,7 +1141,14 @@ def resume(a):
     out = run_folder(a.run)
     if running_pid(out):
         fail("this run is still running")
-    if a.max_games or a.concurrency:
+    if a.max_games and load(out, "run.json").get("cup"):
+        fail("a knockout or Swiss tournament has no --max-games")
+    if a.concurrency and load(out, "run.json").get("cup"):
+        cfg = load(out, "state.json")
+        cfg["concurrency"] = a.concurrency
+        with open(os.path.join(out, "state.json"), "w", encoding="utf-8") as f:
+            json.dump(cfg, f, indent=2)
+    elif a.max_games or a.concurrency:
         cfg = load(out, "state.json")
         n = pairings(len(cfg["engines"]), cfg.get("type") == 0 and len(cfg["engines"]) > 2)
         cfg["rounds"] = a.max_games // 2 // n if a.max_games else cfg["rounds"]
@@ -948,7 +1227,8 @@ def match_options(s):
     s.add_argument("--hash", type=int, default=16)
     s.add_argument("--threads", type=int, default=1)
     s.add_argument("--option", action="append", default=[], metavar="NAME=VALUE", help="UCI option for both")
-    s.add_argument("--openings", help="EPD or PGN file; default: sprt/openings.epd")
+    s.add_argument("--openings", help="EPD or PGN file, for a tournament also a Polyglot book (.bin); "
+                                     "default: sprt/openings.epd")
     s.add_argument("--chess960", action="store_true",
                    help="play Chess960; default openings: the 960 start positions in sprt/chess960.epd")
     s.add_argument("--plies", type=int, default=-1, help="moves of a PGN opening, in half moves (default: all)")
@@ -998,12 +1278,19 @@ def main():
     s.add_argument("--new-rev", help="commit of --new (default: the checkout it was built in)")
     s.add_argument("--base-rev", help="commit of --base")
     match_options(s)
-    s.set_defaults(run_command=start)
+    s.set_defaults(run_command=start, tournament=False, cup=None, swiss=None, sets=[], seed=None, book_depth=16)
     t = sub.add_parser("tournament", help="three or more engines, everyone against everyone")
     t.add_argument("engines", nargs="+", metavar="ENGINE", help="the first one is the engine under test")
-    t.add_argument("--gauntlet", action="store_true", help="the first engine plays each other one")
+    kind = t.add_mutually_exclusive_group()
+    kind.add_argument("--gauntlet", action="store_true", help="the first engine plays each other one")
+    kind.add_argument("--knockout", action="store_true", help="matches in rounds, the loser is out")
+    kind.add_argument("--swiss", type=int, metavar="ROUNDS", help="Swiss system over this many rounds")
+    t.add_argument("--set", dest="sets", action="append", default=[], metavar='"ENGINE:KEY=VALUE,..."',
+                   help="own threads, hash, tc, nodes, depth or book of one engine; once per engine")
+    t.add_argument("--book-depth", type=int, default=16, help="half moves taken from a Polyglot book (default 16)")
+    t.add_argument("--seed", type=int, help="of the draw from a Polyglot book, to repeat the positions")
     match_options(t)
-    t.set_defaults(run_command=tournament_match, name="tournament", base=None, calibrate=False, levels=None,
+    t.set_defaults(run_command=tournament_match, tournament=True, name="tournament", base=None, calibrate=False, levels=None,
                    test="gain", elo0=None, elo1=None, alpha=0.05, beta=0.05, ltc=None, max_games=20000,
                    new_option=[], base_option=[], new_bench=None, base_bench=None, new_rev=None, base_rev=None,
                    no_bench=True, new_tc=None, base_tc=None)

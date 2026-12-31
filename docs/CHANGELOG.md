@@ -2,6 +2,16 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.45.0 (2026-12-31)
+
+- Knockout tournaments: `tournament … --knockout` with seeding, byes, tie-breaks and one run folder (ME-948).
+- Swiss tournaments: `tournament … --swiss ROUNDS` with pairings by points, byes and Buchholz (ME-949).
+- Tournament page: bracket for a knockout, standings and pairings per round for a Swiss tournament, all games with replay and PGN (ME-950).
+- Tournament page: form "New tournament" with `--allow-control`, to start a tournament or add it to the queue (ME-951), with the rules for resignation, draw and Syzygy tables (ME-955).
+- Every engine of a tournament can have its own threads, hash, time control, node or depth limit and book (`--set`, ME-954).
+- Openings of a tournament from a Polyglot book (`--openings FILE.bin`, `--book-depth`, `--seed`, ME-956).
+- Current Elo and rating list count these tournaments; a time, node or depth handicap of the engine under test is left out (ME-952).
+
 ## 0.44.2 (2026-12-31)
 
 - Log: a Go match that ends normally now says "Test finished" (or passed, failed) instead of "Test no longer running". A test that was cut off says "Test aborted". Old entries are renamed too (ME-958).

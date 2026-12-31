@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.44.2. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.45.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 State (31.12.2026): every statement is implemented except those marked *planned*, which are specified
@@ -73,7 +73,7 @@ distributing games over several computers.
 ## Spectator page (PAGE)
 - PAGE-1 The page shows the runs found below the test folder, with games and results. **[✓ 0.1.0 · ME-472]**
 - PAGE-2 The project name of the configuration appears on the page; it is escaped. **[✓ 0.1.0 · ME-472]**
-- PAGE-3 The server only reads (except DASH-13, DASH-14 and QUEUE-1 to 3, off by default); it answers
+- PAGE-3 The server only reads (except DASH-13, DASH-14, QUEUE-1 to 3 and FORM-5, off by default); it answers
   requests from private networks only. **[✓ 0.1.0 · ME-472, ME-545, ME-600]**
 - PAGE-4 Without a bot log and bot games the bot section is hidden. **[✓ 0.1.0 · ME-472]**
 - PAGE-5 A queue entry finds its run by folder name or by ticket number. **[✓ 0.1.0 · ME-472]**
@@ -101,12 +101,12 @@ distributing games over several computers.
   in a round robin. **[✓ 0.16.0 · ME-734]**
 - TOURN-8 A knockout shows a tree instead of the crosstable: one column per round, per match both
   engines, their points and single results; who advanced is bold, the running match is highlighted,
-  tie-breaks and byes are named. On a phone the rounds stand one below the other. **[planned · ME-950]**
+  tie-breaks and byes are named. On a phone the rounds stand one below the other. **[✓ 0.45.0 · ME-950]**
 - TOURN-9 A Swiss tournament shows standings with points, games, wins, draws, losses, Buchholz and
   Sonneborn-Berger, and below them the pairings round by round (board, White, Black, result or state),
-  chosen with one button per round; the running or latest round is shown first. **[planned · ME-950]**
+  chosen with one button per round; the running or latest round is shown first. **[✓ 0.45.0 · ME-950]**
 - TOURN-10 Knockout and Swiss tournaments keep the progress of TOURN-4, the list of finished games
-  with replay (WATCH-39) and the PGN download of all games; the list names round and match or board. **[planned · ME-950]**
+  with replay (WATCH-39) and the PGN download of all games; the list names round and match or board. **[✓ 0.45.0 · ME-950]**
 
 ## Knockout tournaments (KO)
 
@@ -114,39 +114,40 @@ BenchLab seeds, draws and scores; fastchess only plays the single matches. Chess
 
 - KO-1 `tournament ENGINE ENGINE ENGINE … --knockout` starts a knockout of 3 to 64 engines; the first
   one named is the engine under test. The match options of `start` apply. `--games` is the number of
-  games per match, even, 4 by default. `--knockout`, `--swiss` and `--gauntlet` exclude each other. **[planned · ME-948]**
+  games per match, even, 4 by default. `--knockout`, `--swiss` and `--gauntlet` exclude each other. **[✓ 0.45.0 · ME-948]**
 - KO-2 Engines are seeded by their rating in `[reference]`; those without one follow in the order
   named. The draw is the usual one (1 against the last, 1 and 2 can only meet in the final). If the
-  number is not a power of two, the highest seeds have a bye in the first round. **[planned · ME-948]**
+  number is not a power of two, the highest seeds have a bye in the first round. **[✓ 0.45.0 · ME-948]**
 - KO-3 All games of a match are played, each opening with both colours. Who has more points advances.
   On a tie two more games with a new opening follow, at most three times; if it is still a tie, the
-  higher seed advances, and status and page say so. **[planned · ME-948]**
+  higher seed advances, and status and page say so. **[✓ 0.45.0 · ME-948]**
 - KO-4 A round starts when every match of the round before is decided. `--concurrency` is the number
-  of games at the same time. The final decides the winner; there is no match for third place. **[planned · ME-948]**
-- KO-5 The tournament is one run: one run folder with copies of all programs and one `games.pgn` with
+  of games at the same time. The final decides the winner; there is no match for third place. **[✓ 0.45.0 · ME-948]**
+- KO-5 The tournament is one run: one run folder with a copy of the engine under test (the others stay
+  where they are, as in SPRT-17) and one `games.pgn` with
   every game, tagged with round and match. `status` shows the rounds and exits with 0 once the winner
-  is known. `stop` and `resume` (SPRT-5) continue without playing a finished game again. **[planned · ME-948]**
+  is known. `stop` and `resume` (SPRT-5) continue without playing a finished game again. **[✓ 0.45.0 · ME-948]**
 - KO-6 `--dry-run` prepares the tournament; it waits in the queue like any prepared run, with duration
-  estimated from the games without tie-breaks, and the queue buttons (WATCH-47) work on it. **[planned · ME-948]**
+  estimated from the games without tie-breaks, and the queue buttons (WATCH-47) work on it. **[✓ 0.45.0 · ME-948]**
 - KO-7 Every game of a knockout or Swiss tournament counts in the rating list (WATCH-09). For the
   current Elo (DASH-16) a tournament counts as one match of the engine under test: its games against
-  opponents of known rating, at least 40. Byes are not games. **[planned · ME-952]**
+  opponents of known rating, at least 40. Byes are not games. **[✓ 0.45.0 · ME-952]**
 
 ## Swiss tournaments (SWISS)
 
 - SWISS-1 `tournament ENGINE ENGINE ENGINE … --swiss ROUNDS` starts a Swiss tournament of 3 or more
   engines over 1 to (engines − 1) rounds. `--games` is the number of games per pairing, 2 by default.
-  KO-5 and KO-6 apply; `status` shows the standings and exits with 0 after the last round. **[planned · ME-949]**
+  KO-5 and KO-6 apply; `status` shows the standings and exits with 0 after the last round. **[✓ 0.45.0 · ME-949]**
 - SWISS-2 The first round pairs the upper half of the seeding (KO-2) with the lower half. Later rounds
   pair within equal points, upper half against lower half, moving an engine down where needed. No two
-  engines meet twice; if no such pairing exists, the tournament ends early and says so. **[planned · ME-949]**
+  engines meet twice; if no such pairing exists, the tournament ends early and says so. **[✓ 0.45.0 · ME-949]**
 - SWISS-3 With two or more games per pairing the colours alternate on the same opening. With one game
   per pairing the engine that had White less often gets White (at equal counts the higher seed
-  alternates), and nobody gets the same colour three times in a row where another pairing allows it. **[planned · ME-949]**
+  alternates), and nobody gets the same colour three times in a row where another pairing allows it. **[✓ 0.45.0 · ME-949]**
 - SWISS-4 With an odd number the lowest placed engine without a bye so far sits out and gets the
-  points of a won pairing. **[planned · ME-949]**
+  points of a won pairing. **[✓ 0.45.0 · ME-949]**
 - SWISS-5 Order: points, Buchholz (sum of the opponents' points), Sonneborn-Berger, wins, name. The
-  next round is drawn when the round before is complete; the same results give the same draw. **[planned · ME-949]**
+  next round is drawn when the round before is complete; the same results give the same draw. **[✓ 0.45.0 · ME-949]**
 
 ## Tournament form (FORM)
 
@@ -154,20 +155,20 @@ BenchLab seeds, draws and scores; fastchess only plays the single matches. Chess
   kind (round robin, gauntlet, knockout, Swiss), engines, rounds (Swiss only), games per pairing or
   match (Swiss: 2 by default), time control, openings, games at the same time, threads and hash, the
   settings per engine (SET) and the adjudication rules (FORM-6). Without control there is
-  no form and the server refuses the request (DASH-13, DASH-14). **[planned · ME-951]**
+  no form and the server refuses the request (DASH-13, DASH-14). **[✓ 0.45.0 · ME-951]**
 - FORM-2 The engines offered are the executable files in the folder `engines/` of the test folder
   (`[paths] engines` changes it). The page takes no other path and uploads nothing; the server accepts
-  names from that list only. The first engine chosen is the engine under test, and the form shows which. **[planned · ME-951]**
+  names from that list only. The first engine chosen is the engine under test, and the form shows which. **[✓ 0.45.0 · ME-951]**
 - FORM-3 The form says before the start how many rounds and games come out. The server checks every
   value as `sprt.py` does (SPRT-2) and within limits, passes it as a single argument without a shell,
-  and names what is wrong. **[planned · ME-951]**
+  and names what is wrong. **[✓ 0.45.0 · ME-951]**
 - FORM-4 "Start now" is refused while something else tests or measures (WATCH-47); "Add to the queue"
-  prepares the run (KO-6). **[planned · ME-951]**
+  prepares the run (KO-6). **[✓ 0.45.0 · ME-951]**
 - FORM-5 The form is the only way the page creates a run; it is an exception to PAGE-3 and WATCH-01
-  ("starts no engine") that exists only with `--allow-control`. **[planned · ME-951]**
+  ("starts no engine") that exists only with `--allow-control`. **[✓ 0.45.0 · ME-951]**
 - FORM-6 The form sets the rules that end a game early (SPRT-19): resign (moves, score) or off, draw
   (from move, moves, score) or off, preset to the defaults of `start`; and Syzygy tables (SPRT-10) on or
-  off, using the folder `[paths] tablebases`. Without that folder the switch is not offered. **[planned · ME-955]**
+  off, using the folder `[paths] tablebases`. Without that folder the switch is not offered. **[✓ 0.45.0 · ME-955]**
 
 ## Settings per engine (SET)
 
@@ -176,15 +177,15 @@ For round robin, gauntlet, knockout and Swiss tournaments.
 - SET-1 Every engine of a tournament can have its own threads, hash, time control, node or depth
   limit and opening book; what is not set comes from the settings of the tournament. On the command
   line `--set "ENGINE:threads=2,hash=128,tc=10+0.1"` (also `nodes=`, `depth=`, `book=`), once per
-  engine; the form has the same fields per chosen engine. **[planned · ME-954]**
-- SET-2 A book is used through the engine's own UCI options `OwnBook` and `BookFile`; an engine
-  without them is refused. The form offers the files of the folder `books/` of the test folder only. **[planned · ME-954]**
+  engine; the form has the same fields per chosen engine. **[✓ 0.45.0 · ME-954]**
+- SET-2 A book is used through the engine's own UCI options `OwnBook` and `BookFile` (or `MainBookFile`); an engine
+  without them is refused. The form offers the files of the folder `books/` of the test folder only. **[✓ 0.45.0 · ME-954]**
 - SET-3 An unknown engine or setting, or a value outside its limits, ends the start with an error
   before a run folder is created. Threads of all games at the same time beyond the cores of the
-  computer are warned about. **[planned · ME-954]**
+  computer are warned about. **[✓ 0.45.0 · ME-954]**
 - SET-4 Status, page and PGN name the settings that differ. The rating list shows an engine with its
   own settings apart from the same engine without them; if the engine under test has its own time
-  control or node or depth limit, the tournament does not count for the current Elo (DASH-16). **[planned · ME-954]**
+  control or node or depth limit, the tournament does not count for the current Elo (DASH-16). **[✓ 0.45.0 · ME-954]**
 
 ## Openings from Polyglot books (OPEN)
 
@@ -193,13 +194,13 @@ For round robin, gauntlet, knockout and Swiss tournaments; a book of a single en
 - OPEN-1 `--openings FILE.bin` of a tournament takes a Polyglot book. BenchLab itself draws the start
   positions from it (fastchess reads EPD and PGN only): from the start position, each move by its
   weight in the book, up to `--book-depth` plies (16 by default) or until the book has no move. Every
-  pairing and pair of games gets its position as with an EPD file (SPRT-6). **[planned · ME-956]**
+  pairing and pair of games gets its position as with an EPD file (SPRT-6). **[✓ 0.45.0 · ME-956]**
 - OPEN-2 The positions are different from each other as long as the book allows; if it has fewer than
   needed, they repeat and `start` says so. The draw uses a seed kept with the run, so `resume`, tie-breaks
   and a repeated run with that seed get the same positions. A file that is not a Polyglot book or has
-  no move for the start position ends the start with an error. **[planned · ME-956]**
+  no move for the start position ends the start with an error. **[✓ 0.45.0 · ME-956]**
 - OPEN-3 The tournament form offers the `.bin` files of the folder `books/` of the test folder beside
-  the built-in openings, with the depth; it takes no other path (FORM-2). **[planned · ME-956]**
+  the built-in openings, with the depth; it takes no other path (FORM-2). **[✓ 0.45.0 · ME-956]**
 
 ## Go matches (GO)
 - GO-1 A folder of the test folder with an `events.ndjson` of `sigo-match` (`--events`, first line a

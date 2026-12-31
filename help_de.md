@@ -111,6 +111,7 @@ nach Änderungen ausführen:
 | `test_bayes_queue.py` | eine Bayes-Optimierung in der Warteschlange |
 | `test_benchlab.py` | Einstellungsdatei, Vorbereiten von SPRT-Läufen, Bench-Prüfung und Rückgabewerte, Grundlagen der Seite, Dashboards, Tempomessung, Abstimmung, Engine-Prüflauf, Teststellungen, gleichzeitige Partien, Versionen, Bayes-Optimierung, Tuning-Stellungen, Ereignisse, KI-Anbindung, Doku |
 | `test_tournament.py` | Rundenturnier, Tabelle, Kreuztabelle, Turnierseite |
+| `test_cup.py` | K.-o.- und Schweizer Turniere, Einstellungen je Engine, Polyglot-Bücher, Formular „Neues Turnier“ |
 | `test_go.py` | Go-Läufe von sigo-match, ihre Seiten |
 | `test_names.py` | Titel und Engine-Namen auf den Seiten |
 | `test_tools.py` | Eichlauf, Elo-Stufen, Bedenkzeit nach Rechnertempo, Chess960 und die weiteren Werkzeuge, Ansichten des Dashboards |
@@ -172,7 +173,7 @@ Ohne Laufordner ist der neueste Lauf gemeint. `--config` steht vor dem Befehl.
 | `--threads` | 1 | UCI-Option `Threads` |
 | `--option NAME=WERT` | | UCI-Option für beide, mehrfach möglich |
 | `--new-option`, `--base-option` | | UCI-Option für eine Seite, mehrfach möglich |
-| `--openings` | `sprt/openings.epd` | EPD- oder PGN-Datei mit Startstellungen |
+| `--openings` | `sprt/openings.epd` | EPD- oder PGN-Datei mit Startstellungen; für ein Turnier auch ein Polyglot-Buch (`.bin`) |
 | `--chess960` | aus | Chess960 aus den 960 Startstellungen in `sprt/chess960.epd` spielen (siehe unten) |
 | `--plies N` | alle | so viele Halbzüge einer PGN-Eröffnung |
 | `--tb ORDNER` | | Syzygy-Tabellen: Partien nach Tabelle werten; weglassen, wenn Endspiele getestet werden |
@@ -592,8 +593,10 @@ Dashboard. Der Browser merkt sich die Wahl. Bei nur einem Spiel gibt es keinen S
 
 Der Schalter „Schach | Go“ in der Kopfzeile wählt das Spiel, siehe [Schach oder Go](#schach-oder-go).
 
-Ein Turnier ist ein Match mit drei oder mehr Engines: ein **Rundenturnier** (jeder gegen jeden) oder
-ein **Gauntlet** (deine Engine spielt gegen jede andere, diese nicht untereinander).
+Ein Turnier ist ein Match mit drei oder mehr Engines: ein **Rundenturnier** (jeder gegen jeden), ein
+**Gauntlet** (deine Engine spielt gegen jede andere, diese nicht untereinander), ein **K.-o.-Turnier**
+(Matches in Runden, wer verliert, ist raus) oder ein **Schweizer System** (feste Rundenzahl, Engines
+mit gleichen Punkten treffen sich).
 
 ### Ein Turnier einstellen
 
@@ -618,6 +621,12 @@ soll:
 | `--games N` | 100 je Paarung | Zahl aller Partien; jede Paarung bekommt gleich viele, jede Eröffnung mit beiden Farben |
 | `--tc TC` | `6+0.06` | Sekunden je Partie + Zuschlag je Zug |
 | `--gauntlet` | aus | deine Engine spielt gegen jede andere, diese nicht untereinander |
+| `--knockout` | aus | K.-o.-Turnier mit 3 bis 64 Engines; `--games` ist dann die Zahl je Match (gerade, 4) |
+| `--swiss RUNDEN` | aus | Schweizer System über 1 bis (Engines − 1) Runden; `--games` ist dann die Zahl je Paarung (2) |
+| `--set "ENGINE:SCHLÜSSEL=WERT,..."` | | eigene `threads`, `hash`, `tc`, `nodes`, `depth` oder `book` einer Engine |
+| `--openings DATEI.bin` | | Startstellungen aus einem Polyglot-Buch |
+| `--book-depth N` | 16 | Halbzüge, die aus dem Buch genommen werden |
+| `--seed N` | zufällig | der Auswahl aus dem Buch, um die Stellungen zu wiederholen |
 | `--title TEXT` | | Name auf der Seite |
 | `--name NAME` | `tournament` | Name des Laufordners |
 | `--concurrency N` | schnelle Kerne | gleichzeitige Partien; nicht neben einem anderen Test laufen lassen |
@@ -630,6 +639,72 @@ Paarungen, bei 4 Engines 6, bei 5 Engines 10, die Vorgabe also 300, 600 und 1000
 setzen es fort. `sprt.py start --new … --opponent … --opponent … --round-robin --games N` ist dasselbe
 Match ausgeschrieben.
 
+### K.-o. und Schweizer System
+
+```sh
+python3 ~/benchlab/sprt/sprt.py tournament deine-engine b c d e --knockout --games 4 --tc 10+0.1
+python3 ~/benchlab/sprt/sprt.py tournament deine-engine b c d e f --swiss 3
+```
+
+BenchLab setzt, lost aus und wertet; fastchess spielt jede Partie. Alles kommt in einen Laufordner mit
+einer `games.pgn` (PGN-Tag `Round` ist `Runde.Match.Partie`). `status` zeigt die Runden und endet mit 0,
+sobald das Turnier entschieden ist; `stop` und `resume` spielen keine fertige Partie noch einmal.
+`--concurrency` ist die Zahl der gleichzeitigen Partien.
+
+**Setzliste:** Engines mit einer Wertung in `[reference]` der benchlab.ini stehen nach ihrer Wertung
+vorn, die anderen folgen in der genannten Reihenfolge.
+
+**K.-o.:** 1 trifft auf die letzte, 1 und 2 können sich erst im Finale treffen; ist die Zahl der Engines
+keine Zweierpotenz, haben die höchsten Gesetzten in Runde 1 ein Freilos. Alle Partien eines Matches
+werden gespielt, jede Eröffnung mit beiden Farben. Bei Gleichstand folgen zwei Partien mit neuer
+Eröffnung, höchstens dreimal; danach kommt die höher Gesetzte weiter. Ein Spiel um Platz 3 gibt es nicht.
+
+**Schweizer System:** In Runde 1 spielt die obere Hälfte der Setzliste gegen die untere, danach treffen
+sich Engines mit gleichen Punkten. Niemand trifft sich zweimal; gibt es keine solche Runde mehr, endet
+das Turnier früher. Bei ungerader Zahl setzt die am schlechtesten platzierte Engine ohne bisheriges
+Freilos aus und bekommt die Punkte einer gewonnenen Paarung. Reihenfolge: Punkte, Buchholz (Summe der
+Gegnerpunkte), Sonneborn-Berger, Siege, Name. Bei einer Partie je Paarung bekommt Weiß, wer seltener
+Weiß hatte.
+
+### Einstellungen je Engine
+
+In jeder Turnierart kann eine Engine eigene Einstellungen haben; was nicht gesetzt ist, kommt vom
+Turnier. Genannt wird die Engine wie in der Befehlszeile, mit ihrem Dateinamen oder ihrem UCI-Namen:
+
+```sh
+python3 ~/benchlab/sprt/sprt.py tournament a b c --set "b:threads=2,hash=128" --set "c:tc=5+0.05"
+```
+
+`book=DATEI` gibt einer Engine ein eigenes Eröffnungsbuch; sie braucht dafür die UCI-Optionen `OwnBook`
+und `BookFile` (oder `MainBookFile` wie bei SiCE). Abweichende Einstellungen stehen hinter dem Namen,
+zum Beispiel `SiCE [hash=128]`, und die Rangliste führt eine solche Engine getrennt. Hat deine geprüfte
+Engine eine eigene Bedenkzeit oder Knoten- oder Tiefengrenze, zählt das Turnier nicht für die aktuelle
+Elo. Braucht ein Turnier mehr Kerne als der Rechner hat, gibt es eine Warnung.
+
+### Eröffnungen aus einem Polyglot-Buch
+
+`--openings buch.bin` zieht die Startstellungen aus einem Polyglot-Buch: von der Grundstellung aus jeden
+Zug nach seinem Gewicht, bis `--book-depth` Halbzüge (16) oder das Buch zu Ende ist. Die Stellungen sind
+verschieden, solange das Buch es hergibt, sonst wiederholen sie sich und `start` sagt das. Der Zufallswert
+bleibt beim Lauf, sodass `resume` und Stechpartien dieselben Stellungen nehmen; `--seed` wiederholt sie.
+Das gilt nur für Turniere; `start` nimmt EPD und PGN.
+
+### Das Formular „Neues Turnier“
+
+Mit `--allow-control` hat die Turnierseite ein Formular für alle vier Arten. Ein Browser auf dem
+Testrechner kann es sofort benutzen, ein anderes Gerät braucht das Token (siehe [Das Token](help_de.md#das-token)).
+Angeboten werden
+
+- als Engines die ausführbaren Dateien im Ordner `engines/` des Testordners (`[paths] engines` ändert
+  das); die zuerst gewählte ist die geprüfte Engine;
+- als Eröffnungen die mitgelieferten und die `.bin`-Bücher in `books/`;
+- Bedenkzeit, gleichzeitige Partien, Threads, Hash und die Einstellungen je Engine;
+- die Abbruchregeln (Aufgabe, Remis) und Syzygy-Tabellen, wenn `[paths] tablebases` gesetzt ist.
+
+„Jetzt starten“ wird abgelehnt, solange etwas anderes testet oder misst. „In die Warteschlange“ bereitet
+den Lauf vor; er wartet unter „Tests“ wie jeder vorbereitete Lauf. Ist der Rechner dabei beschäftigt, wird
+die Bedenkzeit nicht an sein Tempo angepasst. Andere Pfade nimmt die Seite nicht an, und sie lädt nichts hoch.
+
 ### Was die Seite zeigt
 
 Den Fortschritt, die laufenden Partien, die Tabelle (Punkte, Siege, Remis, Niederlagen, Prozent und
@@ -641,6 +716,12 @@ die von `--new` gegen die anderen.
 
 Darunter listet ein Schachturnier seine letzten 40 beendeten Partien; ein Klick spielt eine auf der
 Zuschauerseite nach.
+
+Ein **K.-o.-Turnier** zeigt statt Tabelle und Kreuztabelle den Turnierbaum: eine Spalte je Runde (am
+Handy untereinander), je Match beide Engines, ihre Punkte und die Einzelergebnisse; wer weiterkam, steht
+fett, das laufende Match ist umrandet. Ein **Schweizer Turnier** zeigt die Tabelle mit Buchholz und
+Sonneborn-Berger und darunter die Paarungen, je Runde ein Knopf. Beide listen alle beendeten Partien zum
+Nachspielen und bieten das PGN aller Partien.
 
 ## Go-Läufe (SiGo)
 
@@ -1144,6 +1225,8 @@ Regeln:
 | `[paths] evaluation_engine` | leer | Seite | UCI-Engine, die die Stellungen der Eröffnungsbilanz bewertet, zum Beispiel Stockfish |
 | `[paths] opening_names` | leer | Seite | benannte Stellungen für die Eröffnungsbilanz: eine TSV-Datei von `lichess-org/chess-openings` oder Zeilen `{"ECO", "Name", "Züge"},` |
 | `[paths] openings` | leer | `sprt.py` | EPD-Datei statt `sprt/openings.epd` |
+| `[paths] engines` | `engines` | Seite | Ordner mit den Engines, die das Formular „Neues Turnier“ anbietet |
+| `[paths] tablebases` | leer | Seite | Ordner mit Syzygy-Tabellen für dieses Formular |
 | `[paths] runs` | leer | `sprt.py` | Ordner für Läufe statt `runs/` unter dem aktuellen Ordner |
 | `[reference] <Name der Engine>` | keine | Seite | Wertung eines Gegners, für die aktuelle Elo |
 | `[bot] account` | leer | Seite | Benutzername des Lichess-Bots |

@@ -19,7 +19,8 @@ ACTIONS = ("resume", "stop")
 TRASH = ".geloescht"  # hidden, so that no page lists what is in it
 # What a run has written; everything else in its folder is what it needs to start again.
 RESULTS = {"sprt": ("output.txt", "games.pgn", "fastchess.log", "events.ndjson", "monitor.log", "confirm.log",
-                    "summary.txt", "pid", "state.json"),
+                    "summary.txt", "pid", "state.json",
+                    ".games"),
            "go": ("output.txt", "events.ndjson", "state.txt", "pid")}
 
 

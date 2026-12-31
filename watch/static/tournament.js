@@ -66,9 +66,58 @@ function status(t){
   const share=t.total?Math.min(100,100*t.played/t.total):0,bar=el('div','bar'),fill=el('i');fill.style.left='0';fill.style.width=share+'%';bar.append(fill);
   const end=t.running&&t.end?new Date(t.end*1000).toLocaleString(LOCALE,{weekday:'short',hour:'2-digit',minute:'2-digit'}):null;
   return el('section','card',el('h2','',asis(el('span','',t.title||t.id))),
-    el('p','dim',[go(t)?`Go ${t.size??'?'}×${t.size??'?'} · Komi ${t.komi??'–'} · ${t.rules??'–'}`:null,t.kind==='gauntlet'?'Gauntlet':go(t)&&t.kind!=='roundrobin'?null:T('Rundenturnier','Round robin'),go(t)&&goClock(t),t.running?T('läuft','running'):t.total&&t.played>=t.total?T('beendet','finished'):T('beendet oder angehalten','ended or stopped'),t.tc,end&&T('Ende etwa ','ends about ')+end].filter(Boolean).join(' · ')),
+    el('p','dim',[go(t)?`Go ${t.size??'?'}×${t.size??'?'} · Komi ${t.komi??'–'} · ${t.rules??'–'}`:null,t.kind==='gauntlet'?'Gauntlet':go(t)&&t.kind!=='roundrobin'?null:t.kind==='knockout'?T('K.-o.-Turnier','Knockout'):t.kind==='swiss'?T(`Schweizer System, ${t.planned} Runden`,`Swiss system, ${t.planned} rounds`):T('Rundenturnier','Round robin'),go(t)&&goClock(t),t.running?T('läuft','running'):(cup(t)?t.done:t.total&&t.played>=t.total)?T('beendet','finished'):T('beendet oder angehalten','ended or stopped'),t.tc,end&&T('Ende etwa ','ends about ')+end].filter(Boolean).join(' · ')),
     el('p','',t.total==null&&go(t)?T(`${t.played} Partien gespielt`,`${t.played} games played`):T(`${t.played} von ${t.total??'?'} Partien gespielt`,`${t.played} of ${t.total??'?'} games played`)),t.total==null&&go(t)?null:bar,
     t.now.length?el('p','dim',T('Am Brett: ','Being played: '),asis(el('span','',t.now.map(g=>`${g[0]} – ${g[1]}`).join(' · ')))):null);
+}
+
+// Knockout and Swiss tournaments (SPEC TOURN-8 to 10)
+const cup=t=>t.kind==='knockout'||t.kind==='swiss';
+const koName=n=>n===1?T('Finale','Final'):n===2?T('Halbfinale','Semifinals'):n===4?T('Viertelfinale','Quarterfinals'):T(`Runde der letzten ${2*n}`,`Round of ${2*n}`);
+const byText=(m,w)=>m.by==='seed'?T(`nach ${m.games.length} Partien gleich, ${w} kommt als höher Gesetzte weiter`,`level after ${m.games.length} games, ${w} advances as the higher seed`):m.by==='tiebreak'?T('Entscheidung im Stechen','decided in a tie-break'):m.by==='bye'?T('Freilos','bye'):'';
+const replay=(t,n,text)=>{const a=el('a','',text);a.href=`./?lang=${LANG}&game=${encodeURIComponent(t.id)}:${n}#games`;return a};
+const chip=(t,g)=>{const text=g.result?sign(g.result==='1-0'?1:g.result==='0-1'?0:.5)+'–'+sign(g.result==='0-1'?1:g.result==='1-0'?0:.5):g.live?'▶':'·';
+  const c=g.n!=null?replay(t,g.n,text):el('span','',text);c.title=`${g.white} – ${g.black}`;c.className=g.live?'chip live':'chip';return c};
+function matchBox(t,m){
+  const line=(name,i)=>el('div','side'+(name&&m.winner===name?' through':''),name?asis(el('span','name',name)):el('span','dim',T('noch offen','to be decided')),el('b','',m.games.length?points(m.score[i]):''));
+  if(m.by==='bye')return el('div','match bye',el('div','side through',asis(el('span','name',m.winner)),el('b','','')),el('small','dim',T('Freilos','Bye')));
+  const live=m.games.some(g=>g.live),note=byText(m,m.winner);
+  return el('div','match'+(live?' live':''),line(m.a,0),line(m.b,1),m.games.length?el('div','chips',...m.games.map(g=>chip(t,g))):null,note?el('small','dim',note):null);
+}
+function tree(t){
+  return el('section','card',el('h2','',T('Turnierbaum','Bracket')),
+    el('p','dim',T('Wer weiterkommt, steht fett. Ein Klick auf ein Ergebnis spielt die Partie nach.','The engine that advances is bold. A click on a result replays the game.')),
+    el('div','tree',...t.rounds.map(r=>el('div','round',el('h3','',koName(r.matches.length)),el('div','slots',...r.matches.map(m=>matchBox(t,m)))))),
+    t.done?el('p','winner',T('Sieger: ','Winner: '),asis(el('b','',t.winner))):null);
+}
+function swissStandings(t){
+  const head=[T('Platz','Rank'),T('Name','Name'),T('Punkte','Points'),T('Partien','Games'),T('Siege','Wins'),T('Remis','Draws'),T('Niederlagen','Losses'),'Buchholz','SB'];
+  return el('section','card',el('h2','',T('Tabelle','Standings')),el('div','scroll',el('table','standings stack',el('tr','',...head.map(h=>el('th','',h))),
+    ...t.table.map((p,i)=>el('tr','',...[i+1,asis(el('span','',p.name)),points(p.points),p.games,p.wins,p.draws,p.losses,points(p.buchholz),points(p.sb)].map((c,n)=>cell(c,head[n])))))),
+    el('p','dim',T('Reihenfolge: Punkte, Buchholz (Punkte der Gegner), Sonneborn-Berger (SB), Siege, Name.','Order: points, Buchholz (points of the opponents), Sonneborn-Berger (SB), wins, name.')),
+    t.early?el('p','',T(`Keine weitere Runde ohne Wiederholung: Das Turnier endet nach Runde ${t.rounds.length}.`,`No further round without a rematch: the tournament ends after round ${t.rounds.length}.`)):null);
+}
+let roundChosen={};
+function pairingsCard(t){
+  // the running round, else the latest one with a game, is shown first
+  const running=t.rounds.find(r=>r.matches.some(m=>m.games.some(g=>g.live))),latest=[...t.rounds].reverse().find(r=>r.matches.some(m=>m.games.some(g=>g.result)));
+  const current=running||(!t.done&&t.rounds.at(-1))||latest||t.rounds[0],wanted=t.rounds.find(r=>r.r===roundChosen[t.id])||current;
+  if(!wanted)return null;
+  const buttons=el('div','buttons switch',...t.rounds.map(r=>{const b=el('button','btn',T('Runde ','Round ')+r.r);b.type='button';b.setAttribute('aria-pressed',String(r===wanted));
+    b.onclick=()=>{roundChosen[t.id]=r.r;shown='';show(last)};return b}));
+  const head=[T('Brett','Board'),T('Weiß','White'),T('Schwarz','Black'),T('Ergebnis','Result')];
+  const rows=wanted.matches.map(m=>el('tr','',cell(m.m,head[0]),cell(asis(el('span','',m.a)),head[1]),cell(asis(el('span','',m.b)),head[2]),
+    cell(el('div','chips',m.games.some(g=>g.result)?el('b','',`${points(m.score[0])} : ${points(m.score[1])}`):null,...m.games.map(g=>chip(t,g))),head[3])));
+  return el('section','card',el('h2','',T('Paarungen','Pairings')),buttons,
+    el('div','scroll',el('table','standings stack pairs',el('tr','',...head.map(h=>el('th','',h))),...rows)),
+    wanted.bye?el('p','dim',T('Spielfrei mit den Punkten einer gewonnenen Paarung: ','Sits out with the points of a won pairing: '),asis(el('span','',wanted.bye))):null);
+}
+function cupGames(t){
+  const all=el('a','btn',T('PGN aller Partien','PGN of all games'));all.href=`api/pgn?run=${encodeURIComponent(t.id)}`;all.download='';
+  const where=g=>t.kind==='knockout'?`${koName(t.rounds[g.round-1].matches.length)}`:T(`Runde ${g.round}, Brett ${g.match}`,`Round ${g.round}, board ${g.match}`);
+  return el('section','card',el('h2','',T('Partien','Games')),el('p','dim',T('Alle beendeten Partien. Ein Klick spielt eine nach.','All finished games. A click replays one.')),
+    el('div','buttons',all),
+    el('ol','gamelist',...t.games.map(g=>{const a=replay(t,g.n,'');a.append(el('span','dim',g.n+1),asis(el('span','',`${g.white} – ${g.black}`)),el('b','',g.result??''),el('small','dim',[where(g),g.opening].filter(Boolean).join(' · ')));return el('li','',a)})));
 }
 
 // The latest finished games of a chess tournament; a click opens one on the spectator page
@@ -80,18 +129,18 @@ function gameList(t){
       a.href=`./?lang=${LANG}&game=${encodeURIComponent(t.id)}:${g.n}#games`;return el('li','',a)})));
 }
 
-let shown='';
+let shown='',last=null;
 const storedGame=()=>{try{return localStorage.getItem('game')??'chess'}catch(e){return''}};
 const chosen=()=>decodeURIComponent(location.hash.slice(1));
 function show(data){
-  const key=JSON.stringify(data);if(key===shown)return;shown=key;
+  const key=JSON.stringify(data);if(key===shown)return;shown=key;last=data;
   // One game at a time, chosen with the switch of the header (game.js)
   const now=Game.of(data.present)||data.tournament?.game,t=data.tournament?.game===now?data.tournament:null,list=data.list.filter(r=>r.game===now);
   $('pick').hidden=list.length<2;
   $('choice').replaceChildren(...list.map(r=>{const o=el('option','',(r.title||r.id)+(r.running?T(' (läuft)',' (running)'):''));o.value=r.id;return asis(o)}));
   if(t)$('choice').value=t.id;
-  $('main').replaceChildren(...t?[status(t),standings(t),crosstable(t),gameList(t)].filter(Boolean):[el('section','card',el('h2','',T('Noch kein Turnier','No tournament yet')),
-    el('p','dim',T('Ein Turnier ist ein Match mit drei oder mehr Engines, zum Beispiel: sprt.py tournament engine-a engine-b engine-c','A tournament is a match with three or more engines, for example: sprt.py tournament engine-a engine-b engine-c')))]);
+  $('main').replaceChildren(...t?(t.kind==='knockout'?[status(t),tree(t),cupGames(t)]:t.kind==='swiss'?[status(t),swissStandings(t),pairingsCard(t),cupGames(t)]:[status(t),standings(t),crosstable(t),gameList(t)]).filter(Boolean):[el('section','card',el('h2','',T('Noch kein Turnier','No tournament yet')),
+    el('p','dim',T('Ein Turnier ist ein Match mit drei oder mehr Engines, zum Beispiel: sprt.py tournament engine-a engine-b engine-c (mit --knockout oder --swiss 3 als K.-o. oder Schweizer System).','A tournament is a match with three or more engines, for example: sprt.py tournament engine-a engine-b engine-c (with --knockout or --swiss 3 as a knockout or Swiss system).')))]);
 }
 let timer=0,asked=0;
 async function refresh(){

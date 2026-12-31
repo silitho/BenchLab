@@ -120,6 +120,8 @@ def measurements(root, history, reference):
                 levels = {names[k]: v for k, v in (info.get("levels") or {}).items() if k in names}
             except (OSError, ValueError, AttributeError):
                 continue
+            if info.get("handicap"):  # the engine under test had its own time or depth limit (SET-4)
+                continue
             found = strength.current([{"version": r.get("new"), "date": r["changed"], "tc": info.get("tc"),
                                        "versus": r["versus"], "levels": levels}], reference)
             if found:

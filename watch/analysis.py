@@ -317,6 +317,8 @@ class Tally:
 def planned_games(cfg):
     """All games of a fastchess configuration: a gauntlet (type 1) pairs the first engine with each
     other one, a round robin (type 0) pairs everyone with everyone. Scripts without a type: 2 per round."""
+    if cfg.get("cup"):  # knockout and Swiss tournaments (sprt/cup.py): tie-breaks may add games
+        return cfg["cup"].get("total") or 0
     engines = len(cfg.get("engines") or []) or 2
     pairings = engines * (engines - 1) // 2 if cfg.get("type") == 0 else engines - 1
     return (cfg.get("games") or 2) * (cfg.get("rounds") or 0) * pairings

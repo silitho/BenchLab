@@ -34,6 +34,7 @@ import control
 import gorun
 import link
 import machine
+import newrun
 from i18n import LANGUAGES, translate, Msg
 import queueplan
 import queuerun
@@ -54,7 +55,10 @@ import sources
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
+sys.path.append(os.path.join(os.path.dirname(HERE), "sprt"))
 import benchlab_config  # noqa: E402
+import cup  # noqa: E402
+import cupplan  # noqa: E402
 
 
 class Watch:
@@ -79,6 +83,7 @@ class Watch:
         self.lichess = sources.PgnFile(a.bot_pgn or config.get("bot", "pgn") or os.path.join(a.root, "lichess", "games.pgn"))
         self.queue = a.queue
         self.reference = config.ratings()
+        self.config, self.root = config, os.path.realpath(a.root)
         openings.use(config.get("paths", "opening_names") or None)
         self.balance = balance.Balance()
         beside = os.path.dirname(os.path.abspath(a.cache)) if a.cache else None
@@ -90,6 +95,7 @@ class Watch:
         self.events.names = self.queue_titles
         self.events.queue = self.read_queue
         self.lock, self.writing = threading.Lock(), threading.Lock()
+        self.starting = threading.Lock()
         self.goeval = goeval.Evaluations(config.get("go", "analyze"), float(config.get("go", "seconds")),
                                          beside and os.path.join(beside, "goeval"), self.go, self.lock)
         self.lost = (None, None)
@@ -361,6 +367,8 @@ class Watch:
                 tc = info.get("tc")
             except (OSError, ValueError, AttributeError):
                 continue
+            if info.get("handicap"):  # the engine under test had its own time or depth limit (SET-4)
+                continue
             matches.append({"version": r.get("new"), "date": r["changed"], "tc": tc, "versus": r["versus"],
                             "levels": levels})
         return strength.current(matches, self.reference)
@@ -446,6 +454,8 @@ class Watch:
         """What the tournament page shows. Independent of the game: names, results, figures."""
         info = run.load_json("run.json") or {}
         cfg = run.load_json("state.json") or run.load_json("config.json") or {}
+        if cfg.get("cup"):
+            return self.cup_tournament(run, cfg, info, now, row)
         names = dict(info.get("opponents") or {})
         if names:
             names["new"] = info.get("new") or "new"
@@ -468,6 +478,48 @@ class Watch:
                         for g in data["live"]],
                    games=data.get("finished", []))  # ME-847: the latest ones, to replay on the spectator page
         return out
+
+    def cup_tournament(self, run, cfg, info, now, row):
+        """A knockout or Swiss tournament (SPEC TOURN-8 to 10): rounds with their matches or boards."""
+        plan = cfg["cup"]
+        state = cupplan.progress(plan, cup.read_results(os.path.join(run.folder, "games.pgn")))
+        names = plan["names"]
+        name = lambda i: names.get(i, i) if i else None
+        played = {}  # (round, match, game) -> position in games.pgn, for the replay
+        for n, g in enumerate(run.pgn.games):
+            where = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", g["tags"].get("Round") or "")
+            if where:
+                played[tuple(map(int, where.groups()))] = n
+        running = row["running"]
+        live = list(run.open.values()) if running else []  # [(white, black)] of the games on the board
+        rounds, games = [], []
+        for r in state["rounds"]:
+            matches = []
+            for m in r["matches"]:
+                out = []
+                for g in m["games"]:
+                    on = not g["result"] and (g["white"], g["black"]) in live
+                    if on:
+                        live.remove((g["white"], g["black"]))
+                    n = played.get((r["r"], m["m"], g["g"]))
+                    out.append({"white": name(g["white"]), "black": name(g["black"]), "result": g["result"],
+                                "n": n, "live": on})
+                    if n is not None:
+                        games.append({"n": n, "white": name(g["white"]), "black": name(g["black"]),
+                                      "result": g["result"], "round": r["r"], "match": m["m"],
+                                      "opening": run.pgn.games[n]["tags"].get("Opening")})
+                matches.append({"m": m["m"], "a": name(m["a"]), "b": name(m["b"]), "score": m["score"],
+                                "winner": name(m["winner"]), "by": m["by"], "games": out})
+            rounds.append({"r": r["r"], "matches": matches, "bye": name(r.get("bye"))})
+        data = now or run.summary(None)
+        total = max(cupplan.planned_games(plan), len(games) + len(state["pending"]))
+        games.sort(key=lambda g: -g["n"])
+        return {"id": row["id"], "title": row["title"], "game": "chess", "kind": plan["kind"],
+                "running": running, "played": len(games), "total": total, "tc": info.get("tc"),
+                "end": data["pace"].get("end"), "rounds": rounds, "planned": plan["rounds"] or len(rounds),
+                "table": [dict(t, name=name(t["id"])) for t in state["table"]], "winner": name(state["winner"]),
+                "done": state["done"], "early": bool(state["early"]), "games": games,
+                "now": [[g["white"], g["black"]] for r in rounds for m in r["matches"] for g in m["games"] if g["live"]]}
 
     def losses(self, lang=None):
         """The lost games of the Lichess bot (ME-823); with lang None as EPD."""
@@ -524,13 +576,19 @@ class Watch:
             if n is None:
                 try:
                     with open(source.tail.path, "rb") as f:
-                        return name + ".pgn", f.read()
+                        data = f.read()
                 except OSError:
                     return None
+                return name + ".pgn", data if key == "lichess" else named_pgn(data, match)
             if not 0 <= n < len(source.games):
                 return None
             game = source.games[n]
             tags = dict(game["tags"])
+            if key != "lichess":
+                naming = tournament_names(match)
+                for colour in ("White", "Black"):
+                    if tags.get(colour) in naming:
+                        tags[colour] = naming[tags[colour]]
             if "FEN" in tags:
                 tags["SetUp"] = "1"
             head = "".join('[%s "%s"]\n' % kv for kv in tags.items())
@@ -589,6 +647,23 @@ class Watch:
             return self.games[key]
 
 
+def tournament_names(match):
+    """{name in the PGN: name to show} for a download of a tournament that needs it: knockout, Swiss,
+    or engines with settings of their own. Other downloads stay as the file is."""
+    info = match.load_json("run.json") or {}
+    if not (info.get("cup") or info.get("settings")):
+        return {}
+    return ((match.load_json("state.json") or {}).get("cup") or {}).get("names") or match.naming()
+
+
+def named_pgn(data, match):
+    naming = tournament_names(match)
+    if not naming:
+        return data
+    return re.sub(r'(?m)^\[(White|Black) "(.*)"\]', lambda m: '[%s "%s"]' % (m[1], naming.get(m[2], m[2])),
+                  data.decode("utf-8", "replace")).encode()
+
+
 def encode(data, lang):
     return json.dumps(translate(data, lang), ensure_ascii=False).encode()
 
@@ -638,6 +713,7 @@ class Handler(BaseHTTPRequestHandler):
              "/dashboard": (HERE, "static/dashboard.html", "text/html"),
              "/tournament": (HERE, "static/tournament.html", "text/html"),
              "/tournament.js": (HERE, "static/tournament.js", "text/javascript"),
+             "/newtournament.js": (HERE, "static/newtournament.js", "text/javascript"),
              "/tournament.css": (HERE, "static/tournament.css", "text/css"),
              "/dashboard.js": (HERE, "static/dashboard.js", "text/javascript"),
              "/dashboard.css": (HERE, "static/dashboard.css", "text/css"),
@@ -657,6 +733,8 @@ class Handler(BaseHTTPRequestHandler):
         watch = self.server.watch
         lang = parse_qs(url.query).get("lang", ["en"])[0]
         lang = lang if lang in LANGUAGES else "en"
+        if url.path == "/api/newtournament":
+            return self.form_options()
         if url.path == "/api/pair":
             return self.pair(parse_qs(url.query).get("show") == ["1"])
         if url.path == "/api/log":
@@ -761,22 +839,39 @@ class Handler(BaseHTTPRequestHandler):
                 out.update(link=url)
         self.reply(json.dumps(out).encode(), "application/json")
 
+    def form_options(self):
+        """What the form "New tournament" offers (SPEC FORM-1): only with control, to someone with the
+        token or in a browser on this computer."""
+        watch = self.server.watch
+        if not watch.control:
+            return self.send_error(403)
+        token = self.headers.get("X-BenchLab-Token")
+        if not (token and watch.control.allowed(token)):
+            if token:
+                time.sleep(1)  # slows down guessing
+            if not self.this_computer():
+                return self.send_error(401)
+        self.reply(json.dumps(newrun.options(watch.root, watch.config)).encode(), "application/json")
+
     def do_POST(self):
-        """Only /api/control, with the token or from our own page on this computer. Neither the token header
-        nor JSON can be sent by another web site without permission."""
+        """Only /api/control and /api/newtournament, with the token or from our own page on this computer.
+        Neither the token header nor JSON can be sent by another web site without permission."""
         control = self.server.watch.control
         if not local(self.client_address[0]) or not control:
             return self.send_error(403)
-        if urlsplit(self.path).path != "/api/control":
+        path = urlsplit(self.path).path
+        if path not in ("/api/control", "/api/newtournament"):
             return self.send_error(404)
         if not (control.allowed(self.headers.get("X-BenchLab-Token")) or self.own_page()):
             time.sleep(1)  # slows down guessing
             return self.send_error(401)
         try:
             length = int(self.headers.get("Content-Length", 0))
-            if not 0 < length <= 4096:
+            if not 0 < length <= (65536 if path == "/api/newtournament" else 4096):
                 raise ValueError
             data = json.loads(self.rfile.read(length))
+            if path == "/api/newtournament":
+                return self.new_tournament(data)
             action, run = data["action"], str(data.get("run", ""))
         except (ValueError, KeyError, TypeError):
             return self.send_error(400)
@@ -795,6 +890,20 @@ class Handler(BaseHTTPRequestHandler):
             out = {"done": done, "message": message}
         if action != "list" and out.get("done"):
             self.server.watch.events.acted(action, run, self.device_name())
+        self.reply(json.dumps(out).encode(), "application/json")
+
+    def new_tournament(self, data):
+        """A tournament from the form of the page (SPEC FORM-1 to 6): started now or left in the queue."""
+        watch = self.server.watch
+        if not isinstance(data, dict):
+            return self.send_error(400)
+        start = data.get("start") is True
+        if watch.control.allowed(self.headers.get("X-BenchLab-Token")):
+            self.paired()
+        with watch.starting:  # one at a time: two quick clicks must not start two matches
+            out = newrun.create(watch.root, watch.config, watch.control.config, data, start)
+        if out["done"]:
+            watch.events.acted("launch" if start else "new", out["run"], self.device_name())
         self.reply(json.dumps(out).encode(), "application/json")
 
     def reply(self, body, kind, download=None):
