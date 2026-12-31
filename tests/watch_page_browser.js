@@ -17,7 +17,7 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
     page.on('request', r => hosts.add(new URL(r.url()).hostname));
     await page.goto(base);
     await page.locator('#finished details', { hasText: TITLE }).waitFor({ state: 'attached', timeout: 20000 });
-    check('WATCH-13 five menu entries and the lists beside the running test', await page.locator('#views a').count() === 5 && await page.isVisible('#v-now #machinefold'));
+    check('WATCH-13 six menu entries and the lists beside the running test', await page.locator('#views a').count() === 6 && await page.isVisible('#v-now #machinefold'));
     await page.waitForFunction(() => document.querySelectorAll('#v-now #machine .bars i').length > 0, null, { timeout: 20000 }).catch(() => {});
     check('WATCH-15 load bars in the Now view', await page.locator('#v-now #machine .bars i').count() > 0);
     check('WATCH-13 only one view shows', await page.isHidden('#v-results') && await page.isVisible('#v-now'));
@@ -85,7 +85,7 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
       const boxes = [];
       for (const path of ['', 'dashboard']) {
         await view.goto(base + path);
-        boxes.push(await view.evaluate(() => ['header', 'header img', '#lang'].map(q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); }).join(' ')));
+        boxes.push(await view.evaluate(() => ['header', 'header img', '#lang'].map(q => { const r = document.querySelector(q).getBoundingClientRect(), v = [r.x, r.y, r.width, r.height]; return (q === 'header' && innerWidth > 600 ? v.slice(0, 3) : v).map(Math.round).join(); }).join(' ')));
       }
       check(`DASH-01 the same bar at the top on both pages, ${width} px wide`, boxes[0] === boxes[1], boxes.join(' | '));
       await view.close();
@@ -108,6 +108,7 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
       await route.fulfill({ response: answer, json: state });
     });
     await more.goto(base + '#results');
+    await more.click('#restabs [data-tab=openings]'); // the opening balance has its own tab (WATCH-40)
     await more.locator('#balance svg.board').nth(9).waitFor({ timeout: 20000 });
     const widths = await more.locator('#balance svg.board').evaluateAll(list => list.map(b => Math.round(b.getBoundingClientRect().width)));
     check('WATCH-17 small boards in the opening balance', widths.every(w => w >= 130 && w <= 300), widths);
@@ -124,8 +125,8 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
     await bot.waitFor({ timeout: 20000 });
     await bot.click();
     await links.waitForTimeout(500);
-    const top = await links.locator('#botsec').evaluate(e => Math.round(e.getBoundingClientRect().top));
-    check('WATCH-13 the Lichess note goes to the game', top >= 0 && top <= 120, top);
+    const gap = await links.locator('#botsec').evaluate(e => Math.round(e.getBoundingClientRect().top - document.querySelector('header.top').getBoundingClientRect().bottom));
+    check('WATCH-13 the Lichess note goes to the game, right below the bar', gap >= 0 && gap <= 40, gap);
     await links.goto(base + 'dashboard');
     await links.locator('.events li').first().waitFor({ timeout: 20000 });
     const spill = await links.evaluate(() => { document.querySelector('.events b').textContent = 'nodeshare068_20261224_105236_'.repeat(3); const b = document.querySelector('.events b'), card = b.closest('.card'); return Math.round(b.scrollWidth - b.clientWidth) + Math.max(0, Math.round(b.getBoundingClientRect().right - card.getBoundingClientRect().right)); });

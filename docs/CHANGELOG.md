@@ -1,8 +1,21 @@
 # Changelog
 
+Everything listed here is done. The Linear issue of each change stands in brackets.
+
 ## No new version (2026-12-31)
 
 - Website: all pictures taken anew with the new layout, Go among the pictures of the home page and of the Features page, news on the new layout, the texts on the token brought up to date (ME-900).
+
+## 0.40.8 (2026-12-31)
+
+- Spectator page: a link to a section (such as "playing on Lichess") now lands right below the bar at the top, not with a wide gap under it (ME-901).
+- Tests: the browser test of the spectator page follows the six menu entries, the opening balance in its own tab and the menu line in the bar (ME-901).
+
+## No new version (2026-12-31)
+
+- Docs: requirements and feature requests name the Linear issue and the state of every entry; the changelog names the missing issues (ME-899).
+- Docs: README (both languages) describes the menu, the log, the queue buttons and pairing; the help lists `--autostart`; the comparison names the Linear issues (ME-899).
+- Wiki: `tools/build_wiki.py` builds again with the help sections on Go win rates and Chess or Go (ME-899).
 
 ## 0.40.7 (2026-12-31)
 
@@ -164,7 +177,7 @@
 ## 0.28.0 (2026-12-30)
 
 - Results on Lichess: thrown advantages, i.e. draws and losses after an own score of +1.5 pawns or more, with phase, time left, openings and a list to replay, with the games won from there as comparison (ME-832).
-- Openings with losses also name the games won and drawn.
+- Openings with losses also name the games won and drawn. (ME-832)
 
 ## 0.27.6 (2026-12-30)
 
@@ -291,7 +304,7 @@
 
 ## No new version (2026-12-29)
 
-- Wiki: `tools/build_wiki.py` knows the new help section on Go matches and builds again.
+- Wiki: `tools/build_wiki.py` knows the new help section on Go matches and builds again. (no Linear issue)
 
 ## 0.18.0 (2026-12-29)
 
@@ -300,7 +313,7 @@
 
 ## No new version (2026-12-29)
 
-- Docs and website: the current Elo among the features, `test_strength.py` in the list of self-tests, feature requests brought up to 0.17.3.
+- Docs and website: the current Elo among the features, `test_strength.py` in the list of self-tests, feature requests brought up to 0.17.3. (no Linear issue)
 
 ## 0.17.3 (2026-12-29)
 
@@ -332,7 +345,7 @@
 
 ## No new version (2026-12-29)
 
-- Docs: the help describes the progress bar of a running test in the queue, and how to add the MCP server to Mistral Vibe.
+- Docs: the help describes the progress bar of a running test in the queue, and how to add the MCP server to Mistral Vibe. (no Linear issue)
 - Releases: the release notes come from `docs/releases/<tag>.md` if there is one (ME-741).
 
 ## 0.16.4 (2026-12-29)
@@ -349,7 +362,7 @@
 
 ## No new version (2026-12-29)
 
-- Docs: fixed the command list of the SPRT matches in the help, listed all self-test files and brought the feature list up to 0.16.1.
+- Docs: fixed the command list of the SPRT matches in the help, listed all self-test files and brought the feature list up to 0.16.1. (no Linear issue)
 
 ## 0.16.1 (2026-12-29)
 
@@ -398,7 +411,7 @@
 ## 0.15.0 (2026-12-27)
 
 - Queue: waiting tests can be moved earlier and later on the spectator page (`--allow-control`, FR-41, ME-600).
-- New `watch/queuerun.py` starts prepared runs in the order of the queue while the computer is free; the page shows the next one and can pause the automatic start.
+- New `watch/queuerun.py` starts prepared runs in the order of the queue while the computer is free; the page shows the next one and can pause the automatic start. (ME-600)
 
 ## No new version (2026-12-27)
 
@@ -455,7 +468,7 @@
 
 ## No new version (2026-12-27)
 
-- Website: News now comes before Features in the menu, as on the SiCE website.
+- Website: News now comes before Features in the menu, as on the SiCE website. (ME-581)
 
 ## 0.14.0 (2026-12-27)
 
@@ -463,192 +476,192 @@
 
 ## No new version (2026-12-27)
 
-- Website brought up to 0.13.3: new screenshots, the opening balance, messages and move times.
+- Website brought up to 0.13.3: new screenshots, the opening balance, messages and move times. (no Linear issue)
 
 ## 0.13.3 (2026-12-27)
 
-- The bar and the legend of the queue use shades of the page's green.
+- The bar and the legend of the queue use shades of the page's green. (no Linear issue)
 
 ## 0.13.2 (2026-12-27)
 
-- The note that a game is being played on Lichess now goes to that game.
-- Long test names no longer run out of their cards in the dashboards.
+- The note that a game is being played on Lichess now goes to that game. (no Linear issue)
+- Long test names no longer run out of their cards in the dashboards. (no Linear issue)
 
 ## 0.13.1 (2026-12-27)
 
-- Opening balance: more room between the boards, and a row fills the whole width.
+- Opening balance: more room between the boards, and a row fills the whole width. (no Linear issue)
 
 ## 0.13.0 (2026-12-27)
 
 - Messages when a test ends or goes wrong, on the page and as macOS notifications
-  (`[project] notifications`).
-- Opening balance over all stored games, with small boards; names from `[paths] opening_names`.
-- The replay shows a chart of the time per move.
+  (`[project] notifications`). (ME-577)
+- Opening balance over all stored games, with small boards; names from `[paths] opening_names`. (ME-577)
+- The replay shows a chart of the time per move. (ME-577)
 
 ## No new version (2026-12-27)
 
-- Website: the About page says that BenchLab was built to test SiCE and links to it.
+- Website: the About page says that BenchLab was built to test SiCE and links to it. (ME-575)
 
 ## 0.12.5 (2026-12-27)
 
 - The buttons of the spectator page and its big screen are flat like the rest of the page; they had the
-  raised border of the browser.
+  raised border of the browser. (no Linear issue)
 
 ## 0.12.4 (2026-12-27)
 
 - The spectator page and the dashboards have the same bar at the top, with the same height and the
-  buttons in the same place, so nothing jumps when changing between them.
-- The bar shows the BenchLab logo (the flask); the browser tab keeps "BL".
+  buttons in the same place, so nothing jumps when changing between them. (ME-573)
+- The bar shows the BenchLab logo (the flask); the browser tab keeps "BL". (ME-573)
 
 ## 0.12.3 (2026-12-27)
 
 - The program is now called just "BenchLab", in the documentation, the dashboard, the MCP server and
-  the GitHub Action.
+  the GitHub Action. (ME-560)
 
 ## No new version (2026-12-27)
 
 - The repository is now `silitho/BenchLab`: links, the website address
   (<https://silitho.github.io/BenchLab/>), the GitHub Action (`silitho/BenchLab@main`) and the folder
-  in the instructions (`~/benchlab`) follow.
+  in the instructions (`~/benchlab`) follow. (ME-560)
 
 ## No new version (2026-12-27)
 
 - Website: new logo, an Erlenmeyer flask instead of the letters "BL". The icon in the browser tab
-  stays "BL".
+  stays "BL". (ME-559)
 
 ## 0.12.2 (2026-12-27)
 
-- Spectator page and dashboards in green instead of orange, with the icon "BL". Warnings stay orange.
-- New screenshots on the website.
+- Spectator page and dashboards in green instead of orange, with the icon "BL". Warnings stay orange. (ME-555)
+- New screenshots on the website. (ME-555)
 
 ## 0.12.1 (2026-12-27)
 
 - Fixed: the CPU time bars of the test computer, lost in 0.11.0, are back in the "Now" view; the
-  dashboard shows them as bars too.
+  dashboard shows them as bars too. (ME-557)
 
 ## No new version (2026-12-27)
 
-- New website in English and German (`website/`, published with GitHub Pages).
+- New website in English and German (`website/`, published with GitHub Pages). (ME-555)
 
 ## 0.12.0 (2026-12-27)
 
 - Chess960: `sprt.py start --chess960` (with the 960 start positions in `sprt/chess960.epd`),
-  `check.py --chess960` (perft in six positions), castling in replay and live boards.
+  `check.py --chess960` (perft in six positions), castling in replay and live boards. (ME-544)
 
 ## 0.11.0 (2026-12-27)
 
 - Spectator page restructured: a short overview on top and four views (Now, Queue, Results, Games);
-  finished tests are one line that opens on a click.
-- The test computer moved to the overview of the dashboard; the tuning curves are on its SPSA tab.
+  finished tests are one line that opens on a click. (ME-553)
+- The test computer moved to the overview of the dashboard; the tuning curves are on its SPSA tab. (ME-553)
 
 ## 0.10.2 (2026-12-27)
 
 - Fixed: with the events of fastchess, the live board showed the score of the program with Black with
-  the wrong sign, on its line and in the curve.
+  the wrong sign, on its line and in the curve. (ME-552)
 - Fixed: `sprt.py confirm` wrote the long run into the folder of the short one if that folder was
-  reached through a symbolic link or had been moved.
-- Tests run under macOS, where the temporary folder is a link.
+  reached through a symbolic link or had been moved. (ME-552)
+- Tests run under macOS, where the temporary folder is a link. (ME-552)
 
 ## 0.10.1 (2026-12-27)
 
-- Fixed: the filters "seen from", "result" and "ending" of the game list in the dashboards had no effect.
-- Fixed: the rating list named the opponents of a gauntlet `opp1`, `opp2` instead of by their engines.
-- Fixed: SPSA distances close to zero were drawn as long bars.
+- Fixed: the filters "seen from", "result" and "ending" of the game list in the dashboards had no effect. (ME-551)
+- Fixed: the rating list named the opponents of a gauntlet `opp1`, `opp2` instead of by their engines. (ME-551)
+- Fixed: SPSA distances close to zero were drawn as long bars. (ME-551)
 
 ## 0.10.0 (2026-12-27)
 
 - The time control can follow the speed of the computer: `sprt.py nps` prints the reference,
-  `[engine] reference_nps` or `--reference-nps` switches it on, `--no-scale` off.
+  `[engine] reference_nps` or `--reference-nps` switches it on, `--no-scale` off. (ME-549)
 
 ## 0.9.1 (2026-12-27)
 
 - Spectator page and dashboards can be translated by the browser: the page holds one language only
-  and is marked with it; names, moves and program output are marked as not to be translated.
+  and is marked with it; names, moves and program output are marked as not to be translated. (ME-547)
 - English is the default: without `?lang=`, the API now answers in English (it was German). The page
-  still follows the browser: German for a German browser, else English.
+  still follows the browser: German for a German browser, else English. (ME-547)
 
 ## 0.9.0 (2026-12-27)
 
 - New in the dashboards: game pairs, LOS and nElo per SPRT; time, depth and nodes by move number; game
   list with filters; crosstable and score over time; SPSA distance from the start in step sizes with
   buttons to copy the values; views for Bayesian optimization and the rating list (error bars, CFS,
-  White's score, draw ratio).
-- Replay and live boards show the scores of both programs and mark where they disagree.
-- `server.py --allow-control`: start, stop and continue existing runs from the dashboard, with a token.
+  White's score, draw ratio). (ME-527, ME-529, ME-530, ME-531, ME-532, ME-533, ME-534)
+- Replay and live boards show the scores of both programs and mark where they disagree. (ME-528)
+- `server.py --allow-control`: start, stop and continue existing runs from the dashboard, with a token. (ME-545)
 - `sprt.py`: `--calibrate` (engine against itself), `--levels` (rating against `UCI_Elo` levels),
-  warning about foreign load on the computer (`--no-load-check`).
+  warning about foreign load on the computer (`--no-load-check`). (ME-536, ME-539)
 - New: `bench/speed.py` (two builds at fixed nodes), `sprt/openings.py` (check an opening file),
-  `history/diverge.py` (first different move), `tune/datagen.py` (training positions from self-play).
-- The engine check narrows a wrong perft count down to the missing or illegal move.
-- `--json` on the commands (not `quiet.py`), and a GitHub Action (`action.yml`).
+  `history/diverge.py` (first different move), `tune/datagen.py` (training positions from self-play). (ME-537, ME-540, ME-541, ME-546)
+- The engine check narrows a wrong perft count down to the missing or illegal move. (ME-538)
+- `--json` on the commands (not `quiet.py`), and a GitHub Action (`action.yml`). (ME-542, ME-543)
 
 ## 0.8.0 (2026-12-27)
 
 - New: `mcp/benchlab_mcp.py`, an MCP server: an AI assistant can list matches, read their state and the
-  results, preview an SPRT and, with `--allow-control`, start, stop and resume matches.
+  results, preview an SPRT and, with `--allow-control`, start, stop and resume matches. (ME-518)
 
 ## 0.7.1 (2026-12-27)
 
 Findings of the test of 0.6.0 on macOS.
 
 - Page: an Elo range also when every game pair ended alike; older runs can be chosen for a replay
-  without loading the archive; tables fit better on a phone.
-- `history.py series` no longer stops when one version wins every game.
+  without loading the archive; tables fit better on a phone. (ME-525)
+- `history.py series` no longer stops when one version wins every game. (ME-525)
 - `sprt.py`: an LLR that cannot be computed is said so; `resume` shows the error of fastchess;
-  `preview --nelo` also takes several values at once.
+  `preview --nelo` also takes several values at once. (ME-525)
 
 ## 0.7.0 (2026-12-27)
 
 - New: dashboards on `/dashboard` of the spectator page: overview, running SPRT (LLR curve to the
   bounds and a rough forecast), SPSA (how each parameter settles), engine health (speed, depth,
-  time forfeits, crashes per test) and results against other engines.
+  time forfeits, crashes per test) and results against other engines. (ME-519, ME-520, ME-521, ME-522, ME-523)
 
 ## 0.6.0 (2026-12-27)
 
 - New: `history/history.py series` measures the Elo from version to version (shown on the spectator
-  page), `bisect` finds the first bad commit with a match or your own check.
-- New: `spsa/bayes.py` optimizes one to three UCI options with a Gaussian process.
-- New: `tune/positions.py` collects tuning positions from played games.
+  page), `bisect` finds the first bad commit with a match or your own check. (ME-500)
+- New: `spsa/bayes.py` optimizes one to three UCI options with a Gaussian process. (ME-501)
+- New: `tune/positions.py` collects tuning positions from played games. (ME-502)
 - With a fastchess that has `-events` (1.8 or newer) the live boards are read from `events.ndjson`
-  and `fastchess.log` stays small.
+  and `fastchess.log` stays small. (ME-503)
 
 ## 0.5.0 (2026-12-27)
 
 - `check.py` also compares perft node counts with published values (`go perft` or `perft`,
   `--perft-depth`) and stresses the engine with broken input, very short time, immediate stop, the
-  smallest hash and a 400 move game (`--no-stress`). It now runs without fastchess too.
+  smallest hash and a 400 move game (`--no-stress`). It now runs without fastchess too. (ME-504, ME-505)
 - New: `epd/epd.py` runs EPD test suites (`bm`, `am`) and keeps the history per version; the
-  spectator page shows it.
+  spectator page shows it. (ME-496)
 - New: `bench/parallel.py` measures how much `bench` slows down with several runs at once and
-  recommends a `--concurrency`.
+  recommends a `--concurrency`. (ME-495)
 
 ## 0.4.0 (2026-12-27)
 
 - `sprt.py`: matches with a fixed number of games (`--games`), against other engines and as a
   gauntlet (`--opponent`), fixed nodes or depth (`--nodes`, `--depth`), openings from PGN
   (`--openings`, `--plies`), Syzygy adjudication (`--tb`), repetition of a passed test at a long time
-  control (`--ltc`), `preview` of games and duration, latency and smallest time left.
-- The spectator page shows results per opponent, latency, time left and the new conditions.
+  control (`--ltc`), `preview` of games and duration, latency and smallest time left. (ME-491, ME-492, ME-493, ME-494, ME-497, ME-498, ME-499)
+- The spectator page shows results per opponent, latency, time left and the new conditions. (ME-491, ME-499)
 
 ## 0.3.0 (2026-12-27)
 
 - New: `check/check.py` checks protocol, options and time handling of an engine with
-  `fastchess --compliance` and, if installed, qapla-engine-tester (`[paths] qapla`).
+  `fastchess --compliance` and, if installed, qapla-engine-tester (`[paths] qapla`). (ME-488)
 - `sprt.py start` runs `bench` on both programs, records and shows the node counts, and can require
-  them (`--new-bench`, `--base-bench`, `--no-bench`).
+  them (`--new-bench`, `--base-bench`, `--no-bench`). (ME-489)
 - `spsa.py`: openings from an EPD file (`--openings`) instead of 12 fixed lines, adjudication like
   the SPRT match, `--time-margin`; time losses, crashes and illegal moves are counted and reported,
-  and a hanging or crashing engine no longer ends the tuning.
+  and a hanging or crashing engine no longer ends the tuning. (ME-490)
 
 ## 0.2.1 (2026-12-27)
 
 Findings of the first test on macOS.
 
 - The spectator page starts at once; on macOS it took about 35 seconds because the name of the
-  computer was looked up.
+  computer was looked up. (ME-509)
 - Ordo could loop forever on games that only one side won. Programs without a finite rating are
-  left out, and Ordo ends with the server.
-- Installation guide: command to build Ordo on macOS, the macOS question about the local network.
+  left out, and Ordo ends with the server. (ME-509)
+- Installation guide: command to build Ordo on macOS, the macOS question about the local network. (ME-509)
 
 ## No new version (2026-12-27)
 
@@ -657,29 +670,29 @@ Findings of the first test on macOS.
 ## 0.2.0 (2026-12-27)
 
 - `tools/build_wiki.py` builds the GitHub wiki from the documentation; the installation guide
-  names the clone address.
+  names the clone address. (ME-487)
 - The spectator page is in English or German: button on the page, `?lang=`, `[project] language`
-  in `benchlab.ini`, otherwise the language of the browser. The API takes `?lang=en`.
-- Times are shown in the time zone of the viewing device instead of fixed German time.
+  in `benchlab.ini`, otherwise the language of the browser. The API takes `?lang=en`. (ME-484)
+- Times are shown in the time zone of the viewing device instead of fixed German time. (ME-484)
 
 ## 0.1.2 (2026-12-27)
 
 Documentation only.
 
 - Help (English and German) explains what the tests are for, SPRT, SPSA, speed measurement and the
-  self-tests; README has a short version.
+  self-tests; README has a short version. (ME-482)
 
 ## 0.1.1 (2026-12-27)
 
 Documentation only, no change in behaviour.
 
 - Help rewritten and now also in German (`help_de.md`): all functions, every section of the
-  spectator page, all options, the queue file and `benchlab.ini`, troubleshooting.
-- Installation guide with more detail, including Ordo, now in two files (`INSTALL.md`, `INSTALL_de.md`).
-- README: overview of the functions and known limits.
-- Requirements extended and translated into English.
-- `queue.example.json` shows fields that are actually read.
+  spectator page, all options, the queue file and `benchlab.ini`, troubleshooting. (ME-481)
+- Installation guide with more detail, including Ordo, now in two files (`INSTALL.md`, `INSTALL_de.md`). (ME-481)
+- README: overview of the functions and known limits. (ME-481)
+- Requirements extended and translated into English. (ME-481)
+- `queue.example.json` shows fields that are actually read. (ME-481)
 
 ## 0.1.0 (2026-12-26)
 
-- First version, taken from the test tools of SiCE and made independent of one engine and one computer.
+- First version, taken from the test tools of SiCE and made independent of one engine and one computer. (ME-472)

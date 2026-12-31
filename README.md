@@ -4,7 +4,7 @@ Test tools for UCI chess engines: find out whether a change makes your engine st
 tests live in your home network, tune search constants and measure speed on a quiet machine.
 Python 3.9 or newer, standard library only (tuning also needs `python-chess`). macOS and Linux. On Windows only through
 [WSL2](INSTALL.md#windows-with-wsl2-untested), which is untested.
-Version 0.40.7.
+Version 0.40.8.
 
 [Website](https://silitho.github.io/BenchLab/) · [Deutsch](README_de.md) · [Installation](INSTALL.md) · [Help](help.md) · [Requirements](docs/SPEC.md) · [Changelog](docs/CHANGELOG.md)
 
@@ -61,11 +61,15 @@ counts and a stress test with broken input and very short time.
 **Spectator page** (`watch/server.py`, in English or German after the browser, other languages through the
 browser's translation):
 
-- a short overview on top and four views: now, queue, results, games
+- a menu with Now, Tests, Tournaments, Results, Games and Log (on phones at the bottom); warnings stand above
+  every view
+- all tests at a glance, one line each, with filter, search and pages
+- a log of what happened: tests created, started, stopped and finished, problems and new versions
+- a switch "Chess | Go" if there are tests of both games; with `[ogs] games` also the games of SiGo on OGS
 - running games with live boards, clocks, score, depth and principal variation
 - per test: games, wins, draws, losses, Elo, nElo, SPRT course, warnings, striking games
 - progress across all tests, rating list (with Ordo), archive, replay and PGN download
-- queue with estimated durations, tuning curves, load of the computer
+- queue with estimated durations and, on request, automatic start (`--autostart`); tuning curves, load of the computer
 - optionally the current game of your Lichess bot, and where its lost games turned and which won positions it let slip (phase, time left, openings,
   positions as EPD, lost games analysed again with qapla if you like)
 - every match with its Elo, the openings of your engine against other engines, the scores of your bot and, on the
@@ -96,7 +100,7 @@ under way on their boards on the spectator page, tournaments on the tournament p
 
 **Dashboards** (`/dashboard` of the spectator page): overview, running SPRT, SPSA parameters, engine
 health, results against other engines, game list with filters and crosstable, rating list with error
-bars, Bayesian optimization and, with `--allow-control`, starting and stopping runs.
+bars and Bayesian optimization. Tests are started and stopped in the queue of the spectator page.
 
 **AI access** (`mcp/benchlab_mcp.py`): an MCP server through which an assistant sees what is running,
 reads the results and the queue and, if you allow it, starts and stops matches.
@@ -113,14 +117,14 @@ different move of two versions (`history/diverge.py`), perft differences narrowe
 
 ## Changing things from the page
 
-With `--allow-control` the page can stop and continue runs and reorder the queue. No typing: the
-server prints a link that enters the token, `python3 watch/server.py --link` shows it again, and
-`--keep-token` keeps the token over restarts. Do not pass the link on. See
-[The token](help.md#the-token).
+With `--allow-control` the queue can start, continue, pause, stop (reset) and delete tests and reorder them.
+A browser on the test computer needs nothing else. Another device is paired with a QR code or opens a link
+that carries the token: the server prints it, `python3 watch/server.py --link` shows it again, and
+`--keep-token` keeps the token over restarts. Do not pass the link on. See [The token](help.md#the-token).
 
 ## Limits
 
 The page has no login and answers
-private networks only; only stopping and starting runs (`--allow-control`) asks for a token. Tested on Linux and macOS.
+private networks only; changes (`--allow-control`) ask other devices for a token. Tested on Linux and macOS.
 
 Licence: GPL 3, see [LICENSE](LICENSE). Programs used but not included: [THIRD_PARTY.md](THIRD_PARTY.md).
