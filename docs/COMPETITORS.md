@@ -1,6 +1,11 @@
 # Testframeworks für Schachengines im Vergleich
 
-Stand: 27.12.2026 (BenchLab 0.14.0), die Spalte BenchLab am 31.12.2026 mit 0.40.7 durchgesehen; qapla-engine-tester am 30.12.2026 neu geprüft (0.7.0, BenchLab 0.27.6, [eigener Abschnitt](#qapla-engine-tester-070-gegen-benchlab-30122026)). Grundlage sind README, Dokumentation und teils Quelltext der Projekte; „?“ heißt nicht geprüft. Selbst ausprobiert (Linux, SiCE von `main`) wurden nur `fastchess --compliance`, `qapla-engine-tester --test` und ein kurzer SPRT mit Banksia. Daraus abgeleitete Wünsche stehen in [FEATURE_Request.md](FEATURE_Request.md).
+Stand: 31.12.2026. BenchLab ist mit **Version 0.40.9** und dem Linear-Backlog verglichen. Die anderen Werkzeuge sind auf dem Stand vom 27.12.2026 (qapla-engine-tester 0.7.0: 30.12.2026). Grundlage sind README, Dokumentation und teils Quelltext der Projekte; selbst ausprobiert (Linux, SiCE von `main`) wurden nur `fastchess --compliance`, `qapla-engine-tester --test` und ein kurzer SPRT mit Banksia. Wünsche stehen in [FEATURE_Request.md](FEATURE_Request.md).
+
+- [Feature-Vergleich](#feature-vergleich)
+- [Was andere haben und BenchLab fehlt](#was-andere-haben-und-benchlab-fehlt)
+- [Geplant in BenchLab](#geplant-in-benchlab)
+- [Zusammenfassung](#zusammenfassung-abdeckung-und-testarten)
 
 ## Die Werkzeuge
 
@@ -165,6 +170,51 @@ Nach README und Dokumentation, nicht ausprobiert. „–“ heißt auch hier: in
 | Lichess-Bot zeigen | ✓ | – | – | – | ◐ |
 | KI-Anbindung (MCP) | ✓ | – | – | – | – |
 
+## Was BenchLab außerdem kann
+
+Diese Punkte stehen nicht in den Tabellen oben. Bei den anderen Werkzeugen sind sie nicht geprüft, deshalb gibt es hier keinen Vergleich.
+
+- **Tests steuern von der Seite:** starten, pausieren, stoppen, löschen und umsortieren (ME-872), automatischer Start der Warteschlange (ME-770), Geräte per QR-Code koppeln (ME-873)
+- **Übersicht:** alle Tests mit Filter und Suche (ME-857, ME-889), Protokoll der Ereignisse (ME-888), Meldungen bei Testende und Problemen (ME-577)
+- **Auswertung:** Dashboards (ME-519 bis ME-523), Turnierseite mit Kreuztabelle (ME-734), aktuelle Elo der Engine (ME-744), Eröffnungsbilanz und Eröffnungsstatistik (ME-577, ME-826)
+- **Lichess-Bot:** Verluste nach Phase, Eröffnung und Restzeit, verschenkte Gewinnstellungen, verlorene Partien ohne Zusatzprogramm nachrechnen (ME-823, ME-832, ME-903)
+- **Partieregeln:** eigene Bedenkzeit je Seite, feste Zeit je Zug, einstellbare Schwellen für Aufgabe und Remis mit Probelauf (ME-839, ME-840)
+- **Prüfen des Testaufbaus:** Eichlauf, Einordnung gegen `UCI_Elo`-Stufen, Warnung bei Fremdlast, Prüfung der Eröffnungsdatei, Tempovergleich zweier Builds, erste Abweichung zweier Fassungen (ME-535 bis ME-541)
+- **Skripte und CI:** JSON-Ausgabe und GitHub Action (ME-542, ME-543)
+- **Go:** Läufe von `sigo-match` anzeigen, SPSA und Bayes für SiGo (ME-752, ME-767)
+
+## Was andere haben und BenchLab fehlt
+
+| Fehlt in BenchLab | Vorhanden bei |
+|---|---|
+| Verteilen auf mehrere Rechner (zurückgestellt) | Fishtest, OpenBench, Maui |
+| Windows ohne WSL2 | qapla, fastchess, cutechess, Colosseum CLI, Maui |
+| Turniere nach Schweizer oder K.-o.-System | EngineBattle, Banksia |
+| Ponder | qapla |
+| XBoard-Engines | cutechess, qapla |
+| Uhr mit Zugzahl (40 Züge je Zeitkontrolle) | qapla, fastchess, cutechess |
+| CLOP (BenchLab nimmt Bayes) | qapla |
+| Puzzletests | EngineBattle |
+| Ein neues Match in der Weboberfläche zusammenstellen (BenchLab startet dort nur vorbereitete Läufe) | Maui, EngineBattle |
+
+Die Liste ist nicht vollständig: Sie nennt, was beim Vergleich aufgefallen ist. Für keinen dieser Punkte gibt es derzeit ein Issue.
+
+## Geplant in BenchLab
+
+Aus dem Linear-Backlog. Nichts davon ist in 0.40.9 enthalten, deshalb zählt es in den Tabellen noch nicht mit.
+
+| Geplant | Issue | Stand |
+|---|---|---|
+| Mattaufgaben in EPD-Suiten auswerten (`dm`) | ME-905 | in Arbeit |
+| Sanitizer-Meldungen erkennen, UCI-Protokoll im Prüflauf speichern | ME-906 | in Arbeit |
+| Statische Bewertung auf Spiegelsymmetrie prüfen | ME-907 | in Arbeit |
+| Suchvergleich zweier Builds bei fester Tiefe | ME-908 | in Arbeit |
+| Eröffnungsbücher auswählen und nachladen | ME-886 | Idee, nicht freigegeben |
+
+Ob die anderen Werkzeuge diese vier Prüfungen haben, ist nicht geprüft. Eröffnungsbücher kann heute jedes Werkzeug mit EPD oder PGN vorgeben; EngineBattle liest auch Polyglot.
+
+Die übrigen offenen Issues (ME-596, ME-598, ME-604) betreffen die Organisation, keine Funktionen.
+
 ## Tuning-Verfahren und Prüfungen nach dem Tuning
 
 - **SPSA:** viele Suchkonstanten zugleich.
@@ -194,7 +244,7 @@ Nach README und Dokumentation, nicht ausprobiert. „–“ heißt auch hier: in
 
 ## Abgleich der Testarten
 
-Geprüft am 26.12.2026 (BenchLab-Spalte: Stand 27.12.2026) gegen die [Übersicht im Chess Programming Wiki](https://www.chessprogramming.org/Engine_Testing), eine von Michael eingefügte Zusammenfassung, die SiCE-SPEC samt Tests und die [SPEC von BenchLab](SPEC.md). „SiCE“ meint das SiCE-Repository (Befehle, Tests, Werkzeuge). ✓ vorhanden, ◐ teilweise, – fehlt.
+Geprüft am 26.12.2026 (BenchLab-Spalte: Stand 31.12.2026, 0.40.9; ◷ = geplant, noch nicht enthalten) gegen die [Übersicht im Chess Programming Wiki](https://www.chessprogramming.org/Engine_Testing), eine von Michael eingefügte Zusammenfassung, die SiCE-SPEC samt Tests und die [SPEC von BenchLab](SPEC.md). „SiCE“ meint das SiCE-Repository (Befehle, Tests, Werkzeuge). ✓ vorhanden, ◐ teilweise, – fehlt.
 
 | Testart | SiCE | BenchLab | Feature Request |
 |---|:---:|:---:|---|
@@ -202,9 +252,9 @@ Geprüft am 26.12.2026 (BenchLab-Spalte: Stand 27.12.2026) gegen die [Übersicht
 | `bench`-Knotenzahl als Fingerabdruck | ✓ | ✓ | FR-2<br>ME-489 |
 | Zeitnot | ✓ | ✓ | FR-18<br>ME-505 |
 | Volle Hashtabelle unter Last | – | ◐ | FR-18<br>ME-505 |
-| Mattbewertungen | ✓ | – |  |
+| Mattbewertungen | ✓ | – ◷ | ME-905 |
 | Ungültige UCI-Eingaben (Fuzzing) | ✓ | ✓ | FR-18<br>ME-505 |
-| Speicher- und Thread-Prüfer (Sanitizer, Valgrind) | ✓ | – |  |
+| Speicher- und Thread-Prüfer (Sanitizer, Valgrind) | ✓ | – ◷ | ME-906 |
 | SPRT | ✓ | ✓ |  |
 | Feste Partienzahl und Gauntlet | ◐ | ✓ | FR-3<br>ME-491 |
 | STC, danach LTC | – | ✓ | FR-4<br>ME-492 |
@@ -212,7 +262,7 @@ Geprüft am 26.12.2026 (BenchLab-Spalte: Stand 27.12.2026) gegen die [Übersicht
 | Eröffnungssätze | ✓ | ✓ | FR-11<br>ME-498 |
 | Teststellungen Win at Chess | ✓ | ✓ | FR-9<br>ME-496 |
 | Bratko-Kopec, LCT II, Strategic Test Suite | – | ◐ | FR-9<br>ME-496 |
-| Statische Bewertung an Stellungen | ✓ | – |  |
+| Statische Bewertung an Stellungen | ✓ | – ◷ | ME-907 |
 | SPSA | ✓ | ✓ | FR-5<br>ME-490 |
 | Texel-Tuning | ✓ | ◐ | FR-15 |
 | NNUE-Training | – | – |  |
@@ -220,11 +270,11 @@ Geprüft am 26.12.2026 (BenchLab-Spalte: Stand 27.12.2026) gegen die [Übersicht
 | Rangliste | – | ✓ |  |
 | Wertung auf Rating-Listen (CCRL) | ◐ | – | FR-3<br>ME-491 |
 | Partien gegen Menschen und Bots (Server) | ✓ | ◐ |  |
-| Protokoll und Profiling | ◐ | – |  |
-| Such-Statistiken (Trefferquoten der Heuristiken) | – | – |  |
+| Protokoll und Profiling | ◐ | – ◷ | ME-906 |
+| Such-Statistiken (Trefferquoten der Heuristiken) | – | – ◷ | ME-908 |
 | Ähnlichkeit zu anderen Engines | – | – |  |
 
-Die genannten Feature Requests sind umgesetzt.
+Die mit FR- genannten Wünsche sind umgesetzt. ME-905 bis ME-908 sind in Arbeit.
 
 **Anmerkungen**
 
@@ -234,7 +284,7 @@ Die genannten Feature Requests sind umgesetzt.
 - **Volle Hashtabelle unter Last:** BenchLab sucht im Stresstest mit 1 MB Hash, kein Dauerlasttest
 - **Mattbewertungen:** SRC-05, Mattlöser; engine-eigene Tests
 - **Ungültige UCI-Eingaben (Fuzzing):** SiCE ERR-07, 10 000 Zeilen; BenchLab Stresstest
-- **Speicher- und Thread-Prüfer (Sanitizer, Valgrind):** gehört zur Engine, nicht in BenchLab
+- **Speicher- und Thread-Prüfer (Sanitizer, Valgrind):** den Build macht die Engine; geplant ist, dass der Prüflauf Sanitizer-Meldungen erkennt (ohne Valgrind)
 - **Feste Partienzahl und Gauntlet:** BenchLab seit 0.4.0
 - **STC, danach LTC:** BenchLab seit 0.4.0 mit `--ltc`
 - **Feste Knotenzahl oder Tiefe im Match:** BenchLab seit 0.4.0
@@ -248,13 +298,11 @@ Die genannten Feature Requests sind umgesetzt.
 - **Rangliste:** Ordo
 - **Wertung auf Rating-Listen (CCRL):** nur Schätzung; als Idee ME-347 im Backlog
 - **Partien gegen Menschen und Bots (Server):** Lichess-Bot; BenchLab zeigt ihn an
-- **Protokoll und Profiling:** Debug-Log, `speedtest`; kein fester Profiling-Ablauf
-- **Such-Statistiken (Trefferquoten der Heuristiken):** nichts gefunden
+- **Protokoll und Profiling:** SiCE mit Debug-Log und `speedtest`; geplant ist nur das Speichern des UCI-Protokolls im Prüflauf, kein Profiling
+- **Such-Statistiken (Trefferquoten der Heuristiken):** nur die Engine kennt sie; geplant ist der Vergleich von Knoten, Zeit und bestem Zug bei fester Tiefe
 - **Ähnlichkeit zu anderen Engines:** für SiCE bisher kein Bedarf
 
 Zur eingefügten Zusammenfassung: Texel-Tuning ist schneller als SPSA, ersetzt es aber nicht. Texel passt die Bewertung an, SPSA die Suche.
-
-Seit diesem Vergleich kamen in BenchLab dazu (nicht gegen die anderen Werkzeuge geprüft): Turnierseite mit Rundenturnier und Kreuztabelle (ME-734), Go-Läufe (ME-752 ff.), Auswertung der Lichess-Verluste (ME-823, ME-832, ME-838), Testübersicht mit Filter und Suche (ME-857, ME-889), Starten, Pausieren und Löschen aus der Warteschlange (ME-872), Koppeln per QR-Code (ME-873) und das Protokoll (ME-888).
 
 ## Zusammenfassung: Abdeckung und Testarten
 
@@ -278,9 +326,9 @@ Von 27 Features und 12 Testarten:
 | Banksia | 7 | 3 |
 | c-chess-cli | 6 | 3 |
 
-- **Größte Featureabdeckung und meiste Testarten:** BenchLab. Es fehlt Verteilen auf mehrere Rechner. Aus Git baut es nur beim Versionsvergleich.
+- **Größte Featureabdeckung und meiste Testarten:** BenchLab. In diesen Tabellen fehlt nur das Verteilen auf mehrere Rechner, und aus Git baut es nur beim Versionsvergleich. Weitere Lücken stehen unter [Was andere haben und BenchLab fehlt](#was-andere-haben-und-benchlab-fehlt).
 - **Unter den anderen:** OpenBench und qapla-engine-tester haben die meisten Features, qapla-engine-tester die meisten Testarten.
-- **Am nächsten an BenchLab von den neu gefundenen:** EngineBattle und Maui (Oberfläche im Browser mit Live-Partien). Was sie haben und BenchLab fehlt: Spielen auf mehreren Rechnern (Maui), ein neues Match in der Oberfläche zusammenstellen (BenchLab startet dort nur vorbereitete Läufe) und Turniere nach Schweizer oder K.-o.-System (EngineBattle).
+- **Am nächsten an BenchLab von den später gefundenen:** EngineBattle und Maui (Oberfläche im Browser mit Live-Partien).
 - **Einschränkung:** Die Tabellen stammen aus diesem Projekt und enthalten Zeilen, die nach den Features von BenchLab gewählt sind (etwa Tempomessung oder Bot-Partie). Die Zahlen gewichten nichts und sagen nichts über Reife: BenchLab ist neu, viele Teile liefen bisher nur unter Linux und mit wenigen Partien, Fishtest und OpenBench werden seit Jahren im großen Maßstab benutzt.
 
 ## Was beim Ausprobieren herauskam
@@ -294,57 +342,25 @@ Von 27 Features und 12 Testarten:
   - Die Messungen zu Zeitverlusten und Dauerbetrieb in `docs/comparison.md` stammen vom Autor und sind hier nicht nachgeprüft.
   - Folgerung: kein Grund, fastchess in BenchLab zu ersetzen; die Testseite liest die Ausgabe von fastchess. Für FR-3 (Gauntlet) wäre Banksia eine Alternative.
 
-## qapla-engine-tester 0.7.0 gegen BenchLab (30.12.2026)
+## qapla-engine-tester 0.7.0 gegen BenchLab
 
-Verglichen: [qapla-engine-tester](https://github.com/Mangar2/qapla-engine-tester) 0.7.0 (Stand `7f9c956`) mit BenchLab 0.27.6. Unter Linux selbst gebaut und mit SiCE ausprobiert: `check/check.py` (mit `--test`, 4 Partien), ein SPRT mit 2 Partien und `--analysis` über diese. Der Rest stammt aus README und Parameterliste von qapla, nicht ausprobiert.
+Der genaue Vergleich vom 30.12.2026 (qapla `7f9c956` gegen BenchLab 0.27.6, unter Linux mit SiCE ausprobiert), hier auf BenchLab 0.40.9 gebracht.
 
-- Der Prüflauf von BenchLab läuft mit 0.7.0 unverändert und bestand: 24 Prüfungen (beim früheren Versuch 22). Neu ist die Prüfung der Optionsangaben; bei SiCE 140 Optionen ohne Verstoß.
-- Neu in 0.7.0: Partienachanalyse, Chess960, je Engine eine eigene Bedenkzeitart, CLOP zeigt den Einfluss jedes Werts, Qapla-Bücher.
+- Der Prüflauf von BenchLab läuft mit qapla 0.7.0 unverändert und bestand: 24 Prüfungen, bei SiCE 140 Optionen ohne Verstoß.
+- Neu in qapla 0.7.0: Partienachanalyse, Chess960, je Engine eine eigene Bedenkzeitart, CLOP zeigt den Einfluss jedes Werts, Qapla-Bücher.
 
-### Was qapla besser kann
+**Was qapla weiter besser kann**
 
-- **Systeme und Installation**
-  - qapla: Windows, Linux, macOS; fertiges Programm ohne weitere Pakete
-  - BenchLab: Linux, macOS; Windows nur über WSL2 (ungetestet); braucht Python und fastchess
-- **Engine-Verhalten prüfen**
-  - qapla: viele Prüfungen zu Protokoll, Zeit, Ponder, `info`-Zeilen
-  - BenchLab: nutzt dafür qapla, dazu Perft-Vergleich und Stresstest
-- **Partien nachanalysieren**
-  - qapla: ganze PGN-Dateien mit einer Engine, auch vom letzten Zug rückwärts
-  - BenchLab: Wendepunkt verlorener Bot-Partien nur aus den Bewertungen des Bots selbst
-- **Bedenkzeit**
-  - qapla: je Engine verschieden; Uhr mit Zugzahl (40/x), feste Zeit je Zug, Knoten, Tiefe
-  - BenchLab: Sekunden+Inkrement, Knoten oder Tiefe, für beide gleich
-- **Vorzeitiges Werten**
-  - qapla: Schwellen für Aufgabe und Remis einstellbar, mit Probemodus, der nur mitzählt
-  - BenchLab: feste Schwellen, nur ein oder aus
-- **Ponder und XBoard**
-  - qapla: beides
-  - BenchLab: keins von beiden
-- **Kleine Testläufe ohne Zusatzprogramme**
-  - qapla: eigene Partiesteuerung
-  - BenchLab: Partien laufen über fastchess
-- **CLOP**
-  - qapla: vorhanden
-  - BenchLab: Bayes-Optimierung an seiner Stelle
+- **Systeme:** Windows ohne WSL2, ein fertiges Programm ohne weitere Pakete. BenchLab braucht Python und fastchess.
+- **Verhalten der Engine:** viele Prüfungen zu Protokoll, Zeit, Ponder und `info`-Zeilen. BenchLab nutzt dafür qapla und ergänzt Perft und Stresstest.
+- **Nachanalyse:** ganze PGN-Dateien. BenchLab rechnet nur verlorene Bot-Partien nach.
+- **Bedenkzeit und Protokolle:** Uhr mit Zugzahl, Ponder, XBoard.
+- **Ohne Zusatzprogramm:** eigene Partiesteuerung.
+- **CLOP:** BenchLab nimmt Bayes.
+
+**Seit dem Vergleich nachgezogen:** eigene Bedenkzeit je Seite, feste Zeit je Zug und einstellbare Schwellen mit Probelauf (ME-838 bis ME-840, 0.29.0); Nachrechnen verlorener Partien ganz ohne qapla (ME-903, 0.40.9).
 
 Nicht bei qapla gefunden: Zuschauerseite, Live-Bretter im Browser, Warteschlange, Tempomessung mit Ruhe auf dem Rechner, Elo-Verlauf je Version, Eingrenzen eines Rückschritts, Bench-Prüfung vor dem Test.
-
-### Was BenchLab übernehmen könnte
-
-Von Michael am 30.12.2026 freigegeben und in 0.29.0 gebaut (ME-838 bis ME-840). Die Tabellen dieses Abschnitts beschreiben den Stand davor (0.27.6).
-
-1. Verlorene Bot-Partien mit `qapla-engine-tester --analysis` rückwärts nachrechnen, wenn es installiert ist, und das Ergebnis in der Ansicht „Results“ neben den Wendepunkt stellen
-   - Nutzen: zeigt, wo die Partie wirklich kippte, auch wenn der Bot es damals nicht sah
-   - Aufwand: mittel
-2. Eigene Bedenkzeit je Seite und feste Zeit je Zug (fastchess kann beides je Engine)
-   - Nutzen: Tests mit Zeitvorgabe, Messen, was mehr Zeit bringt
-   - Aufwand: klein
-3. Schwellen für Aufgabe und Remis einstellbar, dazu ein Probelauf, der falsch gewertete Partien zählt
-   - Nutzen: prüfen, ob das vorzeitige Werten Ergebnisse verfälscht
-   - Aufwand: klein bis mittel
-
-Nicht vorgeschlagen: CLOP (Bayes deckt das ab), XBoard (für SiCE nicht nötig), Qapla-Bücher, eigene Partiesteuerung statt fastchess. Ponder-Partien wären für den Lichess-Bot interessant, fastchess scheint Ponder aber nicht zu unterstützen (im Quelltext nichts gefunden), dafür wäre ein anderer Partieverwalter nötig. Windows ohne WSL2 ist ein eigenes, noch nicht entschiedenes Thema.
 
 ## Schon im SiCE-Repository
 
