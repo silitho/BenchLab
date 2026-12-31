@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.41.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.42.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 State (31.12.2026): every statement is implemented. Behind each one, ✓ means done, followed by the
@@ -151,7 +151,7 @@ distributing games over several computers.
   tile with its latest Elo and the course over its matches, seen from the same engine. Ratings: with Ordo
   over the finished games of engines with their own names (not "neu" and "alt"). **[✓ 0.23.0 · ME-766, ME-774, ME-777, ME-866]**
 - GO-12 `spsa/gotune.py` tunes settings of `sigo` with `--set` by SPSA (`name,value,min,max,c_end[,r_end]`)
-  or Bayesian optimization (one to three, `name,min,max,start`); `sigo-match` plays every step, settings may
+  or Bayesian optimization (at most eight, `name,min,max,start[,log]`); `sigo-match` plays every step, settings may
   be fractions. The state file is written after each step and continues the run. A match that fails or
   whose games are all lost by faults ends it with an error. The dashboard shows these tunings under "Go". **[✓ 0.24.0 · ME-767]**
 
@@ -200,19 +200,19 @@ distributing games over several computers.
 - CHECK-2 Exit code: 0 passed, 1 the engine failed a check, 2 a check could not run. **[✓ 0.3.0 · ME-488]**
 - CHECK-3 If the engine counts with `go perft` or `perft`, `check.py` compares six positions with
   the published node counts and reports every difference; otherwise the step is skipped. A count that
-  is printed after `readyok`, as Stockfish does it, counts too. **[✓ 0.5.0, 0.41.0 · ME-504, ME-909]**
+  is printed after `readyok`, as Stockfish does it, counts too. **[✓ 0.5.0, 0.42.0 · ME-504, ME-909]**
 - CHECK-4 The stress test fails if the engine ends, stops answering or gives an illegal move after
   broken input, very short time, `stop`, the smallest hash or a long game. **[✓ 0.5.0 · ME-505]**
 - CHECK-5 A report of AddressSanitizer, LeakSanitizer, UndefinedBehaviorSanitizer, ThreadSanitizer or
   MemorySanitizer anywhere in the engine's output, also after `quit`, fails the check and is quoted in
-  the summary, even if the engine goes on working. BenchLab does not build the engine. **[✓ 0.41.0 · ME-906]**
+  the summary, even if the engine goes on working. BenchLab does not build the engine. **[✓ 0.42.0 · ME-906]**
 - CHECK-6 The folder of the check keeps what was sent to the engine and what it answered during perft
-  (`perft.log`, `perft960.log`) and the stress test (`stress.log`). **[✓ 0.41.0 · ME-906]**
+  (`perft.log`, `perft960.log`) and the stress test (`stress.log`). **[✓ 0.42.0 · ME-906]**
 - CHECK-7 If the engine shows its static evaluation with `eval` (a line `Eval (side to move): N` or
   Stockfish's `Final evaluation … (white side)`), `check.py` compares a set of positions with their
   mirror images (ranks flipped, colours and side to move swapped): the value for the side to move must
   be the same, and every difference is reported with both FENs. Otherwise the step is skipped;
-  `--no-eval` leaves it out. The exchange is kept in `eval.log`. **[✓ 0.41.0 · ME-907]**
+  `--no-eval` leaves it out. The exchange is kept in `eval.log`. **[✓ 0.42.0 · ME-907]**
 
 ## Test positions (EPD)
 - EPD-1 `epd.py run` counts a position as solved if the move is among `bm` (when given) and not among
@@ -222,7 +222,7 @@ distributing games over several computers.
 - EPD-4 `dm N` (mate in N) is evaluated: the position is solved if the last exact score of the search
   is `score mate N` and the move agrees with `bm` and `am`, if given. The summary counts found, longer,
   shorter and missed mates. `--go-mate` searches these positions with `go mate N`. A `dm` that is not a
-  positive whole number is refused as in EPD-3. **[✓ 0.41.0 · ME-905]**
+  positive whole number is refused as in EPD-3. **[✓ 0.42.0 · ME-905]**
 
 ## Games at the same time (PAR)
 - PAR-1 `parallel.py` measures `bench` with 1 to n processes and recommends the largest n whose mean
@@ -232,9 +232,9 @@ distributing games over several computers.
 - DEPTH-1 `bench/depth.py --new A --base B` lets both programs search the same positions with
   `go depth N` on one thread, each position after `ucinewgame`, and reports per position and in total
   the nodes, the time, the selective depth and the best move of both, the ratio of the nodes new to base
-  and the number of positions with a different best move. **[✓ 0.41.0 · ME-908]**
+  and the number of positions with a different best move. **[✓ 0.42.0 · ME-908]**
 - DEPTH-2 The positions are BenchLab's own perft positions or, with `--positions`, an EPD or FEN file.
-  A program that reports no node count or a file that cannot be read ends with exit code 2. **[✓ 0.41.0 · ME-908]**
+  A program that reports no node count or a file that cannot be read ends with exit code 2. **[✓ 0.42.0 · ME-908]**
 
 ## Versions (HIST)
 - HIST-1 `history.py bisect` names the first bad commit between `--good` and `--bad` and remembers
@@ -243,7 +243,16 @@ distributing games over several computers.
   spectator page shows them. *(page checked by hand)* **[✓ 0.6.0 · ME-500]**
 
 ## Bayesian optimization (BAYES)
-- BAYES-1 `bayes.py` takes one to three UCI options and moves towards the values with the best score. **[✓ 0.6.0 · ME-501]**
+- BAYES-1 `bayes.py` takes UCI options (at most eight) and moves towards the values with the best score. **[✓ 0.6.0 · ME-501, ME-911]**
+- BAYES-2 The two games of one opening with swapped colours count as one measurement: the uncertainty of
+  an iteration comes from its game pairs, so pairs that cancel out leave less of it than pairs that are
+  won or lost as a whole. State files without pairs can be continued and shown. The same holds for
+  `gotune.py bayes`. **[✓ 0.41.0 · ME-910]**
+- BAYES-3 A range can be logarithmic (`name,min,max[,start],log`, `min` above 0): equal factors weigh
+  the same, so 16 to 64 counts as much as 64 to 256. **[✓ 0.41.0 · ME-911]**
+- BAYES-4 A setting can be a choice (`name,a|b|c[,start]`), also a check (`true|false`) or combo option;
+  a value the engine does not take is refused. Page, dashboard and MCP show choices by their names. **[✓ 0.41.0 · ME-911]**
+- BAYES-5 Four to eight settings are accepted and searched; more are refused. **[✓ 0.41.0 · ME-911]**
 
 ## Tuning positions (POS)
 - POS-1 `positions.py` writes quiet positions with the result of their game, each once, and leaves out

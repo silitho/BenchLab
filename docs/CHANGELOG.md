@@ -2,13 +2,18 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
-## 0.41.0 (2026-12-31)
+## 0.42.0 (2026-12-31)
 
 - Test positions: mates in N (`dm`) are evaluated and counted as found, longer, shorter or missed; `--go-mate` searches them with `go mate N` (ME-905).
 - Engine check: a sanitizer report in the engine's output fails the check; what perft and the stress test exchanged with the engine is kept (ME-906).
 - Engine check: mirrored positions must get the same static evaluation from `eval`; `--no-eval` leaves it out (ME-907).
 - New `bench/depth.py`: compares nodes, time, selective depth and best moves of two builds at a fixed depth (ME-908).
 - Engine check: the perft comparison works with Stockfish, which answers `isready` before the count is printed (ME-909).
+
+## 0.41.0 (2026-12-31)
+
+- Bayesian optimization (`bayes.py`, `gotune.py bayes`): the uncertainty of an iteration comes from its game pairs (both games of an opening), not from single games. Older state files are continued and shown as before (ME-910).
+- Bayesian optimization: up to eight settings instead of three, logarithmic ranges (`name,min,max[,start],log`) and choices (`name,a|b|c`, also check and combo options of the engine). Page and dashboard show them (ME-911).
 
 ## 0.40.9 (2026-12-31)
 

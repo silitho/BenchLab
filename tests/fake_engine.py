@@ -23,7 +23,8 @@ def main():
             print("id name FakeEngine 1.0\noption name Hash type spin default 16 min 1 max 64\n"
                   "option name Threads type spin default 1 min 1 max 1\n"
                   "option name Margin type spin default 50 min 0 max 100\n"
-                  "option name UCI_Chess960 type check default false\nuciok")
+                  "option name UCI_Chess960 type check default false\n"
+                  "option name Careful type check default false\nuciok")
         elif words[0] == "setoption" and words[1:3] == ["name", "UCI_Chess960"]:
             chess960 = words[-1] == "true"
         elif words[0] == "isready":

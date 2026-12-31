@@ -447,12 +447,15 @@ function influence(b){
     el('p','dim',T(`Unterschied zwischen bestem und schlechtestem Wert in Punkteprozent, in Klammern der Anteil. Unsicherheit der Schätzung: bis ± ${num(doubt,1)} %.`,`Difference between the best and the worst value in score percent, in brackets the share. Uncertainty of the estimate: up to ± ${num(doubt,1)} %.`)+
       (Math.max(...effects)<doubt?T(' Kein Unterschied ist größer als die Unsicherheit.',' No difference is larger than the uncertainty.'):'')));
 }
+// a logarithmic range is drawn by factors
+const along=(p,x)=>p.log?Math.log(x):x;
 function bayesCards(list){
   return list.map(b=>el('section','card',el('h2','',b.title?b.title:kp(b.id)),el('p','dim',T(`${b.iterations} Runden`,`${b.iterations} iterations`)),
     influence(b),
-    el('div','tiles',...b.params.map(p=>el('section','card',asis(el('span','label',p.name)),el('span','big',b.go?fine(p.best):num(p.best,0)),
-      el('p','dim',`${T('Start','Start')} ${b.go?fine(p.start):num(p.start,0)} · ${T('Wichtigkeit','importance')} ${p.share==null?'–':p.share+' %'}`),
-      chart(p.line.map(([x,y,error])=>({x,y,error})),{scatter:(p.tried??[]).map(([x,y])=>({x,y})),band:true,rules:[[50,'50 %']],digits:1,height:160,from:fine(p.line[0][0]),to:fine(p.line[p.line.length-1][0]),label:p.name})))),
+    el('div','tiles',...b.params.map(p=>el('section','card',asis(el('span','label',p.name)),el('span','big',p.choices?p.best:b.go||p.log?fine(p.best):num(p.best,0)),
+      el('p','dim',`${T('Start','Start')} ${p.choices?p.start:b.go?fine(p.start):num(p.start,0)} · ${T('Wichtigkeit','importance')} ${p.share==null?'–':p.share+' %'}`),
+      p.choices?asis(el('p','dim',p.choices.join(' · '))):'',
+      chart(p.line.map(([x,y,error])=>({x:along(p,x),y,error})),{scatter:(p.tried??[]).map(([x,y])=>({x:along(p,x),y})),band:true,rules:[[50,'50 %']],digits:1,height:160,from:p.choices?p.choices[0]:fine(p.line[0][0]),to:p.choices?p.choices[p.choices.length-1]:fine(p.line[p.line.length-1][0]),label:p.name})))),
     el('p','dim',T('Geschätzte Punkte in % gegen die Startwerte, mit 95-%-Bereich. Jede Kurve ist ein Schnitt durch die besten Werte der anderen Parameter.','Estimated score in % against the start values, with the 95 % range. Each curve is a cut through the best values of the other parameters.')),
     el('p','dim',T('Die Punkte sind die gemessenen Runden. Sie streuen stark, weil jede nur wenige Partien hat.','The dots are the measured iterations. They scatter widely because each has only a few games.')),
     el('h3','',T('Verlauf der Suche','Course of the search')),

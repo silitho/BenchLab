@@ -1,4 +1,4 @@
-"""Acceptance tests of BenchLab 0.41.0 (SPEC CHECK-5 to CHECK-7, EPD-4, DEPTH-1 and DEPTH-2)."""
+"""Acceptance tests of BenchLab 0.42.0 (SPEC CHECK-5 to CHECK-7, EPD-4, DEPTH-1 and DEPTH-2)."""
 
 import json
 import os

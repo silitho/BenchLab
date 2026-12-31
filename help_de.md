@@ -107,6 +107,7 @@ nach Änderungen ausführen:
 
 | Datei | Was sie prüft |
 | :-- | :-- |
+| `test_bayes.py` | die Bayes-Optimierung: Partiepaare, logarithmische Bereiche, Auswahlwerte, mehr Einstellungen |
 | `test_bayes_queue.py` | eine Bayes-Optimierung in der Warteschlange |
 | `test_benchlab.py` | Einstellungsdatei, Vorbereiten von SPRT-Läufen, Bench-Prüfung und Rückgabewerte, Grundlagen der Seite, Dashboards, Tempomessung, Abstimmung, Engine-Prüflauf, Teststellungen, gleichzeitige Partien, Versionen, Bayes-Optimierung, Tuning-Stellungen, Ereignisse, KI-Anbindung, Doku |
 | `test_tournament.py` | Rundenturnier, Tabelle, Kreuztabelle, Turnierseite |
@@ -901,16 +902,30 @@ nicht zu trauen ist. Am Ende stehen die Werte als `setoption`-Zeilen da. Die Sei
 
 ### Bayes-Optimierung für wenige Werte
 
-    bayes.py --engine PROGRAMM --param name,min,max[,start] [--param ...] [Optionen]
+    bayes.py --engine PROGRAMM --param PARAM [--param ...] [Optionen]
 
-Für eine bis drei UCI-Optionen. Jede Iteration spielt `--pairs` Partiepaare (16) der Engine mit
-bestimmten Werten gegen dieselbe Engine mit den Startwerten. Ein Gauß-Prozess schätzt die
-Punktausbeute über den ganzen Bereich und wählt als Nächstes die Werte, bei denen sie am höchsten
-sein könnte. Ohne Startwert gilt die Vorgabe der Option. Weitere Optionen: `--iterations` (40),
-`--tc` (`5+0.05`), `--concurrency` (Kerne minus eins), `--hash` (16), `--openings` (EPD-Datei),
-`--state` (`bayes_state.json`, setzt einen Lauf fort), `--seed` (1). Braucht `python-chess`. Die
-Prozentzahl ist die geschätzte Ausbeute gegen die Startwerte mit ihrer Unsicherheit; bei wenigen
-Partien ist diese groß. Das Ergebnis mit einem SPRT bestätigen.
+Für wenige UCI-Optionen, am besten eine bis drei und höchstens acht; für mehr nimm `spsa.py`. Ein
+`PARAM` ist
+
+| Form | Bedeutung |
+| :-- | :-- |
+| `name,min,max[,start]` | eine ganze Zahl in diesem Bereich |
+| `name,min,max[,start],log` | ein Bereich, der nach Faktoren durchsucht wird (`min` über 0): 16 bis 64 zählt so viel wie 64 bis 256 |
+| `name,a\|b\|c[,start]` | eine dieser Möglichkeiten, auch für eine check- (`false\|true`) oder combo-Option |
+
+Ohne Startwert gilt die Vorgabe der Option. Setze Auswahlwerte in Anführungszeichen, weil die Shell
+`|` selbst liest: `--param "Style,solid|wild"`.
+
+Jede Iteration spielt `--pairs` Partiepaare (16) der Engine mit bestimmten Werten gegen dieselbe
+Engine mit den Startwerten. Ein Gauß-Prozess schätzt die Punktausbeute über den ganzen Bereich und
+wählt als Nächstes die Werte, bei denen sie am höchsten sein könnte. Die beiden Partien eines Paars
+beginnen mit derselben Eröffnung bei getauschten Farben, und die Unsicherheit einer Iteration kommt
+aus den Paaren, nicht aus den Einzelpartien. Weitere Optionen: `--iterations` (40), `--tc`
+(`5+0.05`), `--concurrency` (Kerne minus eins), `--hash` (16), `--openings` (EPD-Datei), `--state`
+(`bayes_state.json`, setzt einen Lauf fort, auch einen einer älteren Version), `--seed` (1). Braucht
+`python-chess`. Die Prozentzahl ist die geschätzte Ausbeute gegen die Startwerte mit ihrer
+Unsicherheit; bei wenigen Partien ist diese groß. Bei vielen Einstellungen braucht es mehr
+Iterationen. Das Ergebnis mit einem SPRT bestätigen.
 
 ### Stellungen zum Tunen der Bewertung
 
@@ -947,8 +962,8 @@ dürfen keine Leerzeichen enthalten.
     python3 spsa/gotune.py bayes --match /pfad/zu/sigo-match --engine "/pfad/zu/sigo --playouts 500" \
         --param c_puct,0.05,1.5,0.3 --iterations 40
 
-Bei `spsa` ist ein `--param` `name,wert,min,max,c_end[,r_end]` (`r_end` 0.002), bei `bayes` (eine bis drei
-Einstellungen) `name,min,max,start`. `expand_visits`, `max_nodes`, `widen_initial`, `threads`, `batch` und
+Bei `spsa` ist ein `--param` `name,wert,min,max,c_end[,r_end]` (`r_end` 0.002), bei `bayes` (höchstens acht
+Einstellungen) `name,min,max,start[,log]`. `expand_visits`, `max_nodes`, `widen_initial`, `threads`, `batch` und
 `cache` bleiben ganze Zahlen, alle anderen sind Kommazahlen; Ein/Aus-Einstellungen lassen sich nicht abstimmen.
 
 | Option | Vorgabe | Bedeutung |
