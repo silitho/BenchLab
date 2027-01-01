@@ -8,6 +8,8 @@ const LANG=pick(new URLSearchParams(location.search).get('lang'))??pick(stored)?
 const T=(de,en)=>LANG==='de'?de:en,LOCALE=T('de-DE','en-GB');
 document.documentElement.lang=LANG;
 Parts.use(LANG);
+// ME-1081: under the current Elo only when it was measured; the opponents stand under "Opponents"
+const measuredAt=now=>T('gemessen ','measured ')+new Date(now.date*1000).toLocaleString(T('de-DE','en-GB'),{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+T(' Uhr','');
 const {table,chart,closeTips,testLink}=Parts;
 // Names, moves and program output stay as they are when the browser translates the page
 const asis=e=>(e.setAttribute('translate','no'),e);
@@ -73,7 +75,7 @@ function overview(s){
   const now=s.strength;
   const tiles=el('div','tiles kpi',
     tile(now?T('Aktuelle Elo · ','Current Elo · ')+(now.version??''):T('Aktuelle Elo','Current Elo'),now?`${num(now.elo,0)} ± ${num(now.error,0)}`:'–',
-      now?T('gegen ','against ')+now.opponents.map(o=>o.name.includes(' @ ')?o.name:`${o.name} @ ${o.rating}`).join(', ')+` · ${num(now.games,0)} ${T('Partien','games')}${now.tc?' · '+now.tc:''} · ${T('gemessen','measured')} ${day(now.date)}`
+      now?measuredAt(now)
         :T('Noch kein Match gegen eine Engine mit bekannter Wertung.','No match against an engine of known rating yet.')),
     run?tile(T('Läuft gerade · ','Running now · ')+testName(run),'LLR '+num(run.sprt.llr,2),`${num(run.stats.games,0)} ${T('Partien','games')} · ${signed(run.stats.elo)} ± ${num(run.stats.error)} Elo. ${forecast(run)??''}`,'',llrBar(run))
        :!running.length&&searchTile(s)||tile(T('Läuft gerade','Running now'),running.length?testName(running[0]):T('Nichts','Nothing'),running.length?`${num(running[0].stats.games,0)} ${T('Partien','games')}`:T('Kein Match aktiv.','No match is active.')),
@@ -148,9 +150,7 @@ function goTiles(s,curve){
       tile(now?T('Aktuelle Elo · ','Current Elo · ')+now.version:T('Aktuelle Elo','Current Elo'),
         now?`${now.against?signed(now.elo,0):num(now.elo,0)} ± ${num(now.error,0)}`:'–',
         !now?T('Noch kein Lauf mit 40 Partien gegen ein anderes Programm.','No match of 40 games against another program yet.')
-          :(now.against?T('Abstand zu ','difference to ')+now.against
-            :T('gegen ','against ')+now.opponents.map(o=>`${o.name} @ ${o.rating}`).join(', '))
-          +` · ${num(now.games,0)} ${T('Partien','games')} · ${T('gemessen','measured')} ${day(now.date)}`),
+          :(now.against?T('Abstand zu ','difference to ')+now.against+' · ':'')+measuredAt(now)),
       r?tile(T('Läuft gerade · ','Running now · ')+r.title,r.duel&&!r.no_sprt?'LLR '+num(r.duel.llr,2):num(r.played,0)+' '+T('Partien','games'),
           `${num(r.played,0)}${r.total?' / '+num(r.total,0):''} ${T('Partien','games')}${r.duel?` · ${signed(r.duel.elo)} ± ${num(r.duel.margin)} Elo`:''}${live.length>1?T(` · dazu ${live.length-1} weitere`,` · and ${live.length-1} more`):''}`)
        :tile(T('Läuft gerade','Running now'),T('Nichts','Nothing'),T('Kein Match aktiv.','No match is active.')),

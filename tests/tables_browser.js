@@ -33,7 +33,7 @@ const STATIC=path.join(__dirname,'..','watch','static');
   await draw();expect('ten lines at first',(await shown()).length===10);
   await page.click('text=Next ›');await page.click('text=Next ›');
   expect('the last page',(await shown()).join()==='test 21,test 22,test 23');
-  await page.click('.densesel>button');await page.click('.densemenu button[value="25"]');
+  await page.click('.sizes button[value="25"]');
   expect('25 lines chosen',(await shown()).length===23);
   await draw();expect('the choice is kept',(await shown()).length===23);
   await browser.close();console.log('ok');
