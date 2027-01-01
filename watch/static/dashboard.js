@@ -520,14 +520,8 @@ function oppSorter(count){
     const b=el('button','btn',name);b.type='button';b.value=value;b.setAttribute('aria-pressed',String(value===oppSort));
     b.onclick=()=>{oppSort=value;try{localStorage.setItem('oppsort',value)}catch(e){}shown='';show()};return b}));
 }
-// The cards look as on the spectator page; the course shows from the second match on
-function oppTile(name,rows){
-  const first=rows[0],last=rows[rows.length-1],card=oppCard(name,last,{T,locale:LOCALE});
-  const points=rows.map((r,i)=>({x:i,y:r.elo,error:r.error,cls:tone(r.elo),...matchTip(r)})).filter(p=>p.y!=null);
-  if(points.length>1)card.append(el('h4','',T('Elo gegen diesen Gegner (95 %)','Elo against this opponent (95 %)')),
-    chart(points,{rules:[[0,'']],dots:true,digits:0,height:150,from:day(first.date),to:day(last.date),label:name}));
-  return card;
-}
+// The cards are those of the spectator page
+const oppTile=(name,rows)=>oppCard(name,rows,{T,locale:LOCALE,link:o=>testLink(o.id)});
 function opponentBoard(s){
   if(s.go_only)return[];
   if(!s.opponents.length)return[none(T('Gegnervergleich','Opponents'),T('Noch kein Match gegen fremde Engines. Starte eines mit: sprt.py start --new … --opponent … --games 400','No match against other engines yet. Start one with: sprt.py start --new … --opponent … --games 400'))];

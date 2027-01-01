@@ -12,19 +12,58 @@ function ownSettings(text,T){
   return[base,[limited?T(`selbst auf UCI_Elo ${limited} begrenzt`,`limited itself to UCI_Elo ${limited}`):'',rest].filter(x=>x).join(' · ')];
 }
 
-// One opponent as a card: Elo with its range, wins, draws and losses, version and own settings of its
-// latest match. The page adds the course over several matches below
-function oppCard(name,last,{T,locale}){
+// One opponent as a card (ME-1061): the latest match large, the change against the one before, and a line
+// per match with its Elo and range on one scale. rows: the matches against it, oldest first; link: the page of a test
+function oppCard(name,rows,{T,locale,link}){
   const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null){e.textContent=text}return e};
   const asis=e=>(e.setAttribute('translate','no'),e);
   const num=(v,d=0)=>v.toLocaleString(locale,{minimumFractionDigits:d,maximumFractionDigits:d});
-  const card=el('div','oppcard'),title=asis(el('h3',null,name)),result=el('p','oppelo '+(last.elo>0?'plus':last.elo<0?'minus':''));
-  result.append(el('b',null,last.elo==null?num(last.score,1)+' %':(last.elo>0?'+':'')+num(last.elo||0)+' Elo'),el('span',null,last.error==null?'':'± '+num(last.error)));
-  const counts=el('dl','wdl');
-  for(const [label,value] of [[T('Siege','Wins'),last.wins],[T('Remis','Draws'),last.draws],[T('Niederl.','Losses'),last.losses]]){const cell=el('div');cell.append(el('dt',null,label),el('dd',null,String(value)));counts.append(cell)}
-  const [version,note]=ownSettings(last.version??last.title,T);
-  card.append(title,result,counts,asis(el('p','oppversion',version)));
-  if(note)card.append(el('p','oppnote',note));
+  const signed=v=>{const r=Math.round(v);return(r>0?'+':r<0?'−':'')+num(Math.abs(r))};
+  const day=t=>new Date(t*1000).toLocaleDateString(locale,{day:'2-digit',month:'2-digit'});
+  // clearly stronger, clearly weaker, or level within the range of error
+  const verdict=o=>o.elo==null||o.error==null?'even':o.elo-o.error>0?'plus':o.elo+o.error<0?'minus':'even';
+  const version=o=>ownSettings(o.version??o.title,T)[0];
+  // "Name 0.3.81" is 0.3.81 in the narrow places
+  const short=o=>version(o).match(/\S*\d+\.\d+\S*$/)?.[0]??version(o);
+  const last=rows[rows.length-1],before=rows[rows.length-2];
+  const card=el('div','oppcard'),result=el('p','oppelo '+verdict(last));
+  if(last.elo==null)result.append(el('b',null,num(last.score,1)+' %'));
+  else result.append(el('b',null,signed(last.elo)),el('i',null,'Elo'),el('span',null,last.error==null?'':'± '+num(last.error)));
+  card.append(asis(el('h3',null,name)),result);
+  if(!before)card.append(el('span','opppill',T('erste Messung','first measurement')));
+  else if(last.elo!=null&&before.elo!=null){
+    const change=Math.round(last.elo)-Math.round(before.elo),since=short(before)&&short(before)!==short(last)?short(before):T('dem letzten Test','the last test');
+    card.append(el('span','opppill '+(change>0?'plus':change<0?'minus':''),`${change>0?'▲ ':change<0?'▼ ':'± '}${num(Math.abs(change))} ${T('seit','since')} ${since}`));
+  }
+  const bar=el('div','oppbar'),nums=el('p','oppnums');
+  for(const [cls,n,letter] of [['w',last.wins,T('S','W')],['d',last.draws,T('R','D')],['l',last.losses,T('N','L')]]){
+    const part=el('i',cls);part.style.flex=n+' 0 0';part.hidden=!n;bar.append(part);
+    nums.append(el('b',cls,num(n)),' '+letter+' · ');
+  }
+  nums.append(asis(el('span',null,version(last))));card.append(bar,nums);
+  // the engine's own settings, short; that the limit is off and the book is off need no long words
+  const note=ownSettings(last.version??last.title,T)[1].split(/, | · /).filter(x=>x&&x!=='UCI_LimitStrength false')
+    .map(x=>x==='OwnBook false'?T('ohne Buch','no book'):x).join(' · ');
+  if(note)card.append(asis(el('p','oppnote',note)));
+  // one scale per card, the same to both sides of zero
+  const reach=Math.max(0,...rows.filter(o=>o.elo!=null).map(o=>Math.abs(o.elo)+(o.error??0)));
+  const step=reach>200?100:50,end=Math.max(step,Math.ceil(reach/step)*step),at=v=>(v+end)/(2*end)*100;
+  card.append(el('h4',null,T('Verlauf je Test','Course per test')));
+  for(const o of [...rows].reverse()){
+    const href=link?.(o),line=el(href?'a':'div','opprow '+verdict(o)),label=el('span'),axis=el('span','oppaxis'),zero=el('i','zero');
+    if(href)line.href=href;
+    line.title=`${o.title??version(o)} · ${day(o.date)} · ${num(o.wins+o.draws+o.losses)} ${T('Partien','games')}${o.error==null?'':' · ± '+num(o.error)}`;
+    label.append(asis(el('b',null,short(o)||'–')),el('small',null,day(o.date)));
+    zero.style.left=at(0)+'%';axis.append(zero);
+    if(o.elo!=null){
+      const range=el('i','range'),dot=el('i','dot'),from=o.elo-(o.error??0);
+      range.style.left=at(from)+'%';range.style.width=at(o.elo+(o.error??0))-at(from)+'%';dot.style.left=at(o.elo)+'%';axis.append(range,dot);
+    }
+    line.append(label,axis,el('b','val',o.elo==null?'–':signed(o.elo)));card.append(line);
+  }
+  const foot=el('div','opprow scale'),axis=el('span','oppaxis');
+  for(const v of [-end,0,end]){const mark=el('span',null,signed(v));mark.style.left=at(v)+'%';axis.append(mark)}
+  foot.append(el('span'),axis,el('span'));card.append(foot);
   return card;
 }
 
