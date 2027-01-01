@@ -182,6 +182,7 @@ async function dense(){
   for(const b of $('densekinds').children)b.setAttribute('aria-pressed',String(b.value===denseKind));
   $('densecount').textContent=found.length===rows.length?T(`${rows.length} Tests`,`${rows.length} tests`):T(`${found.length} von ${rows.length} Tests`,`${found.length} of ${rows.length} tests`);
   for(const b of $('densesizes').children)b.setAttribute('aria-pressed',String(+b.value===denseSize));
+  $('densesize').textContent=(denseSize||T('Alle','All'))+' ▾';
   $('densepages').hidden=pages<2;$('densepage').textContent=T(`Seite ${densePage+1} von ${pages}`,`Page ${densePage+1} of ${pages}`);
   $('denseback').disabled=!densePage;$('densenext').disabled=densePage>=pages-1;
 }
@@ -200,10 +201,15 @@ for(const [value,name] of [['',T('Alle','All')],['running',T('Läuft','Running')
   const b=el('button',name);b.type='button';b.value=value;b.setAttribute('aria-pressed',String(!value));
   b.onclick=()=>{denseKind=value;densePage=0;dense()};$('densekinds').append(b);
 }
+// ME-1042: a list that folds out, like the language menu of the header
+const denseMenu=open=>{$('densesizes').hidden=!open;$('densesize').setAttribute('aria-expanded',String(open))};
+$('densesize').onclick=()=>denseMenu($('densesizes').hidden);
+document.addEventListener('click',e=>{if(!e.target.closest('.densesel'))denseMenu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('densesizes').hidden){denseMenu(false);$('densesize').focus()}});
 $('densesizelabel').textContent=T('Je Seite','Per page');$('densesizes').setAttribute('aria-label',T('Tests je Seite','Tests per page'));
 for(const size of DENSE_SIZES){
   const b=el('button',size?String(size):T('Alle','All'));b.type='button';b.value=size;b.setAttribute('aria-pressed',String(size===denseSize));
-  b.onclick=()=>{denseSize=size;densePage=0;try{localStorage.setItem('densesize',size)}catch(e){}dense()};$('densesizes').append(b);
+  b.onclick=()=>{denseMenu(false);denseSize=size;densePage=0;try{localStorage.setItem('densesize',size)}catch(e){}dense()};$('densesizes').append(b);
 }
 $('densesearch').placeholder=T('Suchen','Search');$('densesearch').setAttribute('aria-label',T('Tests durchsuchen','Search the tests'));
 $('densesearch').oninput=()=>{densePage=0;dense()};

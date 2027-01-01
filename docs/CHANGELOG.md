@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.47.2 (2027-01-01)
+
+- "All tests at a glance": "Per page" is a list that folds out, like the language menu, and takes less room (ME-1042).
+
 ## 0.47.1 (2027-01-01)
 
 - "All tests at a glance": you choose how many tests a page shows (5, 10, 25, 50, 100 or all), the number of pages follows it, and the browser keeps the choice. 10 is preset, before it was 25 (ME-1042).
