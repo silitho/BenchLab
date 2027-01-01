@@ -487,7 +487,7 @@ addEventListener('hashchange',()=>{show();scrollTo(0,0)});
 async function refresh(){
   if(!document.hidden)try{
     const r=await fetch('api/state?lang='+LANG,{cache:'no-store'});if(!r.ok)throw 0;
-    state=Game.state(await r.json());$('offline').hidden=true;show();
+    state=Game.state(await r.json());$('offline').hidden=true;Game.saved(r);show();
   }catch(e){$('offline').hidden=false}
   setTimeout(refresh,5000);
 }

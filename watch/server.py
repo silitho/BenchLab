@@ -9,6 +9,8 @@ file can be reordered (see queuerun.py for the automatic start in that order).
 """
 
 import argparse
+import gzip
+import hashlib
 import ipaddress
 import json
 import math
@@ -39,6 +41,7 @@ from i18n import LANGUAGES, translate, Msg
 import queueplan
 import queuerun
 import ratings
+import saved
 import strength
 import tournament
 import trends
@@ -125,6 +128,10 @@ class Watch:
         self.opened = trends.Openings()
         self.scores = (None, None)
         self.at, self.data, self.bodies = 0, None, {}
+        # ME-1071: after a restart the page shows its last answers until the games have been read again
+        self.answers = saved.Answers(os.path.join(beside, "answers")) if beside else None
+        self.warming, self.warmer = self.answers is not None, None
+        self.warmer_lock = threading.Lock()
         self.language = config.get("project", "language")
         self.games = {}
         self.history = []
@@ -143,7 +150,22 @@ class Watch:
         except (OSError, ValueError):
             return None
 
+    def warm(self):
+        """Builds the state in the background, once at a time."""
+        with self.warmer_lock:
+            if self.warmer and self.warmer.is_alive():
+                return
+            self.warmer = threading.Thread(target=self.state, args=(self.language,), daemon=True)
+            self.warmer.start()
+
     def state(self, lang="de"):
+        """The whole page as JSON, see build()."""
+        try:
+            return self.build(lang)
+        finally:  # also after an error: then the page shows it instead of old figures for ever
+            self.warming = False
+
+    def build(self, lang):
         """The whole page as JSON, rebuilt at most every 2 seconds and only when somebody asks."""
         with self.lock:
             if time.time() - self.at >= 2:
@@ -757,6 +779,12 @@ def own_machine(client, server, host, forwarded):
 
 
 class Handler(BaseHTTPRequestHandler):
+    # ME-1071: one connection for many requests; an idle one is closed after a minute
+    protocol_version, timeout = "HTTP/1.1", 60
+    # the answers that need the games to have been read
+    KEPT = ("/api/state", "/api/tournament", "/api/trends", "/api/losses", "/api/archive", "/api/run",
+            "/api/games")
+
     FILES = {"/": (HERE, "static/index.html", "text/html"),
              "/watch.js": (HERE, "static/watch.js", "text/javascript"),
              "/trends.js": (HERE, "static/trends.js", "text/javascript"),
@@ -793,6 +821,14 @@ class Handler(BaseHTTPRequestHandler):
         watch = self.server.watch
         lang = parse_qs(url.query).get("lang", ["en"])[0]
         lang = lang if lang in LANGUAGES else "en"
+        key = url.path + "?" + "&".join(sorted(url.query.split("&")))
+        self.keep = key if url.path in self.KEPT and watch.answers else None
+        if self.keep and watch.warming:
+            old = watch.answers.get(key)
+            if old:
+                watch.warm()
+                self.keep = None  # not to be written back as new
+                return self.reply(old[0], "application/json", saved_at=old[1])
         if url.path == "/api/newtournament":
             return self.form_options()
         if url.path == "/api/pair":
@@ -850,7 +886,7 @@ class Handler(BaseHTTPRequestHandler):
                 body = body.replace(b"{{repository}}", escape(watch.repository).encode())
                 body = body.replace(b"{{symbols}}", watch.symbols.encode())
                 body = body.replace(b"{{version}}", benchlab_config.VERSION.encode())
-            return self.reply(body, kind)
+            return self.reply(body, kind, etag='"%s"' % hashlib.sha1(body).hexdigest()[:20])
         self.send_error(404)
 
     def device_name(self):
@@ -921,6 +957,8 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(json.dumps(newrun.options(watch.root, watch.config)).encode(), "application/json")
 
     def do_POST(self):
+        # a refused request leaves its body unread: nothing else may follow on this connection
+        self.close_connection = True
         """Only /api/control and /api/newtournament, with the token or from our own page on this computer.
         Neither the token header nor JSON can be sent by another web site without permission."""
         control = self.server.watch.control
@@ -973,13 +1011,37 @@ class Handler(BaseHTTPRequestHandler):
             watch.events.acted("launch" if start else "new", out["run"], self.device_name())
         self.reply(json.dumps(out).encode(), "application/json")
 
-    def reply(self, body, kind, download=None):
+    def reply(self, body, kind, download=None, etag=None, saved_at=None):
+        """etag: the browser keeps this file and asks whether it still holds."""
+        keep, self.keep = getattr(self, "keep", None), None
+        if keep:
+            self.server.watch.answers.put(keep, body)
+        if etag and self.headers.get("If-None-Match") == etag:
+            self.send_response(304)
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            return
+        # ME-1071: text shrinks to a quarter, which counts over Wi-Fi
+        packed = len(body) > 1000 and not kind.startswith("image/p") and kind != "image/x-icon" \
+            and re.search(r"\bgzip\b(?!\s*;\s*q=0(\.0*)?(?![.\d]))", self.headers.get("Accept-Encoding") or "")
+        if packed:
+            body = gzip.compress(body, 5)
         self.send_response(200)
         if download:
             self.send_header("Content-Disposition", 'attachment; filename="%s"' % download)
         self.send_header("Content-Type", kind + "; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        if packed:
+            self.send_header("Content-Encoding", "gzip")
+        self.send_header("Vary", "Accept-Encoding")
+        if etag:
+            self.send_header("ETag", etag)
+        if saved_at:
+            self.send_header("X-BenchLab-Saved", str(int(saved_at)))
+        if self.close_connection:
+            self.send_header("Connection", "close")
+        self.send_header("Cache-Control", "no-cache" if etag else "no-store")
         self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
         self.end_headers()
         self.wfile.write(body)

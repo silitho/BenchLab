@@ -1228,7 +1228,7 @@ function linked(){
 async function refresh(){
   if(!document.hidden)try{
     const r=await fetch(api('state'),{cache:'no-store'});if(!r.ok)throw 0;
-    state=Game.state(await r.json());got=Date.now();$('offline').hidden=true;
+    state=Game.state(await r.json());got=Date.now();$('offline').hidden=true;Game.saved(r);
     // what stands above may grow or shrink: the section looked at stays where it is
     const middle=innerHeight/2,held=[...document.querySelectorAll('.view section')].find(e=>{const b=e.getBoundingClientRect();return b.height&&b.top<=middle&&b.bottom>middle});
     const was=held?.getBoundingClientRect().top;

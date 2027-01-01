@@ -57,5 +57,14 @@ const Game=(()=>{
     return{...q,items,total:{items:open.length,unknown,remaining_minutes:sum('remaining_minutes'),total_minutes:sum('total_minutes'),
       end:unknown||!open.length?null:Math.max(...open.map(i=>i.end??0))||null,at_latest:open.some(i=>i.at_latest),estimate:open.some(i=>i.estimate)}};
   }
-  return{of,state,choose};
+  // ME-1071: after a restart the server answers with what it showed last until the games are read again
+  function saved(response){
+    const at=+response.headers.get('X-BenchLab-Saved'),note=document.getElementById('saved');
+    if(at){
+      const when=new Date(at*1000).toLocaleString(T('de-DE','en-GB'),{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+      note.textContent=T('Stand von '+when+'. Der Testrechner liest die Partien neu ein.','As of '+when+'. The test computer is reading the games again.');
+    }
+    note.hidden=!at;
+  }
+  return{of,state,choose,saved};
 })();

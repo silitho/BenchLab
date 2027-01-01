@@ -162,7 +162,7 @@ async function refresh(){
   if(!document.hidden)try{
     const r=await fetch(`api/tournament?lang=${LANG}&id=${encodeURIComponent(chosen())}&game=${storedGame()}`,{cache:'no-store'});if(!r.ok)throw 0;
     const data=await r.json();if(mine!==asked)return;
-    $('offline').hidden=true;show(data);
+    $('offline').hidden=true;Game.saved(r);show(data);
   }catch(e){if(mine!==asked)return;$('offline').hidden=false}
   timer=setTimeout(refresh,5000);
 }
