@@ -31,8 +31,9 @@ h3{margin:18px 0 6px}
 .curve line{stroke:var(--line);stroke-width:1}.curve polyline{fill:none;stroke:var(--accent);stroke-width:2.5;vector-effect:non-scaling-stroke}
 .curve .at{stroke:var(--ink)}
 .curve polyline.w{stroke:var(--ink)}.curve .split{stroke:var(--down,#b04a00);stroke-width:2;vector-effect:non-scaling-stroke}#rcurve{cursor:pointer}
-.moves{background:var(--soft);border-radius:6px;padding:8px 12px;max-height:200px;overflow-y:auto;list-style:none;display:flex;flex-wrap:wrap;align-content:flex-start;gap:4px 14px;margin:12px 0 0;font-variant-numeric:tabular-nums;font-size:14px}
-.moves li{margin:0;white-space:nowrap}.moves li>:first-child{color:var(--dim)}.moves li>*+*{margin-left:5px}.moves button{border:0;background:none;padding:2px 4px;border-radius:4px;cursor:pointer}
+.moves{background:var(--soft);border-radius:6px;padding:8px 12px;max-height:200px;overflow-y:auto;list-style:none;display:flex;flex-wrap:wrap;align-content:flex-start;gap:2px 12px;margin:12px 0 0;font-variant-numeric:tabular-nums;font-size:14px}
+.moves li{margin:0;white-space:nowrap}.moves li>:first-child{color:var(--dim)}.moves li>*+*{margin-left:2px}.moves button{border:0;background:none;padding:1px 4px;min-height:0;line-height:1.5;border-radius:4px;cursor:pointer}
+@media(pointer:coarse){.moves button{min-height:32px}}
 .moves button[aria-current=true]{background:var(--accent);color:#20282d;font-weight:700}
 .nav4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
 .nav4 button,select{font:inherit;min-height:48px;border-radius:6px;border:1px solid var(--dim);background:var(--bg);color:var(--ink);padding:0 10px}
