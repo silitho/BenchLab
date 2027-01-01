@@ -149,8 +149,8 @@ function llrBar(llr,lower,upper){
 function figures(d){
   const p=d.sprt,tiles=[
     p&&tile('LLR',num(d.llr),`${T('Grenzen','Bounds')} ${num(p.lower,2)} / ${num(p.upper,2)}`),
-    tile(T('Partien','Games'),num(d.games,0)+(d.total?' / '+num(d.total,0):''),d.wdl?`${d.wdl.join(' / ')} ${T('(S / R / N)','(W / D / L)')}`:''),
-    d.elo!==undefined&&tile('Elo',signed(d.elo),[d.error==null?'':`± ${num(d.error)} (95 %)`,d.los==null?'':`LOS ${num(d.los)} %`].filter(Boolean).join(' · '),tone(d.elo)),
+    tile(T('Partien','Games'),num(d.games,0)+(d.total?' / '+num(d.total,0):''),d.wdl?`${d.wdl.join(' / ')} ${T('(S / R / N)','(W / D / L)').replaceAll(' ','\u00a0')}`:''),
+    d.elo!==undefined&&tile('Elo',signed(d.elo),[d.error==null?'':`± ${num(d.error)} (95 %)`,d.los==null?'':`LOS\u00a0${num(d.los)}\u00a0%`].filter(Boolean).join(' · '),tone(d.elo)),
     d.nelo!=null&&tile('nElo',signed(d.nelo),`± ${num(d.nerror)} (95 %)`,tone(d.nelo)),
     d.time!=null&&tile(d.timeLabel,d.time,d.timeNote??'')].filter(Boolean);
   if(p&&tiles[0])tiles[0].querySelector('.big').textContent=num(d.llr,2);

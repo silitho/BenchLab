@@ -349,15 +349,17 @@ function liveGame(g){
     player(node,colour,name,null,t,turn);return node;
   };
   const head=el('p',`${T('Partie','Game')} ${g.number}`,'strong');if(g.san)head.append(' · ',kp(Math.ceil(g.plies/2)+(g.plies%2?'. ':'… ')+g.san));
-  card.append(head,bar('black',g.black),svg,bar('white',g.white),el('p',material(g.fen),'tiny mat'));
+  // board and clocks, then everything about them: a game that runs alone sets the two side by side
+  const front=el('div'),about=el('div');card.append(front,about);
+  front.append(head,bar('black',g.black),svg,bar('white',g.white));about.append(el('p',material(g.fen),'tiny mat'));
   // the curve stands above the lines that come and go, at the same height in every card
   const chart=document.createElementNS('http://www.w3.org/2000/svg','svg');
   chart.setAttribute('class','curve');chart.setAttribute('viewBox','0 0 600 160');chart.setAttribute('preserveAspectRatio','none');
-  curve(chart,g.curve,g.plies,null,(g.clock.turn!=='b')===(g.plies%2===0));card.append(chart);
+  curve(chart,g.curve,g.plies,null,(g.clock.turn!=='b')===(g.plies%2===0));about.append(chart);
   for(const [c,label] of [['w',T('Weiß','White')],['b',T('Schwarz','Black')]]){
     // both programs keep their two places, so that the card stays as high as it is
     const s=g.search[c];
-    card.append(el('p',s?`${label}: ${value(s)} · ${T('Tiefe','depth')} ${s.depth??'–'}${s.nps?' · '+rate(s.nps):''}`:`${label}: –`,'line'),asis(el('p',s?.pv??'','pv')));
+    about.append(el('p',s?`${label}: ${value(s)} · ${T('Tiefe','depth')} ${s.depth??'–'}${s.nps?' · '+rate(s.nps):''}`:`${label}: –`,'line'),asis(el('p',s?.pv??'','pv')));
   }
   return card;
 }
@@ -376,13 +378,10 @@ function strikes(run){
   if(!run.striking?.length)return null;
   const d=el('details',null,'toggle'),key=run.id+' striking';d.open=open.has(key);d.ontoggle=()=>d.open?open.add(key):open.delete(key);
   d.append(el('summary',`${T('Auffällige Partien','Striking games')} (${run.striking.length})`));
-  const ul=el('ul',null,'strikes');
-  for(const s of run.striking){
-    const li=el('li'),b=el('button',`${T('Partie','Game')} ${s.n+1}: `,'link');b.type='button';b.append(kp(`${s.white} – ${s.black} ${s.result}`));
-    b.onclick=()=>show_game(run.id,s.n,s.ply);
-    li.append(b,el('span',' '+s.why+` (${T('Zug','move')} ${Math.ceil(s.ply/2)})`));ul.append(li);
-  }
-  d.append(ul);return d;
+  d.append(table(T(['Partie','Paarung','Zug','Was auffällt'],['Game','Pairing','Move','What stands out']),run.striking.map(s=>{
+    const b=el('button',String(s.n+1),'link');b.type='button';b.onclick=()=>show_game(run.id,s.n,s.ply);
+    return[b,kp(`${s.white} – ${s.black} ${s.result}`),String(Math.ceil(s.ply/2)),s.why];
+  })));return d;
 }
 async function show_game(id,n,ply){
   sources();$('source').value=id;games(true);
