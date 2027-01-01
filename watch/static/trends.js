@@ -7,12 +7,7 @@ const LANG=document.documentElement.lang,T=(de,en)=>LANG==='de'?de:en,LOCALE=T('
 const num=(v,d=0)=>v.toLocaleString(LOCALE,{minimumFractionDigits:d,maximumFractionDigits:d});
 const signed=v=>(v>0?'+':'')+num(v,1);
 const day=t=>new Date(t*1000).toLocaleDateString(LOCALE,{day:'2-digit',month:'2-digit'});
-const table=(head,rows)=>{
-  const wrap=el('div',null,'scroll'),t=el('table',null,head.length>4?'stack':''),h=el('tr');
-  h.append(...head.map(x=>el('th',x)));t.append(h);
-  for(const row of rows){const tr=el('tr');for(const [i,c] of row.entries()){const td=el('td');td.append(c??'–');td.dataset.label=head[i];if(['Test','Eröffnung','Opening'].includes(head[i]))td.className='wide';tr.append(td)}t.append(tr)}
-  wrap.append(t);return wrap;
-};
+const table=Parts.table;
 const svg=(tag,attrs,text)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;return e};
 // One line per match: its number, the 95 % range and the Elo; the table below names them
 function forest(rows,zero){

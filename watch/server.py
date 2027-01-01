@@ -765,6 +765,8 @@ class Handler(BaseHTTPRequestHandler):
              "/log.js": (HERE, "static/log.js", "text/javascript"),
              "/lang.js": (HERE, "static/lang.js", "text/javascript"),
              "/opptable.js": (HERE, "static/opptable.js", "text/javascript"),
+            "/parts.js": (HERE, "static/parts.js", "text/javascript"),
+            "/common.css": (HERE, "static/common.css", "text/css"),
              "/opptable.css": (HERE, "static/opptable.css", "text/css"),
              "/game.js": (HERE, "static/game.js", "text/javascript"),
              "/help.js": (HERE, "static/help.js", "text/javascript"),

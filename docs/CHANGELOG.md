@@ -2,6 +2,12 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.48.0 (2027-01-01)
+
+- One look on all pages: the same framed table, the same cards and figure tiles on the spectator page, the dashboard and the tournament page. SPRT, opponents, engine health, ratings, game list and test computer look the same on both (ME-1066).
+- Go like chess: the spectator page shows progress, opponents, engine health and all games for Go too; the Go overview of the dashboard has the sum of accepted changes with gains and setbacks (ME-1066).
+- The table "All results" under Opponents follows the "Sort by" buttons: the matches against one opponent stay together, newest first; "newest first" goes purely by date (ME-1066).
+
 ## 0.47.17 (2027-01-01)
 
 - Computer time: everything that sigo-match, fastchess and the tournament runners start counts as test games, whatever the program is called; Go matches no longer appear under "Everything else" (ME-1063).

@@ -215,7 +215,7 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
     await green.locator('#chips [data-only=all]').click();
     check('WATCH-06 finished entries start closed, planned ones open', !await closed.evaluate(d => d.open) && await green.locator('#queue details[data-group=plan]').evaluate(d => d.open));
     await green.locator('.timekey a', { hasText: 'Good change' }).click();
-    await green.waitForTimeout(500);
+    await green.waitForTimeout(1500);  // smooth scrolling takes longer the further the card is
     const card = green.locator('#queue article', { hasText: 'Good change' });
     const at = await card.evaluate(e => [Math.round(e.getBoundingClientRect().top), e.closest('details').open, e.classList.contains('marked')]);
     check('WATCH-06 a queue link opens its group and goes to the details', at[0] >= 0 && at[0] < 300 && at[1] && at[2], at.join(' '));

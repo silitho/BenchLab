@@ -545,7 +545,7 @@ Hinweise stehen über jeder Ansicht.
 | Ergebnisse | Fortschritt von … | alle gespeicherten SPRT-Tests mit Elo und Ergebnis, Summe der angenommenen Änderungen, Rangliste |
 | Ergebnisse | Versionen, Teststellungen | gemessene Versionen und Testsätze, falls vorhanden |
 | Ergebnisse | Archiv | alle Matches im Ordner; „Archiv laden“ drücken, dann auf einen Namen zum Öffnen |
-| Ergebnisse | Gegner, Engine | Reiter neben „Spielstärke“, „Lichess“ und „Eröffnungen“: Elo gegen jede fremde Engine, die Gegner-Karten nach Name, stärkste, schwächste oder neueste zuerst sortiert. Eine Karte zeigt die Elo des letzten Matches (grün oder orange nur außerhalb des Fehlerbereichs), die Änderung zum letzten mit denselben Einstellungen, Siege, Remis und Niederlagen und je Match eine Zeile, die den Test öffnet; Zeitverluste, Abstürze, Tempo und Tiefe je Test; eine Farbe steht für gleiche Bedingungen, nur die sind vergleichbar |
+| Ergebnisse | Gegner, Engine | Reiter neben „Spielstärke“, „Lichess“ und „Eröffnungen“: Elo gegen jede fremde Engine, die Gegner-Karten nach Name, stärkste, schwächste oder neueste zuerst sortiert. Eine Karte zeigt die Elo des letzten Matches (grün oder orange nur außerhalb des Fehlerbereichs), die Änderung zum letzten mit denselben Einstellungen, Siege, Remis und Niederlagen und je Match eine Zeile, die den Test öffnet; die Tabelle „Alle Ergebnisse“ darunter folgt derselben Reihenfolge, die Matches gegen einen Gegner zusammen, neueste zuerst (bei „neueste zuerst“ rein nach Datum); Zeitverluste, Abstürze, Tempo und Tiefe je Test; eine Farbe steht für gleiche Bedingungen, nur die sind vergleichbar |
 | Partien | Alle Partien dieses Tests | Knopf „Partien laden“: jede Partie des gewählten Schachtests, gefiltert nach Sicht, Ergebnis und Ende; ein Klick auf die Nummer spielt sie nach |
 | Partien | Partie nachspielen | beendete Partie nachspielen; Pfeiltasten oder die vier Knöpfe; PGN-Download |
 
@@ -761,9 +761,14 @@ beendeten Go-Partien jedes Laufs; eine Nummer öffnet das Nachspielen. Die Ansic
 „Partien“ lassen sich die beendeten Partien eines Go-Laufs auf dem Go-Brett Zug für Zug nachspielen,
 mit gefangenen Steinen und Zugzeit, auch als Kurve (Schwarz nach oben). Die Kurve der Gewinnwahrscheinlichkeit braucht [eine auswertende Engine](#gewinnwahrscheinlichkeit-bei-go-partien). Die Turnierseite bietet die Partien eines Turniers als SGF an, wenn BenchLab den Lauf gestartet hat; sonst schreibt sie `sigo-match --sgf`. Go-Läufe stehen [in der Warteschlange](#go-läufe-in-der-warteschlange), aber nicht im Archiv oder in den Meldungen.
 
+Die Zuschauerseite zeigt für Go dieselben Ansichten wie für Schach, wo es Werte gibt, auch Fortschritt,
+Gegner, Zustand der Engine und alle Partien eines Laufs; Tabellen, Karten und Zahlen sehen auf allen Seiten
+gleich aus.
+
 Das Dashboard zeigt immer nur ein Spiel und zählt die Werte für Go nie mit denen für Schach zusammen. Der Schalter „Schach | Go“ in der Kopfzeile wählt das Spiel (siehe [Schach oder Go](#schach-oder-go)). Für Go:
 
-- **Übersicht:** der laufende Lauf und die Läufe der letzten 7 Tage.
+- **Übersicht:** der laufende Lauf, die Läufe der letzten 7 Tage, die Summe der angenommenen Änderungen,
+  Gewinne und Rückschritte und der Testrechner.
 - **SPRT:** jeder laufende oder neuere Lauf mit Grenzen: LLR und sein Verlauf, Partien, Siege und
   Niederlagen, Elo, LOS und die Partiepaare.
 - **Engine:** je Lauf und Engine die Partien, Zeitverluste, Ausfälle sowie die mittlere und längste
