@@ -755,18 +755,11 @@ function sortOpponents(list){
   // equal values keep the order of the names
   return names.sort((a,b)=>key(a)===key(b)?0:key(a)<key(b)?-1:1);
 }
-const oppMenu=open=>{$('oppsorts').hidden=!open;$('oppsortbutton').setAttribute('aria-expanded',String(open))};
-const oppShow=()=>{
-  for(const b of $('oppsorts').children)b.setAttribute('aria-pressed',String(b.value===oppSort));
-  $('oppsortbutton').textContent=OPP_SORTS.find(s=>s[0]===oppSort)[1]+' ▾';
-};
-$('oppsortbutton').onclick=()=>oppMenu($('oppsorts').hidden);
-document.addEventListener('click',e=>{if(!e.target.closest('#oppsort .densesel'))oppMenu(false)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('oppsorts').hidden){oppMenu(false);$('oppsortbutton').focus()}});
+const oppShow=()=>{for(const b of $('oppsorts').children)b.setAttribute('aria-pressed',String(b.value===oppSort))};
 $('oppsortlabel').textContent=T('Sortierung','Sort by');$('oppsorts').setAttribute('aria-label',T('Gegner sortieren','Sort the opponents'));
 for(const [value,name] of OPP_SORTS){
   const b=el('button',name);b.type='button';b.value=value;
-  b.onclick=()=>{oppMenu(false);oppSort=value;try{localStorage.setItem('oppsort',value)}catch(e){}opposed='';opponents()};$('oppsorts').append(b);
+  b.onclick=()=>{oppSort=value;try{localStorage.setItem('oppsort',value)}catch(e){}opposed='';opponents()};$('oppsorts').append(b);
 }
 oppShow();
 function opponents(){
@@ -776,14 +769,7 @@ function opponents(){
   if(!list.length){box.replaceChildren(el('p',T('Noch kein Match gegen fremde Engines.','No match against other engines yet.')));return}
   const grid=el('div',null,'oppcards');
   for(const name of sortOpponents(list)){
-    const rows=list.filter(o=>o.opponent===name),last=rows[rows.length-1],part=el('div',null,'oppcard');
-    const [version,note]=ownSettings(last.version??last.title,T);
-    const result=el('p',null,'oppelo '+(last.elo>0?'plus':last.elo<0?'minus':''));
-    result.append(el('b',last.elo==null?num(last.score)+' %':signed(last.elo,0)+' Elo'),el('span',last.error==null?'':'± '+num(last.error,0)));
-    const counts=el('dl',null,'wdl');
-    for(const [label,value] of [[T('Siege','Wins'),last.wins],[T('Remis','Draws'),last.draws],[T('Niederl.','Losses'),last.losses]]){const cell=el('div');cell.append(el('dt',label),el('dd',String(value)));counts.append(cell)}
-    part.append(asis(el('h3',name)),result,counts,asis(el('p',version,'oppversion')));
-    if(note)part.append(el('p',note,'oppnote'));
+    const rows=list.filter(o=>o.opponent===name),part=oppCard(name,rows[rows.length-1],{T,locale:LOCALE}),last=rows[rows.length-1];
     const points=rows.map((r,i)=>[i+1,r.elo,r.error??0]).filter(p=>p[1]!=null);
     if(points.length>1)part.append(chart(T('Elo gegen diesen Gegner (95 %)','Elo against this opponent (95 %)'),points,[[0,T('Null','Zero')]],'',[shortDay(rows[0].date),shortDay(last.date)]));
     grid.append(part);

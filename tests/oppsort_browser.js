@@ -35,16 +35,14 @@ const ORDER = {
     await open();
     assert.deepEqual(await names(), ORDER.name, 'name is preset');
     for (const [value, label] of [['strong', 'Stärkste zuerst'], ['weak', 'Schwächste zuerst'], ['recent', 'Neueste zuerst'], ['strong', 'Stärkste zuerst']]) {
-      await page.click('#oppsortbutton');
       await page.click(`#oppsorts button[value=${value}]`);
       assert.deepEqual(await names(), ORDER[value], value);
-      assert((await page.locator('#oppsortbutton').innerText()).startsWith(label));
-      assert(await page.locator('#oppsorts').isHidden(), 'the list folds in');
+      assert.equal(await page.locator('#oppsorts [aria-pressed=true]').innerText(), label);
     }
     await open();
     assert.deepEqual(await names(), ORDER.strong, 'the choice is kept');
     // The dashboard shows the same cards in the same, remembered order, and changes it
-    const tiles = () => page.locator('.tiles h2').allInnerTexts();
+    const tiles = () => page.locator('.oppcard h3').allInnerTexts();
     await page.goto('http://benchlab/dashboard?lang=de#opponents');
     await page.locator('.oppsort').waitFor({ timeout: 5000 }).catch(e => { console.log(errors); throw e });
     assert.deepEqual(await tiles(), ORDER.strong, 'the dashboard takes the choice over');
@@ -59,7 +57,7 @@ const ORDER = {
     await open();
     assert.deepEqual(errors, []);
     await page.locator('#oppsort').scrollIntoViewIfNeeded();
-    await page.click('#oppsortbutton');
+    if (process.env.WIDE) { await page.setViewportSize({ width: 1100, height: 600 }); await page.locator('#oppsort').evaluate(e => e.scrollIntoView()); }
     await page.screenshot({ path: process.env.SHOT || '/tmp/oppsort.png' });
     console.log('ok');
   } finally {

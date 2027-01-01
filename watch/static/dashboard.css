@@ -79,3 +79,4 @@ table.stack td{display:block;border:0;padding:0;white-space:normal;overflow-wrap
 .help-box{position:absolute;inset:auto;margin:0;overflow:visible;width:min(320px,calc(100vw - 24px));padding:12px 14px;background:var(--card);border:1px solid var(--dim);border-radius:10px;font-size:14px;line-height:1.45;color:var(--ink)}
 .help-box b{display:block;margin-bottom:4px}.help-box p{margin:0}.help-box p+p{margin-top:6px}.help-box p.dim{font-size:13px}
 .help-box::before{content:"";position:absolute;top:-6px;left:var(--arrow);width:10px;height:10px;background:var(--card);border-left:1px solid var(--dim);border-top:1px solid var(--dim);transform:rotate(45deg)}
+main .oppcard{background:var(--card);--opp-box:var(--soft)}main .oppcards{margin:0}.oppcard h4{margin:14px 0 6px;font-size:13px;color:var(--dim)}
