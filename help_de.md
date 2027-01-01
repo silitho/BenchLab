@@ -841,6 +841,7 @@ Diagramme:
   erreicht wird; Partiepaare (pentanomial), LOS, nElo; Zeit, Tiefe und Knoten je Zugnummer.
 - **SPSA:** wie weit sich jeder Parameter bewegt hat, in Schrittweiten (`c_end` aus der Zustandsdatei
   im selben Ordner), Knöpfe zum Kopieren der Werte oder eines SPRT-Befehls, eine Kurve je Parameter.
+- Das „?“ hinter der Überschrift von SPRT und SPSA erklärt das Verfahren.
 - **Engine:** Knoten je Sekunde, Tiefe, Zeitverluste, Abstürze, Hänger und illegale Züge je Test.
   Außerdem Zeit je Zug, Partielänge, Siege von Weiß, Remisquote und vorzeitig gewertete Partien; für Go
   dasselbe mit den Siegen von Schwarz und den aufgegebenen Partien.

@@ -2,6 +2,11 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.47.9 (2027-01-01)
+
+- Dashboard: a small "?" behind the first heading of SPRT and SPSA explains the method, also when the view is still empty (ME-1056).
+- Dashboard: an empty view is headed like its tab ("SPSA", not "Go") (ME-1056).
+
 ## 0.47.8 (2027-01-01)
 
 - Dashboard → Opponents: the same choice of order as under Results → Opponents; both pages share it (ME-1052).
