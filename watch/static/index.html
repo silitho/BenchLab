@@ -36,17 +36,18 @@
 <div class="live"><div class="side1">
 <div class="pl" id="top"><b></b><span></span><time></time></div>
 <svg id="lboard" viewBox="0 0 800 800" role="img" aria-label="Chessboard"></svg>
-<p id="lmaterial" class="tiny"></p>
 <div class="pl" id="bottom"><b></b><span></span><time></time></div>
+<p id="lmaterial" class="tiny"></p>
 </div><div>
 <p id="botstate" role="status"><span lang="de">Lade …</span><span lang="en">Loading …</span></p><p id="botinfo" class="dim"></p>
-<h3><span lang="de">Sicht von {{name}}</span><span lang="en">{{name}}'s view</span></h3>
 <dl class="nums" id="search"></dl>
+<h3><span lang="de">Erwartete Zugfolge</span><span lang="en">Expected line</span></h3>
 <p class="pv" id="pv"></p>
 <h3><span lang="de">Bewertungskurve</span><span lang="en">Score curve</span> <small class="dim"><span lang="de">(oben gut für Weiß)</span><span lang="en">(up is good for White)</span></small></h3>
 <svg class="curve" id="botcurve" viewBox="0 0 600 160" preserveAspectRatio="none"></svg>
-<ol class="moves" id="botmoves" translate="no"></ol>
-</div></div></details></section>
+</div></div>
+<div id="botline"><h3><span lang="de">Bisherige Zugfolge</span><span lang="en">Moves so far</span></h3>
+<ol class="moves" id="botmoves" translate="no"></ol></div></details></section>
 
 </div>
 <div class="col">

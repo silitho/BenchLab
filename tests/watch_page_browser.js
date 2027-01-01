@@ -195,6 +195,15 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
     await links.waitForTimeout(500);
     const gap = await links.locator('#botsec').evaluate(e => Math.round(e.getBoundingClientRect().top - document.querySelector('header.top').getBoundingClientRect().bottom));
     check('WATCH-13 the Lichess note goes to the game, right below the bar', gap >= 0 && gap <= 40, gap);
+    const lichess = () => links.evaluate(() => { const box = e => document.querySelector(e).getBoundingClientRect(), card = document.querySelector('#botsec'); return { top: card.parentNode.classList.contains('home'), card: Math.round(box('#botsec').width), column: Math.round(box('#v-now .home .col').width), moves: Math.round(box('#botline').top), curve: Math.round(box('#botcurve').bottom) }; });
+    const broad = await lichess();
+    check('WATCH-62 the open game takes the whole width on a wide screen', broad.top && broad.card > broad.column * 1.3, JSON.stringify(broad));
+    check('WATCH-62 the moves so far stand below board and curve', broad.moves >= broad.curve, JSON.stringify(broad));
+    await links.setViewportSize({ width: 390, height: 844 });
+    await links.waitForTimeout(300);
+    const narrow = await lichess();
+    check('WATCH-62 on a phone the game stays in its column', !narrow.top && narrow.card === narrow.column, JSON.stringify(narrow));
+    await links.setViewportSize({ width: 1200, height: 700 });
     await links.goto(base + 'dashboard');
     await links.locator('.events li').first().waitFor({ timeout: 20000 });
     const spill = await links.evaluate(() => { document.querySelector('.events b').textContent = 'nodeshare068_20261224_105236_'.repeat(3); const b = document.querySelector('.events b'), card = b.closest('.card'); return Math.round(b.scrollWidth - b.clientWidth) + Math.max(0, Math.round(b.getBoundingClientRect().right - card.getBoundingClientRect().right)); });

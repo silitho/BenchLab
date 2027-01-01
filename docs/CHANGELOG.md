@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.49.4 (2027-01-01)
+
+- The open Lichess game uses the whole width on a tablet held sideways and on a computer: board on the left, beside it the figures, the expected line and the score curve; the moves so far stand at the bottom under their own heading, the last move marked (ME-1077).
+
 ## No new version (2027-01-01)
 
 - Website: new pictures, a button for the ready-made package and news on the release; release notes for 0.49.3 (ME-1076).
