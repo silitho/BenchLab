@@ -1,0 +1,22 @@
+/* Results against other engines (ME-1057), on the spectator page and on the dashboard */
+.ot{--ot-up:light-dark(#1e8c55,#35a86f);--ot-draw:light-dark(#c3cacf,#5c686f);--ot-down:light-dark(#d06a1c,#e0823a);border:1px solid var(--line);border-radius:12px;margin-top:14px}
+.ot table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.ot th,.ot td{padding:9px 12px;text-align:left;vertical-align:middle;border-bottom:1px solid var(--line);white-space:nowrap}
+.ot th{background:var(--soft);font-size:12px;color:var(--dim)}.ot tr:last-child td{border-bottom:0}.ot .r{text-align:right}
+.ot small{display:block;font-size:12px;color:var(--dim)}.ot strong{display:block}
+.ot td.ot-name{white-space:normal;min-width:150px}.ot td.ot-version{white-space:normal;min-width:130px}
+.ot-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:10px;background:var(--soft);color:var(--dim);font-size:11px}
+.ot-wdl{display:flex;gap:2px;width:180px;height:8px;border-radius:4px;overflow:hidden}.ot-wdl i[hidden]{display:none}
+.ot-wdl .w{background:var(--ot-up)}.ot-wdl .d{background:var(--ot-draw)}.ot-wdl .l{background:var(--ot-down)}
+.ot-nums{display:flex;gap:10px;margin-top:3px;font-size:12px;color:var(--dim)}
+.ot-nums .w b{color:light-dark(#1b7447,#5bd08c)}.ot-nums .l b{color:light-dark(#a34f0c,#ff9a62)}
+.ot-elo{font-size:19px;color:var(--dim)}.ot-elo.plus{color:light-dark(#1e7b49,#5bd08c)}.ot-elo.minus{color:light-dark(#b04a00,#ff9a62)}
+.ot-scale{display:block;font-weight:400}
+.ot-axis{display:block;position:relative;width:190px;height:18px;--ot-mark:var(--dim)}.ot-axis.plus{--ot-mark:var(--ot-up)}.ot-axis.minus{--ot-mark:var(--ot-down)}
+.ot-axis i{position:absolute;display:block}.ot-axis .zero{top:-4px;bottom:-4px;width:1px;background:var(--dim)}
+.ot-axis .range{top:7px;height:4px;border-radius:2px;background:var(--ot-mark);opacity:.45}
+.ot-axis .dot{top:4px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--ot-mark)}
+@media(max-width:700px){.ot table,.ot tbody{display:block}.ot tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:12px;border-bottom:1px solid var(--line)}.ot tr:first-child{display:none}.ot tr:last-child{border-bottom:0}
+.ot td{display:block;border:0;padding:0;min-width:0;white-space:normal}.ot td.ot-name{grid-column:1;grid-row:1}.ot td.ot-right{grid-column:2;grid-row:1}
+.ot td.ot-version,.ot td.ot-result,.ot td.ot-plot{grid-column:1/-1}.ot td.ot-score{grid-column:1/-1;text-align:left}.ot td.ot-score::before{content:attr(data-label) ": ";color:var(--dim)}
+.ot-wdl,.ot-axis{width:100%}.ot-tag{margin-left:0;display:block;width:fit-content;max-width:100%;overflow-wrap:anywhere}}

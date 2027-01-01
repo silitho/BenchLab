@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.47.10. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.47.11. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 State (31.12.2026): every statement is implemented except those marked *planned*, which are specified
@@ -82,7 +82,7 @@ distributing games over several computers.
   never as planned; stopped before its last game it is "stopped", after it "done". **[✓ 0.16.2 · ME-736]**
 - PAGE-8 On the dashboard a "?" behind the first heading of the views SPRT and SPSA explains the method
   in the language of the page, with content and without.
-  An empty view is headed like its tab, not with the name of the game. **[✓ 0.47.10 · ME-1056]**
+  An empty view is headed like its tab, not with the name of the game. **[✓ 0.47.11 · ME-1056]**
 
 ## Tournament page (TOURN)
 - TOURN-1 `/tournament` shows every match with three or more engines (round robin or gauntlet), a
@@ -487,6 +487,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-52 | **Go beside the running match:** "Finished last" names for a Go match its verdict (accepted, rejected, no decision, or "Match" without SPRT) and the Elo of the two engines, unless every point went one way; without a finished test in the last three days it lists the latest older Go matches. With games of OGS a box beside it says whether SiGo plays now, or how its last game ended, and leads to it. | A match finished long ago is still listed; an SPRT that passed reads as accepted; with a running OGS game the box says so. | ✓ 0.42.1 · ME-924 |
 | WATCH-53 | **Order of the opponents:** Results → Opponents has a list that folds out, and Dashboard → Opponents a row of buttons, "Sort by" (one choice for both): name (preset), strongest first, weakest first, newest first. Strong and weak go by the Elo of the latest match against the opponent (a low Elo of your engine means a strong opponent), one without an Elo comes last. The browser keeps the choice. The table below stays by date. | `tests/oppsort_browser.js`: the order of the cards for each choice, and after reloading. | ✓ 0.47.5 · ME-1052 |
 | WATCH-54 | **Engine health under comparable conditions:** the tab shows for nodes per second and depth the newest value, an axis from zero and one bar per stored test, coloured by the conditions of the test (time control or fixed limit, threads, games at once; the six used last, others grey), with a legend; pointing at or tapping a bar names the test. The table below, newest first, names the conditions, the change against the last earlier test with the same conditions (none without one) and the failures of the program in one column, unknown without a console output. | `tests/watch_page_test.py`: the conditions of a test; `tests/watch_page_browser.js`: three tests under two sets of conditions, wide and narrow. | ✓ 0.47.9 · ME-1053 |
+| WATCH-55 | **Table of the results against other engines:** on the spectator page (Results → Opponents) and on the dashboard the same table, newest first: opponent with date and games, version with the settings it had, a bar of wins, draws and losses with their numbers, the score, the Elo with its error and a picture of the 95 % range on one scale around zero. The Elo is coloured only if the whole range is on one side of zero. Without an Elo there is no point in the picture. On a narrow screen each match is a block; nothing scrolls sideways. | `tests/opptable_browser.js`: four matches on both pages, wide and narrow. | ✓ 0.47.10 · ME-1057 |
 
 ## Dashboards (DASH)
 

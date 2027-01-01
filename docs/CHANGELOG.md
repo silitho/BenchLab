@@ -2,10 +2,14 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
-## 0.47.10 (2027-01-01)
+## 0.47.11 (2027-01-01)
 
 - Dashboard: a small "?" behind the first heading of SPRT and SPSA explains the method, also when the view is still empty (ME-1056).
 - Dashboard: an empty view is headed like its tab ("SPSA", not "Go") (ME-1056).
+
+## 0.47.10 (2027-01-01)
+
+- Results → Opponents and "All results" on the dashboard: a new table with a bar of wins, draws and losses, the Elo large and coloured, and its 95 % range drawn around zero; settings of the version stand as a small label (ME-1057).
 
 ## 0.47.9 (2027-01-01)
 
