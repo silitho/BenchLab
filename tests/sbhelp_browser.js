@@ -28,7 +28,7 @@ const data = (kind, drawn) => ({ list: [{ id: 't', title: 'Cup', game: 'chess', 
         return route.fulfill({ contentType: type, body: fs.readFileSync(file) });
       });
       await page.goto('http://benchlab/tournament?lang=' + lang);
-      const button = page.locator('.help:visible'), box = page.locator('#sbhelp');
+      const button = page.locator('.help:visible'), box = page.locator('#helpbox');
       await button.waitFor();
       assert.equal(await button.count(), 1, 'one "?" is visible');
       await button.click();

@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.47.7 (2027-01-01)
+
+- Dashboard, Bayes: a small "?" behind the heading explains the method. A value gets a "?" too when the run has a help file beside its state file (`bayes_x.help.json`) with texts in German and English (ME-1055).
+
 ## 0.47.6 (2027-01-01)
 
 - Results, tab "Openings": the opening balance and the openings of the engine stand on white instead of grey (ME-1054).

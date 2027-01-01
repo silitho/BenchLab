@@ -115,5 +115,31 @@ class Run(Folder):
         self.assertIn("at most 8", refused.stderr)
 
 
+class Help(unittest.TestCase):
+    STATE = {"params": [{"name": "A", "min": 0, "max": 10, "start": 5}, {"name": "B", "min": 0, "max": 10, "start": 5}],
+             "observations": [[[2, 3], 0.4, 32], [[8, 7], 0.6, 32]]}
+
+    def view(self, texts):
+        with Temporary() as folder:
+            put(folder, "bayes_x.json", json.dumps(self.STATE))
+            if texts is not None:
+                put(folder, "bayes_x.help.json", texts)
+            found = bayesview.Views(folder).state(100.0)
+        self.assertEqual(len(found), 1)
+        return found[0]
+
+    def test_bayes6_texts_of_the_help_file(self):
+        shown = self.view(json.dumps({"A": {"de": "Wert A", "en": "Value A"}, "": {"de": "Zum Lauf"}}))
+        self.assertEqual(shown["help"], {"de": "Zum Lauf"})
+        self.assertEqual(shown["params"][0]["help"], {"de": "Wert A", "en": "Value A"})
+        self.assertNotIn("help", shown["params"][1])
+
+    def test_bayes6_no_or_unreadable_help_file(self):
+        for texts in (None, "{", "[1]", json.dumps({"A": "no languages", "B": {"de": 3}})):
+            shown = self.view(texts)
+            self.assertNotIn("help", shown)
+            self.assertEqual([c for c in shown["params"] if "help" in c], [], texts)
+
+
 if __name__ == "__main__":
     unittest.main()
