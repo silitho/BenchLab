@@ -170,21 +170,24 @@ async function dense(){
   const live=new Map(state.runs.map(r=>[r.id,r])),goLive=new Set(state.go.filter(r=>r.running).map(r=>r.id)),game=document.body.dataset.game;
   const rows=[...denseRows,...denseGo].filter(r=>!/fehlstart/i.test(r.id)&&(!game||!!r.go===(game==='go'))).map(r=>{if(r.go)return{...r,running:goLive.has(r.id)};const now=live.get(r.id);return now?{...r,stats:now.stats,sprt:now.sprt,running:now.running,code:now.code??r.code}:r})
     .sort((a,b)=>!!b.running-!!a.running||b.changed-a.changed);
-  // ME-889: narrowed by result and by a search, 25 a page
+  // ME-889: narrowed by result and by a search, then paged
   const search=$('densesearch').value.trim().toLocaleLowerCase(LOCALE);
   const found=rows.filter(r=>(!denseKind||denseTone(r)===denseKind)&&(!search||[r.title,r.id,r.code?.base,r.code?.new,new Date(r.changed*1000).toLocaleDateString(LOCALE,{day:'2-digit',month:'2-digit',year:'numeric'})].join(' ').toLocaleLowerCase(LOCALE).includes(search)));
-  const pages=Math.max(1,Math.ceil(found.length/DENSE));densePage=Math.min(densePage,pages-1);
-  const shown=found.slice(densePage*DENSE,(densePage+1)*DENSE);
-  const key=JSON.stringify([denseKind,search,densePage,found.length,shown.map(r=>[r.id,r.running,r.pending,r.title,r.stats?.games,r.sprt?.llr])]);
+  const size=denseSize||Math.max(1,found.length),pages=Math.max(1,Math.ceil(found.length/size));densePage=Math.min(densePage,pages-1);
+  const shown=found.slice(densePage*size,(densePage+1)*size);
+  const key=JSON.stringify([denseKind,search,denseSize,densePage,found.length,shown.map(r=>[r.id,r.running,r.pending,r.title,r.stats?.games,r.sprt?.llr])]);
   if(key===denseShown)return;denseShown=key;
   $('densesec').hidden=!rows.length;
   $('dense').replaceChildren(...shown.length?shown.map(denseRow):[el('p',T('Kein Test passt zur Auswahl.','No test matches.'))]);
   for(const b of $('densekinds').children)b.setAttribute('aria-pressed',String(b.value===denseKind));
   $('densecount').textContent=found.length===rows.length?T(`${rows.length} Tests`,`${rows.length} tests`):T(`${found.length} von ${rows.length} Tests`,`${found.length} of ${rows.length} tests`);
+  for(const b of $('densesizes').children)b.setAttribute('aria-pressed',String(+b.value===denseSize));
   $('densepages').hidden=pages<2;$('densepage').textContent=T(`Seite ${densePage+1} von ${pages}`,`Page ${densePage+1} of ${pages}`);
   $('denseback').disabled=!densePage;$('densenext').disabled=densePage>=pages-1;
 }
-const DENSE=25;let denseKind='',densePage=0;
+// Tests a page, 0 = all; the choice is kept in the browser
+const DENSE_SIZES=[5,10,25,50,100,0];let denseSize=10,denseKind='',densePage=0;
+try{const kept=localStorage.getItem('densesize');if(kept!==null&&DENSE_SIZES.includes(+kept))denseSize=+kept}catch(e){}
 // What the colour of a line says: running, passed (green), failed (red) or still open
 function denseTone(r){
   const s=r.stats,p=r.sprt,spsa=/spsa/i.test(r.id),llr=p?.llr;
@@ -196,6 +199,11 @@ function denseTone(r){
 for(const [value,name] of [['',T('Alle','All')],['running',T('Läuft','Running')],['passed',T('Bestanden','Passed')],['failed',T('Durchgefallen','Failed')],['open',T('Offen','Open')]]){
   const b=el('button',name);b.type='button';b.value=value;b.setAttribute('aria-pressed',String(!value));
   b.onclick=()=>{denseKind=value;densePage=0;dense()};$('densekinds').append(b);
+}
+$('densesizelabel').textContent=T('Je Seite','Per page');$('densesizes').setAttribute('aria-label',T('Tests je Seite','Tests per page'));
+for(const size of DENSE_SIZES){
+  const b=el('button',size?String(size):T('Alle','All'));b.type='button';b.value=size;b.setAttribute('aria-pressed',String(size===denseSize));
+  b.onclick=()=>{denseSize=size;densePage=0;try{localStorage.setItem('densesize',size)}catch(e){}dense()};$('densesizes').append(b);
 }
 $('densesearch').placeholder=T('Suchen','Search');$('densesearch').setAttribute('aria-label',T('Tests durchsuchen','Search the tests'));
 $('densesearch').oninput=()=>{densePage=0;dense()};
