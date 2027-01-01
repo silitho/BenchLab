@@ -752,12 +752,40 @@ function ownSettings(text){
   const rest=Object.entries(options).map(([name,value])=>`${name} ${value}`).join(', ');
   return[base,[limited?T(`selbst auf UCI_Elo ${limited} begrenzt`,`limited itself to UCI_Elo ${limited}`):'',rest].filter(x=>x).join(' · ')];
 }
+// WATCH-53: the order of the opponent cards; the choice is kept in the browser. Strong and weak go by the
+// Elo of the latest match against the opponent; without an Elo it comes last
+const OPP_SORTS=[['name',T('Name','Name')],['strong',T('Stärkste zuerst','Strongest first')],['weak',T('Schwächste zuerst','Weakest first')],['recent',T('Neueste zuerst','Newest first')]];
+let oppSort='name';
+try{const kept=localStorage.getItem('oppsort');if(OPP_SORTS.some(s=>s[0]===kept))oppSort=kept}catch(e){}
+function sortOpponents(list){
+  const names=[...new Set(list.map(o=>o.opponent))].sort((a,b)=>a.localeCompare(b,LOCALE,{numeric:true}));
+  if(oppSort==='name')return names;
+  const latest=new Map(list.map(o=>[o.opponent,o]));
+  const key=oppSort==='recent'?n=>-latest.get(n).date:oppSort==='strong'?n=>latest.get(n).elo??Infinity:n=>-(latest.get(n).elo??-Infinity);
+  // equal values keep the order of the names
+  return names.sort((a,b)=>key(a)===key(b)?0:key(a)<key(b)?-1:1);
+}
+const oppMenu=open=>{$('oppsorts').hidden=!open;$('oppsortbutton').setAttribute('aria-expanded',String(open))};
+const oppShow=()=>{
+  for(const b of $('oppsorts').children)b.setAttribute('aria-pressed',String(b.value===oppSort));
+  $('oppsortbutton').textContent=OPP_SORTS.find(s=>s[0]===oppSort)[1]+' ▾';
+};
+$('oppsortbutton').onclick=()=>oppMenu($('oppsorts').hidden);
+document.addEventListener('click',e=>{if(!e.target.closest('#oppsort .densesel'))oppMenu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('oppsorts').hidden){oppMenu(false);$('oppsortbutton').focus()}});
+$('oppsortlabel').textContent=T('Sortierung','Sort by');$('oppsorts').setAttribute('aria-label',T('Gegner sortieren','Sort the opponents'));
+for(const [value,name] of OPP_SORTS){
+  const b=el('button',name);b.type='button';b.value=value;
+  b.onclick=()=>{oppMenu(false);oppSort=value;try{localStorage.setItem('oppsort',value)}catch(e){}opposed='';opponents()};$('oppsorts').append(b);
+}
+oppShow();
 function opponents(){
   const list=state.opponents??[],key=JSON.stringify(list);if(key===opposed)return;opposed=key;
+  oppShow();$('oppsort').hidden=list.length<2;
   const box=$('opponentbox');
   if(!list.length){box.replaceChildren(el('p',T('Noch kein Match gegen fremde Engines.','No match against other engines yet.')));return}
   const grid=el('div',null,'oppcards');
-  for(const name of [...new Set(list.map(o=>o.opponent))].sort((a,b)=>a.localeCompare(b,LOCALE,{numeric:true}))){
+  for(const name of sortOpponents(list)){
     const rows=list.filter(o=>o.opponent===name),last=rows[rows.length-1],part=el('div',null,'oppcard');
     const [version,note]=ownSettings(last.version??last.title);
     const result=el('p',null,'oppelo '+(last.elo>0?'plus':last.elo<0?'minus':''));

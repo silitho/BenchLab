@@ -1,0 +1,54 @@
+// WATCH-53 in the browser: the order of the opponent cards for each choice, kept after reloading.
+const { chromium } = require('playwright');
+const assert = require('assert'), fs = require('fs'), path = require('path');
+const STATIC = path.join(__dirname, '..', 'watch', 'static');
+
+const row = (opponent, elo, date) => ({ opponent, elo, date, error: 10, score: 50, games: 2, wins: 1, draws: 0, losses: 1, version: 'new 1.0' });
+// The latest match counts: Bravo was weak at first and is the strongest now
+const opponents = [row('Bravo', 300, 100), row('Alpha', 50, 400), row('Delta', null, 200), row('Charlie', 120, 300), row('Bravo', -20, 350)];
+const ORDER = {
+  name: ['Alpha', 'Bravo', 'Charlie', 'Delta'], strong: ['Bravo', 'Alpha', 'Charlie', 'Delta'],
+  weak: ['Charlie', 'Alpha', 'Bravo', 'Delta'], recent: ['Alpha', 'Bravo', 'Charlie', 'Delta'],
+};
+
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 900 } }), errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.route('http://benchlab/**', route => {
+      const name = new URL(route.request().url()).pathname.slice(1) || 'index.html';
+      if (name === 'api/state') return route.fulfill({ contentType: 'application/json',
+        body: JSON.stringify({ runs: [], go: [], events: [], opponents }) });
+      const file = path.join(STATIC, name);
+      if (name.startsWith('api/') || !fs.existsSync(file)) return route.fulfill({ status: 404, body: '' });
+      const type = { '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' }[path.extname(file)] || 'text/html';
+      return route.fulfill({ contentType: type, body: fs.readFileSync(file) });
+    });
+    const open = async () => {
+      await page.goto('about:blank');
+      await page.goto('http://benchlab/?lang=de#results');
+      await page.click('#restabs [data-tab=opponents]');
+      await page.locator('.oppcard').first().waitFor({ timeout: 5000 }).catch(e => { console.log(errors); throw e });
+    };
+    const names = () => page.locator('.oppcard h3').allInnerTexts();
+    await open();
+    assert.deepEqual(await names(), ORDER.name, 'name is preset');
+    for (const [value, label] of [['strong', 'Stärkste zuerst'], ['weak', 'Schwächste zuerst'], ['recent', 'Neueste zuerst'], ['strong', 'Stärkste zuerst']]) {
+      await page.click('#oppsortbutton');
+      await page.click(`#oppsorts button[value=${value}]`);
+      assert.deepEqual(await names(), ORDER[value], value);
+      assert((await page.locator('#oppsortbutton').innerText()).startsWith(label));
+      assert(await page.locator('#oppsorts').isHidden(), 'the list folds in');
+    }
+    await open();
+    assert.deepEqual(await names(), ORDER.strong, 'the choice is kept');
+    assert.deepEqual(errors, []);
+    await page.locator('#oppsort').scrollIntoViewIfNeeded();
+    await page.click('#oppsortbutton');
+    await page.screenshot({ path: process.env.SHOT || '/tmp/oppsort.png' });
+    console.log('ok');
+  } finally {
+    await browser.close();
+  }
+})().catch(e => { console.error(e); process.exit(1) });
