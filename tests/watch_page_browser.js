@@ -63,15 +63,20 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
     await many.goto(base + '#queue');
     check('WATCH-51 ten tests a page are preset', await shows('10 Seite 1 von 3'), await pages());
     check('WATCH-51 the steps 5, 10, 25, 50, 100 and all', (await many.locator('#densesizes button').allTextContents()).join() === '5,10,25,50,100,Alle');
+    check('WATCH-51 the steps are folded away', await many.isHidden('#densesizes') && await many.textContent('#densesize') === '10 ▾');
     await many.click('#densenext');
+    await many.click('#densesize');
     await many.click('#densesizes button[value="5"]');
     check('WATCH-51 the pages follow the choice, from the first page', await shows('5 Seite 1 von 6'), await pages());
+    await many.click('#densesize');
     await many.click('#densesizes button[value="0"]');
     check('WATCH-51 all on one page, no buttons to page', await shows('26 '), await pages());
+    await many.click('#densesize');
     await many.click('#densesizes button[value="25"]');
+    check('WATCH-51 a choice folds the list away', await many.isHidden('#densesizes'));
     await many.reload();
     check('WATCH-51 the choice is kept', await shows('25 Seite 1 von 2') && await many.getAttribute('#densesizes button[value="25"]', 'aria-pressed') === 'true', await pages());
-    if (process.env.SHOT) { await many.locator('#densesec').screenshot({ path: process.env.SHOT + '.png' }); await many.setViewportSize({ width: 390, height: 800 }); await many.locator('#densesec').screenshot({ path: process.env.SHOT + '-phone.png' }); }
+    if (process.env.SHOT) { await many.click('#densesize'); await many.screenshot({ path: process.env.SHOT + '.png' }); await many.setViewportSize({ width: 390, height: 800 }); await many.locator('#densesize').scrollIntoViewIfNeeded(); await many.screenshot({ path: process.env.SHOT + '-phone.png' }); }
     await many.context().close();
     const en = await (await browser.newContext({ locale: 'en-US', viewport: { width: 1200, height: 900 } })).newPage();
     en.on('pageerror', e => errors.push(e.message));
