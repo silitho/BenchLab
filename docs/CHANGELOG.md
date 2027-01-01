@@ -2,9 +2,13 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
-## 0.47.8 (2027-01-01)
+## 0.47.9 (2027-01-01)
 
 - "Engine health" in the results: the two graphs show the newest value, an axis and one bar per test in the colour of its conditions (time control, threads, games at once); the table shows the conditions, the change against the last test with the same ones, and failures in one column (ME-1053).
+
+## 0.47.8 (2027-01-01)
+
+- Dashboard → Opponents: the same choice of order as under Results → Opponents; both pages share it (ME-1052).
 
 ## 0.47.7 (2027-01-01)
 

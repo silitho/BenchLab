@@ -295,8 +295,9 @@ function goPairs(rows){
 function goOpponents(s){
   const rows=s.go_board?.opponents??[];
   if(!rows.length)return[];
-  return[el('div','tiles',...goPairs(rows).map(list=>{
-      const first=list[0],last=list[list.length-1],name=`${first.engine} – ${first.opponent}`;
+  const groups=goPairs(rows).map(list=>[`${list[0].engine} – ${list[0].opponent}`,list]);
+  return[oppSorter(groups.length),el('div','tiles',...sortOpponents(groups).map(([name,list])=>{
+      const first=list[0],last=list[list.length-1];
       const points=list.map((r,i)=>({x:i,y:r.elo,error:r.error,cls:tone(r.elo),...matchTip(r)})).filter(p=>p.y!=null);
       return el('section','card',el('h2','',kp(name)),el('span','big '+tone(last.elo),last.elo==null?num(last.score)+' %':signed(last.elo,0)+' Elo'),
         el('p','dim',`${last.title} · ${last.wins} / ${last.draws} / ${last.losses}`),
@@ -495,12 +496,29 @@ function engineBoard(s){
     ...chessBoth(rows)];
 }
 
+// WATCH-53: the order of the opponent cards, the same choice as on the spectator page
+const OPP_SORTS=[['name',T('Name','Name')],['strong',T('Stärkste zuerst','Strongest first')],['weak',T('Schwächste zuerst','Weakest first')],['recent',T('Neueste zuerst','Newest first')]];
+let oppSort='name';
+try{const kept=localStorage.getItem('oppsort');if(OPP_SORTS.some(s=>s[0]===kept))oppSort=kept}catch(e){}
+// groups: [name, matches oldest first]; strong and weak go by the latest Elo, without one a group comes last
+function sortOpponents(groups){
+  const byName=groups.sort((a,b)=>a[0].localeCompare(b[0],LOCALE,{numeric:true}));
+  if(oppSort==='name')return byName;
+  const key=([,rows])=>{const last=rows[rows.length-1];return oppSort==='recent'?-last.date:oppSort==='strong'?last.elo??Infinity:-(last.elo??-Infinity)};
+  return byName.sort((a,b)=>key(a)===key(b)?0:key(a)<key(b)?-1:1);
+}
+function oppSorter(count){
+  if(count<2)return null;
+  return el('div','buttons switch oppsort',el('span','label',T('Sortierung','Sort by')),...OPP_SORTS.map(([value,name])=>{
+    const b=el('button','btn',name);b.type='button';b.value=value;b.setAttribute('aria-pressed',String(value===oppSort));
+    b.onclick=()=>{oppSort=value;try{localStorage.setItem('oppsort',value)}catch(e){}shown='';show()};return b}));
+}
 function opponentBoard(s){
   if(s.go_only)return[];
   if(!s.opponents.length)return[none(T('Gegnervergleich','Opponents'),T('Noch kein Match gegen fremde Engines. Starte eines mit: sprt.py start --new … --opponent … --games 400','No match against other engines yet. Start one with: sprt.py start --new … --opponent … --games 400'))];
-  const names=[...new Set(s.opponents.map(o=>o.opponent))].sort();
-  return[el('div','tiles',...names.map(name=>{
-      const rows=s.opponents.filter(o=>o.opponent===name),last=rows[rows.length-1];
+  const groups=[...new Set(s.opponents.map(o=>o.opponent))].map(name=>[name,s.opponents.filter(o=>o.opponent===name)]);
+  return[oppSorter(groups.length),el('div','tiles',...sortOpponents(groups).map(([name,rows])=>{
+      const last=rows[rows.length-1];
       const points=rows.map((r,i)=>({x:i,y:r.elo,error:r.error,cls:tone(r.elo),...matchTip(r)})).filter(p=>p.y!=null);
       return el('section','card',el('h2','',kp(name)),el('span','big '+tone(last.elo),last.elo==null?num(last.score)+' %':signed(last.elo,0)+' Elo'),
         el('p','dim',`${last.version??testName(last)} · ${last.wins} / ${last.draws} / ${last.losses}`),

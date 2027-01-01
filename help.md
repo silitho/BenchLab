@@ -810,7 +810,8 @@ as charts:
 - **Engine:** nodes per second, depth, time forfeits, crashes, hangs and illegal moves per test. Also time per
   move, game length, White's wins, draws and the games adjudicated early; for Go the same with Black's wins
   and resigned games.
-- **Opponents:** results and Elo against other engines (`sprt.py start --opponent`) over the versions.
+- **Opponents:** results and Elo against other engines (`sprt.py start --opponent`) over the versions;
+  "Sort by" chooses the order of the cards, as under Results → Opponents.
 - **Games:** all games of a test, filtered by side, result and ending; the number opens the replay.
   With several engines also a crosstable and the score over time.
 - **Ratings:** the Ordo list with error bars, White's score, draw ratio and CFS (chance that a rank is
