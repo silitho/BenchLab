@@ -416,6 +416,37 @@ time.sleep(%d)
         self.assertEqual((chess["length"], chess["white"], chess["draws"], chess["adjudicated"]), (1.5, 50, 50, 50))
         self.assertEqual(chess["seconds"], 1.5)  # the moves of the version under test: 1 s and 2 s
 
+    def test_go18_engine_health_per_match(self):
+        self.events('{"type":"start","engines":["neu","alt"],"size":13,"komi":7.5,"rules":"chinese",'
+                    '"time":[{"main":60,"period":0,"stones":0},null]}',
+                    game(1, "neu", "alt", "B+R", moves=100), game(2, "alt", "neu", "B+T", moves=50))
+        rows = {r["engine"]: r for r in self.state()["go_board"]["engines"]}
+        new, old = rows["neu"], rows["alt"]
+        self.assertEqual((new["first"], old["first"]), (True, False))
+        self.assertEqual((new["length"], new["time"], new["failure"]), (75, 1, 0))
+        self.assertEqual(new["cond"], {"size": 13, "time": {"main": 60, "period": 0, "stones": 0}})
+        self.assertEqual(old["cond"], {"size": 13, "time": None})
+        self.assertEqual((new["visits"], new["per_second"]), (None, None))  # GO-19: an older sigo-match
+
+    def test_go19_search_of_a_newer_sigo_match(self):
+        def move(ply, colour, vertex, seconds, search=""):
+            return ('{"type":"move","game":1,"ply":%d,"color":"%s","move":"%s","seconds":%s%s}'
+                    % (ply, colour, vertex, seconds, search))
+
+        self.events(start(["neu", "alt"]), '{"type":"game_start","game":1,"black":"neu","white":"alt","opening":[]}',
+                    move(1, "b", "E5", "0.500", ',"visits":1000,"winrate":0.6000'),
+                    move(2, "w", "C3", "0.100", ',"visits":300,"winrate":0.7000'),
+                    move(3, "b", "G7", "1.500", ',"visits":5000'),
+                    move(4, "w", "C7", "0.100"),
+                    '{"type":"game_end","game":1,"black":"neu","white":"alt","result":"B+R","winner":"b","moves":4}')
+        watch = self.watch()
+        rows = {r["engine"]: r for r in json.loads(watch.state("en"))["go_board"]["engines"]}
+        self.assertEqual((rows["neu"]["visits"], rows["neu"]["per_second"]), (3000, 3000))  # 6000 in 2 s
+        self.assertEqual((rows["alt"]["visits"], rows["alt"]["per_second"]), (300, 3000))  # only the move with visits
+        self.assertEqual((rows["neu"]["seconds"], rows["alt"]["longest"]), (1.0, 0.1))
+        plies = json.loads(watch.game("runs/change", 1, "en"))["plies"]
+        self.assertEqual([p.get("winrate") for p in plies], [None, 60, 30, None, None])  # of Black
+
     def test_tourn7_one_game_at_a_time(self):
         self.events(start(["A", "B", "C"]), game(1, "A", "B", "B+R"), folder="cup")
         pgn = "".join('[White "%s"]\n[Black "%s"]\n[Result "1-0"]\n\n1. e4 e5 1-0\n\n' % pair

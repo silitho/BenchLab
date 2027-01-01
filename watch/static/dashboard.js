@@ -349,6 +349,11 @@ function engineBoard(s){
   return[card(T('Zustand der Engine','Engine health'),null,box),...more];
 }
 
+function goEngineBoard(s){
+  const [box,...more]=Parts.goEngine(s.go_board);
+  return box?[card(T('Zustand der Engine','Engine health'),null,box),...more]:[];
+}
+
 // WATCH-53: the order of the opponent cards, the same choice as on the spectator page
 const OPP_SORTS=[['name',T('Name','Name')],['strong',T('Stärkste zuerst','Strongest first')],['weak',T('Schwächste zuerst','Weakest first')],['recent',T('Neueste zuerst','Newest first')]];
 let oppSort='name';
@@ -422,7 +427,7 @@ const ratingBoard=s=>s.go_only?[]:s.ratings?Parts.rating(s.ratings):[Parts.noRat
 
 // Each view: what there is of chess and, below it and apart, what there is of Go.
 const chessOverview=s=>s.go_only?[]:overview(s);
-const TABS=[['overview',T('Übersicht','Overview'),chessOverview,goOverview],['sprt','SPRT',sprtBoard,goSprt],['spsa','SPSA',spsaBoard,goSpsa],['engine','Engine',engineBoard,s=>Parts.goEngine(s.go_board)],['opponents',T('Gegner','Opponents'),opponentBoard,goOpponents],['games',T('Partien','Games'),gamesBoard,goGames],['rating',T('Rangliste','Ratings'),ratingBoard,goRating],['bayes','Bayes',bayesBoard,goBayes]];
+const TABS=[['overview',T('Übersicht','Overview'),chessOverview,goOverview],['sprt','SPRT',sprtBoard,goSprt],['spsa','SPSA',spsaBoard,goSpsa],['engine','Engine',engineBoard,goEngineBoard],['opponents',T('Gegner','Opponents'),opponentBoard,goOpponents],['games',T('Partien','Games'),gamesBoard,goGames],['rating',T('Rangliste','Ratings'),ratingBoard,goRating],['bayes','Bayes',bayesBoard,goBayes]];
 // The switch of the header (game.js) chooses the game; with one game only, what a view has of it
 function view([id,label,chess,go],s){
   const own=chess(s),other=go?.(s)??[],game=Game.of(s.present);

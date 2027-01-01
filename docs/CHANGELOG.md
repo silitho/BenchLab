@@ -2,6 +2,12 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.49.0 (2027-01-01)
+
+- Engine health of Go looks like that of chess: bars per match for time per move, longest move and game length, coloured by board size and time control, and a table of the matches (ME-1069).
+- With a newer sigo-match (SiGo, ME-1068) also simulations per second and visits per move, and the replay shows the win rate from the engines' own search (ME-1069).
+- "Newest first" under Opponents orders the table purely by date, whatever order the matches arrive in (ME-1069).
+
 ## 0.48.0 (2027-01-01)
 
 - One look on all pages: the same framed table, the same cards and figure tiles on the spectator page, the dashboard and the tournament page. SPRT, opponents, engine health, ratings, game list and test computer look the same on both (ME-1066).

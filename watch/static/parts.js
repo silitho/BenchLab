@@ -123,17 +123,6 @@ const chessBoth=rows=>bothGames(rows.filter(r=>r.games&&r.length!=null).map(r=>(
   {timed:T('nur die geprüfte Fassung','the version under test only'),win:T('Weiß gewinnt','White wins'),cut:T('Vorzeitig gewertet','Adjudicated'),
     how:T('Anteil der Partien','share of the games'),title:T('Partien je Test','Games per test'),name:'Test'});
 
-function goEngine(board){
-  const rows=board?.engines??[];
-  if(!rows.length)return[];
-  const total=k=>rows.reduce((a,r)=>a+r[k],0);
-  return[el('div','tiles',tile(T('Zeitverluste','Time losses'),num(total('time'),0),T('in allen Go-Läufen','in all Go matches'),total('time')?'down':''),
-      tile(T('Ausfälle','Failures'),num(total('failure'),0),T('Absturz, kein oder unerlaubter Zug','crash, no move or illegal move'),total('failure')?'down':'')),
-    card(T('Je Lauf und Engine','Per match and engine'),T('Zeit je Zug wie von sigo-match gemessen.','Time per move as sigo-match measured it.'),
-      table(T(['Datum','Lauf','Engine','Partien','s je Zug','längster Zug (s)','Zeit','Ausfall'],['Date','Match','Engine','Games','s per move','longest move (s)','Time','Failure']),
-        [...rows].reverse().map(r=>[day(r.date),kp(r.title),kp(r.engine),num(r.games,0),num(r.seconds,2),num(r.longest,2),r.time,r.failure]))),
-    ...goBoth(board)];
-}
 // FR-27
 const noRating=()=>card(T('Rangliste','Rating list'),T('Die Rangliste braucht Ordo (--ordo) und Partien zwischen mindestens zwei Programmen. Sie wird höchstens alle 10 Minuten neu berechnet.','The rating list needs Ordo (--ordo) and games between at least two programs. It is computed at most every 10 minutes.'));
 function ratingCard(r,go){
@@ -225,10 +214,15 @@ const HUES=6;
 function condName(c){
   if(!c)return T('Bedingungen unbekannt','conditions unknown');
   const n=v=>v.toLocaleString(locale(),{maximumFractionDigits:3});
+  if(c.size!==undefined){  // Go: board and clock
+    const t=c.time,clock=!t?T('ohne Uhr','no clock'):t.system==='byoyomi'?`${n(t.main)} s + ${n(t.periods)}×${n(t.period)} s`:t.system==='fischer'?`${n(t.main)}+${n(t.increment)}`:
+      !t.stones?`${n(t.main)} s`:t.main?`${n(t.main)} s + ${n(t.period)} s/${n(t.stones)}`:`${n(t.period)} s/${n(t.stones)} ${T('Züge','moves')}`;
+    return `${c.size}×${c.size} · ${clock}`;
+  }
   const limit=c.nodes?T(`${n(c.nodes)} Knoten je Zug`,`${n(c.nodes)} nodes per move`):c.depth?T(`Tiefe ${c.depth}`,`depth ${c.depth}`):c.move?T(`${n(c.move)} s je Zug`,`${n(c.move)} s per move`):c.base?`${n(c.base)}+${n(c.inc)}`:T('ohne Uhr','no clock');
   return[limit,c.threads>1?`${c.threads} Threads`:'',...(c.options??[]).filter(o=>!o.startsWith('Hash=')),c.games===1?T('1 Partie','1 game at once'):T(`${c.games} Partien`,`${c.games} games at once`)].filter(x=>x).join(' · ');
 }
-const condKey=c=>c?JSON.stringify([c.base,c.inc,c.move,c.nodes,c.depth,c.threads,c.games,c.options]):null;
+const condKey=c=>c?JSON.stringify(c.size!==undefined?[c.size,c.time]:[c.base,c.inc,c.move,c.nodes,c.depth,c.threads,c.games,c.options]):null;
 // [class of the colour per set of conditions, the sets shown in the legend]: the six used last, the rest grey
 function condColours(rows){
   const recent=[...new Set([...rows].reverse().map(r=>condKey(r.cond)).filter(k=>k))].slice(0,HUES);
@@ -249,29 +243,32 @@ function sinceLast(rows,i,key){
 }
 const swatch=(cls,text)=>{const e=el('span',null,'cond');e.append(el('i',null,cls),el('span',text));return e};
 const niceStep=max=>{const raw=max/4,base=10**Math.floor(Math.log10(raw));return[1,2,2.5,5,10].map(m=>m*base).find(s=>s>=raw)};
-function healthChart(rows,colour,key,title,unit,digits,scale=1){
+// go: the rows are Go matches; plain: more or less is neither good nor bad
+function healthChart(rows,colour,key,title,unit,digits,{scale=1,go=false,plain=false}={}){
+  const nr=i=>(go?T('Lauf ','Match '):'Test ')+(i+1);
   const card=el('section',null,'hcard');card.append(el('h3',title));
   const have=rows.map((r,i)=>i).filter(i=>rows[i][key]!=null);
   if(!have.length){card.append(el('p',T('Noch keine Messwerte.','No measurements yet.'),'tiny'));return card}
   const last=have[have.length-1],value=i=>num(rows[i][key]/scale,digits);
   const big=el('p',null,'hbig');big.append(el('b',value(last)),el('span',unit));
   const note=el('p',null,'hnote'),moved=sinceLast(rows,last,key);
-  note.append(`Test ${last+1} · ${condName(rows[last].cond)} · `);
-  if(moved)note.append(moved[0],T(` zu Test ${moved[1]+1}`,` on test ${moved[1]+1}`));
+  note.append(`${nr(last)} · ${condName(rows[last].cond)} · `);
+  if(moved&&plain)moved[0].className='';
+  if(moved)note.append(moved[0],go?T(` zu Lauf ${moved[1]+1}`,` on match ${moved[1]+1}`):T(` zu Test ${moved[1]+1}`,` on test ${moved[1]+1}`));
   else note.append(T('noch kein Vergleich','nothing to compare yet'));
   const max=Math.max(...have.map(i=>rows[i][key]/scale))||1,step=niceStep(max),top=Math.ceil(max/step)*step;
   const plot=el('div',null,'hplot'),bars=el('div',null,'hbars'),readout=el('p',null,'hread');
   for(let v=0;v<=top+step/2;v+=step){const line=el('div',null,'hgrid');line.style.bottom=v/top*100+'%';line.append(el('span',v.toLocaleString(locale(),{maximumFractionDigits:2})));plot.append(line)}
-  const say=i=>readout.textContent=`Test ${i+1} · ${shortDay(rows[i].date)} · ${testName(rows[i])} · ${value(i)} ${unit} · ${condName(rows[i].cond)}`;
+  const say=i=>readout.textContent=`${nr(i)} · ${shortDay(rows[i].date)} · ${testName(rows[i])} · ${value(i)} ${unit} · ${condName(rows[i].cond)}`;
   rows.forEach((r,i)=>{
     const slot=el('button',null,'hslot');slot.type='button';
     if(r[key]!=null){const bar=el('i',null,colour(condKey(r.cond)));bar.style.height=r[key]/scale/top*100+'%';slot.append(bar);
-      slot.setAttribute('aria-label',`Test ${i+1}: ${value(i)} ${unit}`);slot.onpointerenter=slot.onfocus=slot.onclick=()=>say(i)}
+      slot.setAttribute('aria-label',`${nr(i)}: ${value(i)} ${unit}`);slot.onpointerenter=slot.onfocus=slot.onclick=()=>say(i)}
     else slot.disabled=true;
     bars.append(slot);
   });
   say(last);plot.append(bars);
-  const ends=el('div',null,'ends hends');ends.append(el('span','Test 1'),el('span',`Test ${rows.length}`));
+  const ends=el('div',null,'ends hends');ends.append(el('span',nr(0)),el('span',nr(rows.length-1)));
   card.append(big,note,plot,ends,readout);return card;
 }
 function healthTable(rows,colour){
@@ -311,16 +308,67 @@ function health(rows){
   legend.append(...sets.map(([k,c])=>swatch(colour(k),condName(c))));
   if(rows.some(r=>colour(condKey(r.cond))==='c0'))legend.append(swatch('c0',T('andere','others')));
   const grid=el('div',null,'hcharts');
-  grid.append(healthChart(rows,colour,'nps',T('Knoten je Sekunde','Nodes per second'),T('Mio. Knoten/s','M nodes/s'),2,1e6),healthChart(rows,colour,'depth',T('Suchtiefe je Zug','Search depth per move'),T('Halbzüge','plies'),1));
+  grid.append(healthChart(rows,colour,'nps',T('Knoten je Sekunde','Nodes per second'),T('Mio. Knoten/s','M nodes/s'),2,{scale:1e6}),healthChart(rows,colour,'depth',T('Suchtiefe je Zug','Search depth per move'),T('Halbzüge','plies'),1));
   const box=el('div');box.className='enginebox';
   box.append(facts([[T('Zeitverluste','Time losses'),total('time')],[T('Abstürze','Crashes'),total('crash')],[T('Hänger','Hangs'),total('stall')],[T('Illegale Züge','Illegal moves'),total('illegal')]]),legend,grid,
     el('p',T('Tempo und Tiefe lassen sich nur unter gleichen Bedingungen vergleichen. „Änderung“ vergleicht mit dem letzten Test in derselben Farbe.','Speed and depth compare only under the same conditions. “Change” compares with the last test of the same colour.'),'tiny'),
     healthTable(rows,colour));
   return[box,...chessBoth(rows)];
 }
-return{health,condName};
+// The Go matches like the chess tests (ME-1069): bars and a table of the first engine of every match
+function goTable(rows,colour,search){
+  const thousands=v=>v==null?'–':num(v/1e3,1)+T(' Tsd.',' k');
+  const heads=[T('Lauf','Match'),T('Bedingungen','Conditions'),T('s je Zug','s per move'),T('Längster Zug','Longest move'),T('Züge','Moves'),
+    ...search?[T('Simulationen/s','Simulations/s'),T('Besuche je Zug','Visits per move')]:[],T('Fehler','Failures')];
+  const wrap=el('div',null,'scroll hwrap'),t=el('table',null,'htable gotable'),head=el('tr');
+  for(const h of heads)head.append(el('th',h));
+  t.append(head);
+  const measure=(r,key,text)=>{
+    if(r[key]==null)return el('span','–');
+    const box=el('span',null,'meter'),track=el('span',null,'track'),fill=el('i',null,colour(condKey(r.cond)));
+    fill.style.width=r[key]/(Math.max(...rows.map(x=>x[key]??0))||1)*100+'%';track.append(fill);box.append(track,el('span',text));return box;
+  };
+  for(let i=rows.length-1;i>=0;i--){
+    const r=rows[i],name=el('span',null,'tname'),sub=el('small',`${T('Lauf','Match')} ${i+1} · ${shortDay(r.date)} · `);
+    sub.append(kp(r.engine));name.append(asis(el('strong',testName(r))),sub);
+    const found=[[r.time,T(['Zeitverlust','Zeitverluste'],['time loss','time losses'])],[r.failure,T(['Ausfall','Ausfälle'],['failure','failures'])]]
+      .filter(([n])=>n).map(([n,words])=>`${n} ${words[n===1?0:1]}`);
+    const cells=[name,swatch(colour(condKey(r.cond)),condName(r.cond)),measure(r,'seconds',num(r.seconds,2)+' s'),measure(r,'longest',num(r.longest,1)+' s'),
+      measure(r,'length',num(r.length,0)),...search?[measure(r,'per_second',thousands(r.per_second)),measure(r,'visits',thousands(r.visits))]:[],
+      el('span',found.length?found.join(', '):T('✓ fehlerfrei','✓ clean'),'pill '+(found.length?'bad':'ok'))];
+    const line=el('tr');
+    cells.forEach((c,n)=>{const td=el('td');td.dataset.label=heads[n];td.append(c);line.append(td)});
+    t.append(line);
+  }
+  wrap.append(t);return wrap;
+}
+function go(board){
+  const all=board?.engines??[],rows=all.filter(r=>r.first);
+  if(!rows.length)return[];
+  const total=k=>num(all.reduce((a,r)=>a+r[k],0),0),[colour,sets]=condColours(rows),legend=el('p',null,'hlegend');
+  legend.append(...sets.map(([k,c])=>swatch(colour(k),condName(c))));
+  if(rows.some(r=>colour(condKey(r.cond))==='c0'))legend.append(swatch('c0',T('andere','others')));
+  const search=rows.some(r=>r.visits!=null),grid=el('div',null,'hcharts gocharts');
+  const add=(key,title,unit,digits,more)=>grid.append(healthChart(rows,colour,key,title,unit,digits,{go:true,...more}));
+  add('seconds',T('Zeit je Zug','Time per move'),'s',2,{plain:true});
+  add('longest',T('Längster Zug','Longest move'),'s',1,{plain:true});
+  add('length',T('Partielänge','Game length'),T('Züge','moves'),0,{plain:true});
+  if(search){
+    add('per_second',T('Simulationen je Sekunde','Simulations per second'),T('Tsd./s','k/s'),1,{scale:1e3});
+    add('visits',T('Besuche je Zug','Visits per move'),T('Tsd.','k'),1,{scale:1e3});
+  }
+  const box=el('div');box.className='enginebox';
+  box.append(facts([[T('Zeitverluste','Time losses'),total('time')],[T('Ausfälle','Failures'),total('failure')]]),legend,grid,
+    el('p',search?T('Gezeigt ist die erste Engine jedes Laufs („neu“). Simulationen sind aus den Besuchen gerechnet; bei weiterverwendetem Suchbaum ist das etwas zu hoch. Vergleichbar sind nur Läufe in derselben Farbe.',
+        'Shown is the first engine of each match ("neu"). Simulations are worked out from the visits; with a reused search tree that is a little too high. Only matches of the same colour compare.')
+      :T('Gezeigt ist die erste Engine jedes Laufs („neu“). Simulationen und Besuche erscheinen, sobald ein neueres sigo-match sie mitschreibt.',
+        'Shown is the first engine of each match ("neu"). Simulations and visits appear once a newer sigo-match records them.'),'tiny'),
+    goTable(rows,colour,search));
+  return[box,...goBoth(board)];
+}
+return{health,go,condName};
 })();
 
-return{use:l=>{LANG=l},table,chart,closeTips,testLink,llrBar,figures,pairBars,rating:ratingCard,noRating,health:engine.health,goEngine,goBoth,chessBoth,
+return{use:l=>{LANG=l},table,chart,closeTips,testLink,llrBar,figures,pairBars,rating:ratingCard,noRating,health:engine.health,goEngine:engine.go,goBoth,chessBoth,
   machine,filterGames,gameList,goGameList,results:RESULTS,count,goResults};
 })();

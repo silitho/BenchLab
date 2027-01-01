@@ -740,7 +740,11 @@ The dashboard shows one game at a time and never adds the figures of Go to those
   and setbacks and the test computer.
 - **SPRT:** every running or recent match with bounds: LLR and its course, games, wins and losses, Elo,
   LOS and the game pairs.
-- **Engine:** per match and engine the games, losses on time, failures and the mean and longest time per move.
+- **Engine:** like chess, one bar per match for time per move, longest move and game length of the first
+  engine ("neu"), a table of the matches and one colour per board size and time control; time losses and
+  failures over all engines. With a `sigo-match` that records the search (SiGo 0.12.1 or newer) also
+  simulations per second and visits per move; the replay then shows the win rate from the engines' own
+  search. Simulations are worked out from the visits, which with a reused search tree is a little too high.
 - **Opponents:** the results of the matches between engines named with `--engine`. Tests with `--new`
   and `--base` are under SPRT. Each pairing has a tile with its latest Elo and the course over its
   matches, above the table.
