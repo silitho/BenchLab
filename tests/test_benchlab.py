@@ -763,9 +763,11 @@ class Events(Folder):
         self.assertEqual(state["search"]["b"]["score"], 0.2)  # as the program with Black sees it
         with open(path, "a", encoding="utf-8") as f:
             f.write(json.dumps({"event": "move", "game": 1, "ply": 2, "side": "black", "engine": "base",
-                                "move": "e7e5", "score": {"cp": -50}}) + "\n")
+                                "move": "e7e5", "score": {"cp": -50}, "pv": ["e7e5", "g1f3"]}) + "\n")
         log.update()
         self.assertEqual(log.state(1)["curve"][-1], {"ply": 2, "score": -0.5})  # White's view
+        # the variation of the last move stays while the game follows it (ME-1074)
+        self.assertEqual(log.state(1)["search"]["b"]["pv"], "2. Nf3")
         with open(path, "a", encoding="utf-8") as f:
             f.write(json.dumps({"event": "game_finished", "game": 1}) + "\n")
         log.update()

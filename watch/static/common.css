@@ -22,6 +22,9 @@ body[data-repository] h3,.card h3{font-size:16px;line-height:1.3;margin:16px 0 6
 .label,.nums dt{font-size:13px;font-weight:600;color:var(--dim)}
 .big,.nums dd{display:block;margin:0;font-size:26px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
 .big.long{font-size:19px}.nums dd small{display:block;font-size:13px;font-weight:400;color:var(--dim)}
+/* nothing runs out of a tile: the big figure wraps, and the line under it is small (ME-1073) */
+.card.tile{min-width:0}.tile .big,.nums dd{white-space:normal;letter-spacing:0;overflow-wrap:break-word;text-wrap:balance}
+.card.tile p,.run .nums dd small,.nums dd small{margin:4px 0 0;font-size:13px;line-height:1.4}
 .up{color:var(--up)}.down{color:var(--down)}
 /* one table: frame, grey head, bold names, small bars */
 .scroll{overflow-x:auto;margin:10px 0;border:1px solid var(--line);border-radius:12px;background:var(--card)}
@@ -54,6 +57,17 @@ body[data-repository] h3,.card h3{font-size:16px;line-height:1.3;margin:16px 0 6
 #rclock>*+*,.run+.card,.logbox #loglist+p,.forest{margin-top:10px}
 .densefilter+#densecount{margin-top:8px}
 #balance>p+p,#enginebox>*+*{margin-top:14px}
+/* Boxes that stood out by their fill alone lost their edge when cards took that colour (0.48.0): a frame all round (ME-1072) */
+.queue summary,.queue article,.timekey,.drow{border:1px solid var(--line)}
+.queue summary{border-left:6px solid var(--accent)}
+.queue article{border-radius:10px}
+/* a curve keeps its grey box inside a card (ME-1074) */
+.soft .curve,.box .curve{background:var(--soft)}
+/* one running game takes the width it has: board on the left, curve and lines beside it (ME-1074) */
+.games{container-type:inline-size}.games>.game.go:only-child{grid-column:1/-1;width:100%;max-width:440px;justify-self:center}
+@container (min-width:520px){.games>.game:not(.go):only-child{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:20px;align-items:start}
+.games>.game:not(.go):only-child p.mat,.games>.game:not(.go):only-child p.pv{height:auto}.games>.game:not(.go):only-child p.line{white-space:normal}.games>.game:not(.go):only-child .curve{height:180px;margin-top:52px}}
+details.toggle .scroll button.link{min-height:32px;min-width:32px;font-weight:700}
 /* filters: the name above the field, everywhere */
 .filters,.pick{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:8px 0}
 .filters label,.pick label{display:flex;flex-direction:column;align-items:flex-start;gap:5px;max-width:100%;font-size:13px;font-weight:600;color:var(--dim)}

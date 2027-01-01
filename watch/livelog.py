@@ -124,7 +124,7 @@ class LiveLog:
                 ply = len(game.moves) + 1
                 game.curve[ply] = ({"ply": ply, "mate": sign * info["mate"]} if "mate" in info
                                    else {"ply": ply, "score": sign * info.get("score", 0) / 100})
-                game.last[name] = info
+                game.last[name] = dict(info, at=len(game.moves))
             game.go = None
 
     def state(self, number):
@@ -150,10 +150,16 @@ class LiveLog:
             out = {k: info.get(k) for k in ("depth", "nodes", "nps", "score", "mate")}
             if out["score"] is not None:
                 out["score"] /= 100
-            if fresh:  # the variation belongs to the position on the board
+            # The variation of the last move still holds, from the position on the board, as long as the game
+            # has followed it (ME-1074): fast games have hardly ever a running search to show.
+            variation = info.get("pv", [])
+            if not fresh:
+                done = g.moves[info.get("at", len(g.moves)):]
+                variation = variation[len(done):] if done and variation[:len(done)] == done else []
+            if variation:
                 line, position = [], board
                 try:
-                    for uci in info.get("pv", []):
+                    for uci in variation:
                         move = position.from_uci(uci)
                         if not position.b[move[0]]:
                             break
@@ -228,7 +234,7 @@ class EventLog(LiveLog):
             ply, sign = len(game.moves), 1 if white else -1
             game.curve[ply] = ({"ply": ply, "mate": sign * info["mate"]} if "mate" in info
                                else {"ply": ply, "score": sign * info["score"] / 100})
-            game.last[name] = info
+            game.last[name] = dict(info, at=ply - 1)
         if "wtime" in event:
             game.clock = {"w": event["wtime"] / 1000, "b": event["btime"] / 1000}
         other = game.black if white else game.white
