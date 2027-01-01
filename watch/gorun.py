@@ -10,6 +10,7 @@ import sys
 import time
 
 import analysis
+import machine
 import sources
 import strength
 import tournament
@@ -103,7 +104,7 @@ def processes(found):
     out = []
     for line in found.splitlines():
         parts = line.split(None, 1)
-        if len(parts) < 2 or not re.match(r"(?:\S*/)?sigo-match\s", parts[1]):
+        if len(parts) < 2 or not re.match(r"(?:\S*/)?" + machine.SIGO_MATCH + r"\s", parts[1]):
             continue
         m = re.search(r"\s--events[ =](\S+)", parts[1])
         if m:
