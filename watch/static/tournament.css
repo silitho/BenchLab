@@ -38,7 +38,8 @@ a.chip:hover{outline:2px solid var(--accent)}
 a.btn{display:inline-flex;align-items:center;text-decoration:none}
 @media (max-width:600px){.tree{flex-direction:column;overflow-x:visible}.tree .round{flex:none;max-width:none}}
 /* The form "New tournament" */
-body[data-game=go] #new{display:none}
+/* The header's switch, once it is there, chooses the game of the form too; a form of the other game is not shown */
+body[data-game=go] .newform[data-game=chess],body[data-game=chess] .newform[data-game=go],body[data-game] .formgame{display:none!important}
 .unpaired h2{margin-top:0}.unpaired p{margin:6px 0 0}
 #new:empty{display:none}
 .newform{--pick:light-dark(#eafaf1,#1d3a2c);--deep:#244439;padding:0;overflow:hidden}

@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.46.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.46.1. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 State (31.12.2026): every statement is implemented except those marked *planned*, which are specified
@@ -181,6 +181,8 @@ BenchLab seeds, draws and scores; fastchess only plays the single matches. For G
   text files of `books/`, else random ones) with their depth, games at the same time and per engine an own
   time control. The rules are Chinese. There is no hash, no threads and no adjudication; every engine
   sets its rules in its own start script. "Add to the queue" and "Start now" work as for chess (FORM-4). **[✓ 0.46.0 · ME-964]**
+- FORM-9 Where the header has the switch Chess \| Go (WATCH-45), it chooses the game of the form too: the
+  form is there in the chosen game and has no switch of its own. *(no test)* **[✓ 0.46.1 · ME-971]**
 
 ## Settings per engine (SET)
 

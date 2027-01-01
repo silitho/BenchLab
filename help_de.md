@@ -708,7 +708,7 @@ Angeboten werden
 den Lauf vor; er wartet unter „Tests“ wie jeder vorbereitete Lauf. Ist der Rechner dabei beschäftigt, wird
 die Bedenkzeit nicht an sein Tempo angepasst. Andere Pfade nimmt die Seite nicht an, und sie lädt nichts hoch.
 
-Liegen Engines in `engines/go/`, hat das Formular einen Schalter Schach | Go. Für Go bietet es Brett,
+Liegen Engines in `engines/go/`, hat das Formular einen Schalter Schach | Go (gibt es den Schalter „Schach | Go“ in der Kopfzeile, wählt dieser auch das Spiel des Formulars). Für Go bietet es Brett,
 Komi, Bedenkzeit, Eröffnungen (`.sgf`- und `.txt`-Dateien in `books/`) und je Engine eine eigene
 Bedenkzeit; siehe [Go-Turniere](#go-turniere).
 

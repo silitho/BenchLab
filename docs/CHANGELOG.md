@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.46.1 (2027-01-01)
+
+- Tournament page: "New tournament" was missing in the Go view; the switch of the header now chooses the game of the form too (ME-971).
+
 ## 0.46.0 (2027-01-01)
 
 - Go tournaments: `gomatch.py tournament` with round robin, gauntlet, knockout and Swiss system; the tournament page shows them like the chess ones, with expected end, bracket or rounds, latest games, replay and SGF download (ME-964).
