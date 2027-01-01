@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.45.1. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.45.2. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 State (31.12.2026): every statement is implemented except those marked *planned*, which are specified
@@ -155,7 +155,8 @@ BenchLab seeds, draws and scores; fastchess only plays the single matches. Chess
   kind (round robin, gauntlet, knockout, Swiss), engines, rounds (Swiss only), games per pairing or
   match (Swiss: 2 by default), time control, openings, games at the same time, threads and hash, the
   settings per engine (SET) and the adjudication rules (FORM-6). Without control there is
-  no form and the server refuses the request (DASH-13, DASH-14). **[✓ 0.45.0 · ME-951]**
+  no form and the server refuses the request (DASH-13, DASH-14). A device without the token sees how to
+  pair it instead of the form. **[✓ 0.45.0 · ME-951, 0.45.2 · ME-966]**
 - FORM-2 The engines offered are the executable files in the folder `engines/` of the test folder
   (`[paths] engines` changes it, relative to the configuration file it stands in). The page takes no other path and uploads nothing; the server accepts
   names from that list only. The first engine chosen is the engine under test, and the form shows which. **[✓ 0.45.0 · ME-951, 0.45.1 · ME-963]**

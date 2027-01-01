@@ -39,6 +39,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 @media (max-width:600px){.tree{flex-direction:column;overflow-x:visible}.tree .round{flex:none;max-width:none}}
 /* The form "New tournament" */
 body[data-game=go] #new{display:none}
+.unpaired h2{margin-top:0}.unpaired p{margin:6px 0 0}
 #new:empty{display:none}
 .newform{--pick:light-dark(#eafaf1,#1d3a2c);--deep:#244439;padding:0;overflow:hidden}
 .newform [hidden]{display:none!important}

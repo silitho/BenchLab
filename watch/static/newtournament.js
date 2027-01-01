@@ -132,10 +132,18 @@ function build(o){
   $('new').replaceChildren(card);update();
 }
 
+// A device without the token gets the way to pair it instead of the form.
+function unpaired(){
+  $('new').replaceChildren(el('section','card unpaired',el('h2','',T('Neues Turnier','New tournament')),
+    el('p','',T('Dieses Gerät ist noch nicht gekoppelt. Auf dem Testrechner oder auf einem gekoppelten Gerät unter „Tests“ bei der Warteschlange „Gerät koppeln“ wählen und den Code mit diesem Gerät scannen.',
+      'This device is not paired yet. On the test computer or on a paired device choose "Pair a device" at the queue under "Tests" and scan the code with this device.')),
+    el('p','dim',T('Die Kopplung gilt nur für die Adresse, unter der die Seite dann geöffnet wird.','The pairing holds only for the address the page is then opened with.'))));
+}
+
 async function load(){
   try{
     const r=await fetch('api/newtournament',{cache:'no-store',headers:auth()});
-    if(r.ok)build(await r.json());
+    if(r.ok)build(await r.json());else if(r.status===401)unpaired();
   }catch(e){}
 }
 load();

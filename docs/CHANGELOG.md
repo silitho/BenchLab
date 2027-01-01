@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.45.2 (2027-01-01)
+
+- Tournament page: a device that is not paired sees how to pair it, instead of no form at all (ME-966).
+
 ## 0.45.1 (2027-01-01)
 
 - Form "New tournament": new layout with a tile per kind of tournament, engines to tap with their order, buttons for counts, switches for the rules and a bar with rounds, games and the start buttons; also in the dark and on phones (ME-963).
