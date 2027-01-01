@@ -64,6 +64,11 @@ const ORDER = {
     assert.equal(await alpha.locator('.oppelo.plus').count(), 1);
     assert.equal(await page.locator('.oppcard', { hasText: 'Delta' }).locator('.oppaxis .dot').count(), 0, 'no dot without an Elo');
     assert((await alpha.locator('a.opprow').getAttribute('href')).includes('test=t'), 'a line opens its test');
+    // ME-1062: matches with different settings of the own engine are not compared
+    await page.evaluate(([a, b]) => document.body.append(
+      oppCard('Echo', [a, b], { T: de => de, locale: 'de-DE' })),
+      [row('Echo', 100, 1), { ...row('Echo', 10, 2), version: 'new 1.0 NpsLimit=5' }]);
+    assert.equal(await page.locator('.oppcard', { hasText: 'Echo' }).locator('.opppill').innerText(), 'neue Einstellungen');
     assert.deepEqual(errors, []);
     await page.locator('#oppsort').scrollIntoViewIfNeeded();
     if (process.env.WIDE) { await page.setViewportSize({ width: 1100, height: 600 }); await page.locator('#oppsort').evaluate(e => e.scrollIntoView()); }

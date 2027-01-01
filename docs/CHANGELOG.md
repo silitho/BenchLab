@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.47.16 (2027-01-01)
+
+- Opponent cards: the change is only shown against an earlier match with the same settings of your engine; without one it says "new settings". A different limit no longer looks like a setback (ME-1062).
+
 ## 0.47.15 (2027-01-01)
 
 - Opponent cards, on the spectator page and on the dashboard: large Elo (green or orange only outside its range of error), the change since the match before, a bar for wins, draws and losses, and one line per match with Elo and range that opens the test; it replaces the line chart (ME-1061).
