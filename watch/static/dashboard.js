@@ -604,16 +604,35 @@ function view([id,label,chess,go],s){
   if(!other.length)return own.length?own:empty();
   return own.filter(Boolean).some(c=>!c.classList.contains('none'))?own:other;
 }
-// PAGE-8: "?" behind the first heading of the views SPRT and SPSA, with content and without
+// PAGE-8: "?" behind the heading of every test of the views SPRT and SPSA, with content and without
 const METHODS={sprt:['SPRT',
   T('Der SPRT-Test prüft, ob eine neue Version stärker ist als die alte. Beide spielen so lange gegeneinander, bis das Ergebnis eindeutig genug ist.','The SPRT test checks whether a new version is stronger than the old one. The two play each other until the result is clear enough.'),
   T('LLR: der Messwert. Erreicht er die obere Grenze, ist der Test bestanden, an der unteren ist er abgelehnt.','LLR: the measured value. At the upper bound the test has passed, at the lower one it is rejected.')],
 spsa:['SPSA',
   T('Verfahren, um viele Werte gleichzeitig abzustimmen. In jeder Runde werden alle Werte ein wenig nach oben und unten verschoben, die beiden Fassungen spielen gegeneinander, und die Werte rücken zum Gewinner.','A method to tune many values at once. In every iteration all values are shifted a little up and down, the two versions play each other, and the values move towards the winner.'),
   T('Die Kurven zeigen, wohin sich jeder Wert im Lauf der Runden bewegt.','The curves show where each value moves over the iterations.')]};
+// PAGE-9: "?" behind the figures LLR and Elo of a test
+const FIGURES={LLR:[
+  T('Log-Likelihood-Ratio: Sie sagt, welche Annahme besser zu den bisherigen Partien passt. Steigt sie, spricht mehr dafür, dass die neue Version stärker ist.','Log-likelihood ratio: it says which assumption fits the games so far better. The higher it gets, the more speaks for the new version being stronger.'),
+  T('Erreicht sie die obere Grenze, ist der Test bestanden, an der unteren ist er abgelehnt.','At the upper bound the test has passed, at the lower one it is rejected.')],
+Elo:[
+  T('Die geschätzte Spielstärke der neuen Version im Vergleich zur alten: Ein Plus heißt stärker, ein Minus schwächer.','The estimated strength of the new version compared with the old one: plus means stronger, minus weaker.'),
+  T('± ist die Unsicherheit: Mit 95 % Sicherheit liegt der wahre Wert in diesem Bereich.','± is the uncertainty: with 95 % confidence the true value lies within this range.')]};
+const LOS=T('LOS ist die Wahrscheinlichkeit, dass die neue Version wirklich stärker ist.','LOS is the likelihood that the new version really is stronger.');
+const ask=(key,name,paragraphs)=>Help.button(key,T('Was ist '+name+'?','What is '+name+'?'),name,paragraphs);
 function methodHelp(id,cards){
-  const about=METHODS[id],head=about&&cards.map(c=>c.querySelector('h2')).find(Boolean);
-  if(head)head.append(Help.button('tab:'+id,T('Was ist '+about[0]+'?','What is '+about[0]+'?'),about[0],[[about[1]],[about[2],'dim']]));
+  const about=METHODS[id];
+  if(!about)return;
+  for(const c of cards){
+    const head=c.querySelector('h2');
+    if(!head)continue;
+    const key=id+':'+head.textContent;
+    head.append(ask(key,about[0],[[about[1]],[about[2],'dim']]));
+    if(id==='sprt')for(const label of c.querySelectorAll('.tiles .label')){
+      const name=label.textContent,text=FIGURES[name];
+      if(text)label.after(ask(key+':'+name,name,[[text[0]],[text[1],'dim'],...label.parentElement.textContent.includes('LOS ')?[[LOS,'dim']]:[]]));
+    }
+  }
 }
 let state=null,shown='';
 function show(){

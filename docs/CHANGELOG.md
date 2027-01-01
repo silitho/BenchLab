@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.47.13 (2027-01-01)
+
+- Dashboard, SPRT: the "?" stands behind the heading of every test, not only the first one, and LLR and Elo have their own (ME-1060). The same for every run under SPSA.
+
 ## 0.47.12 (2027-01-01)
 
 - Dashboard → Overview without large empty areas: the figures at the top fill every row, the queue and the test computer stand beside "Gains and setbacks", and that list shows as many tests as fit next to them (8 on a narrow screen) (ME-1058).
