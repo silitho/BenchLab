@@ -668,7 +668,7 @@ With `--allow-control` the tournament page has a form for all four kinds. A brow
 can use it at once, another device needs the token (see [The token](#the-token)). It offers
 
 - as engines the executable files in the folder `engines/` of the test folder (`[paths] engines`
-  changes it); the first one chosen is the engine under test;
+  changes it); you tap them in the order you want, the first one is the engine under test;
 - as openings the built-in ones and the `.bin` books in `books/`;
 - time control, games at the same time, threads, hash and settings per engine;
 - the rules that end a game early (resign, draw), and Syzygy tables if `[paths] tablebases` is set.

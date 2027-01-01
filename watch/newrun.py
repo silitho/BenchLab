@@ -33,8 +33,13 @@ def listed(folder, test):
         return []
 
 
-def engines(config):
-    return listed(config.get("paths", "engines"), lambda path: os.access(path, os.X_OK))
+def engine_folder(root, config):
+    """[paths] engines, relative to the file it stands in; without it engines/ of the test folder."""
+    return config.get("paths", "engines") or os.path.join(root, "engines")
+
+
+def engines(root, config):
+    return listed(engine_folder(root, config), lambda path: os.access(path, os.X_OK))
 
 
 def books(root):
@@ -55,7 +60,7 @@ def options(root, config):
         fast = max(1, int(out.stdout))
     except (OSError, ValueError):
         fast = max(1, cores // 2)
-    return {"engines": engines(config), "books": books(root), "tablebases": tablebases(config) is not None,
+    return {"engines": engines(root, config), "books": books(root), "tablebases": tablebases(config) is not None,
             "defaults": {"tc": "10+0.1", "concurrency": fast, "hash": 16, "threads": 1,
                          "resign": [3, 600], "draw": [40, 8, 10]}}
 
@@ -89,7 +94,7 @@ def arguments(root, config, data):
         raise Wrong("Name: höchstens 40 Buchstaben, Ziffern, Punkt, Strich und Unterstrich, ohne Leerzeichen",
                     "Name: at most 40 letters, digits, dots, hyphens and underscores, no spaces")
     chosen = data.get("engines")
-    offered, folder = engines(config), config.get("paths", "engines")
+    offered, folder = engines(root, config), engine_folder(root, config)
     if not isinstance(chosen, list) or not all(isinstance(e, dict) and e.get("name") in offered for e in chosen):
         raise Wrong("Nur Engines aus der Liste sind möglich", "Only engines from the list can be used")
     names = [e["name"] for e in chosen]

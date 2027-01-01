@@ -696,7 +696,7 @@ Testrechner kann es sofort benutzen, ein anderes Gerät braucht das Token (siehe
 Angeboten werden
 
 - als Engines die ausführbaren Dateien im Ordner `engines/` des Testordners (`[paths] engines` ändert
-  das); die zuerst gewählte ist die geprüfte Engine;
+  das); man tippt sie in der gewünschten Reihenfolge an, die erste ist die geprüfte Engine;
 - als Eröffnungen die mitgelieferten und die `.bin`-Bücher in `books/`;
 - Bedenkzeit, gleichzeitige Partien, Threads, Hash und die Einstellungen je Engine;
 - die Abbruchregeln (Aufgabe, Remis) und Syzygy-Tabellen, wenn `[paths] tablebases` gesetzt ist.
