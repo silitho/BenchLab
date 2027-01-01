@@ -11,6 +11,7 @@ import sys
 import control
 import queuerun
 import benchlab_config  # found through the path control sets up
+import gomatch
 
 SPRT = control.SPRT
 GOMATCH = control.GOMATCH
@@ -89,7 +90,8 @@ def options(root, config):
     go = engines(root, config, "go")
     if go:
         out["go"] = {"engines": go, "books": go_books(root), "ready": sigo_match(config) is not None,
-                     "defaults": {"tc": "st=1", "concurrency": fast, "size": 9, "komi": 7.5}}
+                     "defaults": {"tc": "st=1", "concurrency": fast, "size": 9, "komi": 7.5, "rules": "chinese"},
+                     "rules": gomatch.RULES}
     return out
 
 
@@ -167,10 +169,13 @@ def go_arguments(root, config, config_path, data):
     size = number(data.get("size", 9), 9, 19, "Brett", "Board")
     if size not in (9, 13, 19):
         raise Wrong("Brett: 9, 13 oder 19", "Board: 9, 13 or 19")
-    komi = str(data.get("komi", 7.5)).strip().replace(",", ".")
+    rules = data.get("rules") or "chinese"
+    if rules not in gomatch.RULES:
+        raise Wrong("Regeln: " + ", ".join(gomatch.RULES), "Rules: " + ", ".join(gomatch.RULES))
+    komi = str(data.get("komi", gomatch.RULES[rules])).strip().replace(",", ".")
     if not re.fullmatch(r"-?\d{1,3}(\.\d)?", komi):
         raise Wrong("Komi: eine Zahl wie 7.5", "Komi: a number such as 7.5")
-    args += ["--name", name, "--games", str(games), "--size", str(size), "--komi", komi,
+    args += ["--name", name, "--games", str(games), "--size", str(size), "--rules", rules, "--komi", komi,
              "--time", go_time(data.get("tc"), "Bedenkzeit", "Time control"),
              "--concurrency", str(number(data.get("concurrency"), 1, 256, "Partien gleichzeitig",
                                          "Games at the same time")),

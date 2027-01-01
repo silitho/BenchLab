@@ -767,7 +767,8 @@ python3 ~/benchlab/sprt/gomatch.py tournament engines/go/a engines/go/b engines/
 | `--gauntlet`, `--knockout`, `--swiss ROUNDS` | round robin | kind of tournament |
 | `--games` | 2, knockout 4 | games per pairing or match, even: every opening with both colours |
 | `--size` | 9 | board: 9, 13 or 19 |
-| `--komi` | 7.5 | komi |
+| `--rules` | chinese | `chinese`, `japanese`, `korean`, `aga`, `new-zealand` or `tromp-taylor` |
+| `--komi` | by rules: 7.5, japanese and korean 6.5, new-zealand 7 | komi |
 | `--time` | `st=1` | `st=S` per move, `MAIN+INCREMENT`, `MAIN,PERIOD,STONES` or `byoyomi:MAIN,PERIOD,N`, whole seconds |
 | `--set ENGINE:tc=TIME` | | own time control of one engine |
 | `--openings`, `--opening-plies` | random | text file, SGF file or folder of SGF files |
@@ -777,8 +778,17 @@ python3 ~/benchlab/sprt/gomatch.py tournament engines/go/a engines/go/b engines/
 | `--dry-run` | | prepare only; the run waits in the queue |
 
 `gomatch.py resume` and `gomatch.py stop` with the run folder continue and stop it; a finished game is
-not played again. The rules are Chinese. GTP does not pass them on, so every engine has to set its rules
-and resigns on its own, in its start script. The tournament page shows progress, standings, crosstable,
+not played again. The rules are Chinese unless `--rules` or the form chooses others; `sigo-match` counts by
+them. GTP does not pass them on, so every engine sets its rules in its own start script, which gets them in
+the variable `BENCHLAB_GO_RULES`, for example for GNU Go:
+
+```sh
+#!/bin/sh
+case "$BENCHLAB_GO_RULES" in japanese|korean) r=--japanese-rules ;; *) r=--chinese-rules ;; esac
+exec gnugo --mode gtp $r
+```
+
+Resigning is up to the engine. The tournament page shows progress, standings, crosstable,
 bracket or rounds, the games with replay, and offers them as SGF.
 
 ## Dashboards

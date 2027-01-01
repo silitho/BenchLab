@@ -798,7 +798,8 @@ python3 ~/benchlab/sprt/gomatch.py tournament engines/go/a engines/go/b engines/
 | `--gauntlet`, `--knockout`, `--swiss RUNDEN` | Rundenturnier | Turnierart |
 | `--games` | 2, K.-o. 4 | Partien je Paarung oder Match, gerade: jede Eröffnung mit beiden Farben |
 | `--size` | 9 | Brett: 9, 13 oder 19 |
-| `--komi` | 7.5 | Komi |
+| `--rules` | chinese | `chinese`, `japanese`, `korean`, `aga`, `new-zealand` oder `tromp-taylor` |
+| `--komi` | nach Regeln: 7.5, japanese und korean 6.5, new-zealand 7 | Komi |
 | `--time` | `st=1` | `st=S` je Zug, `GRUNDZEIT+ZUGABE`, `GRUNDZEIT,PERIODE,STEINE` oder `byoyomi:G,P,N`, ganze Sekunden |
 | `--set ENGINE:tc=ZEIT` | | eigene Bedenkzeit einer Engine |
 | `--openings`, `--opening-plies` | zufällig | Textdatei, SGF-Datei oder Ordner mit SGF-Dateien |
@@ -808,8 +809,18 @@ python3 ~/benchlab/sprt/gomatch.py tournament engines/go/a engines/go/b engines/
 | `--dry-run` | | nur vorbereiten; der Lauf wartet in der Warteschlange |
 
 `gomatch.py resume` und `gomatch.py stop` mit dem Ordner des Laufs setzen ihn fort und halten ihn an;
-eine beendete Partie wird nicht neu gespielt. Gespielt wird nach chinesischen Regeln. GTP überträgt sie
-nicht, deshalb stellt jede Engine Regeln und Aufgabe selbst in ihrem Startskript ein. Die Turnierseite
+eine beendete Partie wird nicht neu gespielt. Gespielt wird nach chinesischen Regeln, wenn `--rules` oder das
+Formular nichts anderes wählt; `sigo-match` wertet nach ihnen. GTP überträgt sie nicht, deshalb stellt jede
+Engine ihre Regeln selbst in ihrem Startskript ein, das sie in der Variablen `BENCHLAB_GO_RULES` bekommt,
+zum Beispiel für GNU Go:
+
+```sh
+#!/bin/sh
+case "$BENCHLAB_GO_RULES" in japanese|korean) r=--japanese-rules ;; *) r=--chinese-rules ;; esac
+exec gnugo --mode gtp $r
+```
+
+Aufgabe entscheidet die Engine. Die Turnierseite
 zeigt Fortschritt, Tabelle, Kreuztabelle, Turnierbaum oder Runden und die Partien zum Nachspielen und
 bietet sie als SGF an.
 

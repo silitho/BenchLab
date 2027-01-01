@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.46.1. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.47.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 State (31.12.2026): every statement is implemented except those marked *planned*, which are specified
@@ -179,7 +179,8 @@ BenchLab seeds, draws and scores; fastchess only plays the single matches. For G
   2 by default, knockout 4), board (9, 13, 19), komi (7.5), time control (`st=S`, `MAIN+INCREMENT`,
   `MAIN,PERIOD,STONES` or `byoyomi:MAIN,PERIOD,N`, whole seconds, `st=1` by default), openings (SGF and
   text files of `books/`, else random ones) with their depth, games at the same time and per engine an own
-  time control. The rules are Chinese. There is no hash, no threads and no adjudication; every engine
+  time control. The rules are chosen (GOCUP-6), Chinese by default; changing them sets their komi unless another one
+  was typed. There is no hash, no threads and no adjudication; every engine
   sets its rules in its own start script. "Add to the queue" and "Start now" work as for chess (FORM-4). **[✓ 0.46.0 · ME-964]**
 - FORM-9 Where the header has the switch Chess \| Go (WATCH-45), it chooses the game of the form too: the
   form is there in the chosen game and has no switch of its own. *(no test)* **[✓ 0.46.1 · ME-971]**
@@ -298,6 +299,9 @@ A Go engine is a program that speaks GTP, or a start script for one. `sigo-match
   downloaded from the page. **[✓ 0.46.0 · ME-964]**
 - GOCUP-5 The games count for the Go rating list, opponents and strength as those of every Go match
   (GO-11, GO-17). **[✓ 0.46.0 · ME-964]**
+- GOCUP-6 `gomatch.py tournament --rules` chooses chinese (default), japanese, korean, aga, new-zealand or
+  tromp-taylor; without `--komi` the komi is the usual one of the rules (7.5, japanese and korean 6.5,
+  new-zealand 7). The engines get the rules in the variable `BENCHLAB_GO_RULES`. **[✓ 0.47.0 · ME-972]**
 
 ## Queue order (QUEUE)
 - QUEUE-1 With `--allow-control` a waiting test can be moved one place up or down, or to the top or the end; the order is
