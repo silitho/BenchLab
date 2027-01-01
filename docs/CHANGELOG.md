@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.47.5 (2027-01-01)
+
+- Results, tab "Openings": the opening balance and the openings of the engine stand on white instead of grey (ME-1054).
+
 ## 0.47.4 (2027-01-01)
 
 - Tournament tables: a small "?" behind SB opens a short explanation of Sonneborn-Berger, in German and English; on a phone it stands below the table (ME-1047).
