@@ -738,6 +738,8 @@ class Handler(BaseHTTPRequestHandler):
              "/losses.js": (HERE, "static/losses.js", "text/javascript"),
              "/log.js": (HERE, "static/log.js", "text/javascript"),
              "/lang.js": (HERE, "static/lang.js", "text/javascript"),
+             "/opptable.js": (HERE, "static/opptable.js", "text/javascript"),
+             "/opptable.css": (HERE, "static/opptable.css", "text/css"),
              "/game.js": (HERE, "static/game.js", "text/javascript"),
              "/help.js": (HERE, "static/help.js", "text/javascript"),
              "/dashboard": (HERE, "static/dashboard.html", "text/html"),

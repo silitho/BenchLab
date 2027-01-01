@@ -525,8 +525,7 @@ function opponentBoard(s){
         chart(points,{rules:[[0,'']],dots:true,digits:0,height:150,from:day(rows[0].date),to:day(last.date),label:name}));
     })),
     card(T('Alle Ergebnisse','All results'),T('Elo aus Sicht der eigenen Engine gegen den Gegner. Der Bereich ist aus einzelnen Partien gerechnet.','Elo of your engine against the opponent. The range is calculated from single games.'),
-      table(T(['Datum','Gegner','Version','Partien','S / R / N','Punkte','Elo','± (95 %)'],['Date','Opponent','Version','Games','W / D / L','Score','Elo','± (95 %)']),
-        [...s.opponents].reverse().map(o=>[day(o.date),kp(o.opponent),kp(o.version),num(o.games,0),`${o.wins} / ${o.draws} / ${o.losses}`,num(o.score)+' %',signed(o.elo,0),num(o.error,0)])))];
+      oppTable(s.opponents,{T,locale:LOCALE}))];
 }
 
 // FR-26

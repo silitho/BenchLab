@@ -742,16 +742,6 @@ for(const b of $('restabs').children)b.onclick=()=>resultTab(b.dataset.tab);
 resultTab('strength');
 const shortDay=t=>new Date(t*1000).toLocaleDateString(LOCALE,{day:'2-digit',month:'2-digit'});
 let opposed='',healthy='';
-// The version may carry the engine's own settings ("Name 1.2 UCI_LimitStrength=true UCI_Elo=1200"):
-// [version, what the settings mean]
-function ownSettings(text){
-  const words=String(text??'').split(/\s+/),set=words.filter(x=>/^[^=]+=/.test(x)),base=words.filter(x=>!set.includes(x)).join(' ');
-  const options=Object.fromEntries(set.map(x=>[x.slice(0,x.indexOf('=')),x.slice(x.indexOf('=')+1)]));
-  const limited=options.UCI_LimitStrength==='true'&&options.UCI_Elo;
-  if(limited){delete options.UCI_LimitStrength;delete options.UCI_Elo}
-  const rest=Object.entries(options).map(([name,value])=>`${name} ${value}`).join(', ');
-  return[base,[limited?T(`selbst auf UCI_Elo ${limited} begrenzt`,`limited itself to UCI_Elo ${limited}`):'',rest].filter(x=>x).join(' · ')];
-}
 // WATCH-53: the order of the opponent cards; the choice is kept in the browser. Strong and weak go by the
 // Elo of the latest match against the opponent; without an Elo it comes last
 const OPP_SORTS=[['name',T('Name','Name')],['strong',T('Stärkste zuerst','Strongest first')],['weak',T('Schwächste zuerst','Weakest first')],['recent',T('Neueste zuerst','Newest first')]];
@@ -787,7 +777,7 @@ function opponents(){
   const grid=el('div',null,'oppcards');
   for(const name of sortOpponents(list)){
     const rows=list.filter(o=>o.opponent===name),last=rows[rows.length-1],part=el('div',null,'oppcard');
-    const [version,note]=ownSettings(last.version??last.title);
+    const [version,note]=ownSettings(last.version??last.title,T);
     const result=el('p',null,'oppelo '+(last.elo>0?'plus':last.elo<0?'minus':''));
     result.append(el('b',last.elo==null?num(last.score)+' %':signed(last.elo,0)+' Elo'),el('span',last.error==null?'':'± '+num(last.error,0)));
     const counts=el('dl',null,'wdl');
@@ -798,8 +788,7 @@ function opponents(){
     if(points.length>1)part.append(chart(T('Elo gegen diesen Gegner (95 %)','Elo against this opponent (95 %)'),points,[[0,T('Null','Zero')]],'',[shortDay(rows[0].date),shortDay(last.date)]));
     grid.append(part);
   }
-  box.replaceChildren(grid,table(T(['Datum','Gegner','Version','Partien','S / R / N','Punkte','Elo','± (95 %)'],['Date','Opponent','Version','Games','W / D / L','Score','Elo','± (95 %)']),
-    [...list].reverse().map(o=>[shortDay(o.date),kp(o.opponent),kp(ownSettings(o.version).filter(x=>x).join(' · ')),num(o.games,0),`${o.wins} / ${o.draws} / ${o.losses}`,num(o.score)+' %',o.elo==null?null:signed(o.elo,0),o.error==null?null:num(o.error,0)])));
+  box.replaceChildren(grid,oppTable(list,{T,locale:LOCALE}));
 }
 // Speed and depth compare only under the same conditions: each set of them has its own colour (ME-1053)
 const HUES=6;
