@@ -19,8 +19,8 @@ const ORDER = {
     await page.route('http://benchlab/**', route => {
       const name = new URL(route.request().url()).pathname.slice(1) || 'index.html';
       if (name === 'api/state') return route.fulfill({ contentType: 'application/json',
-        body: JSON.stringify({ runs: [], go: [], events: [], opponents }) });
-      const file = path.join(STATIC, name);
+        body: JSON.stringify({ runs: [], go: [], events: [], health: [], present: ['chess'], opponents }) });
+      const file = path.join(STATIC, name === 'dashboard' ? 'dashboard.html' : name);
       if (name.startsWith('api/') || !fs.existsSync(file)) return route.fulfill({ status: 404, body: '' });
       const type = { '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' }[path.extname(file)] || 'text/html';
       return route.fulfill({ contentType: type, body: fs.readFileSync(file) });
@@ -43,6 +43,20 @@ const ORDER = {
     }
     await open();
     assert.deepEqual(await names(), ORDER.strong, 'the choice is kept');
+    // The dashboard shows the same cards in the same, remembered order, and changes it
+    const tiles = () => page.locator('.tiles h2').allInnerTexts();
+    await page.goto('http://benchlab/dashboard?lang=de#opponents');
+    await page.locator('.oppsort').waitFor({ timeout: 5000 }).catch(e => { console.log(errors); throw e });
+    assert.deepEqual(await tiles(), ORDER.strong, 'the dashboard takes the choice over');
+    for (const value of ['weak', 'recent', 'name', 'strong']) {
+      await page.click(`.oppsort button[value=${value}]`);
+      assert.deepEqual(await tiles(), ORDER[value], 'dashboard ' + value);
+    }
+    await page.reload();
+    await page.locator('.oppsort').waitFor();
+    assert.deepEqual(await tiles(), ORDER.strong, 'kept on the dashboard');
+    if (process.env.DSHOT) await page.screenshot({ path: process.env.DSHOT });
+    await open();
     assert.deepEqual(errors, []);
     await page.locator('#oppsort').scrollIntoViewIfNeeded();
     await page.click('#oppsortbutton');

@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.47.8 (2027-01-01)
+
+- Dashboard → Opponents: the same choice of order as under Results → Opponents; both pages share it (ME-1052).
+
 ## 0.47.7 (2027-01-01)
 
 - Dashboard, Bayes: a small "?" behind the heading explains the method. A value gets a "?" too when the run has a help file beside its state file (`bayes_x.help.json`) with texts in German and English (ME-1055).

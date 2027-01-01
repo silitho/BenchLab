@@ -57,7 +57,7 @@ table.stack td{display:block;border:0;padding:0;white-space:normal;overflow-wrap
 .chart .tip{position:absolute;z-index:2;width:max-content;max-width:min(260px,90%);transform:translate(var(--x),calc(-100% - 12px));padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:13px;line-height:1.4;overflow-wrap:anywhere}
 .chart .tip b{display:block}.chart .tip a{display:inline-block;margin-top:4px;padding:4px 0;color:inherit;font-weight:600}
 .chart b.mark[hidden],.chart .tip[hidden]{display:none}
-.switch{margin:6px 0}.switch .btn[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#1f282d}
+.switch{margin:6px 0}.oppsort{align-items:center;margin:0}.switch .btn[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#1f282d}
 .track-commits{display:flex;flex-wrap:wrap;gap:3px;margin:12px 0}
 .track-commits i,.keys i{width:14px;height:14px;border-radius:50%;border:2px solid var(--dim)}
 .track-commits i.good,.keys i.good{border-color:var(--up)}
