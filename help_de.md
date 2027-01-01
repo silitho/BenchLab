@@ -719,7 +719,8 @@ Sonneborn-Berger) und die Kreuztabelle: je Paarung Punkte und Partien sowie die 
 Feld, erscheinen die Punkte mit Weiß und mit Schwarz. Ein Rundenturnier ist nach Punkten geordnet,
 dann nach Sonneborn-Berger, Siegen und Name. Beim Gauntlet steht die geprüfte Engine oben, die
 anderen folgen nach ihren Punkten in Prozent. Die Zahlen auf der Testkarte und im Dashboard bleiben
-die von `--new` gegen die anderen.
+die von `--new` gegen die anderen. Das „?“ hinter SB im Tabellenkopf (am Handy unter der Tabelle)
+erklärt Sonneborn-Berger.
 
 Darunter listet ein Schachturnier seine letzten 40 beendeten Partien; ein Klick spielt eine auf der
 Zuschauerseite nach.
