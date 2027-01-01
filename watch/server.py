@@ -62,6 +62,28 @@ import cupplan  # noqa: E402
 import gocup  # noqa: E402
 
 
+def match_name(row):
+    """A name for a match nobody described, made of who played: the folder says little. None for an SPRT,
+    a tuning and where only "new" and "base" are known."""
+    names = row.get("names") or {}
+    versus = [v[0] for v in row.get("versus") or []] or [v for k, v in names.items() if k != "new"]
+    played = row.get("players") or row.get("engines") or []
+    if "stats" not in row or not all(isinstance(p, str) for p in played):  # not a chess match
+        return None
+    if versus:
+        own, others = names.get("new") or row.get("new") or "new", versus
+    else:
+        first = (row.get("engines") or played or [None])[0]
+        own, others = first, [p for p in played if p != first]
+    if row.get("sprt") or "spsa" in str(row.get("id", "")).lower() or not others \
+            or {own, *others} <= {"new", "base"}:
+        return None
+    title = "%s – %s" % (own, others[0]) if len(others) == 1 else Msg("%s gegen %d Gegner", own, len(others))
+    if not row.get("changed"):
+        return title
+    return Msg("%s · %s", title, time.strftime("%d.%m. %H:%M", time.localtime(row["changed"])))
+
+
 class Watch:
     def __init__(self, a, config):
         self.matches = sources.Matches(a.root, a.cache)
@@ -313,6 +335,10 @@ class Watch:
             for folder, title in names.items():
                 if folder and title and (row["id"] == folder or row["id"].startswith(folder + "/")):
                     row["title"] = title
+        for row in rows:
+            name = None if row.get("title") else match_name(row)
+            if name:
+                row["title"] = name
         return rows
 
     def progress(self, history):

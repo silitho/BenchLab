@@ -2,6 +2,17 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.47.17 (2027-01-01)
+
+- Computer time: everything that sigo-match, fastchess and the tournament runners start counts as test games, whatever the program is called; Go matches no longer appear under "Everything else" (ME-1063).
+- Engine health: speed and depth are only compared between tests with the same engine options (for example NpsLimit or UCI_Elo); the options stand with the conditions (ME-1063).
+- Results → Lichess without games of a bot says so instead of staying empty (ME-1063).
+- "Now" names the running test of the other game, with a button to switch (ME-1063).
+- The buttons to start, pause, stop, delete and reorder show only on the test computer and on a paired device (ME-1063).
+- A match without a title is named after the players and the time, not after its folder (ME-1063).
+- Phones: tables with more than four columns on the spectator page show each row as a block, nothing is cut off (ME-1063).
+- Games → All games of this test: the linked game numbers stand in line with the rest of their row, the rows are no longer tall (ME-1063).
+
 ## 0.47.16 (2027-01-01)
 
 - Opponent cards: the change is only shown against an earlier match with the same settings of your engine; without one it says "new settings". A different limit no longer looks like a setback (ME-1062).

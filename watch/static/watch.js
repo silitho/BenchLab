@@ -80,11 +80,13 @@ function chart(title,series,rules,unit=T('Partie','Game'),names,dots=[]){
   box.append(end);return box;
 }
 
+const WIDE_COLUMNS=['Test','Engine','Programm','Program','Eröffnung','Opening'];
 function table(head,rows){
-  const wrap=el('div',null,'scroll'),t=el('table'),tr=el('tr');
+  // more than four columns: on a phone each row becomes a block with labelled values (ME-1063)
+  const wrap=el('div',null,'scroll'),t=el('table',null,head.length>4?'stack':''),tr=el('tr');
   for(const h of head)tr.append(el('th',h));
   t.append(tr);
-  for(const row of rows){const r=el('tr');for(const c of row){const td=el('td');if(c instanceof Node)td.append(c);else td.textContent=c??'–';r.append(td)}t.append(r)}
+  for(const row of rows){const r=el('tr');for(const [i,c] of row.entries()){const td=el('td');if(c instanceof Node)td.append(c);else td.textContent=c??'–';td.dataset.label=head[i];if(WIDE_COLUMNS.includes(head[i]))td.className='wide';r.append(td)}t.append(r)}
   wrap.append(t);return wrap;
 }
 function bars(items){
@@ -646,7 +648,9 @@ function runs(){
   // Parameter tunings play no match, so they get a short card of their own here.
   for(const t of working()){const card=el('section',null,'card');card.append(el('h2',t.title),el('p',t.text));box.append(card)}
   if(!live.length&&!goLive.length){const past=T('Beendete Tests stehen unter „Ergebnisse“.','Finished tests are under "Results".');
-    box.append(el('p',working().length?past:state.runs.length||goDone.length?T('Gerade läuft kein Test. ','No test is running right now. ')+past:T('Zurzeit keine Testpartien der letzten drei Tage gefunden.','No test games from the last three days found at the moment.')));}
+    const line=el('p',working().length?past:state.runs.length||goDone.length?T('Gerade läuft kein Test. ','No test is running right now. ')+past:T('Zurzeit keine Testpartien der letzten drei Tage gefunden.','No test games from the last three days found at the moment.'));
+    box.append(line);
+    if(state.other)box.append(otherLine(state.other,el('p',null,'notice')));}
   $('finished').replaceChildren(...done.map(doneRow),...goDone.map(goRow));
   if(!done.length&&!goDone.length)$('finished').append(el('p',T('In den letzten drei Tagen ist kein Test zu Ende gegangen.','No test ended in the last three days.')+(state.go_only?'':T(' Ältere stehen im Archiv.',' Older ones are in the archive.'))));
   if(scrollY!==y)scrollTo(0,y);
@@ -779,9 +783,9 @@ function condName(c){
   if(!c)return T('Bedingungen unbekannt','conditions unknown');
   const n=v=>v.toLocaleString(LOCALE,{maximumFractionDigits:3});
   const limit=c.nodes?T(`${n(c.nodes)} Knoten je Zug`,`${n(c.nodes)} nodes per move`):c.depth?T(`Tiefe ${c.depth}`,`depth ${c.depth}`):c.move?T(`${n(c.move)} s je Zug`,`${n(c.move)} s per move`):c.base?`${n(c.base)}+${n(c.inc)}`:T('ohne Uhr','no clock');
-  return[limit,c.threads>1?`${c.threads} Threads`:'',c.games===1?T('1 Partie','1 game at once'):T(`${c.games} Partien`,`${c.games} games at once`)].filter(x=>x).join(' · ');
+  return[limit,c.threads>1?`${c.threads} Threads`:'',...(c.options??[]).filter(o=>!o.startsWith('Hash=')),c.games===1?T('1 Partie','1 game at once'):T(`${c.games} Partien`,`${c.games} games at once`)].filter(x=>x).join(' · ');
 }
-const condKey=c=>c?JSON.stringify([c.base,c.inc,c.move,c.nodes,c.depth,c.threads,c.games]):null;
+const condKey=c=>c?JSON.stringify([c.base,c.inc,c.move,c.nodes,c.depth,c.threads,c.games,c.options]):null;
 // [class of the colour per set of conditions, the sets shown in the legend]: the six used last, the rest grey
 function condColours(rows){
   const recent=[...new Set([...rows].reverse().map(r=>condKey(r.cond)).filter(k=>k))].slice(0,HUES);
@@ -1072,7 +1076,7 @@ function entry(item,i){
     fill.style.width=done+'%';track.append(fill);track.setAttribute('role','progressbar');track.setAttribute('aria-valuenow',Math.round(done));track.setAttribute('aria-label',T('Fortschritt','Progress'));
     box.append(track,el('b',num(done)+' %'));card.append(box);
   }
-  if(state.queue.editable&&item.movable){
+  if(state.queue.editable&&paired&&item.movable){
     const waiting=state.queue.items.filter(x=>x.movable),at=waiting.indexOf(item),tools=el('div',null,'entrytools');
     for(const [word,action,end] of [[T('⤒ Anfang','⤒ first'),'top',0],[T('▲ auf','▲ up'),'up',0],[T('▼ ab','▼ down'),'down',waiting.length-1],[T('⤓ Ende','⤓ last'),'bottom',waiting.length-1]]){
       const b=el('button',word);b.type='button';b.disabled=at===end;b.dataset.move=action;
@@ -1081,7 +1085,7 @@ function entry(item,i){
     card.append(tools);
   }
   // ME-872: start, pause, stop and delete, each after a question
-  if(state.queue.editable&&item.actions){
+  if(state.queue.editable&&paired&&item.actions){
     const tools=el('div',null,'entrytools'),name=item.title,running=item.state==='läuft';
     const words={launch:item.resumes?T('▶ Weiter','▶ Continue'):T('▶ Start','▶ Start'),stop:T('❚❚ Pause','❚❚ Pause'),reset:T('■ Stop','■ Stop'),delete:T('✕ Löschen','✕ Delete')};
     const ask={launch:()=>confirm(T(`„${name}“ jetzt ${item.resumes?'weiterlaufen lassen':'starten'}?`,`${item.resumes?'Continue':'Start'} "${name}" now?`)),
@@ -1158,7 +1162,7 @@ function automaticStart(q){
   $('autostate').textContent=a.paused?T('Automatischer Start: angehalten.','Automatic start: paused.')+(a.error?' '+a.error:''):
     a.active?T('Automatischer Start: an. Vorbereitete Tests starten in dieser Reihenfolge, sobald der Rechner frei ist.','Automatic start: on. Prepared tests start in this order as soon as the computer is free.'):
     T('Automatischer Start: aus (watch/queuerun.py läuft nicht). Die Reihenfolge wirkt nur auf die Anzeige.','Automatic start: off (watch/queuerun.py is not running). The order only changes what is shown.');
-  const box=$('pause');box.hidden=!q.editable;box.checked=a.active&&!a.paused;box.disabled=!a.active&&!a.paused;
+  const box=$('pause');box.hidden=!q.editable||!paired;box.checked=a.active&&!a.paused;box.disabled=!a.active&&!a.paused;
 }
 // ME-873: on the test computer itself, and on a device that has the token (ME-875), the link with the
 // token as a QR code for a further phone or tablet
@@ -1168,8 +1172,11 @@ function pairing(show){
 }
 // on the test computer itself the buttons work without a token (ME-879)
 let ownComputer=false;
+// the buttons show only where they work: on the test computer and on a paired device
+let paired=false;
 function pairOffer(){
-  pairing().then(async r=>{const out=r.ok?await r.json():{};ownComputer=!!out.local;$('pairbox').hidden=!out.possible;$('pairhint').hidden=ownComputer||!!out.possible||!!$('token').value}).catch(()=>{});
+  pairing().then(async r=>{const out=r.ok?await r.json():{};ownComputer=!!out.local;$('pairbox').hidden=!out.possible;$('pairhint').hidden=r.ok;
+    if(paired!==r.ok){paired=r.ok;if(state)queue()}}).catch(()=>{});
 }
 $('pair').onclick=async()=>{
   const box=$('paircode');
@@ -1193,9 +1200,13 @@ for(const b of $('chips').children)b.onclick=()=>{only=b.dataset.only;if(!state)
 function otherGame(id){
   const box=$('othergame');if(box.dataset.other===(id??''))return;
   box.dataset.other=id??'';box.hidden=!id;box.replaceChildren();if(!id)return;
+  otherLine(id,box);
+}
+function otherLine(id,box){
   const b=el('button',id==='go'?T('Zu Go wechseln','Switch to Go'):T('Zu Schach wechseln','Switch to chess'),'link');
   b.type='button';b.onclick=()=>Game.choose(id);
   box.append(id==='go'?T('Gerade läuft ein Go-Test. ','A Go test is running right now. '):T('Gerade läuft ein Schach-Test. ','A chess test is running right now. '),b);
+  return box;
 }
 function queue(){
   $('showdonebox').hidden=!state.queue?.items.some(isDone);

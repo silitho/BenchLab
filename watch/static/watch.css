@@ -132,7 +132,7 @@ button.brief{cursor:pointer}.brief>span:first-child{overflow-wrap:anywhere}.brie
 #v-results[data-tab=strength]>section:not([data-tab=strength]),#v-results[data-tab=opponents]>section:not([data-tab=opponents]),#v-results[data-tab=engine]>section:not([data-tab=engine]),#v-results[data-tab=lichess]>section:not([data-tab=lichess]),#v-results[data-tab=openings]>section:not([data-tab=openings]){display:none}
 .chips.oppsort{align-items:center}.oppsort[hidden]{display:none}#oppsorts{display:contents}.chips.tabs{margin:0;padding:16px max(16px,calc((100% - 1180px)/2)) 0}
 .filters{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}.filters select{max-width:100%}
-#allgames table button.link{padding:0}
+table button.link{min-height:0;padding:0}
 #machinehead{margin:0 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--dim)}
 .ogsgame{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px}.ogsgame .board{display:block;width:100%;aspect-ratio:1;border-radius:6px}#ogsfold summary{cursor:pointer}#ogsfold summary h2{display:inline}
 .run>p,.run>.games,.run>details{margin-top:16px}.run .nums{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0}.run .nums div{padding:14px 16px}.run .nums div{min-width:0}.run .nums dd{font-size:clamp(18px,5.4vw,22px)}.run .nums dd small{display:block;font-size:14px;font-weight:400;color:var(--dim)}.run .llr{margin-top:6px}#queue details[data-group]{scroll-margin-top:12px}
@@ -196,3 +196,6 @@ p.explain{margin:8px 0 0;max-width:70em}
 @media(max-width:600px){.hslot i{border-radius:2px 2px 0 0}
 .htable,.htable tbody{display:block}.htable tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;padding:12px;border-bottom:1px solid var(--line)}.htable tr:first-child{display:none}
 .htable td{display:block;border:0;padding:0;min-width:0}.htable td::before{content:attr(data-label);display:block;font-size:12px;color:var(--dim)}.htable td:first-child,.htable td:nth-child(2),.htable td:last-child{grid-column:1/-1}.htable td:first-child::before{display:none}.meter{white-space:normal}.meter .track{width:60px}}
+#nolichess{display:none}#botscoresec[hidden]~#ogsrecordsec[hidden]~#nolichess{display:block}#v-results:not([data-tab=lichess])>#nolichess{display:none!important}
+@media(max-width:600px){table.stack,table.stack tbody{display:block}table.stack tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}table.stack tr:first-child{display:none}
+table.stack td{display:block;border:0;padding:0;white-space:normal;overflow-wrap:anywhere}table.stack td::before{content:attr(data-label);display:block;font-size:12px;color:var(--dim)}table.stack td.wide{order:-1;grid-column:1/-1;font-weight:600}table.stack td.wide::before{display:none}}

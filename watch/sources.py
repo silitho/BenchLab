@@ -387,7 +387,7 @@ class Run:
         return {"base": tc["time"] / 1000 if tc.get("time") else None, "inc": tc.get("increment", 0) / 1000,
                 "move": tc["fixed_time"] / 1000 if tc.get("fixed_time") else None, "nodes": limit.get("nodes") or None,
                 "depth": limit.get("plies") or None, "threads": int(threads) if str(threads).isdigit() else 1,
-                "games": cfg.get("concurrency") or 1}
+                "games": cfg.get("concurrency") or 1, "options": limiting(engine.get("options", []))}
 
     def versus(self):
         """[[opponent, wins, draws, losses]] of a match against other engines (sprt.py --opponent)."""
@@ -585,6 +585,13 @@ def bisect_states(root, most=3):
     return out[:most]
 
 
+def limiting(options):
+    """["name=value"] of the options an engine played with that change its speed or depth. Threads is
+    counted on its own, and a file or folder is not a setting."""
+    return sorted("%s=%s" % (name, value) for name, value in options
+                  if name != "Threads" and not re.search(r"[/\\]", str(value)))
+
+
 class Matches:
     """The running matches and the few most recently changed others; all of them for the archive."""
 
@@ -698,6 +705,7 @@ class Matches:
             key = os.path.relpath(folder, self.root)
             entry = self.cache.get(key)
             if not entry or entry.get("changed") != stamp or "timing" not in entry or "players" not in entry \
+                    or "options" not in (entry.get("health", {}).get("cond") or {"options": 0}) \
                     or "cond" not in entry.get("health", {}) or "code" not in entry:
                 if now_measuring:
                     out.append({"id": key, "changed": stamp, "pending": True})
