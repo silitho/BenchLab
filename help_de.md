@@ -545,7 +545,7 @@ Hinweise stehen über jeder Ansicht.
 | Ergebnisse | Fortschritt von … | alle gespeicherten SPRT-Tests mit Elo und Ergebnis, Summe der angenommenen Änderungen, Rangliste |
 | Ergebnisse | Versionen, Teststellungen | gemessene Versionen und Testsätze, falls vorhanden |
 | Ergebnisse | Archiv | alle Matches im Ordner; „Archiv laden“ drücken, dann auf einen Namen zum Öffnen |
-| Ergebnisse | Gegner, Engine | Reiter neben „Spielstärke“, „Lichess“ und „Eröffnungen“: Elo gegen jede fremde Engine, die Gegner-Karten nach Name, stärkste, schwächste oder neueste zuerst sortiert; Zeitverluste, Abstürze, Tempo und Tiefe je Test; eine Farbe steht für gleiche Bedingungen, nur die sind vergleichbar |
+| Ergebnisse | Gegner, Engine | Reiter neben „Spielstärke“, „Lichess“ und „Eröffnungen“: Elo gegen jede fremde Engine, die Gegner-Karten nach Name, stärkste, schwächste oder neueste zuerst sortiert. Eine Karte zeigt die Elo des letzten Matches (grün oder orange nur außerhalb des Fehlerbereichs), die Änderung zum vorigen, Siege, Remis und Niederlagen und je Match eine Zeile, die den Test öffnet; Zeitverluste, Abstürze, Tempo und Tiefe je Test; eine Farbe steht für gleiche Bedingungen, nur die sind vergleichbar |
 | Partien | Alle Partien dieses Tests | Knopf „Partien laden“: jede Partie des gewählten Schachtests, gefiltert nach Sicht, Ergebnis und Ende; ein Klick auf die Nummer spielt sie nach |
 | Partien | Partie nachspielen | beendete Partie nachspielen; Pfeiltasten oder die vier Knöpfe; PGN-Download |
 

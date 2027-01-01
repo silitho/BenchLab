@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.47.15 (2027-01-01)
+
+- Opponent cards, on the spectator page and on the dashboard: large Elo (green or orange only outside its range of error), the change since the match before, a bar for wins, draws and losses, and one line per match with Elo and range that opens the test; it replaces the line chart (ME-1061).
+
 ## 0.47.14 (2027-01-01)
 
 - Dashboard, SPRT: the "?" stands behind the heading of every test, not only the first one, and LLR and Elo have their own (ME-1060). The same for every run under SPSA.

@@ -153,7 +153,6 @@ button.brief{cursor:pointer}.brief>span:first-child{overflow-wrap:anywhere}.brie
 /* ME-866: one game at a time; what the other one has is not shown, not even as an empty box */
 body[data-game=go] :is(#botsec,#botscoresec,#lossessec,#balancesec,#openingsec,#measuresec,#versionsec,#progresssec,#epdsec,#allgames,#restabs [data-tab=opponents],#restabs [data-tab=engine],#restabs [data-tab=openings]){display:none!important}
 body[data-game=chess] :is(#ogssec,#ogsnowsec,#ogsrecordsec){display:none!important}
-.oppcard .curve{background:var(--bg)}.oppcard h4{margin:14px 0 6px;font-size:13px;color:var(--dim)}
 .cards:has(>.wide){display:flex;flex-wrap:wrap;align-items:stretch}.cards:has(>.wide)>*{flex:1 1 300px;min-width:0}.cards:has(>.wide)>.wide{flex-basis:100%}
 details.toggle+p.epd{margin:24px 0 12px}
 p.explain{margin:8px 0 0;max-width:70em}

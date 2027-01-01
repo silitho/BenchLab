@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 const assert = require('assert'), fs = require('fs'), path = require('path');
 const STATIC = path.join(__dirname, '..', 'watch', 'static');
 
-const row = (opponent, elo, date) => ({ opponent, elo, date, error: 10, score: 50, games: 2, wins: 1, draws: 0, losses: 1, version: 'new 1.0' });
+const row = (opponent, elo, date) => ({ opponent, elo, date, id: 't' + date, error: 10, score: 50, games: 2, wins: 1, draws: 0, losses: 1, version: 'new 1.0' });
 // The latest match counts: Bravo was weak at first and is the strongest now
 const opponents = [row('Bravo', 300, 100), row('Alpha', 50, 400), row('Delta', null, 200), row('Charlie', 120, 300), row('Bravo', -20, 350)];
 const ORDER = {
@@ -55,6 +55,15 @@ const ORDER = {
     assert.deepEqual(await tiles(), ORDER.strong, 'kept on the dashboard');
     if (process.env.DSHOT) await page.screenshot({ path: process.env.DSHOT });
     await open();
+    // WATCH-54: the card of an opponent with two matches, and of one with a single match
+    const bravo = page.locator('.oppcard', { hasText: 'Bravo' }), alpha = page.locator('.oppcard', { hasText: 'Alpha' });
+    assert.equal(await bravo.locator('.oppelo.minus b').innerText(), '\u221220');
+    assert((await bravo.locator('.opppill.minus').innerText()).includes('320'), 'change since the match before');
+    assert.equal(await bravo.locator('.opprow:not(.scale)').count(), 2);
+    assert.equal(await alpha.locator('.opppill').innerText(), 'erste Messung');
+    assert.equal(await alpha.locator('.oppelo.plus').count(), 1);
+    assert.equal(await page.locator('.oppcard', { hasText: 'Delta' }).locator('.oppaxis .dot').count(), 0, 'no dot without an Elo');
+    assert((await alpha.locator('a.opprow').getAttribute('href')).includes('test=t'), 'a line opens its test');
     assert.deepEqual(errors, []);
     await page.locator('#oppsort').scrollIntoViewIfNeeded();
     if (process.env.WIDE) { await page.setViewportSize({ width: 1100, height: 600 }); await page.locator('#oppsort').evaluate(e => e.scrollIntoView()); }

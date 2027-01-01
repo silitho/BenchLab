@@ -769,10 +769,7 @@ function opponents(){
   if(!list.length){box.replaceChildren(el('p',T('Noch kein Match gegen fremde Engines.','No match against other engines yet.')));return}
   const grid=el('div',null,'oppcards');
   for(const name of sortOpponents(list)){
-    const rows=list.filter(o=>o.opponent===name),part=oppCard(name,rows[rows.length-1],{T,locale:LOCALE}),last=rows[rows.length-1];
-    const points=rows.map((r,i)=>[i+1,r.elo,r.error??0]).filter(p=>p[1]!=null);
-    if(points.length>1)part.append(chart(T('Elo gegen diesen Gegner (95 %)','Elo against this opponent (95 %)'),points,[[0,T('Null','Zero')]],'',[shortDay(rows[0].date),shortDay(last.date)]));
-    grid.append(part);
+    grid.append(oppCard(name,list.filter(o=>o.opponent===name),{T,locale:LOCALE,link:o=>o.id?`./?lang=${LANG}&test=${encodeURIComponent(o.id)}#results`:null}));
   }
   box.replaceChildren(grid,oppTable(list,{T,locale:LOCALE}));
 }
