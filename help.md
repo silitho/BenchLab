@@ -520,7 +520,7 @@ notes stand above every view.
 | Results | Progress of … | all stored SPRT tests with Elo and result, sum of accepted changes, rating list |
 | Results | Versions, Test positions | measured versions and test suites, if there are any |
 | Results | Archive | every match below the folder; press "Load archive", then a name to open it |
-| Results | Opponents, Engine | tabs beside "Strength", "Lichess" and "Openings": Elo against each other engine, with the engine cards sorted by name, strongest, weakest or newest first. A card shows the Elo of the latest match (green or orange only outside its range of error), the change since the one before, wins, draws and losses, and one line per match that opens the test; time losses, crashes, speed and depth per test; a colour stands for the same conditions, and only those compare |
+| Results | Opponents, Engine | tabs beside "Strength", "Lichess" and "Openings": Elo against each other engine, with the engine cards sorted by name, strongest, weakest or newest first. A card shows the Elo of the latest match (green or orange only outside its range of error), the change since the latest one with the same settings, wins, draws and losses, and one line per match that opens the test; time losses, crashes, speed and depth per test; a colour stands for the same conditions, and only those compare |
 | Games | All games of this test | button "Load games": every game of the chosen chess test, filtered by side, result and ending; a click on its number replays it |
 | Games | Replay a game | replay a finished game; arrow keys or the four buttons; PGN download |
 

@@ -25,14 +25,17 @@ function oppCard(name,rows,{T,locale,link}){
   const version=o=>ownSettings(o.version??o.title,T)[0];
   // "Name 0.3.81" is 0.3.81 in the narrow places
   const short=o=>version(o).match(/\S*\d+\.\d+\S*$/)?.[0]??version(o);
-  const last=rows[rows.length-1],before=rows[rows.length-2];
+  const last=rows[rows.length-1];
+  // Only a match with the same settings of the own engine can be compared with (ME-1062)
+  const settings=o=>ownSettings(o.version??o.title,T)[1],before=rows.slice(0,-1).reverse().find(o=>settings(o)===settings(last));
   const card=el('div','oppcard'),result=el('p','oppelo '+verdict(last));
   if(last.elo==null)result.append(el('b',null,num(last.score,1)+' %'));
   else result.append(el('b',null,signed(last.elo)),el('i',null,'Elo'),el('span',null,last.error==null?'':'± '+num(last.error)));
   card.append(asis(el('h3',null,name)),result);
-  if(!before)card.append(el('span','opppill',T('erste Messung','first measurement')));
+  if(rows.length<2)card.append(el('span','opppill',T('erste Messung','first measurement')));
+  else if(!before)card.append(el('span','opppill',T('neue Einstellungen','new settings')));
   else if(last.elo!=null&&before.elo!=null){
-    const change=Math.round(last.elo)-Math.round(before.elo),since=short(before)&&short(before)!==short(last)?short(before):T('dem letzten Test','the last test');
+    const change=Math.round(last.elo)-Math.round(before.elo),since=short(before)&&short(before)!==short(last)?short(before):before===rows[rows.length-2]?T('dem letzten Test','the last test'):T('dem letzten gleichen Test','the last like test');
     card.append(el('span','opppill '+(change>0?'plus':change<0?'minus':''),`${change>0?'▲ ':change<0?'▼ ':'± '}${num(Math.abs(change))} ${T('seit','since')} ${since}`));
   }
   const bar=el('div','oppbar'),nums=el('p','oppnums');
