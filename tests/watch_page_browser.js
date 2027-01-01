@@ -54,6 +54,25 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
     await log.waitForTimeout(500);
     check('WATCH-50 the log stays on its page', /Seite 3 von 3/.test(await log.textContent('#logpage')), await log.textContent('#logpage'));
     await log.context().close();
+    // WATCH-51: tests a page, chosen by the reader
+    const many = await (await browser.newContext({ locale: 'de-DE', viewport: { width: 1200, height: 900 } })).newPage();
+    many.on('pageerror', e => errors.push(e.message));
+    await many.route('**/api/archive*', async r => { const res = await r.fetch(), json = await res.json(); json.runs = Array.from({ length: 26 }, (_, i) => ({ ...json.runs[0], id: 'many-' + i, title: 'Many ' + i })); json.go = []; await r.fulfill({ response: res, json }); });
+    const pages = async () => [await many.locator('#dense .drow').count(), await many.isVisible('#densepages') ? await many.textContent('#densepage') : ''].join(' ');
+    const shows = async text => { await many.waitForFunction(t => [document.querySelectorAll('#dense .drow').length, document.querySelector('#densepages').hidden ? '' : document.querySelector('#densepage').textContent].join(' ') === t, text, { timeout: 20000 }).catch(() => {}); return await pages() === text; };
+    await many.goto(base + '#queue');
+    check('WATCH-51 ten tests a page are preset', await shows('10 Seite 1 von 3'), await pages());
+    check('WATCH-51 the steps 5, 10, 25, 50, 100 and all', (await many.locator('#densesizes button').allTextContents()).join() === '5,10,25,50,100,Alle');
+    await many.click('#densenext');
+    await many.click('#densesizes button[value="5"]');
+    check('WATCH-51 the pages follow the choice, from the first page', await shows('5 Seite 1 von 6'), await pages());
+    await many.click('#densesizes button[value="0"]');
+    check('WATCH-51 all on one page, no buttons to page', await shows('26 '), await pages());
+    await many.click('#densesizes button[value="25"]');
+    await many.reload();
+    check('WATCH-51 the choice is kept', await shows('25 Seite 1 von 2') && await many.getAttribute('#densesizes button[value="25"]', 'aria-pressed') === 'true', await pages());
+    if (process.env.SHOT) { await many.locator('#densesec').screenshot({ path: process.env.SHOT + '.png' }); await many.setViewportSize({ width: 390, height: 800 }); await many.locator('#densesec').screenshot({ path: process.env.SHOT + '-phone.png' }); }
+    await many.context().close();
     const en = await (await browser.newContext({ locale: 'en-US', viewport: { width: 1200, height: 900 } })).newPage();
     en.on('pageerror', e => errors.push(e.message));
     await en.goto(base);

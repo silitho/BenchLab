@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.47.1 (2027-01-01)
+
+- "All tests at a glance": you choose how many tests a page shows (5, 10, 25, 50, 100 or all), the number of pages follows it, and the browser keeps the choice. 10 is preset, before it was 25 (ME-1042).
+
 ## 0.47.0 (2027-01-01)
 
 - Go tournaments: the rules can be chosen (Chinese, Japanese, Korean, AGA, New Zealand, Tromp-Taylor) in the form and with `gomatch.py tournament --rules`; the komi follows them, and the engines' start scripts get them as `BENCHLAB_GO_RULES` (ME-972).
