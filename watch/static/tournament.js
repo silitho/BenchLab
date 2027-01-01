@@ -7,6 +7,7 @@ const pick=v=>v==='de'||v==='en'?v:null;
 let stored=null;try{stored=localStorage.getItem('lang')}catch(e){}
 const LANG=pick(new URLSearchParams(location.search).get('lang'))??pick(stored)??pick(document.documentElement.dataset.default)??(navigator.language.toLowerCase().startsWith('de')?'de':'en');
 const T=(de,en)=>LANG==='de'?de:en,LOCALE=T('de-DE','en-GB');
+Parts.use(LANG);
 document.documentElement.lang=LANG;
 $('heading').textContent=T('Turniere','Tournaments');$('picklabel').textContent=T('Turnier','Tournament');
 $('dash').href='dashboard?lang='+LANG;
@@ -108,6 +109,8 @@ function swissStandings(t){
     t.early?el('p','',T(`Keine weitere Runde ohne Wiederholung: Das Turnier endet nach Runde ${t.rounds.length}.`,`No further round without a rematch: the tournament ends after round ${t.rounds.length}.`)):null);
 }
 let roundChosen={};
+// ME-1078: long lists page by page; gives back the list and, if it is long, the bar
+function pagedInto(box,key,items,keep=[],wrap=x=>x){const nav=Parts.paged(box,key,items,x=>x,keep);return[wrap(box),...nav?[nav]:[]]}
 function pairingsCard(t){
   // the running round, else the latest one with a game, is shown first
   const running=t.rounds.find(r=>r.matches.some(m=>m.games.some(g=>g.live))),latest=[...t.rounds].reverse().find(r=>r.matches.some(m=>m.games.some(g=>g.result)));
@@ -120,7 +123,7 @@ function pairingsCard(t){
   const rows=wanted.matches.map(m=>el('tr','',cell(m.m,head[0]),cell(asis(el('span','',m.a)),head[1]),cell(asis(el('span','',m.b)),head[2]),
     cell(el('div','chips',m.games.some(g=>g.result)?el('b','',`${points(m.score[0])} : ${points(m.score[1])}`):null,...m.games.map(g=>chip(t,g))),head[3])));
   return el('section','card',el('h2','',T('Paarungen','Pairings')),buttons,
-    el('div','scroll',el('table','standings stack pairs',el('tr','',...head.map(h=>el('th','',h))),...rows)),
+    ...pagedInto(el('table','standings stack pairs'),`pairs ${t.id} ${wanted.r}`,rows,[el('tr','',...head.map(h=>el('th','',h)))],table=>el('div','scroll',table)),
     wanted.bye?el('p','dim',T('Spielfrei mit den Punkten einer gewonnenen Paarung: ','Sits out with the points of a won pairing: '),asis(el('span','',wanted.bye))):null);
 }
 function cupGames(t){
@@ -129,7 +132,7 @@ function cupGames(t){
   const where=g=>t.kind==='knockout'?`${koName(t.rounds[g.round-1].matches.length)}`:T(`Runde ${g.round}, Brett ${g.match}`,`Round ${g.round}, board ${g.match}`);
   return el('section','card',el('h2','',T('Partien','Games')),el('p','dim',T('Alle beendeten Partien. Ein Klick spielt eine nach.','All finished games. A click replays one.')),
     records&&el('div','buttons',records),
-    el('ol','gamelist',...t.games.map(g=>{const a=replay(t,g.n,'');a.append(el('span','dim',go(t)?g.n:g.n+1),asis(el('span','',`${g.white} – ${g.black}`)),el('b','',g.result??''),el('small','dim',[where(g),g.opening].filter(Boolean).join(' · ')));return el('li','',a)})));
+    ...pagedInto(el('ol','gamelist'),'cup games '+t.id,t.games.map(g=>{const a=replay(t,g.n,'');a.append(el('span','dim',go(t)?g.n:g.n+1),asis(el('span','',`${g.white} – ${g.black}`)),el('b','',g.result??''),el('small','dim',[where(g),g.opening].filter(Boolean).join(' · ')));return el('li','',a)})));
 }
 
 // The latest finished games of a chess tournament; a click opens one on the spectator page
@@ -137,7 +140,7 @@ function gameList(t){
   if(!t.games?.length)return null;
   return el('section','card',el('h2','',T('Partien','Games')),el('p','dim',T(`Die letzten ${t.games.length} beendeten Partien. Ein Klick spielt eine nach.`,`The latest ${t.games.length} finished games. A click replays one.`)+(go(t)?' '+T('Zuerst genannt ist Schwarz.','Black is named first.'):'')),
     go(t)&&t.sgf?el('div','buttons',sgfLink(t)):null,
-    el('ol','gamelist',...t.games.map(g=>{
+    ...pagedInto(el('ol','gamelist'),'tournament games '+t.id,t.games.map(g=>{
       const a=el('a','',el('span','dim',go(t)?g.n:g.n+1),asis(el('span','',`${g.white} – ${g.black}`)),el('b','',g.result??''),el('small','dim',g.opening??''));
       a.href=`./?lang=${LANG}&game=${encodeURIComponent(t.id)}:${g.n}#games`;return el('li','',a)})));
 }

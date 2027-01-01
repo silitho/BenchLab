@@ -187,7 +187,7 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
     check('WATCH-17 no script errors', errors.length === 0, errors);
     await more.close();
     const links = await (await browser.newContext({ viewport: { width: 1200, height: 700 }, locale: 'de-DE' })).newPage();
-    await links.goto(base + '#now');
+    await links.goto(base + '#queue');
     const bot = links.locator('#summary a', { hasText: 'Lichess' });
 
     await bot.waitFor({ timeout: 20000 });
@@ -197,8 +197,15 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
     check('WATCH-13 the Lichess note goes to the game, right below the bar', gap >= 0 && gap <= 40, gap);
     const lichess = () => links.evaluate(() => { const box = e => document.querySelector(e).getBoundingClientRect(), card = document.querySelector('#botsec'); return { top: card.parentNode.classList.contains('home'), card: Math.round(box('#botsec').width), column: Math.round(box('#v-now .home .col').width), moves: Math.round(box('#botline').top), curve: Math.round(box('#botcurve').bottom) }; });
     const broad = await lichess();
-    check('WATCH-62 the open game takes the whole width on a wide screen', broad.top && broad.card > broad.column * 1.3, JSON.stringify(broad));
+    check('WATCH-62 the game takes the whole width on a wide screen', broad.top && broad.card > broad.column * 1.3, JSON.stringify(broad));
     check('WATCH-62 the moves so far stand below board and curve', broad.moves >= broad.curve, JSON.stringify(broad));
+    check('WATCH-63 no note of the running game in the Now view', await links.locator('#summary .notice.playing').isHidden());
+    const place = () => links.evaluate(() => Math.round(document.querySelector('#botsec').getBoundingClientRect().top + scrollY - document.querySelector('#v-now .home .col').getBoundingClientRect().top - scrollY));
+    const opened = await place();
+    await links.click('#botfold > summary');
+    const folded = await place();
+    check('WATCH-62 the game stands at the same place, folded open or closed', opened === folded, `${opened} ${folded}`);
+    await links.click('#botfold > summary');
     await links.setViewportSize({ width: 390, height: 844 });
     await links.waitForTimeout(300);
     const narrow = await lichess();

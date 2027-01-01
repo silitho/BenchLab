@@ -23,5 +23,18 @@ const STATIC=path.join(__dirname,'..','watch','static');
     if(test<all*.25)throw new Error(`name column ${test} of ${all} at ${width}`);
   }
   for(const width of [390,1133])if((await columns(width)).broken)throw new Error('word broken at '+width);
+  // ME-1078: a long list shows one page, turns it and keeps the chosen number of lines
+  const page=await browser.newPage();
+  await page.route('http://lists.test/',r=>r.fulfill({contentType:'text/html',body:'<body></body>'}));
+  const draw=async()=>{await page.goto('http://lists.test/');await page.addScriptTag({path:path.join(STATIC,'parts.js')});
+    await page.evaluate(()=>document.body.append(Parts.table(['Name','Games'],Array.from({length:23},(_,i)=>['test '+(i+1),i]))))};
+  const shown=()=>page.evaluate(()=>[...document.querySelectorAll('tr')].slice(1).map(r=>r.cells[0].textContent));
+  const expect=(what,good)=>{if(!good)throw new Error(what)};
+  await draw();expect('ten lines at first',(await shown()).length===10);
+  await page.click('text=Next ›');await page.click('text=Next ›');
+  expect('the last page',(await shown()).join()==='test 21,test 22,test 23');
+  await page.click('.densesel>button');await page.click('.densemenu button[value="25"]');
+  expect('25 lines chosen',(await shown()).length===23);
+  await draw();expect('the choice is kept',(await shown()).length===23);
   await browser.close();console.log('ok');
 })().catch(e=>{console.error(e.message);process.exit(1)});
