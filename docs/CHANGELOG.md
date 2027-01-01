@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.45.3 (2027-01-01)
+
+- Queue: while a test of the other game runs (Go in the chess view, chess in the Go view), it says so and offers the switch (ME-967).
+
 ## 0.45.2 (2027-01-01)
 
 - Tournament page: a device that is not paired sees how to pair it, instead of no form at all (ME-966).

@@ -33,9 +33,14 @@ const Game=(()=>{
   // The state of the server without what belongs to the other game
   function state(s){
     const game=of(s.present);if(!game)return s;
+    // Whether a test of the other game runs now: the queue says so, as its list does not show it
+    const runs=x=>(x??[]).filter(r=>r.running);
+    const goSearch=new Set((s.bayes??[]).filter(b=>b.go).map(b=>b.id));
+    const busy=game==='chess'?!!(runs(s.go).length||runs(s.tuning).some(t=>t.go)||(s.optimizing??[]).some(o=>goSearch.has(o.id)))
+      :!!(runs(s.runs).length||runs(s.tuning).some(t=>!t.go)||(s.optimizing??[]).some(o=>!goSearch.has(o.id)));
     const go=game==='go',mine=x=>!!x.go===go;
     const goSearches=new Set((s.bayes??[]).filter(b=>b.go).map(b=>b.id));
-    const out={...s,tuning:(s.tuning??[]).filter(mine),bayes:(s.bayes??[]).filter(mine),
+    const out={...s,other:busy?(go?'chess':'go'):null,tuning:(s.tuning??[]).filter(mine),bayes:(s.bayes??[]).filter(mine),
       optimizing:(s.optimizing??[]).filter(o=>goSearches.has(o.id)===go),
       events:(s.events??[]).filter(e=>(e.game==='go')===go),queue:queue(s.queue,go)};
     Object.assign(out,go?{go_only:true,runs:[],lichess:[],bot:null,has_bot:false,sources:[],progress:[],ratings:null,epd:[],balance:null,versions:[],health:[],opponents:[],strength:s.go_strength??null}
@@ -52,5 +57,5 @@ const Game=(()=>{
     return{...q,items,total:{items:open.length,unknown,remaining_minutes:sum('remaining_minutes'),total_minutes:sum('total_minutes'),
       end:unknown||!open.length?null:Math.max(...open.map(i=>i.end??0))||null,at_latest:open.some(i=>i.at_latest),estimate:open.some(i=>i.estimate)}};
   }
-  return{of,state};
+  return{of,state,choose};
 })();
