@@ -100,12 +100,6 @@ body[data-game=go] .newform[data-game=chess],body[data-game=chess] .newform[data
 @media (max-width:700px){.newform>summary{padding:14px 16px}.newform .namerow{position:static;width:auto;padding:14px 16px 0}.newform .sec{grid-template-columns:1fr;gap:12px;padding:16px}
 .kinds{grid-template-columns:1fr 1fr}.newform .fld,.newform .step{width:140px}.newform .fld.wide{width:100%}.newform .foot{padding:16px}.newform .foot .buttons,.newform .foot .btn{width:100%}}
 .newform .formgame{display:inline-flex;flex:0 0 auto;gap:4px}.newform .formgame button{flex:0 0 auto;width:auto;min-width:max-content;white-space:nowrap;min-height:40px;padding:0 14px;border:1px solid var(--line,#d7ddda);border-radius:10px;background:transparent;font:inherit;color:inherit;cursor:pointer}.newform .formgame button[aria-pressed=true]{background:#3ecf78;border-color:#3ecf78;color:#10231b;font-weight:700}
-/* "?" behind SB and its box (TOURN-11); flat. Under the table only on a phone, which has no table head */
-.help{display:inline-grid;place-items:center;width:16px;height:16px;min-height:0;margin-left:6px;padding:0;border:1px solid var(--line);border-radius:50%;background:none;color:var(--dim);font:500 11px/1 system-ui,sans-serif;vertical-align:1px;cursor:pointer;position:relative}
-.help:hover,.help:focus-visible,body:has(#sbhelp:popover-open) .help{border-color:var(--accent);color:var(--ink)}
-.help::after{content:"";position:absolute;inset:-8px}
-.help-box{position:absolute;inset:auto;margin:0;overflow:visible;width:min(300px,calc(100vw - 24px));padding:12px 14px;background:var(--card);border:1px solid var(--dim);border-radius:10px;font-size:14px;line-height:1.45;color:var(--ink)}
-.help-box b{display:block;margin-bottom:4px}.help-box p{margin:0}.help-box p.dim{margin-top:6px;font-size:13px}
-.help-box::before{content:"";position:absolute;top:-6px;left:var(--arrow);width:10px;height:10px;background:var(--card);border-left:1px solid var(--dim);border-top:1px solid var(--dim);transform:rotate(45deg)}
+/* The "?" behind SB (TOURN-11) under the table only on a phone, which has no table head; its look is in dashboard.css */
 .sbfoot{display:none}
 @media (max-width:600px){.sbfoot{display:inline;white-space:nowrap}}

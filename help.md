@@ -816,7 +816,10 @@ as charts:
 - **Ratings:** the Ordo list with error bars, White's score, draw ratio and CFS (chance that a rank is
   really ahead of the next one).
 - **Bayes:** for state files of `bayes.py` whose name contains `bayes`: estimated strength along each
-  parameter, its importance and the course of the search.
+  parameter, its importance and the course of the search. The "?" behind the heading explains the
+  method. To explain your values, put a file beside the state file, `bayes_x.help.json` for
+  `bayes_x.json`: `{"MyValue": {"en": "What it does.", "de": "Was er tut."}}`. A text under `""` goes
+  to the heading.
 - Runs are started, paused and deleted on the Queue view of the spectator page, not on the dashboard.
 
 ### Current Elo

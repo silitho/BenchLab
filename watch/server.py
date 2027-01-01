@@ -739,6 +739,7 @@ class Handler(BaseHTTPRequestHandler):
              "/log.js": (HERE, "static/log.js", "text/javascript"),
              "/lang.js": (HERE, "static/lang.js", "text/javascript"),
              "/game.js": (HERE, "static/game.js", "text/javascript"),
+             "/help.js": (HERE, "static/help.js", "text/javascript"),
              "/dashboard": (HERE, "static/dashboard.html", "text/html"),
              "/tournament": (HERE, "static/tournament.html", "text/html"),
              "/tournament.js": (HERE, "static/tournament.js", "text/javascript"),

@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.47.7. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.47.8. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 State (31.12.2026): every statement is implemented except those marked *planned*, which are specified
@@ -406,6 +406,12 @@ A Go engine is a program that speaks GTP, or a start script for one. `sigo-match
   a value the engine does not take is refused. Page, dashboard and MCP show choices by their names. **[✓ 0.41.0 · ME-911]**
 - BAYES-5 Four to eight settings are accepted and searched; more are refused. **[✓ 0.41.0 · ME-911]**
 
+- BAYES-6 On the dashboard a "?" behind the heading of an optimization explains the method. A value has a
+  "?" when the file `<state without .json>.help.json` beside the state file names it:
+  `{"Name": {"de": "…", "en": "…"}, "": {"de": "…"}}`; `""` adds a text to the heading. The page shows
+  its language, else the other one, and shows the texts as text, never as markup. Without the file or
+  with an unreadable one the values have no "?". **[✓ 0.47.7 · ME-1055]**
+
 ## Tuning positions (POS)
 - POS-1 `positions.py` writes quiet positions with the result of their game, each once, and leaves out
   games lost on time, by a crash or by an illegal move. **[✓ 0.6.0 · ME-502]**
@@ -477,7 +483,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-51 | **Finding a test:** "All tests at a glance" can be narrowed by result (all, running, passed, failed, open, as the colour of the line says) and searched by title, folder, commit and date. It shows 10 tests a page unless another number is chosen (a list that folds out like the language menu: 5, 10, 25, 50, 100 or all; the browser keeps the choice, and the number of pages follows it), running ones first, then the newest; the buttons to page appear only when the list is longer than a page. The number of tests found is named. |  | ✓ 0.40.1 · ME-889 |
 | WATCH-52 | **Go beside the running match:** "Finished last" names for a Go match its verdict (accepted, rejected, no decision, or "Match" without SPRT) and the Elo of the two engines, unless every point went one way; without a finished test in the last three days it lists the latest older Go matches. With games of OGS a box beside it says whether SiGo plays now, or how its last game ended, and leads to it. | A match finished long ago is still listed; an SPRT that passed reads as accepted; with a running OGS game the box says so. | ✓ 0.42.1 · ME-924 |
 | WATCH-53 | **Order of the opponents:** Results → Opponents has a list that folds out, "Sort by": name (preset), strongest first, weakest first, newest first. Strong and weak go by the Elo of the latest match against the opponent (a low Elo of your engine means a strong opponent), one without an Elo comes last. The browser keeps the choice. The table below stays by date. | `tests/oppsort_browser.js`: the order of the cards for each choice, and after reloading. | ✓ 0.47.5 · ME-1052 |
-| WATCH-54 | **Engine health under comparable conditions:** the tab shows for nodes per second and depth the newest value, an axis from zero and one bar per stored test, coloured by the conditions of the test (time control or fixed limit, threads, games at once; the six used last, others grey), with a legend; pointing at or tapping a bar names the test. The table below, newest first, names the conditions, the change against the last earlier test with the same conditions (none without one) and the failures of the program in one column, unknown without a console output. | `tests/watch_page_test.py`: the conditions of a test; `tests/watch_page_browser.js`: three tests under two sets of conditions, wide and narrow. | ✓ 0.47.7 · ME-1053 |
+| WATCH-54 | **Engine health under comparable conditions:** the tab shows for nodes per second and depth the newest value, an axis from zero and one bar per stored test, coloured by the conditions of the test (time control or fixed limit, threads, games at once; the six used last, others grey), with a legend; pointing at or tapping a bar names the test. The table below, newest first, names the conditions, the change against the last earlier test with the same conditions (none without one) and the failures of the program in one column, unknown without a console output. | `tests/watch_page_test.py`: the conditions of a test; `tests/watch_page_browser.js`: three tests under two sets of conditions, wide and narrow. | ✓ 0.47.8 · ME-1053 |
 
 ## Dashboards (DASH)
 
