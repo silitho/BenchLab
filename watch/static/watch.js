@@ -276,6 +276,7 @@ function moveList(ol,plies,current,pick){
     // one item per move number, so that a line never ends between the number and its move
     if(i%2){ol.append(el('li'));ol.lastChild.append(el('span',(i+1)/2+'.'))}
     const b=el(pick?'button':'span',plies[i].san);
+    if(!pick&&i===plies.length-1)b.className='last';
     if(pick){b.type='button';b.onclick=()=>pick(i);b.setAttribute('aria-current',i===current)}
     ol.lastChild.append(b);
   }
@@ -294,11 +295,20 @@ function clocks(){
   }
 }
 let played;
+// WATCH-62: on a wide screen the open game takes the whole width, above the two columns
+const wide=matchMedia('(min-width:901px)');
+function place(){
+  const card=$('botsec'),home=document.querySelector('#v-now .home'),full=wide.matches&&$('botfold').open&&!card.hidden;
+  if(full===(card.parentNode===home))return;
+  if(full)home.prepend(card);else home.querySelector('.col').append(card);
+}
+wide.addEventListener('change',place);$('botfold').addEventListener('toggle',place);
 function bot(){
   const g=state.bot,s=$('botstate');
   $('botsec').hidden=!state.has_bot;
   const playing=!!state.bot&&!state.bot.over;
   if(playing!==played){played=playing;$('botfold').open=playing}
+  place();
   $('bothead').textContent=g&&!g.over?T('Laufende Partie auf Lichess','Current game on Lichess'):T('Letzte Partie auf Lichess','Last game on Lichess');
   if(!g){s.textContent=T('Zurzeit ist keine Partie im Protokoll des Bots.','There is no game in the log of the bot at the moment.');s.classList.remove('on');board($('lboard'),START);return}
   const last=g.plies[g.plies.length-1];
@@ -309,9 +319,9 @@ function bot(){
   const kind={bullet:'Bullet',blitz:'Blitz',rapid:T('Schnellschach','Rapid')}[g.speed]??g.speed??'';
   $('botinfo').replaceChildren(`${kind} ${g.tc[0]/60}+${g.tc[1]} · ${g.rated?T('gewertet','rated'):T('ungewertet','casual')} · ${T('letzter Zug','last move')}: `,last.san?kp(last.san):T('noch keiner','none yet'));
   const i=g.search??{},ev=i.evaluation;
-  const fields=[[T(`Bewertung (aus Sicht von ${NAME})`,`Score (seen from ${NAME})`),ev==null?null:ev.startsWith('#')?T('Matt ','Mate ')+ev.slice(1):signed(+ev,2)],[T('Suchtiefe','Depth'),i.depth],[T('Knoten','Nodes'),i.nodes],[T('Knoten je Sekunde','Nodes per second'),i.speed?.replace('nps','')]];
+  const fields=[[T(`Bewertung (${NAME})`,`Score (${NAME})`),ev==null?null:ev.startsWith('#')?T('Matt ','Mate ')+ev.slice(1):signed(+ev,2)],[T('Suchtiefe','Depth'),i.depth],[T('Knoten','Nodes'),i.nodes],[T('Knoten je Sekunde','Nodes per second'),i.speed?.replace('nps','')]];
   $('search').replaceChildren(...fields.map(([k,v])=>{const d=el('div');d.append(el('dt',k),el('dd',v??'–'));return d}));
-  $('pv').replaceChildren(...(i.pv?[T('Erwartete Zugfolge: ','Expected line: '),kp(i.pv)]:[]));
+  $('pv').replaceChildren(i.pv?kp(i.pv):'–');
   curve($('botcurve'),g.curve,g.plies.length-1);
   moveList($('botmoves'),g.plies);
 }
