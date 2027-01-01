@@ -1,6 +1,6 @@
 # Testframeworks für Schachengines im Vergleich
 
-Stand: 31.12.2026. BenchLab ist mit **Version 0.42.0** und dem Linear-Backlog verglichen. Die anderen Werkzeuge sind auf dem Stand vom 27.12.2026 (qapla-engine-tester 0.7.0: 30.12.2026). Grundlage sind README, Dokumentation und teils Quelltext der Projekte; selbst ausprobiert (Linux, SiCE von `main`) wurden nur `fastchess --compliance`, `qapla-engine-tester --test` und ein kurzer SPRT mit Banksia. Wünsche stehen in [FEATURE_Request.md](FEATURE_Request.md).
+Stand: 01.01.2027. BenchLab ist mit **Version 0.49.2** und dem Linear-Backlog verglichen (die Messungen zu qapla stammen von früheren Versionen). Die anderen Werkzeuge sind auf dem Stand vom 27.12.2026 (qapla-engine-tester 0.7.0: 30.12.2026). Grundlage sind README, Dokumentation und teils Quelltext der Projekte; selbst ausprobiert (Linux, SiCE von `main`) wurden nur `fastchess --compliance`, `qapla-engine-tester --test` und ein kurzer SPRT mit Banksia. Wünsche stehen in [FEATURE_Request.md](FEATURE_Request.md).
 
 - [Feature-Vergleich](#feature-vergleich)
 - [Was andere haben und BenchLab fehlt](#was-andere-haben-und-benchlab-fehlt)
@@ -191,19 +191,18 @@ Diese Punkte stehen nicht in den Tabellen oben. Bei den anderen Werkzeugen sind 
 |---|---|
 | Verteilen auf mehrere Rechner (zurückgestellt) | Fishtest, OpenBench, Maui |
 | Windows ohne WSL2 | qapla, fastchess, cutechess, Colosseum CLI, Maui |
-| Turniere nach Schweizer oder K.-o.-System | EngineBattle, Banksia |
 | Ponder | qapla |
 | XBoard-Engines | cutechess, qapla |
 | Uhr mit Zugzahl (40 Züge je Zeitkontrolle) | qapla, fastchess, cutechess |
 | CLOP (BenchLab nimmt Bayes) | qapla |
 | Puzzletests | EngineBattle |
-| Ein neues Match in der Weboberfläche zusammenstellen (BenchLab startet dort nur vorbereitete Läufe) | Maui, EngineBattle |
+| Ein einzelnes SPRT-Match in der Weboberfläche zusammenstellen (das Formular dort gilt nur für Turniere) | Maui, EngineBattle |
 
 Die Liste ist nicht vollständig: Sie nennt, was beim Vergleich aufgefallen ist. Für keinen dieser Punkte gibt es derzeit ein Issue.
 
 ## Geplant in BenchLab
 
-Offen ist im Linear-Backlog nur eine Funktion: Eröffnungsbücher auswählen und nachladen (ME-886, Idee, nicht freigegeben). Eröffnungsbücher kann heute jedes Werkzeug mit EPD oder PGN vorgeben; EngineBattle liest auch Polyglot.
+Offen ist im Linear-Backlog nur eine Funktion: Eröffnungsbücher auswählen und nachladen (ME-886, Idee, nicht freigegeben). Eröffnungen aus EPD oder PGN gibt heute jedes Werkzeug vor; Polyglot-Bücher lesen EngineBattle und, für Turniere, BenchLab (seit 0.45.0). Ebenfalls seit 0.45.0 gibt es Turniere nach K.-o.- und Schweizer System, seit 0.46.0 auch für Go.
 
 Die übrigen offenen Issues (ME-596, ME-598, ME-604) betreffen die Organisation, keine Funktionen.
 

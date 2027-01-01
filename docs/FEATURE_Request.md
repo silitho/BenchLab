@@ -1,6 +1,6 @@
 # Feature Requests für BenchLab
 
-Stand: 31.12.2026 (BenchLab 0.40.7). Die Punkte FR-1 bis FR-41 sind aus [COMPETITORS.md](COMPETITORS.md)
+Stand: 01.01.2027 (BenchLab 0.49.2). Die Punkte FR-1 bis FR-41 sind aus [COMPETITORS.md](COMPETITORS.md)
 abgeleitet, die späteren Wünsche kamen beim Benutzen dazu. Jeder Punkt nennt sein Linear-Issue und
 seinen Stand. Umgesetzt wird erst, was Michael freigibt. Aufwand ist eine grobe Schätzung (klein,
 mittel, groß).
@@ -106,9 +106,9 @@ Von Michael am 27.12.2026 freigegeben und in 0.9.0 gebaut (`tune/datagen.py`).
 |---|---|---|---|---|---|---|
 | FR-39 | **Trainingsdaten gezielt erzeugen:** Selbstspiel mit fester Knotenzahl und Zufallseröffnungen in großer Menge, je Stellung Suchbewertung und Partieergebnis; lässt sich anhalten und fortsetzen. Ergänzt `tune/positions.py`, das nur fertige Partien liest | OpenBench, c-chess-cli, SiCE `datagen` | genug Stellungen für das Texel-Tuning ohne eigenes `datagen` in der Engine | mittel | ME-546 | erledigt (0.9.0) |
 
-Elo-Schätzung aus Teststellungen (Zugbench), Puzzletests (EngineBattle) und Turniere nach Schweizer
-oder K.-o.-System (EngineBattle) sind bewusst nicht aufgenommen: Sie helfen beim Verbessern einer
-Engine wenig, oder `epd.py` deckt sie ab.
+Elo-Schätzung aus Teststellungen (Zugbench) und Puzzletests (EngineBattle) sind bewusst nicht
+aufgenommen: Sie helfen beim Verbessern einer Engine wenig, oder `epd.py` deckt sie ab. Turniere nach
+Schweizer und K.-o.-System standen zuerst auch hier und sind seit 0.45.0 gebaut.
 
 ## Bedenkzeit und Rechnertempo
 
@@ -258,6 +258,26 @@ Ohne FR-Nummer. Fehlerbehebungen und reine Testarbeiten stehen nicht hier, sonde
 | ME-605 | Anleitung für Windows mit WSL2 (ungetestet) | erledigt |
 | ME-683 | Release per Tag | erledigt |
 | ME-741 | Release-Notes-Dateien | erledigt |
+
+## Wünsche seit 0.40.7
+
+| Linear | Wunsch | Stand |
+|---|---|---|
+| ME-903 | Verlorene Bot-Partien ohne qapla nachrechnen | erledigt (0.40.9) |
+| ME-912 | Fertiges Paket zum Starten für macOS und Linux | erledigt (0.43.0) |
+| ME-923 | Stärke-Anzeige auch für Go | erledigt (0.42.1) |
+| ME-930 bis ME-932 | Dashboard: Werte beim Zeigen, Band der Versionskurve, Karte zur Rückschrittsuche | erledigt (0.44.0) |
+| ME-948 bis ME-956 | K.-o.- und Schweizer Turniere, Turnierformular, Einstellungen je Engine, Polyglot-Bücher | erledigt (0.45.0) |
+| ME-963 | Neues Layout des Formulars „Neues Turnier“ | erledigt (0.45.1) |
+| ME-964 | Go-Turniere, eigene Engine-Ordner für Schach und Go | erledigt (0.46.0) |
+| ME-972 | Regeln von Go-Turnieren wählbar | erledigt (0.47.0) |
+| ME-1042, ME-1044 | Wählbare Zahl der Tests je Seite | erledigt (0.47.1 bis 0.47.2) |
+| ME-1047, ME-1055, ME-1056, ME-1060 | „?“-Erklärungen zu SB, Bayes, SPRT, SPSA, LLR und Elo | erledigt (0.47.4 bis 0.47.14) |
+| ME-1052, ME-1057, ME-1061, ME-1062 | Gegner: Sortierung, neue Tabelle und Kacheln | erledigt (0.47.5 bis 0.47.16) |
+| ME-1053 | „Zustand der Engine“ mit Diagrammen, die Gleiches vergleichen | erledigt (0.47.9) |
+| ME-1058 | Dashboard-Überblick ohne große Leerflächen | erledigt (0.47.12) |
+| ME-1066, ME-1069 | Ein Aussehen auf allen Seiten, Go wie Schach | erledigt (0.48.0 bis 0.49.0) |
+| ME-1071 | Schnelleres Laden, auch nach einem Neustart | erledigt (0.49.2) |
 
 ## Nicht vorgeschlagen
 
