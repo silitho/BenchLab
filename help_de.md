@@ -692,7 +692,8 @@ Das gilt nur für Turniere; `start` nimmt EPD und PGN.
 ### Das Formular „Neues Turnier“
 
 Mit `--allow-control` hat die Turnierseite ein Formular für alle vier Arten. Ein Browser auf dem
-Testrechner kann es sofort benutzen, ein anderes Gerät braucht das Token (siehe [Das Token](help_de.md#das-token)).
+Testrechner kann es sofort benutzen, ein anderes Gerät braucht das Token (siehe [Das Token](help_de.md#das-token));
+ohne Token sagt die Seite, wie man das Gerät koppelt.
 Angeboten werden
 
 - als Engines die ausführbaren Dateien im Ordner `engines/` des Testordners (`[paths] engines` ändert

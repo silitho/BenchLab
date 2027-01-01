@@ -665,7 +665,8 @@ as the book allows, otherwise they repeat and `start` says so. The seed is kept 
 ### The form "New tournament"
 
 With `--allow-control` the tournament page has a form for all four kinds. A browser on the test computer
-can use it at once, another device needs the token (see [The token](#the-token)). It offers
+can use it at once, another device needs the token (see [The token](#the-token)); without it the page says how to
+pair the device. It offers
 
 - as engines the executable files in the folder `engines/` of the test folder (`[paths] engines`
   changes it); you tap them in the order you want, the first one is the engine under test;
