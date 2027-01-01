@@ -66,6 +66,33 @@ def read(path):
     return params, observations
 
 
+def help_file(path):
+    """The explanations of a run stand beside its state file: bayes_x.json has bayes_x.help.json."""
+    return os.path.splitext(path)[0] + ".help.json"
+
+
+def read_help(path):
+    """{value name or "": {"de": text, "en": text}} of the help file, {} without a usable one (BAYES-6)."""
+    try:
+        with open(help_file(path), encoding="utf-8") as f:
+            data = json.load(f)
+        found = {name: {k: v[k] for k in ("de", "en") if isinstance(v.get(k), str) and v[k]}
+                 for name, v in data.items() if isinstance(v, dict)}
+    except (OSError, ValueError, AttributeError):
+        return {}
+    return {name: texts for name, texts in found.items() if texts}
+
+
+def explained(shown, texts):
+    """A view with the explanations of its help file."""
+    if "" in texts:
+        shown["help"] = texts[""]
+    for cut in shown["params"]:
+        if cut["name"] in texts:
+            cut["help"] = texts[cut["name"]]
+    return shown
+
+
 def is_go(path):
     """Whether gotune.py wrote this state file."""
     try:
@@ -132,7 +159,7 @@ class Views:
                 if e.is_dir(follow_symlinks=False):
                     if depth and not e.name.startswith(".") and e.name not in sources.SKIP:
                         walk(e.path, depth - 1)
-                elif e.name.endswith(".json") and "bayes" in e.name.lower():
+                elif e.name.endswith(".json") and not e.name.endswith(".help.json") and "bayes" in e.name.lower():
                     found.append(e.path)
         walk(self.root, 3)
         self.found = found
@@ -151,7 +178,10 @@ class Views:
                 data = read(path)
                 self.cache[path] = (changed, data and {**view(*data), "go": is_go(path)})
             if self.cache[path][1]:
-                out.append({"id": os.path.relpath(path, self.root), "changed": changed, **self.cache[path][1]})
+                # the help file is read each time: writing it must not compute the model again
+                shown = dict(self.cache[path][1], params=[dict(c) for c in self.cache[path][1]["params"]])
+                out.append({"id": os.path.relpath(path, self.root), "changed": changed,
+                            **explained(shown, read_help(path))})
         return sorted(out, key=lambda v: -v["changed"])[:3]
 
     def runs(self, processes):

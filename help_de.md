@@ -850,7 +850,10 @@ Diagramme:
 - **Rangliste:** die Ordo-Liste mit Fehlerbalken, Punkten von Weiß, Remisquote und CFS
   (Wahrscheinlichkeit, dass ein Platz wirklich vor dem nächsten liegt).
 - **Bayes:** für Zustandsdateien von `bayes.py`, deren Name `bayes` enthält: geschätzte Stärke entlang
-  jedes Parameters, seine Wichtigkeit und der Verlauf der Suche.
+  jedes Parameters, seine Wichtigkeit und der Verlauf der Suche. Das „?“ hinter der Überschrift erklärt das
+  Verfahren. Für Erklärungen zu deinen Werten legst du eine Datei neben die Zustandsdatei,
+  `bayes_x.help.json` zu `bayes_x.json`: `{"MeinWert": {"de": "Was er tut.", "en": "What it does."}}`.
+  Ein Text unter `""` steht bei der Überschrift.
 - Läufe werden in der Ansicht „Warteschlange“ der Zuschauerseite gestartet, angehalten und gelöscht, nicht im Dashboard.
 
 ### Aktuelle Elo

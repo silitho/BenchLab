@@ -528,12 +528,18 @@ function influence(b){
     el('p','dim',T(`Unterschied zwischen bestem und schlechtestem Wert in Punkteprozent, in Klammern der Anteil. Unsicherheit der Schätzung: bis ± ${num(doubt,1)} %.`,`Difference between the best and the worst value in score percent, in brackets the share. Uncertainty of the estimate: up to ± ${num(doubt,1)} %.`)+
       (Math.max(...effects)<doubt?T(' Kein Unterschied ist größer als die Unsicherheit.',' No difference is larger than the uncertainty.'):'')));
 }
+// BAYES-6: "?" behind the heading, and behind a value that has an explanation in the help file of the run
+const own=help=>help?.[LANG]??help?.en??help?.de;
+const bayesHelp=b=>Help.button('bayes:'+b.id,T('Was ist eine Bayes-Optimierung?','What is a Bayesian optimization?'),T('Bayes-Optimierung','Bayesian optimization'),[
+  [T('Das Verfahren probiert in jeder Runde andere Werte aus und lässt damit Partien gegen die Startwerte spielen. Den nächsten Versuch wählt es dort, wo nach den bisherigen Ergebnissen am meisten zu holen ist.','In every iteration the method tries other values and lets them play games against the start values. It picks the next try where, by the results so far, there is most to gain.')],
+  ...own(b.help)?[[own(b.help),'dim']]:[]]);
+const paramHelp=(b,p)=>own(p.help)?Help.button('bayes:'+b.id+':'+p.name,T('Was ist '+p.name+'?','What is '+p.name+'?'),p.name,[[own(p.help)]]):null;
 // a logarithmic range is drawn by factors
 const along=(p,x)=>p.log?Math.log(x):x;
 function bayesCards(list){
-  return list.map(b=>el('section','card',el('h2','',b.title?b.title:kp(b.id)),el('p','dim',T(`${b.iterations} Runden`,`${b.iterations} iterations`)),
+  return list.map(b=>el('section','card',el('h2','',b.title?b.title:kp(b.id),bayesHelp(b)),el('p','dim',T(`${b.iterations} Runden`,`${b.iterations} iterations`)),
     influence(b),
-    el('div','tiles',...b.params.map(p=>el('section','card',asis(el('span','label',p.name)),el('span','big',p.choices?p.best:b.go||p.log?fine(p.best):num(p.best,0)),
+    el('div','tiles',...b.params.map(p=>el('section','card',asis(el('span','label',p.name)),paramHelp(b,p),el('span','big',p.choices?p.best:b.go||p.log?fine(p.best):num(p.best,0)),
       el('p','dim',`${T('Start','Start')} ${p.choices?p.start:b.go?fine(p.start):num(p.start,0)} · ${T('Wichtigkeit','importance')} ${p.share==null?'–':p.share+' %'}`),
       p.choices?asis(el('p','dim',p.choices.join(' · '))):'',
       chart(p.line.map(([x,y,error])=>({x:along(p,x),y,error})),{scatter:(p.tried??[]).map(([x,y])=>({x:along(p,x),y})),band:true,rules:[[50,'50 %']],digits:1,height:160,from:p.choices?p.choices[0]:fine(p.line[0][0]),to:p.choices?p.choices[p.choices.length-1]:fine(p.line[p.line.length-1][0]),label:p.name})))),
@@ -577,6 +583,7 @@ function show(){
   const {time,machine,bot,lichess,...rest}=state,key=tab[0]+(tab[0]==='overview'?JSON.stringify(machine):'')+(tab[0]==='games'?JSON.stringify([rest.runs.map(r=>[r.id,r.stats.games]),rest.go_sources,rest.go.map(r=>[r.id,r.played])]):JSON.stringify(rest));
   if(key===shown)return;shown=key;
   $('main').replaceChildren(...view(tab,state).filter(Boolean));
+  Help.reanchor();
 }
 for(const [id,name] of TABS){const a=el('a','',name);a.href='#'+id;$('tabs').append(a)}
 addEventListener('hashchange',()=>{show();scrollTo(0,0)});

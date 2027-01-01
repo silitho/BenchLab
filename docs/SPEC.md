@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.47.6. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.47.7. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 State (31.12.2026): every statement is implemented except those marked *planned*, which are specified
@@ -405,6 +405,12 @@ A Go engine is a program that speaks GTP, or a start script for one. `sigo-match
 - BAYES-4 A setting can be a choice (`name,a|b|c[,start]`), also a check (`true|false`) or combo option;
   a value the engine does not take is refused. Page, dashboard and MCP show choices by their names. **[✓ 0.41.0 · ME-911]**
 - BAYES-5 Four to eight settings are accepted and searched; more are refused. **[✓ 0.41.0 · ME-911]**
+
+- BAYES-6 On the dashboard a "?" behind the heading of an optimization explains the method. A value has a
+  "?" when the file `<state without .json>.help.json` beside the state file names it:
+  `{"Name": {"de": "…", "en": "…"}, "": {"de": "…"}}`; `""` adds a text to the heading. The page shows
+  its language, else the other one, and shows the texts as text, never as markup. Without the file or
+  with an unreadable one the values have no "?". **[✓ 0.47.7 · ME-1055]**
 
 ## Tuning positions (POS)
 - POS-1 `positions.py` writes quiet positions with the result of their game, each once, and leaves out
