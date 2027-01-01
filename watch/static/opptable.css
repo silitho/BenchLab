@@ -20,3 +20,9 @@
 .ot td{display:block;border:0;padding:0;min-width:0;white-space:normal}.ot td.ot-name{grid-column:1;grid-row:1}.ot td.ot-right{grid-column:2;grid-row:1}
 .ot td.ot-version,.ot td.ot-result,.ot td.ot-plot{grid-column:1/-1}.ot td.ot-score{grid-column:1/-1;text-align:left}.ot td.ot-score::before{content:attr(data-label) ": ";color:var(--dim)}
 .ot-wdl,.ot-axis{width:100%}.ot-tag{margin-left:0;display:block;width:fit-content;max-width:100%;overflow-wrap:anywhere}}
+/* The card of one opponent, on both pages (ME-1052) */
+.oppcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:14px;margin:16px 0 28px}
+.oppcard{min-width:0;border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--soft)}.oppcard h3{margin:0;font-size:15px;overflow-wrap:anywhere}
+.oppelo{display:flex;align-items:baseline;gap:8px;margin:8px 0 12px}.oppelo b{font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}.oppelo span{color:var(--dim);font-size:14px}.oppelo.plus b{color:light-dark(#1e7b49,#5bd08c)}.oppelo.minus b{color:light-dark(#b04a00,#ff9a62)}
+.oppcard .wdl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}.oppcard .wdl div{background:var(--opp-box,var(--bg));border-radius:6px;padding:6px 8px}.oppcard .wdl dt{color:var(--dim);font-size:12px}.oppcard .wdl dd{margin:0;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}
+.oppcard .oppversion,.oppcard .oppnote{margin:4px 0 0;font-size:14px;overflow-wrap:anywhere}.oppcard .oppnote{color:var(--dim)}

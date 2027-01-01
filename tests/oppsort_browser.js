@@ -42,7 +42,7 @@ const ORDER = {
     await open();
     assert.deepEqual(await names(), ORDER.strong, 'the choice is kept');
     // The dashboard shows the same cards in the same, remembered order, and changes it
-    const tiles = () => page.locator('.tiles h2').allInnerTexts();
+    const tiles = () => page.locator('.oppcard h3').allInnerTexts();
     await page.goto('http://benchlab/dashboard?lang=de#opponents');
     await page.locator('.oppsort').waitFor({ timeout: 5000 }).catch(e => { console.log(errors); throw e });
     assert.deepEqual(await tiles(), ORDER.strong, 'the dashboard takes the choice over');

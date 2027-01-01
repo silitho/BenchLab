@@ -296,13 +296,7 @@ function goOpponents(s){
   const rows=s.go_board?.opponents??[];
   if(!rows.length)return[];
   const groups=goPairs(rows).map(list=>[`${list[0].engine} – ${list[0].opponent}`,list]);
-  return[oppSorter(groups.length),el('div','tiles',...sortOpponents(groups).map(([name,list])=>{
-      const first=list[0],last=list[list.length-1];
-      const points=list.map((r,i)=>({x:i,y:r.elo,error:r.error,cls:tone(r.elo),...matchTip(r)})).filter(p=>p.y!=null);
-      return el('section','card',el('h2','',kp(name)),el('span','big '+tone(last.elo),last.elo==null?num(last.score)+' %':signed(last.elo,0)+' Elo'),
-        el('p','dim',`${last.title} · ${last.wins} / ${last.draws} / ${last.losses}`),
-        chart(points,{rules:[[0,'']],dots:true,digits:0,height:150,from:day(first.date),to:day(last.date),label:name}));
-    })),
+  return[oppSorter(groups.length),el('div','oppcards',...sortOpponents(groups).map(([name,rows])=>oppTile(name,rows))),
     card(T('Alle Ergebnisse','All results'),T('Aus Sicht der Engine gegen den Gegner. Tests von „neu“ gegen „alt“ stehen unter SPRT.','Seen from the engine against the opponent. Tests of "neu" against "alt" are in the SPRT view.'),
     table(T(['Datum','Lauf','Engine','Gegner','Partien','S / R / N','Punkte','Elo','± (95 %)'],['Date','Match','Engine','Opponent','Games','W / D / L','Score','Elo','± (95 %)']),
       [...rows].reverse().map(o=>[day(o.date),kp(o.title),kp(o.engine),kp(o.opponent),num(o.games,0),`${o.wins} / ${o.draws} / ${o.losses}`,num(o.score)+' %',signed(o.elo,0),num(o.error,0)])))];
@@ -513,17 +507,19 @@ function oppSorter(count){
     const b=el('button','btn',name);b.type='button';b.value=value;b.setAttribute('aria-pressed',String(value===oppSort));
     b.onclick=()=>{oppSort=value;try{localStorage.setItem('oppsort',value)}catch(e){}shown='';show()};return b}));
 }
+// The cards look as on the spectator page; the course shows from the second match on
+function oppTile(name,rows){
+  const first=rows[0],last=rows[rows.length-1],card=oppCard(name,last,{T,locale:LOCALE});
+  const points=rows.map((r,i)=>({x:i,y:r.elo,error:r.error,cls:tone(r.elo),...matchTip(r)})).filter(p=>p.y!=null);
+  if(points.length>1)card.append(el('h4','',T('Elo gegen diesen Gegner (95 %)','Elo against this opponent (95 %)')),
+    chart(points,{rules:[[0,'']],dots:true,digits:0,height:150,from:day(first.date),to:day(last.date),label:name}));
+  return card;
+}
 function opponentBoard(s){
   if(s.go_only)return[];
   if(!s.opponents.length)return[none(T('Gegnervergleich','Opponents'),T('Noch kein Match gegen fremde Engines. Starte eines mit: sprt.py start --new … --opponent … --games 400','No match against other engines yet. Start one with: sprt.py start --new … --opponent … --games 400'))];
   const groups=[...new Set(s.opponents.map(o=>o.opponent))].map(name=>[name,s.opponents.filter(o=>o.opponent===name)]);
-  return[oppSorter(groups.length),el('div','tiles',...sortOpponents(groups).map(([name,rows])=>{
-      const last=rows[rows.length-1];
-      const points=rows.map((r,i)=>({x:i,y:r.elo,error:r.error,cls:tone(r.elo),...matchTip(r)})).filter(p=>p.y!=null);
-      return el('section','card',el('h2','',kp(name)),el('span','big '+tone(last.elo),last.elo==null?num(last.score)+' %':signed(last.elo,0)+' Elo'),
-        el('p','dim',`${last.version??testName(last)} · ${last.wins} / ${last.draws} / ${last.losses}`),
-        chart(points,{rules:[[0,'']],dots:true,digits:0,height:150,from:day(rows[0].date),to:day(last.date),label:name}));
-    })),
+  return[oppSorter(groups.length),el('div','oppcards',...sortOpponents(groups).map(([name,rows])=>oppTile(name,rows))),
     card(T('Alle Ergebnisse','All results'),T('Elo aus Sicht der eigenen Engine gegen den Gegner. Der Bereich ist aus einzelnen Partien gerechnet.','Elo of your engine against the opponent. The range is calculated from single games.'),
       oppTable(s.opponents,{T,locale:LOCALE}))];
 }

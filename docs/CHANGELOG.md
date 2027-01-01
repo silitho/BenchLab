@@ -5,6 +5,7 @@ Everything listed here is done. The Linear issue of each change stands in bracke
 ## 0.47.12 (2027-01-01)
 
 - Results → Opponents: the order is chosen with the same row of buttons as on the dashboard, instead of a list that folds out (ME-1052).
+- Dashboard → Opponents: the cards look like those under Results → Opponents (Elo with its range, boxes for wins, draws and losses, version and settings). The course over several matches stays; a single match has no chart any more (ME-1052).
 
 ## 0.47.11 (2027-01-01)
 
