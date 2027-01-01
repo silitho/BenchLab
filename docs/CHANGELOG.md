@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## No new version (2027-01-01)
+
+- Website: new pictures, a button for the ready-made package and news on the release; release notes for 0.49.3 (ME-1076).
+
 ## 0.49.3 (2027-01-01)
 
 - The groups "running", "planned" and "done" of the queue, its entries, the rows of "All tests at a glance" and the time key have a frame all round again; it was lost with 0.48.0 (ME-1072).
