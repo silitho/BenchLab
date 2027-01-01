@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.47.3. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.47.4. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 State (31.12.2026): every statement is implemented except those marked *planned*, which are specified
@@ -88,6 +88,10 @@ distributing games over several computers.
   and Sonneborn-Berger, also before its first game. A round robin is ordered by points, then
   Sonneborn-Berger, wins and name; in a gauntlet the engine under test comes first and the others
   follow by their score. **[✓ 0.16.0 · ME-734]**
+- TOURN-11 A "?" behind SB in the standings opens an explanation of Sonneborn-Berger in the language of
+  the page, which also says what SB decides in this kind of tournament. A second click, a click elsewhere
+  or Escape closes it; drawing the page anew does not. On a phone, which has no table head, the "?"
+  stands below the table. **[✓ 0.47.4 · ME-1047]**
 - TOURN-3 The crosstable shows for every pairing the points and the number of games they come from,
   the latest 12 single results (marked as such when there are more) and, on pointing at a cell, the
   points by colour; it follows the games while the tournament runs. **[✓ 0.16.0 · ME-734, ME-818]**

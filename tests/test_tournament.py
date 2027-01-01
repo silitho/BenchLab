@@ -3,6 +3,7 @@
 import json
 import os
 import shutil
+import subprocess
 import sys
 import unittest
 
@@ -151,6 +152,13 @@ class RoundRobin(Folder):
         shutil.rmtree(os.path.join(self.dir, "runs"))
         put(self.dir, "match.pgn", '[White "x"]\n[Black "y"]\n[Result "1-0"]\n\n1. e4 1-0\n\n')
         self.assertEqual(json.loads(self.watch().tournaments())["list"], [])
+
+    @unittest.skipUnless(shutil.which("node") and subprocess.run(
+        ["node", "-e", "require('playwright')"], capture_output=True).returncode == 0, "Node with Playwright is not installed")
+    def test_tourn11_help_behind_sb(self):
+        here = os.path.dirname(os.path.abspath(__file__))
+        done = subprocess.run(["node", os.path.join(here, "sbhelp_browser.js")], capture_output=True, text=True, timeout=120)
+        self.assertEqual(done.returncode, 0, done.stderr)
 
 
 if __name__ == "__main__":

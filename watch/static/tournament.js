@@ -40,13 +40,47 @@ function goClock(t){
   const each=[...new Set(t.time.map(c=>!c?T('ohne Uhr','no clock'):!c.period?`${c.main} s`:(c.main?`${c.main} s + `:'')+(c.stones===1?T(`${c.period} s je Zug`,`${c.period} s per move`):T(`${c.period} s je ${c.stones} Steine`,`${c.period} s per ${c.stones} stones`))))];
   return each.length===1?each[0]:T('verschiedene Bedenkzeiten','different time controls');
 }
+// "?" behind SB (TOURN-11): one box for all buttons, outside #main, so that it stays open when the page is drawn anew
+const sbBox=el('div','help-box'),sbFor=el('p',''),sbText=el('p','');
+sbBox.id='sbhelp';sbBox.popover='auto';sbBox.setAttribute('role','note');
+sbBox.append(el('b','','SB · Sonneborn-Berger'),sbFor,sbText,el('p','dim',T('Beispiel: 40 Punkte gegen einen Gegner mit 250 Punkten ergeben 10.000.','Example: 40 points against an opponent with 250 points give 10,000.')));
+document.body.append(sbBox);
+sbText.textContent=T('Die Punkte gegen jeden Gegner werden mit dessen Gesamtpunkten multipliziert und addiert. Punkte gegen starke Gegner zählen so mehr.','The points against each opponent are multiplied by that opponent\'s total points and added up. Points against strong opponents count for more.');
+let sbFrom=null;
+function place(){
+  if(!sbFrom)return;
+  const r=sbFrom.getBoundingClientRect(),wide=document.documentElement.clientWidth,box=sbBox.offsetWidth,mid=r.left+r.width/2;
+  const edge=Math.min(wide,sbFrom.closest('.card').getBoundingClientRect().right);
+  const left=Math.max(12,Math.min(mid-box/2,edge-box-12));
+  sbBox.style.left=left+scrollX+'px';sbBox.style.top=r.bottom+scrollY+11+'px';sbBox.style.setProperty('--arrow',mid-left-6+'px');
+}
+sbBox.addEventListener('toggle',place);addEventListener('resize',place);
+addEventListener('scroll',()=>{if(sbBox.matches(':popover-open'))place()},true);
+// where: 'head' in the table head, 'foot' under the table of a phone, which has no table head
+function sbHelp(kind,where){
+  const b=el('button','help','?');b.type='button';b.dataset.help=where;b.popoverTargetElement=sbBox;
+  b.setAttribute('aria-label',T('Was ist SB?','What is SB?'));
+  b.onclick=()=>{sbFrom=b;sbFor.textContent=kind==='gauntlet'?T('Zusatzwertung, hier ohne Einfluss auf die Reihenfolge.','An extra figure, which does not change the order here.')
+    :kind==='swiss'?T('Entscheidet, wenn Punkte und Buchholz gleich sind.','Decides when points and Buchholz are level.'):T('Entscheidet bei Punktgleichstand.','Decides when points are level.');
+    // already open from the other place: it moves along
+    if(sbBox.matches(':popover-open'))requestAnimationFrame(place)};
+  return b;
+}
+// After the page is drawn anew, the open box belongs to the new button
+function reanchor(){
+  if(!sbBox.matches(':popover-open'))return;
+  sbFrom=document.querySelector(`#main [data-help="${sbFrom?.dataset.help}"]`);
+  if(sbFrom)place();else sbBox.hidePopover();
+}
+const sbHead=(head,kind)=>el('tr','',...head.map(h=>el('th','',h,h==='SB'&&sbHelp(kind,'head'))));
+const sbFoot=kind=>el('span','sbfoot',' SB ',sbHelp(kind,'foot'));
 function standings(t){
   if(go(t))return goStandings(t);
   const head=[T('Platz','Rank'),T('Name','Name'),T('Punkte','Points'),T('Partien','Games'),T('Siege','Wins'),T('Remis','Draws'),T('Niederlagen','Losses'),'%','SB'];
-  return el('section','card',el('h2','',T('Tabelle','Standings')),el('div','scroll',el('table','standings stack',el('tr','',...head.map(h=>el('th','',h))),
+  return el('section','card',el('h2','',T('Tabelle','Standings')),el('div','scroll',el('table','standings stack',sbHead(head,t.kind),
     ...t.players.map((p,i)=>el('tr','',...[i+1,asis(el('span','',p.name)),points(p.points),p.games,p.wins,p.draws,p.losses,p.score==null?'–':num(p.score),points(p.sb)].map((c,n)=>cell(c,head[n])))))),
     el('p','dim',t.kind==='gauntlet'?T('Gauntlet: die geprüfte Engine steht oben, die Gegner folgen nach ihren Punkten in Prozent.','Gauntlet: the engine under test is on top, the others follow by their score in percent.')
-      :T('Reihenfolge: Punkte, dann Sonneborn-Berger (SB), dann Siege.','Order: points, then Sonneborn-Berger (SB), then wins.')));
+      :T('Reihenfolge: Punkte, dann Sonneborn-Berger (SB), dann Siege.','Order: points, then Sonneborn-Berger (SB), then wins.'),sbFoot(t.kind)));
 }
 function crosstable(t){
   const head=el('tr','',el('th','','#'),el('th','name',T('Name','Name')),...t.players.map((p,i)=>{const h=el('th','',i+1);h.title=p.name;return h}),el('th','',T('Punkte','Points')));
@@ -94,9 +128,9 @@ function tree(t){
 }
 function swissStandings(t){
   const head=[T('Platz','Rank'),T('Name','Name'),T('Punkte','Points'),T('Partien','Games'),T('Siege','Wins'),T('Remis','Draws'),T('Niederlagen','Losses'),'Buchholz','SB'];
-  return el('section','card',el('h2','',T('Tabelle','Standings')),el('div','scroll',el('table','standings stack',el('tr','',...head.map(h=>el('th','',h))),
+  return el('section','card',el('h2','',T('Tabelle','Standings')),el('div','scroll',el('table','standings stack',sbHead(head,'swiss'),
     ...t.table.map((p,i)=>el('tr','',...[i+1,asis(el('span','',p.name)),points(p.points),p.games,p.wins,p.draws,p.losses,points(p.buchholz),points(p.sb)].map((c,n)=>cell(c,head[n])))))),
-    el('p','dim',T('Reihenfolge: Punkte, Buchholz (Punkte der Gegner), Sonneborn-Berger (SB), Siege, Name.','Order: points, Buchholz (points of the opponents), Sonneborn-Berger (SB), wins, name.')),
+    el('p','dim',T('Reihenfolge: Punkte, Buchholz (Punkte der Gegner), Sonneborn-Berger (SB), Siege, Name.','Order: points, Buchholz (points of the opponents), Sonneborn-Berger (SB), wins, name.'),sbFoot('swiss')),
     t.early?el('p','',T(`Keine weitere Runde ohne Wiederholung: Das Turnier endet nach Runde ${t.rounds.length}.`,`No further round without a rematch: the tournament ends after round ${t.rounds.length}.`)):null);
 }
 let roundChosen={};
@@ -146,6 +180,7 @@ function show(data){
   if(t)$('choice').value=t.id;
   $('main').replaceChildren(...t?(t.kind==='knockout'?[status(t),tree(t),cupGames(t)]:t.kind==='swiss'?[status(t),swissStandings(t),pairingsCard(t),cupGames(t)]:[status(t),standings(t),crosstable(t),gameList(t)]).filter(Boolean):[el('section','card',el('h2','',T('Noch kein Turnier','No tournament yet')),
     el('p','dim',T('Ein Turnier ist ein Match mit drei oder mehr Engines, zum Beispiel: sprt.py tournament engine-a engine-b engine-c (mit --knockout oder --swiss 3 als K.-o. oder Schweizer System). Für Go: gomatch.py tournament.','A tournament is a match with three or more engines, for example: sprt.py tournament engine-a engine-b engine-c (with --knockout or --swiss 3 as a knockout or Swiss system). For Go: gomatch.py tournament.')))]);
+  reanchor();
 }
 let timer=0,asked=0;
 async function refresh(){

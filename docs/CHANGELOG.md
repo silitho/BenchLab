@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.47.4 (2027-01-01)
+
+- Tournament tables: a small "?" behind SB opens a short explanation of Sonneborn-Berger, in German and English; on a phone it stands below the table (ME-1047).
+
 ## 0.47.3 (2027-01-01)
 
 - "All tests at a glance": the buttons to page keep the same distance from the list as the line above it (ME-1042).

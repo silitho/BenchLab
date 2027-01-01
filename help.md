@@ -691,7 +691,8 @@ Sonneborn-Berger) and the crosstable: per pairing the points and games, and the 
 shows the points with White and with Black. Below, a chess tournament lists its latest 40 finished
 games; a click replays one on the spectator page. A round robin is ordered by points, then
 Sonneborn-Berger, wins and name. In a gauntlet the engine under test comes first and the others
-follow by their score.
+follow by their score. The "?" behind SB in the table head (on a phone below the table) explains
+Sonneborn-Berger.
 
 A **knockout** shows the bracket instead of standings and crosstable: one column per round (on a phone
 one below the other), per match both engines, their points and the single results; who advanced is
