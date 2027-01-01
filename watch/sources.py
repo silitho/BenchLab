@@ -623,7 +623,7 @@ class Matches:
             info, created = {}, 0
         go = None
         if isinstance(info.get("sigo"), list) and all(isinstance(w, str) for w in info["sigo"]):
-            go = gomatch.plan(info["sigo"])
+            go = gomatch.planned(info)
         return {"id": os.path.relpath(folder, self.root), "created": created, "go": go,
                 "title": info.get("title"), "text": info.get("text")}
 

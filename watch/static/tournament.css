@@ -49,7 +49,7 @@ body[data-game=go] #new{display:none}
 .newform[open]>summary::after{transform:none}
 .newform>summary h2{margin:0;font-size:22px}.newform>summary p{margin:2px 0 0;font-size:14px;color:var(--dim)}
 .newform{position:relative}
-.newform .namerow{position:absolute;top:12px;right:56px;width:250px}
+.newform .namerow{position:absolute;top:12px;right:56px;width:250px}.newform .namerow:has(.formgame){display:flex;gap:10px;align-items:flex-end;width:auto}
 .newform:not([open]) .namerow{display:none}
 .newform .sec{display:grid;grid-template-columns:170px minmax(0,1fr);gap:18px;padding:20px 22px;border-bottom:1px solid var(--line)}
 .newform .sec>div{min-width:0}
@@ -98,3 +98,4 @@ body[data-game=go] #new{display:none}
 .newform .message{flex-basis:100%;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.newform .message:empty{display:none}
 @media (max-width:700px){.newform>summary{padding:14px 16px}.newform .namerow{position:static;width:auto;padding:14px 16px 0}.newform .sec{grid-template-columns:1fr;gap:12px;padding:16px}
 .kinds{grid-template-columns:1fr 1fr}.newform .fld,.newform .step{width:140px}.newform .fld.wide{width:100%}.newform .foot{padding:16px}.newform .foot .buttons,.newform .foot .btn{width:100%}}
+.newform .formgame{display:inline-flex;flex:0 0 auto;gap:4px}.newform .formgame button{flex:0 0 auto;width:auto;min-width:max-content;white-space:nowrap;min-height:40px;padding:0 14px;border:1px solid var(--line,#d7ddda);border-radius:10px;background:transparent;font:inherit;color:inherit;cursor:pointer}.newform .formgame button[aria-pressed=true]{background:#3ecf78;border-color:#3ecf78;color:#10231b;font-weight:700}

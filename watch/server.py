@@ -59,6 +59,7 @@ sys.path.append(os.path.join(os.path.dirname(HERE), "sprt"))
 import benchlab_config  # noqa: E402
 import cup  # noqa: E402
 import cupplan  # noqa: E402
+import gocup  # noqa: E402
 
 
 class Watch:
@@ -442,13 +443,22 @@ class Watch:
 
     def go_tournament(self, run, row):
         """The same page for a Go match of sigo-match. Black moves first. No expected end."""
-        out = run.standings()
         data = run.summary(row["running"])
-        out.update(id=row["id"], title=row["title"], game="go", kind=data["kind"] or "tournament",
-                   running=row["running"], played=data["played"], total=data["total"], tc=None,
-                   time=data["time"], end=None, size=data["size"], komi=data["komi"],
-                   rules=data["rules"], now=[[g["black"], g["white"]] for g in data["live"]])
-        return out
+        head = {"id": row["id"], "title": row["title"], "game": "go", "kind": data["kind"] or "tournament",
+                "running": row["running"], "played": data["played"], "total": data["total"], "tc": None,
+                "time": data["time"], "end": run.expected_end() if row["running"] else None, "size": data["size"],
+                "komi": data["komi"], "rules": data["rules"], "sgf": run.sgf() is not None,
+                "now": [[g["black"], g["white"]] for g in data["live"]]}
+        plan = run.run_info().get("cup")
+        if not plan:
+            return dict(run.standings(), games=run.latest(), **head)
+        results = gocup.read_results(run.folder)
+        state = gocup.progress(plan, results)
+        played = {k: v[3] for k, v in results.items()}
+        live = [(g["black"], g["white"]) for g in data["live"]]
+        shown = {v[3]: v[4] for v in results.values()}  # the Go result, such as "B+3.5"
+        head.update(cup_view(plan, state, {}, played, live, shown, {}))
+        return head
 
     def tournament(self, run, now, row):
         """What the tournament page shows. Independent of the game: names, results, figures."""
@@ -483,8 +493,6 @@ class Watch:
         """A knockout or Swiss tournament (SPEC TOURN-8 to 10): rounds with their matches or boards."""
         plan = cfg["cup"]
         state = cupplan.progress(plan, cup.read_results(os.path.join(run.folder, "games.pgn")))
-        names = plan["names"]
-        name = lambda i: names.get(i, i) if i else None
         played = {}  # (round, match, game) -> position in games.pgn, for the replay
         for n, g in enumerate(run.pgn.games):
             where = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", g["tags"].get("Round") or "")
@@ -492,34 +500,12 @@ class Watch:
                 played[tuple(map(int, where.groups()))] = n
         running = row["running"]
         live = list(run.open.values()) if running else []  # [(white, black)] of the games on the board
-        rounds, games = [], []
-        for r in state["rounds"]:
-            matches = []
-            for m in r["matches"]:
-                out = []
-                for g in m["games"]:
-                    on = not g["result"] and (g["white"], g["black"]) in live
-                    if on:
-                        live.remove((g["white"], g["black"]))
-                    n = played.get((r["r"], m["m"], g["g"]))
-                    out.append({"white": name(g["white"]), "black": name(g["black"]), "result": g["result"],
-                                "n": n, "live": on})
-                    if n is not None:
-                        games.append({"n": n, "white": name(g["white"]), "black": name(g["black"]),
-                                      "result": g["result"], "round": r["r"], "match": m["m"],
-                                      "opening": run.pgn.games[n]["tags"].get("Opening")})
-                matches.append({"m": m["m"], "a": name(m["a"]), "b": name(m["b"]), "score": m["score"],
-                                "winner": name(m["winner"]), "by": m["by"], "games": out})
-            rounds.append({"r": r["r"], "matches": matches, "bye": name(r.get("bye"))})
+        openings = {n: g["tags"].get("Opening") for n, g in enumerate(run.pgn.games)}
         data = now or run.summary(None)
-        total = max(cupplan.planned_games(plan), len(games) + len(state["pending"]))
-        games.sort(key=lambda g: -g["n"])
-        return {"id": row["id"], "title": row["title"], "game": "chess", "kind": plan["kind"],
-                "running": running, "played": len(games), "total": total, "tc": info.get("tc"),
-                "end": data["pace"].get("end"), "rounds": rounds, "planned": plan["rounds"] or len(rounds),
-                "table": [dict(t, name=name(t["id"])) for t in state["table"]], "winner": name(state["winner"]),
-                "done": state["done"], "early": bool(state["early"]), "games": games,
-                "now": [[g["white"], g["black"]] for r in rounds for m in r["matches"] for g in m["games"] if g["live"]]}
+        out = {"id": row["id"], "title": row["title"], "game": "chess", "kind": plan["kind"],
+               "running": running, "tc": info.get("tc"), "end": data["pace"].get("end")}
+        out.update(cup_view(plan, state, plan["names"], played, live, {}, openings))
+        return out
 
     def losses(self, lang=None):
         """The lost games of the Lichess bot (ME-823); with lang None as EPD."""
@@ -595,6 +581,16 @@ class Watch:
             return "%s_%d.pgn" % (name, n + 1), (head + "\n" + textwrap.fill(
                 game["text"], 100, break_long_words=False, break_on_hyphens=False) + "\n").encode()
 
+    def sgf(self, key, n=None):
+        """(file name, bytes) of the game records of a Go match, or of one game of it."""
+        with self.lock:
+            run = self.go.get(key)
+            data = run and run.sgf(n)
+            if not data:
+                return None
+            name = re.sub(r"[^A-Za-z0-9._-]+", "_", key).strip("._") or "go"
+            return name + ("" if n is None else "_%d" % n) + ".sgf", data
+
     def run(self, key, lang="de"):
         with self.lock:
             run = self.matches.get(key)
@@ -645,6 +641,39 @@ class Watch:
                         data["tags"][colour] = naming[name]
                 self.games[key] = encode(data, lang)
             return self.games[key]
+
+
+def cup_view(plan, state, names, played, live, shown, openings):
+    """Rounds, matches and games of a knockout or Swiss tournament of either game (SPEC TOURN-8 to 10,
+    GOCUP). played: {(round, match, game): number for the replay}, live: [(first, second mover)] on the
+    board, shown: {number: result to show instead of "1-0"}, openings: {number: name of the opening}."""
+    name = lambda i: names.get(i, i) if i else None
+    live = list(live)
+    rounds, games = [], []
+    for r in state["rounds"]:
+        matches = []
+        for m in r["matches"]:
+            out = []
+            for g in m["games"]:
+                on = not g["result"] and (g["white"], g["black"]) in live
+                if on:
+                    live.remove((g["white"], g["black"]))
+                n = played.get((r["r"], m["m"], g["g"]))
+                out.append({"white": name(g["white"]), "black": name(g["black"]), "result": g["result"],
+                            "n": n, "live": on})
+                if n is not None:
+                    games.append({"n": n, "white": name(g["white"]), "black": name(g["black"]),
+                                  "result": shown.get(n, g["result"]), "round": r["r"], "match": m["m"],
+                                  "opening": openings.get(n)})
+            matches.append({"m": m["m"], "a": name(m["a"]), "b": name(m["b"]), "score": m["score"],
+                            "winner": name(m["winner"]), "by": m["by"], "games": out})
+        rounds.append({"r": r["r"], "matches": matches, "bye": name(r.get("bye"))})
+    games.sort(key=lambda g: -g["n"])
+    return {"played": len(games), "total": max(cupplan.planned_games(plan), len(games) + len(state["pending"])),
+            "rounds": rounds, "planned": plan["rounds"] or len(rounds),
+            "table": [dict(t, name=name(t["id"])) for t in state["table"]], "winner": name(state["winner"]),
+            "done": state["done"], "early": bool(state["early"]), "games": games,
+            "now": [[g["white"], g["black"]] for r in rounds for m in r["matches"] for g in m["games"] if g["live"]]}
 
 
 def tournament_names(match):
@@ -766,6 +795,13 @@ class Handler(BaseHTTPRequestHandler):
             except (KeyError, ValueError):
                 found = None
             return self.reply(found[1], "application/x-chess-pgn", found[0]) if found else self.send_error(404)
+        if url.path == "/api/sgf":
+            q = parse_qs(url.query)
+            try:
+                found = watch.sgf(q["run"][0], int(q["n"][0]) if "n" in q else None)
+            except (KeyError, ValueError):
+                found = None
+            return self.reply(found[1], "application/x-go-sgf", found[0]) if found else self.send_error(404)
         if url.path == "/api/game":
             q = parse_qs(url.query)
             try:

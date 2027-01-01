@@ -31,6 +31,8 @@ openings =
 runs =
 # For the form "New tournament" of the page: folder with the engines it offers, and Syzygy tables
 engines = engines
+# In it: chess/ (engines directly in the folder count as chess too) and go/. sigo-match plays Go.
+sigo_match =
 tablebases =
 
 [bot]

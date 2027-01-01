@@ -106,7 +106,7 @@ def busy(root, found=None):
         if MATCH.search(command):
             return "a match is running"
         if words and names[0].lower().startswith("python"):
-            if "cup.py" in names:
+            if "cup.py" in names or "gocup.py" in names:
                 return "a match is running"
             if any(n in TOOLS for n in names[1:]):
                 return "a test or measurement is running"

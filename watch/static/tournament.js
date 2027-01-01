@@ -66,7 +66,7 @@ function status(t){
   const share=t.total?Math.min(100,100*t.played/t.total):0,bar=el('div','bar'),fill=el('i');fill.style.left='0';fill.style.width=share+'%';bar.append(fill);
   const end=t.running&&t.end?new Date(t.end*1000).toLocaleString(LOCALE,{weekday:'short',hour:'2-digit',minute:'2-digit'}):null;
   return el('section','card',el('h2','',asis(el('span','',t.title||t.id))),
-    el('p','dim',[go(t)?`Go ${t.size??'?'}×${t.size??'?'} · Komi ${t.komi??'–'} · ${t.rules??'–'}`:null,t.kind==='gauntlet'?'Gauntlet':go(t)&&t.kind!=='roundrobin'?null:t.kind==='knockout'?T('K.-o.-Turnier','Knockout'):t.kind==='swiss'?T(`Schweizer System, ${t.planned} Runden`,`Swiss system, ${t.planned} rounds`):T('Rundenturnier','Round robin'),go(t)&&goClock(t),t.running?T('läuft','running'):(cup(t)?t.done:t.total&&t.played>=t.total)?T('beendet','finished'):T('beendet oder angehalten','ended or stopped'),t.tc,end&&T('Ende etwa ','ends about ')+end].filter(Boolean).join(' · ')),
+    el('p','dim',[go(t)?`Go ${t.size??'?'}×${t.size??'?'} · Komi ${t.komi??'–'} · ${t.rules??'–'}`:null,t.kind==='gauntlet'?'Gauntlet':t.kind==='knockout'?T('K.-o.-Turnier','Knockout'):t.kind==='swiss'?T(`Schweizer System, ${t.planned} Runden`,`Swiss system, ${t.planned} rounds`):t.kind==='roundrobin'||!go(t)?T('Rundenturnier','Round robin'):null,go(t)&&goClock(t),t.running?T('läuft','running'):(cup(t)?t.done:t.total&&t.played>=t.total)?T('beendet','finished'):T('beendet oder angehalten','ended or stopped'),t.tc,end&&T('Ende etwa ','ends about ')+end].filter(Boolean).join(' · ')),
     el('p','',t.total==null&&go(t)?T(`${t.played} Partien gespielt`,`${t.played} games played`):T(`${t.played} von ${t.total??'?'} Partien gespielt`,`${t.played} of ${t.total??'?'} games played`)),t.total==null&&go(t)?null:bar,
     t.now.length?el('p','dim',T('Am Brett: ','Being played: '),asis(el('span','',t.now.map(g=>`${g[0]} – ${g[1]}`).join(' · ')))):null);
 }
@@ -75,9 +75,11 @@ function status(t){
 const cup=t=>t.kind==='knockout'||t.kind==='swiss';
 const koName=n=>n===1?T('Finale','Final'):n===2?T('Halbfinale','Semifinals'):n===4?T('Viertelfinale','Quarterfinals'):T(`Runde der letzten ${2*n}`,`Round of ${2*n}`);
 const byText=(m,w)=>m.by==='seed'?T(`nach ${m.games.length} Partien gleich, ${w} kommt als höher Gesetzte weiter`,`level after ${m.games.length} games, ${w} advances as the higher seed`):m.by==='tiebreak'?T('Entscheidung im Stechen','decided in a tie-break'):m.by==='bye'?T('Freilos','bye'):'';
+// Records of a Go tournament, all games or one
+const sgfLink=t=>{const a=el('a','btn',T('SGF aller Partien','SGF of all games'));a.href=`api/sgf?run=${encodeURIComponent(t.id)}`;a.download='';return a};
 const replay=(t,n,text)=>{const a=el('a','',text);a.href=`./?lang=${LANG}&game=${encodeURIComponent(t.id)}:${n}#games`;return a};
 const chip=(t,g)=>{const text=g.result?sign(g.result==='1-0'?1:g.result==='0-1'?0:.5)+'–'+sign(g.result==='0-1'?1:g.result==='1-0'?0:.5):g.live?'▶':'·';
-  const c=g.n!=null?replay(t,g.n,text):el('span','',text);c.title=`${g.white} – ${g.black}`;c.className=g.live?'chip live':'chip';return c};
+  const c=g.n!=null?replay(t,g.n,text):el('span','',text);c.title=go(t)?T(`${g.white} (Schwarz) – ${g.black} (Weiß)`,`${g.white} (Black) – ${g.black} (White)`):`${g.white} – ${g.black}`;c.className=g.live?'chip live':'chip';return c};
 function matchBox(t,m){
   const line=(name,i)=>el('div','side'+(name&&m.winner===name?' through':''),name?asis(el('span','name',name)):el('span','dim',T('noch offen','to be decided')),el('b','',m.games.length?points(m.score[i]):''));
   if(m.by==='bye')return el('div','match bye',el('div','side through',asis(el('span','name',m.winner)),el('b','','')),el('small','dim',T('Freilos','Bye')));
@@ -105,7 +107,8 @@ function pairingsCard(t){
   if(!wanted)return null;
   const buttons=el('div','buttons switch',...t.rounds.map(r=>{const b=el('button','btn',T('Runde ','Round ')+r.r);b.type='button';b.setAttribute('aria-pressed',String(r===wanted));
     b.onclick=()=>{roundChosen[t.id]=r.r;shown='';show(last)};return b}));
-  const head=[T('Brett','Board'),T('Weiß','White'),T('Schwarz','Black'),T('Ergebnis','Result')];
+  // Go: the first mover is Black; "white" of the data is the first mover of either game
+  const head=[T('Brett','Board'),go(t)?T('Schwarz','Black'):T('Weiß','White'),go(t)?T('Weiß','White'):T('Schwarz','Black'),T('Ergebnis','Result')];
   const rows=wanted.matches.map(m=>el('tr','',cell(m.m,head[0]),cell(asis(el('span','',m.a)),head[1]),cell(asis(el('span','',m.b)),head[2]),
     cell(el('div','chips',m.games.some(g=>g.result)?el('b','',`${points(m.score[0])} : ${points(m.score[1])}`):null,...m.games.map(g=>chip(t,g))),head[3])));
   return el('section','card',el('h2','',T('Paarungen','Pairings')),buttons,
@@ -114,18 +117,20 @@ function pairingsCard(t){
 }
 function cupGames(t){
   const all=el('a','btn',T('PGN aller Partien','PGN of all games'));all.href=`api/pgn?run=${encodeURIComponent(t.id)}`;all.download='';
+  const records=go(t)?(t.sgf?sgfLink(t):null):all;
   const where=g=>t.kind==='knockout'?`${koName(t.rounds[g.round-1].matches.length)}`:T(`Runde ${g.round}, Brett ${g.match}`,`Round ${g.round}, board ${g.match}`);
   return el('section','card',el('h2','',T('Partien','Games')),el('p','dim',T('Alle beendeten Partien. Ein Klick spielt eine nach.','All finished games. A click replays one.')),
-    el('div','buttons',all),
-    el('ol','gamelist',...t.games.map(g=>{const a=replay(t,g.n,'');a.append(el('span','dim',g.n+1),asis(el('span','',`${g.white} – ${g.black}`)),el('b','',g.result??''),el('small','dim',[where(g),g.opening].filter(Boolean).join(' · ')));return el('li','',a)})));
+    records&&el('div','buttons',records),
+    el('ol','gamelist',...t.games.map(g=>{const a=replay(t,g.n,'');a.append(el('span','dim',go(t)?g.n:g.n+1),asis(el('span','',`${g.white} – ${g.black}`)),el('b','',g.result??''),el('small','dim',[where(g),g.opening].filter(Boolean).join(' · ')));return el('li','',a)})));
 }
 
 // The latest finished games of a chess tournament; a click opens one on the spectator page
 function gameList(t){
   if(!t.games?.length)return null;
-  return el('section','card',el('h2','',T('Partien','Games')),el('p','dim',T(`Die letzten ${t.games.length} beendeten Partien. Ein Klick spielt eine nach.`,`The latest ${t.games.length} finished games. A click replays one.`)),
+  return el('section','card',el('h2','',T('Partien','Games')),el('p','dim',T(`Die letzten ${t.games.length} beendeten Partien. Ein Klick spielt eine nach.`,`The latest ${t.games.length} finished games. A click replays one.`)+(go(t)?' '+T('Zuerst genannt ist Schwarz.','Black is named first.'):'')),
+    go(t)&&t.sgf?el('div','buttons',sgfLink(t)):null,
     el('ol','gamelist',...t.games.map(g=>{
-      const a=el('a','',el('span','dim',g.n+1),asis(el('span','',`${g.white} – ${g.black}`)),el('b','',g.result??''),el('small','dim',g.opening??''));
+      const a=el('a','',el('span','dim',go(t)?g.n:g.n+1),asis(el('span','',`${g.white} – ${g.black}`)),el('b','',g.result??''),el('small','dim',g.opening??''));
       a.href=`./?lang=${LANG}&game=${encodeURIComponent(t.id)}:${g.n}#games`;return el('li','',a)})));
 }
 
@@ -140,7 +145,7 @@ function show(data){
   $('choice').replaceChildren(...list.map(r=>{const o=el('option','',(r.title||r.id)+(r.running?T(' (läuft)',' (running)'):''));o.value=r.id;return asis(o)}));
   if(t)$('choice').value=t.id;
   $('main').replaceChildren(...t?(t.kind==='knockout'?[status(t),tree(t),cupGames(t)]:t.kind==='swiss'?[status(t),swissStandings(t),pairingsCard(t),cupGames(t)]:[status(t),standings(t),crosstable(t),gameList(t)]).filter(Boolean):[el('section','card',el('h2','',T('Noch kein Turnier','No tournament yet')),
-    el('p','dim',T('Ein Turnier ist ein Match mit drei oder mehr Engines, zum Beispiel: sprt.py tournament engine-a engine-b engine-c (mit --knockout oder --swiss 3 als K.-o. oder Schweizer System).','A tournament is a match with three or more engines, for example: sprt.py tournament engine-a engine-b engine-c (with --knockout or --swiss 3 as a knockout or Swiss system).')))]);
+    el('p','dim',T('Ein Turnier ist ein Match mit drei oder mehr Engines, zum Beispiel: sprt.py tournament engine-a engine-b engine-c (mit --knockout oder --swiss 3 als K.-o. oder Schweizer System). Für Go: gomatch.py tournament.','A tournament is a match with three or more engines, for example: sprt.py tournament engine-a engine-b engine-c (with --knockout or --swiss 3 as a knockout or Swiss system). For Go: gomatch.py tournament.')))]);
 }
 let timer=0,asked=0;
 async function refresh(){

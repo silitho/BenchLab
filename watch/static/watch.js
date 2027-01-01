@@ -382,7 +382,7 @@ function strikes(run){
 async function show_game(id,n,ply){
   sources();$('source').value=id;games(true);
   const sel=$('pick');
-  if(![...sel.options].some(o=>o.value===String(n)))sel.add(new Option(`${T('Partie','Game')} ${n+1}`,n));
+  if(![...sel.options].some(o=>o.value===String(n)))sel.add(new Option(`${T('Partie','Game')} ${goSource(id)?n:n+1}`,n));
   sel.value=n;await load();if(game&&ply!=null)go(ply);goView('games',$('replay'));
 }
 function runCard(run){
@@ -1130,7 +1130,7 @@ async function goNeed(id){
   if(have&&have.played===played)return;
   goLists[id]={played,games:have?.games??[],size:have?.size};
   const r=await fetch(api('games','id='+encodeURIComponent(id)));if(!r.ok){delete goLists[id];return}
-  const d=await r.json();goLists[id]={played,games:d.games,size:d.size};if($('source').value===id)games(!!game);
+  const d=await r.json();goLists[id]={played,games:d.games,size:d.size};if($('source').value===id)games(!!game||!!$('pick').value); // a game asked for stays chosen
 }
 const list=()=>$('source').value==='ogs'?state.ogs_games??[]:goSource($('source').value)?goLists[$('source').value]?.games??[]:$('source').value==='lichess'?state.lichess:allRuns().find(r=>r.id===$('source').value)?.finished??[];
 function sources(){

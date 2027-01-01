@@ -113,6 +113,7 @@ nach Änderungen ausführen:
 | `test_tournament.py` | Rundenturnier, Tabelle, Kreuztabelle, Turnierseite |
 | `test_cup.py` | K.-o.- und Schweizer Turniere, Einstellungen je Engine, Polyglot-Bücher, Formular „Neues Turnier“ |
 | `test_go.py` | Go-Läufe von sigo-match, ihre Seiten |
+| `test_gocup.py` | Go-Turniere, getrennte Engine-Ordner, das Formular für Go |
 | `test_names.py` | Titel und Engine-Namen auf den Seiten |
 | `test_tools.py` | Eichlauf, Elo-Stufen, Bedenkzeit nach Rechnertempo, Chess960 und die weiteren Werkzeuge, Ansichten des Dashboards |
 | `test_icons.py` | die Symbole der Seiten für Tab und Home-Bildschirm |
@@ -697,8 +698,8 @@ Testrechner kann es sofort benutzen, ein anderes Gerät braucht das Token (siehe
 ohne Token sagt die Seite, wie man das Gerät koppelt.
 Angeboten werden
 
-- als Engines die ausführbaren Dateien im Ordner `engines/` des Testordners (`[paths] engines` ändert
-  das); man tippt sie in der gewünschten Reihenfolge an, die erste ist die geprüfte Engine;
+- als Engines die ausführbaren Dateien in `engines/chess/` oder direkt in `engines/` des Testordners
+  (`[paths] engines` ändert den Ordner `engines/`); man tippt sie in der gewünschten Reihenfolge an, die erste ist die geprüfte Engine;
 - als Eröffnungen die mitgelieferten und die `.bin`-Bücher in `books/`;
 - Bedenkzeit, gleichzeitige Partien, Threads, Hash und die Einstellungen je Engine;
 - die Abbruchregeln (Aufgabe, Remis) und Syzygy-Tabellen, wenn `[paths] tablebases` gesetzt ist.
@@ -706,6 +707,10 @@ Angeboten werden
 „Jetzt starten“ wird abgelehnt, solange etwas anderes testet oder misst. „In die Warteschlange“ bereitet
 den Lauf vor; er wartet unter „Tests“ wie jeder vorbereitete Lauf. Ist der Rechner dabei beschäftigt, wird
 die Bedenkzeit nicht an sein Tempo angepasst. Andere Pfade nimmt die Seite nicht an, und sie lädt nichts hoch.
+
+Liegen Engines in `engines/go/`, hat das Formular einen Schalter Schach | Go. Für Go bietet es Brett,
+Komi, Bedenkzeit, Eröffnungen (`.sgf`- und `.txt`-Dateien in `books/`) und je Engine eine eigene
+Bedenkzeit; siehe [Go-Turniere](#go-turniere).
 
 ### Was die Seite zeigt
 
@@ -753,7 +758,7 @@ und auf dem Dashboard die Kacheln zu Elo, Tempo und Diagrammen. Die Dashboard-An
 beendeten Go-Partien jedes Laufs; eine Nummer öffnet das Nachspielen. Die Ansicht
 „Warteschlange“, „Als Nächstes“ und die Warteschlangen-Kachel erscheinen, wenn ein Go-Lauf wartet. In der Ansicht
 „Partien“ lassen sich die beendeten Partien eines Go-Laufs auf dem Go-Brett Zug für Zug nachspielen,
-mit gefangenen Steinen und Zugzeit, auch als Kurve (Schwarz nach oben). Die Kurve der Gewinnwahrscheinlichkeit braucht [eine auswertende Engine](#gewinnwahrscheinlichkeit-bei-go-partien). SGF gibt es dort nicht; das schreibt `sigo-match --sgf`. Go-Läufe stehen [in der Warteschlange](#go-läufe-in-der-warteschlange), aber nicht im Archiv oder in den Meldungen.
+mit gefangenen Steinen und Zugzeit, auch als Kurve (Schwarz nach oben). Die Kurve der Gewinnwahrscheinlichkeit braucht [eine auswertende Engine](#gewinnwahrscheinlichkeit-bei-go-partien). Die Turnierseite bietet die Partien eines Turniers als SGF an, wenn BenchLab den Lauf gestartet hat; sonst schreibt sie `sigo-match --sgf`. Go-Läufe stehen [in der Warteschlange](#go-läufe-in-der-warteschlange), aber nicht im Archiv oder in den Meldungen.
 
 Das Dashboard zeigt immer nur ein Spiel und zählt die Werte für Go nie mit denen für Schach zusammen. Der Schalter „Schach | Go“ in der Kopfzeile wählt das Spiel (siehe [Schach oder Go](#schach-oder-go)). Für Go:
 
@@ -769,6 +774,44 @@ Das Dashboard zeigt immer nur ein Spiel und zählt die Werte für Go nie mit den
   „alt“ zählen nicht, weil sie nicht sagen, welches Programm gespielt hat.
 
 - **SPSA** und **Bayes:** die Abstimmungen von [`gotune.py`](#die-go-engine-von-sigo-abstimmen).
+
+### Go-Turniere
+
+Für Go gibt es dieselben vier Turnierarten. Eine Go-Engine ist ein Programm, das GTP spricht, oder ein
+Startskript dafür; die Partien spielt `sigo-match` (`[paths] sigo_match` in `benchlab.ini`, sonst aus dem
+PATH). Die Engines gehören nach `engines/go/`, zum Beispiel eine Datei `engines/go/sigo`:
+
+```sh
+#!/bin/sh
+exec /pfad/zu/sigo --playouts 2000
+```
+
+Mach sie ausführbar (`chmod +x`); der Pfad darf keine Leerzeichen enthalten. Ein Turnier startest du mit
+dem Formular „Neues Turnier“ (Schalter Schach | Go) oder auf der Kommandozeile:
+
+```sh
+python3 ~/benchlab/sprt/gomatch.py tournament engines/go/a engines/go/b engines/go/c --knockout
+```
+
+| Option von `gomatch.py tournament` | Vorgabe | Bedeutung |
+| :-- | :-- | :-- |
+| `--gauntlet`, `--knockout`, `--swiss RUNDEN` | Rundenturnier | Turnierart |
+| `--games` | 2, K.-o. 4 | Partien je Paarung oder Match, gerade: jede Eröffnung mit beiden Farben |
+| `--size` | 9 | Brett: 9, 13 oder 19 |
+| `--komi` | 7.5 | Komi |
+| `--time` | `st=1` | `st=S` je Zug, `GRUNDZEIT+ZUGABE`, `GRUNDZEIT,PERIODE,STEINE` oder `byoyomi:G,P,N`, ganze Sekunden |
+| `--set ENGINE:tc=ZEIT` | | eigene Bedenkzeit einer Engine |
+| `--openings`, `--opening-plies` | zufällig | Textdatei, SGF-Datei oder Ordner mit SGF-Dateien |
+| `--concurrency` | halbe Kernzahl | Partien gleichzeitig |
+| `--sigo-match` | `benchlab.ini`, PATH | das spielende Programm |
+| `--config`, `--name`, `--title`, `--text`, `--runs` | | wie bei den anderen Befehlen |
+| `--dry-run` | | nur vorbereiten; der Lauf wartet in der Warteschlange |
+
+`gomatch.py resume` und `gomatch.py stop` mit dem Ordner des Laufs setzen ihn fort und halten ihn an;
+eine beendete Partie wird nicht neu gespielt. Gespielt wird nach chinesischen Regeln. GTP überträgt sie
+nicht, deshalb stellt jede Engine Regeln und Aufgabe selbst in ihrem Startskript ein. Die Turnierseite
+zeigt Fortschritt, Tabelle, Kreuztabelle, Turnierbaum oder Runden und die Partien zum Nachspielen und
+bietet sie als SGF an.
 
 ## Dashboards
 
@@ -1228,6 +1271,7 @@ Regeln:
 | `[paths] opening_names` | leer | Seite | benannte Stellungen für die Eröffnungsbilanz: eine TSV-Datei von `lichess-org/chess-openings` oder Zeilen `{"ECO", "Name", "Züge"},` |
 | `[paths] openings` | leer | `sprt.py` | EPD-Datei statt `sprt/openings.epd` |
 | `[paths] engines` | `engines` | Seite | Ordner mit den Engines, die das Formular „Neues Turnier“ anbietet |
+| `[paths] sigo_match` | leer | `gomatch.py`, Seite | das Programm, das Go spielt, sonst `sigo-match` aus dem PATH |
 | `[paths] tablebases` | leer | Seite | Ordner mit Syzygy-Tabellen für dieses Formular |
 | `[paths] runs` | leer | `sprt.py` | Ordner für Läufe statt `runs/` unter dem aktuellen Ordner |
 | `[reference] <Name der Engine>` | keine | Seite | Wertung eines Gegners, für die aktuelle Elo |
