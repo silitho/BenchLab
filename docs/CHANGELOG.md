@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.47.11 (2027-01-01)
+
+- Dashboard → Overview without large empty areas: the figures at the top fill every row, the queue and the test computer stand beside "Gains and setbacks", and that list shows as many tests as fit next to them (8 on a narrow screen) (ME-1058).
+
 ## 0.47.10 (2027-01-01)
 
 - Results → Opponents and "All results" on the dashboard: a new table with a bar of wins, draws and losses, the Elo large and coloured, and its 95 % range drawn around zero; settings of the version stand as a small label (ME-1057).

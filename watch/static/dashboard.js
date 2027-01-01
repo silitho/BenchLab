@@ -27,7 +27,8 @@ const duration=m=>{if(m==null)return null;m=Math.round(m);const d=Math.floor(m/1
 const nps=v=>v==null?'–':v>=1e6?num(v/1e6,2)+T(' Mio.',' M'):num(v/1e3,0)+T(' Tsd.',' k');
 const card=(title,note,...kids)=>el('section','card',el('h2','',title),note&&el('p','dim',note),...kids);
 const none=(title,note)=>{const c=card(title,note);c.className='card none';return c};
-const tile=(label,value,note,cls,extra)=>el('section','card',el('span','label',label),el('span','big '+(cls??''),value),extra,el('p','dim',note));
+// A long value (the name of a run) is set smaller, so that it does not make the whole row tall
+const tile=(label,value,note,cls,extra)=>el('section','card',el('span','label',label),el('span','big '+(cls??'')+(String(value).length>16?' long':''),value),extra,el('p','dim',note));
 // Tables with many named columns become one block per row on a phone (class "stack")
 const NAMES=['Test','Lauf','Match','Name','Programm','Program','Engine','Gegner','Opponent'];
 const cell=(c,label)=>{const e=el('td',NAMES.includes(label)?'wide':'',c??'–');e.dataset.label=label;return e};
@@ -156,7 +157,7 @@ function overview(s){
   if(!measured&&curve.length)curve.unshift({x:0,y:0,error:0,name:T('Start','Start')});
   const health=[...s.health].reverse().filter(h=>h.nps);
   const now=s.strength;
-  const tiles=el('div','tiles',
+  const tiles=el('div','tiles kpi',
     tile(now?T('Aktuelle Elo · ','Current Elo · ')+(now.version??''):T('Aktuelle Elo','Current Elo'),now?`${num(now.elo,0)} ± ${num(now.error,0)}`:'–',
       now?T('gegen ','against ')+now.opponents.map(o=>o.name.includes(' @ ')?o.name:`${o.name} @ ${o.rating}`).join(', ')+` · ${num(now.games,0)} ${T('Partien','games')}${now.tc?' · '+now.tc:''} · ${T('gemessen','measured')} ${day(now.date)}`
         :T('Noch kein Match gegen eine Engine mit bekannter Wertung.','No match against an engine of known rating yet.')),
@@ -166,13 +167,14 @@ function overview(s){
       measured?T(`${s.versions.length-1} Versionen verglichen, davon ${s.versions.filter(v=>v.elo<0).length} schwächer`,`${s.versions.length-1} versions compared, ${s.versions.filter(v=>v.elo<0).length} of them weaker`):T('Summe der angenommenen SPRT-Tests, eine Obergrenze','Sum of the accepted SPRT tests, an upper limit'),curve.length?tone(curve[curve.length-1].y):''),
     tile(T('Tests in 7 Tagen','Tests in 7 days'),num(recent.length,0),T(`${count('angenommen')} angenommen · ${count('abgelehnt')} abgelehnt · ${count(null)} ohne Entscheidung`,`${count('angenommen')} accepted · ${count('abgelehnt')} rejected · ${count(null)} undecided`)),
     tile(T('Rechentempo','Speed'),health.length?nps(health[0].nps):'–',T('Knoten je Sekunde im letzten Test','Nodes per second in the latest test')));
-  const events=[...s.progress].reverse().filter(r=>r.verdict).slice(0,8).map(r=>{
+  const events=[...s.progress].reverse().filter(r=>r.verdict).slice(0,MOST).map(r=>{
     const good=r.verdict==='angenommen';
     return el('li','',el('span','sign'+(good?'':' down'),good?'↑':'↓'),el('div','',el('b','',testName(r)),
       el('small','',`${day(r.date)} · ${good?T('angenommen','accepted'):T('abgelehnt','rejected')} · ${signed(r.elo)} Elo · ${num(r.games,0)} ${T('Partien','games')}`)));
   });
+  // ME-1058: the queue and the test computer stand beside the list, so that no large area stays empty
   return[tiles,el('div','cols',
-    el('section','card wide',el('h2','',measured?T('Elo je Version','Elo per version'):T('Summe der angenommenen Änderungen','Sum of accepted changes')),
+    el('div','main',el('section','card wide',el('h2','',measured?T('Elo je Version','Elo per version'):T('Summe der angenommenen Änderungen','Sum of accepted changes')),
       measured&&versionSwitch(),
       chart(measured&&perStep?curve.map((p,i)=>({...p,y:i?s.versions[i].elo??0:0,error:i?s.versions[i].error??0:0})):curve,
         {rules:[[0,'']],dots:true,band:!(measured&&perStep),digits:0,height:280,from:curve[0]?.name,to:curve[curve.length-1]?.name,label:'Elo'}),
@@ -180,11 +182,22 @@ function overview(s){
         :T('Das Band ist der 95-%-Bereich der Summe; er wächst mit jedem Schritt.','The band is the 95 % range of the sum; it grows with every step.'))
         +(s.versions.some(v=>v.release)&&measured?T(' Große Ringe: Releases.',' Large rings: releases.'):'')),
       measured&&table(T(['Version','Elo zur vorigen','± (95 %)','Summe'],['Version','Elo to the one before','± (95 %)','Sum']),[...s.versions].reverse().map(v=>[v.release?el('b','',v.release===v.label?v.label:`${v.label} (${v.release})`):v.label,v.games?signed(v.elo,0):'–',v.games?num(v.error,0):'–',signed(v.total,0)]))),
-    el('section','card narrow',el('h2','',T('Gewinne und Rückschritte','Gains and setbacks')),events.length?el('ol','events',...events):el('p','dim',T('Noch kein entschiedener Test.','No decided test yet.')))),
-    ...(s.bisect??[]).map(bisectCard),
-    machineCard(s.machine),
-    queueCard(s)];
+      queueCard(s),...(s.bisect??[]).map(bisectCard),machineCard(s.machine)),
+    el('section','card side',el('h2','',T('Gewinne und Rückschritte','Gains and setbacks')),events.length?el('ol','events',...events):el('p','dim',T('Noch kein entschiedener Test.','No decided test yet.'))))];
 }
+// The list of gains and setbacks shows 8 tests; beside the left column as many as fit next to it
+const LEAST=8,MOST=40;
+function fitEvents(){
+  const side=$('main').querySelector('.cols>.side'),items=side?[...side.querySelectorAll('.events li')]:[];
+  if(!items.length)return;
+  const left=side.previousElementSibling,beside=side.offsetLeft>left.offsetLeft;
+  side.style.alignSelf=left.style.alignSelf='start';
+  items.forEach((li,i)=>li.hidden=i>=LEAST);
+  if(beside)for(const li of items.slice(LEAST)){li.hidden=false;if(side.offsetHeight>left.offsetHeight){li.hidden=true;break}}
+  side.style.alignSelf=left.style.alignSelf='';
+}
+let fitWidth=innerWidth;
+addEventListener('resize',()=>{if(innerWidth!==fitWidth){fitWidth=innerWidth;fitEvents()}});
 // ME-931: the curve shows the sum since the first version or the step of each version
 let perStep=false;
 function versionSwitch(){
@@ -218,7 +231,7 @@ function queueCard(s){
 function goTiles(s){
   const live=s.go.filter(r=>r.running),r=live[0],count=v=>s.go_week.filter(x=>x===v).length;
   const now=s.strength;
-  return el('div','tiles',
+  return el('div','tiles kpi',
       tile(now?T('Aktuelle Elo · ','Current Elo · ')+now.version:T('Aktuelle Elo','Current Elo'),
         now?`${now.against?signed(now.elo,0):num(now.elo,0)} ± ${num(now.error,0)}`:'–',
         !now?T('Noch kein Lauf mit 40 Partien gegen ein anderes Programm.','No match of 40 games against another program yet.')
@@ -600,6 +613,7 @@ function show(){
   const {time,machine,bot,lichess,...rest}=state,key=tab[0]+(tab[0]==='overview'?JSON.stringify(machine):'')+(tab[0]==='games'?JSON.stringify([rest.runs.map(r=>[r.id,r.stats.games]),rest.go_sources,rest.go.map(r=>[r.id,r.played])]):JSON.stringify(rest));
   if(key===shown)return;shown=key;
   $('main').replaceChildren(...view(tab,state).filter(Boolean));
+  fitEvents();
   Help.reanchor();
 }
 for(const [id,name] of TABS){const a=el('a','',name);a.href='#'+id;$('tabs').append(a)}

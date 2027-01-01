@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.47.10. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.47.11. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 State (31.12.2026): every statement is implemented except those marked *planned*, which are specified
@@ -507,6 +507,7 @@ installed. The page is in German or English (WATCH-12).
 | DASH-17 | **Pointing at a chart:** pointing, tapping or the arrow keys show the nearest value of a dashboard chart with what belongs to it (name or game, value, 95 % range, games); where one test stands behind it, a click, Enter or the link in the tooltip opens that test. | On the overview the tooltip of a test names it and its link leads to `?test=<run>`; the tooltip stays when the page is drawn again. | ✓ 0.44.0 · ME-930 |
 | DASH-18 | **Version curve:** the sum over the versions (or over the accepted tests) has its 95 % range as a band, errors added as squares; releases (a tag like `v1.2` on the commit, or such a label) have a large ring; a switch shows the step of each version with its own range instead. A click opens the match of `series` that measured the version, if its folder is there. | `series` notes the release of a tagged commit; the page gets it and the match folder. | ✓ 0.44.0 · ME-931 |
 | DASH-19 | **Regression search:** the overview shows the search of `history.py bisect` from the `bisect*.json` of the test folder: every commit of the range as good, bad, still open, being tested or first bad one, and a list of the tested ones. | Half-way through, the tested commits and the open ones are told apart; at the end the first bad commit is named. | ✓ 0.44.0 · ME-932 |
+| DASH-20 | **No large empty areas:** the figures at the top of the overview fill every row. From 960 px width "Gains and setbacks" stands beside the graph, the queue, a regression search and the test computer, shows at least 8 decided tests and as many more as fit next to them; narrower, it follows the graph and shows 8. | `tests/overview_browser.js`: 1920, 1243, 1024, 820, 768 and 390 px. | ✓ 0.47.11 · ME-1058 |
 | DASH-05 | **Opponents:** per match against other engines and per opponent games, wins, draws, losses, score and Elo with 95 % range; no Elo if all points went one way. | A run with `opponents` in run.json and 1 win, 1 draw against one opponent gives score 75 % and Elo +190.8; a run without gives no rows. | ✓ 0.7.0 · ME-523 |
 
 ## Tools (TOOL)
