@@ -2,6 +2,11 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## No new version (2027-01-01)
+
+- Website: the text on tournaments names knockout, Swiss system and the form; news on 0.45 to 0.49 (ME-1076).
+- Docs: feature requests and comparison brought to 0.49.2 (ME-1076).
+
 ## 0.49.2 (2027-01-01)
 
 - After a restart of the server the page shows its last figures at once, with their time, while the games are read again; before, it could stand at "Loading" for minutes on a busy computer (ME-1071).
