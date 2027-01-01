@@ -800,7 +800,8 @@ as charts:
 - **Overview:** the current Elo of your engine (see below), the running test, strength over the versions (from `history.py series`, otherwise the
   sum of the accepted SPRT tests, which is an upper limit) with the 95 % range as a band and releases as large
   rings (a switch shows the step of each version instead), the search for a regression (see Versions), tests of the last 7 days, speed, gains and
-  setbacks, and what comes next.
+  setbacks, what comes next and the test computer. On a wide screen the list of gains and setbacks stands on the
+  right and shows as many tests as fit beside the rest, otherwise the last 8 below the graph.
 - **Every chart:** pointing at it, tapping it or the arrow keys show the nearest value with its range and games.
   Where one test stands behind it, a click (or "Open the test" in the tooltip) leads there.
 - **SPRT:** LLR curve with both bounds, games, Elo and a rough guess when a bound will be reached; game

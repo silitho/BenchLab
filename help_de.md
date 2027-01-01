@@ -834,7 +834,7 @@ Diagramme:
   Summe der angenommenen SPRT-Tests, das ist eine Obergrenze) mit dem 95-%-Bereich als Band und Releases als
   großen Ringen (ein Umschalter zeigt stattdessen den Schritt je Version), die Rückschritt-Suche (siehe
   Versionen), die Tests der letzten 7 Tage, das Tempo,
-  Gewinne und Rückschritte und was als Nächstes kommt.
+  Gewinne und Rückschritte und was als Nächstes kommt. Auf einem breiten Bildschirm steht die Liste der Gewinne und Rückschritte rechts und zeigt so viele Tests, wie neben den Rest passen, sonst die letzten 8 unter dem Graphen.
 - **Jedes Diagramm:** Darauf zeigen, antippen oder die Pfeiltasten zeigen den nächsten Wert mit Bereich und
   Partien. Steht ein einzelner Test dahinter, führt ein Klick (oder „Test öffnen“ im Hinweisfeld) dorthin.
 - **SPRT:** LLR-Kurve mit beiden Grenzen, Partien, Elo und eine grobe Schätzung, wann eine Grenze
