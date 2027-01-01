@@ -107,6 +107,7 @@ changing something:
 | `test_tournament.py` | round robin, standings, crosstable, tournament page |
 | `test_cup.py` | knockout and Swiss tournaments, settings per engine, Polyglot books, the form "New tournament" |
 | `test_go.py` | Go matches of sigo-match, their pages |
+| `test_gocup.py` | Go tournaments, separate engine folders, the form for Go |
 | `test_names.py` | titles and engine names the pages show |
 | `test_tools.py` | calibration, rating levels, time control by speed, Chess960 and the other tools, dashboard views |
 | `test_icons.py` | the tab and home screen icons of the pages |
@@ -669,8 +670,8 @@ With `--allow-control` the tournament page has a form for all four kinds. A brow
 can use it at once, another device needs the token (see [The token](#the-token)); without it the page says how to
 pair the device. It offers
 
-- as engines the executable files in the folder `engines/` of the test folder (`[paths] engines`
-  changes it); you tap them in the order you want, the first one is the engine under test;
+- as engines the executable files in `engines/chess/` or directly in `engines/` of the test folder
+  (`[paths] engines` changes the folder `engines/`); you tap them in the order you want, the first one is the engine under test;
 - as openings the built-in ones and the `.bin` books in `books/`;
 - time control, games at the same time, threads, hash and settings per engine;
 - the rules that end a game early (resign, draw), and Syzygy tables if `[paths] tablebases` is set.
@@ -678,6 +679,10 @@ pair the device. It offers
 "Start now" is refused while something else tests or measures. "Add to the queue" prepares the run; it
 waits under "Tests" like every prepared run. If the computer is busy at that moment, the time control is
 not scaled to its speed. The page accepts no other paths and uploads nothing.
+
+With engines in `engines/go/` the form has a switch Schach | Go. For Go it offers board, komi, time
+control, openings (`.sgf` and `.txt` files in `books/`) and an own time control per engine; see
+[Go tournaments](#go-tournaments).
 
 ### What the page shows
 
@@ -722,7 +727,7 @@ bounds and a gauntlet. If the test folder holds Go matches only, the pages leave
 the archive, and on the dashboard the Elo, speed and chart cards. The dashboard view "Games" lists the finished
 Go games of every match; a number opens the replay. The queue view,
 "Next" and the queue card are shown when a Go match is waiting. In the view "Games" the finished games of a Go match are replayed on a Go board, move by move, with
-captured stones and the time per move, also as a curve (Black upwards). The win rate curve needs [an engine that evaluates](#win-rates-of-go-games). No SGF download there; `sigo-match --sgf` writes those. Go matches are [in the queue](#go-matches-in-the-queue), but not in the
+captured stones and the time per move, also as a curve (Black upwards). The win rate curve needs [an engine that evaluates](#win-rates-of-go-games). The tournament page offers the games of a tournament as SGF, for runs started by BenchLab; others write them with `sigo-match --sgf`. Go matches are [in the queue](#go-matches-in-the-queue), but not in the
 archive or the messages.
 
 The dashboard shows one game at a time and never adds the figures of Go to those of chess. The switch "Chess | Go" of the header chooses the game (see [Chess or Go](#chess-or-go)). For Go:
@@ -738,6 +743,43 @@ The dashboard shows one game at a time and never adds the figures of Go to those
   not count, because they do not say which program played.
 
 - **SPSA** and **Bayes:** the tunings of [`gotune.py`](#tuning-the-go-engine-of-sigo).
+
+### Go tournaments
+
+The same four kinds of tournament exist for Go. A Go engine is a program that speaks GTP, or a start
+script for one; `sigo-match` plays the games (`[paths] sigo_match` in `benchlab.ini`, else from the PATH).
+Put the engines into `engines/go/`, for example a file `engines/go/sigo`:
+
+```sh
+#!/bin/sh
+exec /path/to/sigo --playouts 2000
+```
+
+Make it executable (`chmod +x`). The path must not contain spaces. Start a tournament with the form
+"New tournament" (switch Schach | Go) or on the command line:
+
+```sh
+python3 ~/benchlab/sprt/gomatch.py tournament engines/go/a engines/go/b engines/go/c --knockout
+```
+
+| Option of `gomatch.py tournament` | Default | Meaning |
+| :-- | :-- | :-- |
+| `--gauntlet`, `--knockout`, `--swiss ROUNDS` | round robin | kind of tournament |
+| `--games` | 2, knockout 4 | games per pairing or match, even: every opening with both colours |
+| `--size` | 9 | board: 9, 13 or 19 |
+| `--komi` | 7.5 | komi |
+| `--time` | `st=1` | `st=S` per move, `MAIN+INCREMENT`, `MAIN,PERIOD,STONES` or `byoyomi:MAIN,PERIOD,N`, whole seconds |
+| `--set ENGINE:tc=TIME` | | own time control of one engine |
+| `--openings`, `--opening-plies` | random | text file, SGF file or folder of SGF files |
+| `--concurrency` | half the cores | games at the same time |
+| `--sigo-match` | `benchlab.ini`, PATH | the program that plays |
+| `--config`, `--name`, `--title`, `--text`, `--runs` | | as for the other commands |
+| `--dry-run` | | prepare only; the run waits in the queue |
+
+`gomatch.py resume` and `gomatch.py stop` with the run folder continue and stop it; a finished game is
+not played again. The rules are Chinese. GTP does not pass them on, so every engine has to set its rules
+and resigns on its own, in its start script. The tournament page shows progress, standings, crosstable,
+bracket or rounds, the games with replay, and offers them as SGF.
 
 ## Dashboards
 
@@ -1183,6 +1225,7 @@ Rules:
 | `[paths] opening_names` | empty | page | named positions for the opening balance: a TSV file of `lichess-org/chess-openings`, or lines `{"ECO", "name", "moves"},` |
 | `[paths] openings` | empty | `sprt.py` | EPD file instead of `sprt/openings.epd` |
 | `[paths] engines` | `engines` | page | folder with the engines the form "New tournament" offers |
+| `[paths] sigo_match` | empty | `gomatch.py`, page | the program that plays Go, else `sigo-match` from the PATH |
 | `[paths] tablebases` | empty | page | folder with Syzygy tables for that form |
 | `[paths] runs` | empty | `sprt.py` | folder for runs instead of `runs/` below the current folder |
 | `[reference] <engine name>` | none | page | rating of an opponent, for the current Elo |

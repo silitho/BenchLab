@@ -211,6 +211,45 @@ class GoRun:
         moves = sum(lengths) / len(lengths) if lengths else (size if isinstance(size, int) else 9) ** 2
         return sum(c[1] for c in self.clock.values()) / timed * moves
 
+    def latest(self, count=20):
+        """The latest finished games for the tournament page, in the form of the chess ones."""
+        return [{"n": n, "white": g["black"], "black": g["white"], "result": g["result"]}
+                for n, g in list(self.games.items())[::-1][:count]]
+
+    def sgf(self, number=None):
+        """The records sigo-match (or gocup.py) saved in sgf/: all as one SGF collection, or one game."""
+        folder = os.path.join(self.folder, "sgf")
+        try:
+            names = ["%06d.sgf" % number] if number is not None else \
+                sorted(n for n in os.listdir(folder) if n.endswith(".sgf"))
+        except OSError:
+            return None
+        out = []
+        for name in names:
+            try:
+                with open(os.path.join(folder, name), "rb") as f:
+                    out.append(f.read().rstrip(b"\n") + b"\n")
+            except OSError:
+                return None
+        return b"".join(out) or None
+
+    def run_info(self):
+        try:
+            with open(os.path.join(self.folder, "run.json"), encoding="utf-8") as f:
+                info = json.load(f)
+            return info if isinstance(info, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def expected_end(self):
+        """When the last game is likely to end, from the pace since the start; None if that is unknown."""
+        info, summary = self.run_info(), self.summary(True)
+        started, played, total = info.get("started"), summary["played"], summary["total"]
+        new = played - info.get("games_before", 0)
+        if not started or not total or new <= 0 or total <= played or time.time() <= started:
+            return None
+        return time.time() + (total - played) * (time.time() - started) / new
+
     def rows(self):
         """The finished games for the list of the replay."""
         return [{"n": n, "white": g["white"], "black": g["black"], "result": g["result"]}
@@ -468,7 +507,7 @@ class GoMatches:
                         "running": key in running, "changed": changed, "played": played, "total": total,
                         "stats": {"games": played}, "verdict": run.verdict, "pace": pace, "timing": timing,
                         "go": True, "size": run.start.get("size"), "per_game": run.pace_of_games(),
-                        "concurrency": gomatch.plan(info["sigo"])["concurrency"] if info.get("sigo") else None,
+                        "concurrency": gomatch.planned(info)["concurrency"] if info.get("sigo") else None,
                         "sprt_on": bool(run.start.get("sprt"))})
         return out
 

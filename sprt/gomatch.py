@@ -5,7 +5,10 @@
     python3 sprt/gomatch.py resume runs/change_20261229_120000
     python3 sprt/gomatch.py stop runs/change_20261229_120000
 
-"prepare" writes run.json into a new folder and starts nothing; queuerun.py and the page start such a
+    python3 sprt/gomatch.py tournament engines/go/a engines/go/b engines/go/c --knockout   # or --swiss 3
+
+"tournament" needs only the engines (round robin; --gauntlet, --knockout, --swiss ROUNDS) and starts at
+once, with --dry-run it only prepares. "prepare" writes run.json into a new folder and starts nothing; queuerun.py and the page start such a
 run in the order of the queue. "resume" adds --state and --events, so that a stopped match goes on
 where it was. Relative paths in the command are meant from the folder "prepare" was called in."""
 
@@ -19,7 +22,11 @@ import subprocess
 import sys
 import time
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.dirname(HERE))
+import benchlab_config  # noqa: E402
+import cupplan  # noqa: E402
 import jsonout  # noqa: E402
 
 OWN = ("--state", "--events")  # "resume" sets these itself
@@ -59,6 +66,14 @@ def plan(command):
             "size": number("--size", 9), "sprt": not kind and "--no-sprt" not in value, "time": clock}
 
 
+def planned(info):
+    """plan() of a run: a knockout or Swiss tournament has its own number of games."""
+    out = plan(info["sigo"])
+    if info.get("cup"):
+        out.update(games=cupplan.planned_games(info["cup"]), concurrency=info.get("concurrency") or 1, sprt=False)
+    return out
+
+
 def read(folder):
     """run.json of a Go run, or None if the folder is none."""
     try:
@@ -87,6 +102,16 @@ def pairs_played(folder):
     try:
         with open(os.path.join(folder, "state.txt"), "rb") as f:
             return max(0, f.read().count(b"\n") - 1)
+    except OSError:
+        return 0
+
+
+def games_played(folder, info):
+    if not info.get("cup"):
+        return 2 * pairs_played(folder)
+    try:
+        with open(os.path.join(folder, "results.ndjson"), "rb") as f:
+            return f.read().count(b"\n")
     except OSError:
         return 0
 
@@ -126,10 +151,14 @@ def resume(a):
         raise ValueError("not a Go run: " + a.folder)
     if running_pid(folder):
         raise ValueError("already running: " + a.folder)
-    info.update(started=time.time(), games_before=2 * pairs_played(folder))
+    info.update(started=time.time(), games_before=games_played(folder, info))
     write(folder, info)
-    command = info["sigo"] + ["--state", os.path.join(folder, "state.txt"),
-                              "--events", os.path.join(folder, "events.ndjson")]
+    events = os.path.join(folder, "events.ndjson")
+    if info.get("cup"):
+        command = [sys.executable, os.path.join(HERE, "gocup.py"), "run", events]
+    else:
+        command = info["sigo"] + ([] if "--sgf" in info["sigo"] else ["--sgf", os.path.join(folder, "sgf")]) \
+            + ["--state", os.path.join(folder, "state.txt"), "--events", events]
     output = os.path.join(folder, "output.txt")
     with open(output, "ab") as out:
         at = out.tell()
@@ -164,6 +193,88 @@ def stop(a):
     raise ValueError("sigo-match (process %d) did not end within 30 s" % pid)
 
 
+def time_value(value):
+    """The --time of sigo-match for "st=S", "G+B" (Fischer), "G,P,S" or "byoyomi:G,P,N"; whole seconds."""
+    n = r"\d{1,6}"
+    m = re.fullmatch(r"st=(%s)" % n, value)
+    if m and int(m.group(1)):
+        return "0,%d,1" % int(m.group(1))
+    m = re.fullmatch(r"(%s)\+(%s)" % (n, n), value)
+    if m and int(m.group(1)):
+        return "fischer:%s,%s" % m.groups()
+    if re.fullmatch(r"(byoyomi:)?%s,%s,%s" % (n, n, n), value):
+        return value
+    raise ValueError("--time wants st=SECONDS, MAIN+INCREMENT, MAIN,PERIOD,STONES or byoyomi:MAIN,PERIOD,N "
+                     "in whole seconds, not " + value)
+
+
+def tournament(a):
+    config = benchlab_config.load(a.config)
+    program = a.sigo_match or config.get("paths", "sigo_match") or benchlab_config.which("sigo-match")
+    program = program and shutil.which(program)
+    if not program:
+        raise ValueError("sigo-match not found; set [paths] sigo_match in benchlab.ini or use --sigo-match")
+    paths = [os.path.abspath(shutil.which(e) or e) for e in a.engines]
+    for path in paths:
+        if not os.access(path, os.X_OK) or not os.path.isfile(path):
+            raise ValueError("cannot be run: " + path)
+        if re.search(r"\s", path):
+            raise ValueError("sigo-match takes no path with spaces: " + path)
+    names = [os.path.basename(p) for p in paths]
+    if len(names) < 3:
+        raise ValueError("a tournament needs three or more engines")
+    if len(set(names)) != len(names):
+        raise ValueError("two engines have the same file name")
+    kind = "knockout" if a.knockout else "swiss" if a.swiss is not None else "gauntlet" if a.gauntlet else "roundrobin"
+    games = a.games if a.games is not None else 4 if kind == "knockout" else 2
+    if games < 2 or games % 2:
+        raise ValueError("--games is the number of games per pairing or match: even and at least 2")
+    if kind == "knockout" and len(names) > 64:
+        raise ValueError("a knockout has 3 to 64 engines")
+    if kind == "swiss" and not 1 <= a.swiss <= cupplan.swiss_rounds_limit(len(names)):
+        raise ValueError("--swiss wants 1 to %d rounds for %d engines" % (len(names) - 1, len(names)))
+    if not re.fullmatch(r"[\w.-]+", a.name):
+        raise ValueError("--name may contain letters, digits, '.', '_' and '-' only")
+    engines = {n: ["name=" + n, "cmd=" + p] for n, p in zip(names, paths)}
+    for setting in a.set or ():
+        path, _, value = setting.rpartition(":tc=")
+        name = os.path.basename(path)
+        if name not in engines:
+            raise ValueError("--set wants ENGINE:tc=TIME for an engine of the tournament, not " + setting)
+        engines[name].append("tc=" + time_value(value))
+    options = ["--size", str(a.size), "--komi", "%g" % a.komi, "--rules", "chinese", "--time", time_value(a.time)]
+    if a.openings:
+        if not os.path.exists(a.openings):
+            raise ValueError("no such openings: " + a.openings)
+        options += ["--openings", os.path.abspath(a.openings)]
+        if a.opening_plies:
+            options += ["--opening-plies", str(a.opening_plies)]
+    concurrency = a.concurrency or max(1, (os.cpu_count() or 2) // 2)
+    command = [os.path.abspath(program)]
+    for name in names:
+        command += ["--engine"] + engines[name]
+    command += options
+    info = {"title": a.title or a.name, "text": a.text, "cwd": os.getcwd()}
+    if kind in ("knockout", "swiss"):
+        # seeded by the ratings of [reference]; the others follow in the order named (SPEC KO-2)
+        rating = config.ratings()
+        seeds = sorted(names, key=lambda n: (-rating.get(n.lower(), float("-inf")), names.index(n)))
+        info.update(cup={"kind": kind, "seeds": seeds, "games": games, "rounds": a.swiss or 0},
+                    engines=engines, options=options, concurrency=concurrency)
+        command += ["--concurrency", str(concurrency)]
+    else:
+        command += ["--tournament", kind, "--rounds", str(games // 2), "--concurrency", str(concurrency)]
+    info["sigo"] = command
+    folder = os.path.abspath(os.path.join(a.runs, "%s_%s" % (a.name, time.strftime("%Y%m%d_%H%M%S"))))
+    os.makedirs(folder)
+    write(folder, info)
+    print("Folder: " + os.path.relpath(folder))
+    jsonout.add(folder=folder)
+    if a.dry_run:
+        return 0
+    return resume(argparse.Namespace(folder=folder, settle=2))
+
+
 def main():
     p = argparse.ArgumentParser(description="Prepare, start and stop Go matches of sigo-match.")
     sub = p.add_subparsers(dest="action", required=True)
@@ -173,13 +284,34 @@ def main():
     s.add_argument("--text", help="what is being tested")
     s.add_argument("--runs", default="runs", help="folder of the runs")
     s.add_argument("command", nargs=argparse.REMAINDER, help="-- sigo-match and its options")
+    s = sub.add_parser("tournament", help="a tournament of three or more engines")
+    s.add_argument("engines", nargs="+", help="programs that speak GTP; the first is the engine under test")
+    kind = s.add_mutually_exclusive_group()
+    kind.add_argument("--gauntlet", action="store_true", help="the first engine against all others")
+    kind.add_argument("--knockout", action="store_true", help="matches in rounds, the loser is out")
+    kind.add_argument("--swiss", type=int, metavar="ROUNDS", help="Swiss system over this many rounds")
+    s.add_argument("--games", type=int, help="games per pairing or match, even (2, knockout 4)")
+    s.add_argument("--size", type=int, choices=(9, 13, 19), default=9)
+    s.add_argument("--komi", type=float, default=7.5)
+    s.add_argument("--time", default="st=1", help="st=S, MAIN+INCREMENT, MAIN,PERIOD,STONES, byoyomi:MAIN,PERIOD,N")
+    s.add_argument("--set", action="append", metavar="ENGINE:tc=TIME", help="own time control of one engine")
+    s.add_argument("--openings", help="text file, SGF file or folder of SGF files")
+    s.add_argument("--opening-plies", type=int)
+    s.add_argument("--concurrency", type=int, help="games at the same time (half the cores)")
+    s.add_argument("--sigo-match", help="default: benchlab.ini, then PATH")
+    s.add_argument("--config", help="benchlab.ini to read")
+    s.add_argument("--name", default="tournament", help="name of the run folder")
+    s.add_argument("--title", help="shown on the pages; default: the name")
+    s.add_argument("--text", help="what is being tested")
+    s.add_argument("--runs", default="runs", help="folder of the runs")
+    s.add_argument("--dry-run", action="store_true", help="prepare only")
     for name, text in (("resume", "start or continue a run"), ("stop", "stop a running run")):
         s = sub.add_parser(name, help=text)
         s.add_argument("folder")
         if name == "resume":
             s.add_argument("--settle", type=float, default=2, help="seconds to wait for an error at the start")
     a = p.parse_args()
-    return {"prepare": prepare, "resume": resume, "stop": stop}[a.action](a)
+    return {"prepare": prepare, "tournament": tournament, "resume": resume, "stop": stop}[a.action](a)
 
 
 if __name__ == "__main__":

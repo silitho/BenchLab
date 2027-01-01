@@ -21,7 +21,7 @@ TRASH = ".geloescht"  # hidden, so that no page lists what is in it
 RESULTS = {"sprt": ("output.txt", "games.pgn", "fastchess.log", "events.ndjson", "monitor.log", "confirm.log",
                     "summary.txt", "pid", "state.json",
                     ".games"),
-           "go": ("output.txt", "events.ndjson", "state.txt", "pid")}
+           "go": ("output.txt", "events.ndjson", "state.txt", "pid", "results.ndjson", "sgf", ".pairs")}
 
 
 class Control:

@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.45.3. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.46.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 State (31.12.2026): every statement is implemented except those marked *planned*, which are specified
@@ -110,7 +110,7 @@ distributing games over several computers.
 
 ## Knockout tournaments (KO)
 
-BenchLab seeds, draws and scores; fastchess only plays the single matches. Chess only.
+BenchLab seeds, draws and scores; fastchess only plays the single matches. For Go see GOCUP.
 
 - KO-1 `tournament ENGINE ENGINE ENGINE … --knockout` starts a knockout of 3 to 64 engines; the first
   one named is the engine under test. The match options of `start` apply. `--games` is the number of
@@ -158,7 +158,8 @@ BenchLab seeds, draws and scores; fastchess only plays the single matches. Chess
   no form and the server refuses the request (DASH-13, DASH-14). A device without the token sees how to
   pair it instead of the form. **[✓ 0.45.0 · ME-951, 0.45.2 · ME-966]**
 - FORM-2 The engines offered are the executable files in the folder `engines/` of the test folder
-  (`[paths] engines` changes it, relative to the configuration file it stands in). The page takes no other path and uploads nothing; the server accepts
+  (`[paths] engines` changes it, relative to the configuration file it stands in): those of chess are in
+  `engines/chess/` or directly in `engines/`, those of Go in `engines/go/` (FORM-7). The page takes no other path and uploads nothing; the server accepts
   names from that list only. The first engine chosen is the engine under test, and the form shows which. **[✓ 0.45.0 · ME-951, 0.45.1 · ME-963]**
 - FORM-3 The form says before the start how many rounds and games come out. The server checks every
   value as `sprt.py` does (SPRT-2) and within limits, passes it as a single argument without a shell,
@@ -170,6 +171,16 @@ BenchLab seeds, draws and scores; fastchess only plays the single matches. Chess
 - FORM-6 The form sets the rules that end a game early (SPRT-19): resign (moves, score) or off, draw
   (from move, moves, score) or off, preset to the defaults of `start`; and Syzygy tables (SPRT-10) on or
   off, using the folder `[paths] tablebases`. Without that folder the switch is not offered. **[✓ 0.45.0 · ME-955]**
+
+- FORM-7 Chess and Go have separate engine folders. With at least one engine in `engines/go/` the form
+  has a switch Schach | Go. A chess tournament offers only chess engines, a Go tournament only Go
+  engines; an engine in `engines/chess/` goes before one of the same name directly in `engines/`. **[✓ 0.46.0 · ME-964]**
+- FORM-8 For Go the form has name, kind, engines, rounds (Swiss only), games per pairing or match (even,
+  2 by default, knockout 4), board (9, 13, 19), komi (7.5), time control (`st=S`, `MAIN+INCREMENT`,
+  `MAIN,PERIOD,STONES` or `byoyomi:MAIN,PERIOD,N`, whole seconds, `st=1` by default), openings (SGF and
+  text files of `books/`, else random ones) with their depth, games at the same time and per engine an own
+  time control. The rules are Chinese. There is no hash, no threads and no adjudication; every engine
+  sets its rules in its own start script. "Add to the queue" and "Start now" work as for chess (FORM-4). **[✓ 0.46.0 · ME-964]**
 
 ## Settings per engine (SET)
 
@@ -265,6 +276,26 @@ For round robin, gauntlet, knockout and Swiss tournaments; a book of a single en
   DASH-16. Without one it is the difference to the opponent of the newest match with at least 40 games
   against it, named as such, with the Elo and range of that match; no value if every point went one way.
   **[✓ 0.42.1 · ME-923]**
+
+## Go tournaments (GOCUP)
+
+A Go engine is a program that speaks GTP, or a start script for one. `sigo-match` plays the games
+(`[paths] sigo_match`, else from the PATH); SiGo is used as it is.
+
+- GOCUP-1 `gomatch.py tournament ENGINE ENGINE ENGINE …` starts a round robin, with `--gauntlet` a
+  gauntlet of the first engine, both played by one `sigo-match`; `--dry-run` prepares only. The number of
+  games per pairing or match is even, as every opening is played with both colours. **[✓ 0.46.0 · ME-964]**
+- GOCUP-2 `--knockout` and `--swiss ROUNDS` follow KO-1 to KO-4 and SWISS-1, 2, 4 and 5; the first mover
+  of KO and SWISS is Black. A jigo is a draw. Each pair of games has its own opening. **[✓ 0.46.0 · ME-964]**
+- GOCUP-3 The tournament is one run in the queue with duration, start, stop, continue, reset and delete
+  like any Go run. A finished game is never played again after a stop; the one missing game of a pair
+  is played alone. The run ends with an error if `sigo-match` gives no result. **[✓ 0.46.0 · ME-964]**
+- GOCUP-4 The tournament page shows a Go tournament like a chess one: progress and expected end, the
+  games being played, standings and crosstable (GO-5), the latest finished games with replay; knockout
+  and Swiss as TOURN-8 and 9 with Black named first. The games of a run are saved as SGF and can be
+  downloaded from the page. **[✓ 0.46.0 · ME-964]**
+- GOCUP-5 The games count for the Go rating list, opponents and strength as those of every Go match
+  (GO-11, GO-17). **[✓ 0.46.0 · ME-964]**
 
 ## Queue order (QUEUE)
 - QUEUE-1 With `--allow-control` a waiting test can be moved one place up or down, or to the top or the end; the order is

@@ -4,13 +4,16 @@ argument, without a shell; only names of the test folder's own files are taken."
 
 import os
 import re
+import shutil
 import subprocess
 import sys
 
 import control
 import queuerun
+import benchlab_config  # found through the path control sets up
 
 SPRT = control.SPRT
+GOMATCH = control.GOMATCH
 KINDS = ("roundrobin", "gauntlet", "knockout", "swiss")
 TC = re.compile(r"(\d{1,6}(\.\d{1,3})?\+\d{1,4}(\.\d{1,3})?|st=\d{1,5}(\.\d{1,3})?)")
 NAME = re.compile(r"[\w.-]{1,40}")
@@ -38,8 +41,28 @@ def engine_folder(root, config):
     return config.get("paths", "engines") or os.path.join(root, "engines")
 
 
-def engines(root, config):
-    return listed(engine_folder(root, config), lambda path: os.access(path, os.X_OK))
+def engine_files(root, config, game="chess"):
+    """{name: path} of the engines of one game: engines/chess/ or engines/go/. What lies directly in
+    engines/ counts as chess; a file of the same name in engines/chess/ goes before it."""
+    base, out = engine_folder(root, config), {}
+    for folder in ([base] if game == "chess" else []) + [os.path.join(base, game)]:
+        for name in listed(folder, lambda path: os.access(path, os.X_OK)):
+            out[name] = os.path.join(folder, name)
+    return dict(sorted(out.items(), key=lambda kv: kv[0].lower()))
+
+
+def engines(root, config, game="chess"):
+    return list(engine_files(root, config, game))
+
+
+def go_books(root):
+    """Openings for Go in books/: SGF files and text files with one line of moves each."""
+    return listed(os.path.join(root, "books"), lambda path: path.lower().endswith((".sgf", ".txt")))
+
+
+def sigo_match(config):
+    program = config.get("paths", "sigo_match") or benchlab_config.which("sigo-match")
+    return shutil.which(program) if program else None
 
 
 def books(root):
@@ -60,9 +83,14 @@ def options(root, config):
         fast = max(1, int(out.stdout))
     except (OSError, ValueError):
         fast = max(1, cores // 2)
-    return {"engines": engines(root, config), "books": books(root), "tablebases": tablebases(config) is not None,
-            "defaults": {"tc": "10+0.1", "concurrency": fast, "hash": 16, "threads": 1,
-                         "resign": [3, 600], "draw": [40, 8, 10]}}
+    out = {"engines": engines(root, config), "books": books(root), "tablebases": tablebases(config) is not None,
+           "defaults": {"tc": "10+0.1", "concurrency": fast, "hash": 16, "threads": 1,
+                        "resign": [3, 600], "draw": [40, 8, 10]}}
+    go = engines(root, config, "go")
+    if go:
+        out["go"] = {"engines": go, "books": go_books(root), "ready": sigo_match(config) is not None,
+                     "defaults": {"tc": "st=1", "concurrency": fast, "size": 9, "komi": 7.5}}
+    return out
 
 
 def number(value, low, high, de, en):
@@ -82,8 +110,20 @@ def time_control(value, de, en):
     return value
 
 
-def arguments(root, config, data):
-    """The arguments of "sprt.py tournament" for the values of the form; Wrong names a bad one."""
+GO_TC = re.compile(r"st=0*[1-9]\d{0,4}|0*[1-9]\d{0,5}\+\d{1,4}|(byoyomi:)?\d{1,6},\d{1,6},\d{1,6}")
+
+
+def go_time(value, de, en):
+    value = str(value).strip()
+    if not GO_TC.fullmatch(value):
+        raise Wrong("%s: st=Sekunden je Zug, Grundzeit+Zugabe, Grundzeit,Periode,Steine oder byoyomi:G,P,N "
+                    "(ganze Sekunden)" % de,
+                    "%s: st=seconds per move, main+increment, main,period,stones or byoyomi:G,P,N (whole seconds)" % en)
+    return value
+
+
+def common(data):
+    """(kind, name, chosen engine entries) of the values of the form, not yet checked against the folder."""
     if not isinstance(data, dict):
         raise Wrong("Keine Angaben", "No values")
     kind = data.get("kind")
@@ -93,21 +133,76 @@ def arguments(root, config, data):
     if not NAME.fullmatch(name):
         raise Wrong("Name: höchstens 40 Buchstaben, Ziffern, Punkt, Strich und Unterstrich, ohne Leerzeichen",
                     "Name: at most 40 letters, digits, dots, hyphens and underscores, no spaces")
-    chosen = data.get("engines")
-    offered, folder = engines(root, config), engine_folder(root, config)
+    return kind, name, data.get("engines")
+
+
+def check_engines(chosen, offered):
     if not isinstance(chosen, list) or not all(isinstance(e, dict) and e.get("name") in offered for e in chosen):
         raise Wrong("Nur Engines aus der Liste sind möglich", "Only engines from the list can be used")
     names = [e["name"] for e in chosen]
     if len(set(names)) != len(names):
         raise Wrong("Jede Engine nur einmal wählen", "Choose every engine once")
-    n = len(names)
-    if not 3 <= n <= 64:
+    if not 3 <= len(names) <= 64:
         raise Wrong("3 bis 64 Engines wählen", "Choose 3 to 64 engines")
+    return names
+
+
+def go_arguments(root, config, config_path, data):
+    """The arguments of "gomatch.py tournament" for the values of the form; Wrong names a bad one."""
+    kind, name, chosen = common(data)
+    files = engine_files(root, config, "go")
+    names = check_engines(chosen, files)
+    if not sigo_match(config):
+        raise Wrong("sigo-match nicht gefunden: [paths] sigo_match in benchlab.ini eintragen",
+                    "sigo-match not found: set [paths] sigo_match in benchlab.ini")
+    games = number(data.get("games"), 2, 1000, "Partien", "Games")
+    if games % 2:
+        raise Wrong("Partien: eine gerade Zahl (jede Eröffnung mit beiden Farben)",
+                    "Games: an even number (each opening with both colours)")
+    args = [files[e] for e in names]
+    if kind == "swiss":
+        args += ["--swiss", str(number(data.get("rounds"), 1, len(names) - 1, "Runden", "Rounds"))]
+    elif kind != "roundrobin":
+        args.append("--" + kind)
+    size = number(data.get("size", 9), 9, 19, "Brett", "Board")
+    if size not in (9, 13, 19):
+        raise Wrong("Brett: 9, 13 oder 19", "Board: 9, 13 or 19")
+    komi = str(data.get("komi", 7.5)).strip().replace(",", ".")
+    if not re.fullmatch(r"-?\d{1,3}(\.\d)?", komi):
+        raise Wrong("Komi: eine Zahl wie 7.5", "Komi: a number such as 7.5")
+    args += ["--name", name, "--games", str(games), "--size", str(size), "--komi", komi,
+             "--time", go_time(data.get("tc"), "Bedenkzeit", "Time control"),
+             "--concurrency", str(number(data.get("concurrency"), 1, 256, "Partien gleichzeitig",
+                                         "Games at the same time")),
+             "--sigo-match", sigo_match(config)]
+    title = str(data.get("title") or "").strip()
+    if title:
+        args.append("--title=" + title[:80])
+    book = data.get("openings") or ""
+    if book:
+        if book not in go_books(root):
+            raise Wrong("Nur Eröffnungen aus books/ sind möglich", "Only openings from books/ can be used")
+        args += ["--openings", os.path.join(root, "books", book), "--opening-plies",
+                 str(number(data.get("depth", 16), 1, 200, "Buchtiefe", "Book depth"))]
+    for engine in chosen:
+        if engine.get("tc") not in (None, ""):
+            args += ["--set", "%s:tc=%s" % (files[engine["name"]], go_time(engine["tc"], engine["name"], engine["name"]))]
+    if config_path:
+        args += ["--config", config_path]
+    return args
+
+
+def arguments(root, config, data):
+    """The arguments of "sprt.py tournament" for the values of the form; Wrong names a bad one."""
+    kind, name, chosen = common(data)
+    files = engine_files(root, config)
+    names = check_engines(chosen, files)
+    n = len(names)
     games = number(data.get("games"), 1, 1000, "Partien", "Games")
     if kind != "swiss" and games % 2:
         raise Wrong("Partien: eine gerade Zahl (jede Eröffnung mit beiden Farben)",
                     "Games: an even number (each opening with both colours)")
-    args = [os.path.join(folder, e) for e in names]
+    args = [files[e] for e in names]
     if kind == "gauntlet":
         args += ["--gauntlet", "--games", str(games * (n - 1))]
     elif kind == "roundrobin":
@@ -162,15 +257,16 @@ def arguments(root, config, data):
                 raise Wrong("Nur Bücher aus books/ sind möglich", "Only books from books/ can be used")
             own.append("book=" + os.path.join(root, "books", engine["book"]))
         if own:
-            args += ["--set", "%s:%s" % (os.path.join(folder, engine["name"]), ",".join(own))]
+            args += ["--set", "%s:%s" % (files[engine["name"]], ",".join(own))]
     return args
 
 
 def create(root, config, config_path, data, start):
     """Prepares the tournament (start false: it waits in the queue) or starts it. Returns
     {"done", "run" or "message": {"de", "en"}}."""
+    go = isinstance(data, dict) and data.get("game") == "go"
     try:
-        args = arguments(root, config, data)
+        args = go_arguments(root, config, config_path, data) if go else arguments(root, config, data)
     except Wrong as e:
         return {"done": False, "message": e.text}
     busy = queuerun.busy(root)
@@ -179,9 +275,10 @@ def create(root, config, config_path, data, start):
                                            "en": "The computer is busy: " + busy}}
     if not start:
         args.append("--dry-run")
-        if busy:  # measuring the speed now would disturb what runs, and give a wrong figure
+        if busy and not go:  # measuring the speed now would disturb what runs, and give a wrong figure
             args.append("--no-scale")
-    command = [sys.executable, SPRT] + (["--config", config_path] if config_path else []) + ["tournament"] + args
+    command = [sys.executable, GOMATCH, "tournament"] + args if go else \
+        [sys.executable, SPRT] + (["--config", config_path] if config_path else []) + ["tournament"] + args
     try:
         p = subprocess.run(command, cwd=root, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                            errors="replace", timeout=TIMEOUT)
@@ -192,4 +289,4 @@ def create(root, config, config_path, data, start):
         text = (p.stderr.strip() or p.stdout.strip())[-600:]
         return {"done": False, "message": {"de": text, "en": text}}
     return {"done": True, "run": os.path.relpath(os.path.realpath(os.path.join(root, folder.group(1))), root),
-            "unscaled": not start and bool(busy)}
+            "unscaled": not start and not go and bool(busy)}

@@ -2,6 +2,13 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.46.0 (2027-01-01)
+
+- Go tournaments: `gomatch.py tournament` with round robin, gauntlet, knockout and Swiss system; the tournament page shows them like the chess ones, with expected end, bracket or rounds, latest games, replay and SGF download (ME-964).
+- The form "New tournament" has a switch Schach | Go with board, komi, time control and openings for Go (ME-964).
+- Engines of chess and Go have folders of their own, `engines/chess/` and `engines/go/`; what lies directly in `engines/` still counts as chess (ME-964).
+- A Go game opened from another page stays chosen in the replay (ME-964).
+
 ## 0.45.3 (2027-01-01)
 
 - Queue: while a test of the other game runs (Go in the chess view, chess in the Go view), it says so and offers the switch (ME-967).

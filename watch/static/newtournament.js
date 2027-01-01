@@ -27,18 +27,21 @@ const ICONS={roundrobin:'M12 4a8 8 0 1 1-7.5 5.2M4 4v5h5',gauntlet:'M6 12h12M13 
 const icon=path=>{const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path');
   s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');p.setAttribute('d',path);s.append(p);return s};
 
-function build(o){
-  const d=o.defaults,chosen=[],own={};
+// One form for both games (SPEC FORM-7); the switch on top is there if the test computer has Go engines
+function build(all,game){
+  const isGo=game==='go',o=isGo?all.go:all,d=o.defaults,rulesOf=all.defaults, // the adjudication fields are chess
+    chosen=[],own={};
   let kind='roundrobin';
   const name=input('','text',{maxlength:'40',placeholder:'tournament',pattern:'[A-Za-z0-9._\\-]*'});
   const number=(value,attrs)=>input(value,'number',{inputmode:'numeric',...attrs});
+  const size=select([['9','9×9'],['13','13×13'],['19','19×19']]),komi=number(String(d.komi??7.5),{step:'0.5',inputmode:'decimal'});
   const rounds=number('3',{min:'1'}),games=number('2',{min:'2',max:'1000',step:'2'}),tc=input(d.tc),concurrency=number(d.concurrency,{min:'1'}),
     threads=number(d.threads,{min:'1'}),hash=number(d.hash,{min:'1'});
   const openings=select([['',T('Standard-Eröffnungen','Standard openings')],...o.books.map(b=>[b,b])]),depth=number('16',{min:'1',max:'200'});
   const toggle=(text,on)=>{const i=input('','checkbox');i.className='sw';i.checked=on;i.setAttribute('aria-label',text);return i};
   const inline=(value,min,label)=>{const i=number(value,{min:String(min),'aria-label':label});i.className='inline';return i};
-  const resign=toggle(T('Aufgabe','Resign'),true),resignMoves=inline(d.resign[0],1,T('Aufgabe: Züge','Resign: moves')),resignScore=inline(d.resign[1],1,T('Aufgabe: Centipawn','Resign: centipawns'));
-  const draw=toggle(T('Remis','Draw'),true),drawFrom=inline(d.draw[0],0,T('Remis: ab Zug','Draw: from move')),drawMoves=inline(d.draw[1],1,T('Remis: Züge','Draw: moves')),drawScore=inline(d.draw[2],0,T('Remis: Centipawn','Draw: centipawns'));
+  const resign=toggle(T('Aufgabe','Resign'),true),resignMoves=inline(rulesOf.resign[0],1,T('Aufgabe: Züge','Resign: moves')),resignScore=inline(rulesOf.resign[1],1,T('Aufgabe: Centipawn','Resign: centipawns'));
+  const draw=toggle(T('Remis','Draw'),true),drawFrom=inline(rulesOf.draw[0],0,T('Remis: ab Zug','Draw: from move')),drawMoves=inline(rulesOf.draw[1],1,T('Remis: Züge','Draw: moves')),drawScore=inline(rulesOf.draw[2],0,T('Remis: Centipawn','Draw: centipawns'));
   const tb=toggle('Syzygy',false);
   const rule=(box,title,...text)=>el('div','rule',box,el('div','',el('b','',title),el('p','',...text)));
 
@@ -51,6 +54,10 @@ function build(o){
 
   const settingsOf=engine=>{
     if(own[engine])return own[engine].box;
+    if(isGo){ // the engine's own settings belong into its start script; only the clock is set here
+      const f={tc:input('')};
+      const box=el('details','',el('summary','',asis(el('span','',engine)),el('span','first','')),el('div','row',boxed(T('Bedenkzeit','Time control'),f.tc)));
+      own[engine]={box,f};return box}
     const f={threads:number('',{min:'1'}),hash:number('',{min:'1'}),tc:input(''),nodes:number('',{min:'1'}),depth:number('',{min:'1'}),
       book:select([['',T('keins','none')],...o.books.map(b=>[b,b])])};
     const box=el('details','',el('summary','',asis(el('span','',engine)),el('span','first','')),el('div','row',boxed('Threads',f.threads),boxed('Hash',f.hash,'MB'),
@@ -71,7 +78,7 @@ function build(o){
   const tiles=[['roundrobin',T('Rundenturnier','Round robin'),T('jeder gegen jeden','everyone plays everyone')],['gauntlet','Gauntlet',T('eine gegen alle','one against all')],
     ['knockout',T('K.-o.','Knockout'),T('wer verliert, ist raus','the loser is out')],['swiss',T('Schweizer System','Swiss system'),T('gleiche Punkte treffen sich','equal scores meet')]]
     .map(([value,title,text])=>{const b=el('button','kind',icon(ICONS[value]),el('b','',title),el('small','',text));b.type='button';
-      b.onclick=()=>{kind=value;games.value=value==='knockout'?4:2;games.step=value==='swiss'?1:2;games.min=value==='swiss'?1:2;update()};
+      b.onclick=()=>{kind=value;const one=value==='swiss'&&!isGo;games.value=value==='knockout'?4:2;games.step=one?1:2;games.min=one?1:2;update()};
       return {value,b}});
 
   const figure=(value,text)=>el('div','',el('b','',value),el('span','',text));
@@ -97,9 +104,10 @@ function build(o){
 
   const send=async start=>{
     const value=c=>c.value.trim();
-    const data={start,name:value(name),kind,rounds:value(rounds),games:value(games),tc:value(tc),concurrency:value(concurrency),threads:value(threads),hash:value(hash),
-      openings:openings.value,depth:value(depth),resign:resign.checked?[value(resignMoves),value(resignScore)]:null,
-      draw:draw.checked?[value(drawFrom),value(drawMoves),value(drawScore)]:null,tb:tb.checked,
+    const data={start,game,name:value(name),kind,rounds:value(rounds),games:value(games),tc:value(tc),concurrency:value(concurrency),
+      openings:openings.value,depth:value(depth),
+      ...isGo?{size:value(size),komi:value(komi)}:{threads:value(threads),hash:value(hash),resign:resign.checked?[value(resignMoves),value(resignScore)]:null,
+        draw:draw.checked?[value(drawFrom),value(drawMoves),value(drawScore)]:null,tb:tb.checked},
       engines:chosen.map(e=>({name:e,...Object.fromEntries(Object.entries(own[e].f).map(([k,c])=>[k,value(c)]).filter(([,v])=>v))}))};
     buttons.forEach(b=>b.disabled=true);message.textContent=T('Wird vorbereitet … Das kann eine Weile dauern.','Preparing … this can take a while.');
     try{
@@ -109,22 +117,32 @@ function build(o){
       if(!out.done){message.textContent=out.message[LANG];return}
       message.textContent=(start?T('Das Turnier läuft.','The tournament is running.'):T('Das Turnier steht in der Warteschlange unter „Tests“.','The tournament is waiting in the queue under "Tests".'))
         +(out.unscaled?' '+T('Der Rechner ist beschäftigt, die Bedenkzeit wird nicht an sein Tempo angepasst.','The computer is busy, so the time control is not scaled to its speed.'):'');
-      if(start)location.hash=encodeURIComponent(out.run);
+      if(start){
+        // the page shows one game at a time; go to the one of the new tournament
+        let stored='chess';try{stored=localStorage.getItem('game')==='go'?'go':'chess';localStorage.setItem('game',game)}catch(e){}
+        location.hash=encodeURIComponent(out.run);if(stored!==game)location.reload();
+      }
     }catch(e){message.textContent=T('Keine Verbindung zum Testrechner.','No connection to the test computer.')}
     finally{buttons.forEach(b=>b.disabled=false)}
   };
   const buttons=[[T('In die Warteschlange','Add to the queue'),false,'btn queueit'],[T('Jetzt starten','Start now'),true,'btn go']].map(([text,start,cls])=>{const b=el('button',cls,text);b.type='button';b.onclick=()=>send(start);return b});
 
   const section=(n,title,...content)=>el('section','sec',el('h3','',el('i','',n),title),el('div','',...content));
+  const games_=all.go?el('div','gamesel formgame',...[['chess',T('Schach','Chess')],['go','Go']].map(([id,text])=>{
+    const b=el('button','',text);b.type='button';b.setAttribute('aria-pressed',String(id===game));b.onclick=()=>{if(id!==game){build(all,id);$('new').firstChild.open=true}};return b})):null;
+  const time=boxed(T('Bedenkzeit','Time control'),tc,isGo?null:T('Sek.','sec'));
   const card=el('details','card newform',
     el('summary','',el('div','',el('h2','',T('Neues Turnier','New tournament')),el('p','',T('Art wählen, Engines antippen, starten.','Choose the kind, tap the engines, start.')))),
-    el('div','namerow',boxed('Name',name)),
+    el('div','namerow',games_,boxed('Name',name)),
     section(1,T('Turnierart','Kind'),el('div','kinds',...tiles.map(t=>t.b))),
     section(2,'Engines',...(o.engines.length?[engineList,el('div','hint',el('span','',T('Die Zahl ist die Reihenfolge. Nummer 1 ist die geprüfte Engine.','The number is the order. Number 1 is the engine under test.')),more),settings]
-      :[el('p','dim',T('Keine Engines gefunden. Ausführbare Programme in den Ordner engines/ des Testordners legen.','No engines found. Put executable programs into the folder engines/ of the test folder.'))])),
-    section(3,T('Partien','Games'),el('div','row',roundsField,gamesField,boxed(T('Bedenkzeit','Time control'),tc,T('Sek.','sec')),openingsField,depthField,
-      stepper(concurrency,T('Gleichzeitig','At the same time')),stepper(threads,'Threads'),boxed('Hash',hash,'MB'))),
-    section(4,T('Abbruchregeln','Adjudication'),el('div','rules',
+      :[el('p','dim',T('Keine Engines gefunden. Ausführbare Programme in den Ordner engines/chess/ des Testordners legen (Go: engines/go/).','No engines found. Put executable programs into the folder engines/chess/ of the test folder (Go: engines/go/).'))])),
+    section(3,T('Partien','Games'),el('div','row',roundsField,gamesField,isGo?boxed(T('Brett','Board'),size):null,isGo?boxed('Komi',komi):null,time,openingsField,depthField,
+      stepper(concurrency,T('Gleichzeitig','At the same time')),isGo?null:stepper(threads,'Threads'),isGo?null:boxed('Hash',hash,'MB')),
+      isGo?el('p','dim',T('Bedenkzeit: st=Sekunden je Zug, Grundzeit+Zugabe, Grundzeit,Periode,Steine oder byoyomi:G,P,N.','Time control: st=seconds per move, main+increment, main,period,stones or byoyomi:G,P,N.')):null),
+    isGo?section(4,T('Regeln','Rules'),el('p','dim',T('Chinesische Regeln; gezählt wird nach zweimal Passen, Aufgabe entscheidet die Engine. Jede Engine stellt die Regeln in ihrem Startskript selbst ein, GTP überträgt sie nicht.','Chinese rules; the game is counted after two passes, resigning is up to the engine. Every engine sets the rules in its own start script, GTP does not pass them on.')),
+      o.ready?null:el('p','message',T('sigo-match wurde nicht gefunden: [paths] sigo_match in benchlab.ini eintragen.','sigo-match was not found: set [paths] sigo_match in benchlab.ini.')))
+    :section(4,T('Abbruchregeln','Adjudication'),el('div','rules',
       rule(resign,T('Aufgabe','Resign'),T('nach ','after '),resignMoves,T(' Zügen ab ',' moves of at least '),resignScore,T(' Centipawn',' centipawns')),
       rule(draw,T('Remis','Draw'),T('ab Zug ','from move '),drawFrom,T(', wenn ',', when '),drawMoves,T(' Züge lang höchstens ',' moves stay within '),drawScore,T(' Centipawn',' centipawns')),
       o.tablebases?rule(tb,'Syzygy',T('Endspieltabellen entscheiden','endgame tables decide')):null)),
@@ -143,7 +161,8 @@ function unpaired(){
 async function load(){
   try{
     const r=await fetch('api/newtournament',{cache:'no-store',headers:auth()});
-    if(r.ok)build(await r.json());else if(r.status===401)unpaired();
+    if(r.ok){const all=await r.json();let stored='';try{stored=localStorage.getItem('game')}catch(e){}
+      build(all,all.go&&(stored==='go'||!all.engines.length)?'go':'chess')}else if(r.status===401)unpaired();
   }catch(e){}
 }
 load();
