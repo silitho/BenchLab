@@ -2,6 +2,11 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.49.2 (2027-01-01)
+
+- After a restart of the server the page shows its last figures at once, with their time, while the games are read again; before, it could stand at "Loading" for minutes on a busy computer (ME-1071).
+- Pages load faster over Wi-Fi: text is compressed, the browser keeps style sheets and scripts, and one connection serves several requests (ME-1071).
+
 ## 0.49.1 (2027-01-01)
 
 - Tables: a long version no longer squeezes the test name, and on a phone words such as "angenommen" are no longer broken apart; names in the crosstable stay whole (ME-1070).

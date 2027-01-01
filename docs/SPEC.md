@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.49.1. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.49.2. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 State (31.12.2026): every statement is implemented except those marked *planned*, which are specified
@@ -85,6 +85,13 @@ distributing games over several computers.
 - PAGE-8 On the dashboard a "?" behind the heading of every test of the views SPRT and SPSA explains the method
   in the language of the page, with content and without.
   An empty view is headed like its tab, not with the name of the game. **[✓ 0.47.11 · ME-1056]**
+
+- PAGE-10 Text is sent compressed to a browser that asks for it (gzip); style sheets, scripts and pictures are
+  kept by the browser and checked with an ETag; one connection serves several requests. **[✓ 0.49.2 · ME-1071]**
+- PAGE-11 With `--cache`, the server keeps its last answers beside the cache. After a restart it shows them while
+  it reads the games again in the background. **[✓ 0.49.2 · ME-1071]**
+- PAGE-12 A page that shows such a kept answer says from when it is; the note goes away with the first new
+  answer. **[✓ 0.49.2 · ME-1071]**
 
 ## Tournament page (TOURN)
 - TOURN-1 `/tournament` shows every match with three or more engines (round robin or gauntlet), a
