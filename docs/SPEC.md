@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.47.10. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.47.11. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 State (31.12.2026): every statement is implemented except those marked *planned*, which are specified
@@ -80,6 +80,9 @@ distributing games over several computers.
 - PAGE-7 The pages name a tab icon as SVG and ICO and a home screen icon as PNG, each with the version in its address; the server delivers them. **[✓ 0.16.6 · ME-742]**
 - PAGE-6 A running Bayesian optimization (`spsa/bayes.py`) is shown as running, with its games so far, and
   never as planned; stopped before its last game it is "stopped", after it "done". **[✓ 0.16.2 · ME-736]**
+- PAGE-8 On the dashboard a "?" behind the first heading of the views SPRT and SPSA explains the method
+  in the language of the page, with content and without.
+  An empty view is headed like its tab, not with the name of the game. **[✓ 0.47.11 · ME-1056]**
 
 ## Tournament page (TOURN)
 - TOURN-1 `/tournament` shows every match with three or more engines (round robin or gauntlet), a

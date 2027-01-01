@@ -312,7 +312,7 @@ const goRating=s=>s.go_board?.ratings?ratingCard(s.go_board.ratings,true):[];
 function sprtBoard(s){
   const list=sprts(s);
   if(s.go_only)return[];
-  if(!list.length)return[none(T('Laufender SPRT','Running SPRT'),T('Zurzeit läuft kein SPRT und keiner ist kürzlich beendet.','No SPRT is running or recently finished.'))];
+  if(!list.length)return[none('SPRT',T('Zurzeit läuft kein SPRT und keiner ist kürzlich beendet.','No SPRT is running or recently finished.'))];
   return list.map(run=>{
     const p=run.sprt,st=run.stats,done=decided(run),curve=run.history.llr.map(([x,y])=>({x,y}));
     return el('section','card',el('h2','',run.title?testName(run):kp(testName(run))),
@@ -583,12 +583,24 @@ function ratingCard(r,go){
 const chessOverview=s=>s.go_only?[]:overview(s);
 const TABS=[['overview',T('Übersicht','Overview'),chessOverview,goOverview],['sprt','SPRT',sprtBoard,goSprt],['spsa','SPSA',spsaBoard,goSpsa],['engine','Engine',engineBoard,goEngine],['opponents',T('Gegner','Opponents'),opponentBoard,goOpponents],['games',T('Partien','Games'),gamesBoard,goGames],['rating',T('Rangliste','Ratings'),ratingBoard,goRating],['bayes','Bayes',bayesBoard,goBayes]];
 // The switch of the header (game.js) chooses the game; with one game only, what a view has of it
-function view([id,,chess,go],s){
+function view([id,label,chess,go],s){
   const own=chess(s),other=go?.(s)??[],game=Game.of(s.present);
-  const none=name=>[card(name,T('Hierzu gibt es noch keine Werte.','There are no figures for this yet.'))];
-  if(game)return game==='go'?(other.length?other:none('Go')):own.length?own:none(T('Schach','Chess'));
-  if(!other.length)return own.length?own:[card('Go',T('Noch keine Werte aus Go-Läufen.','No figures from Go matches yet.'))];
+  // an empty view is headed like its tab, whatever the game (PAGE-8)
+  const empty=()=>[card(label,T('Hierzu gibt es noch keine Werte.','There are no figures for this yet.'))];
+  if(game){const here=game==='go'?other:own;return here.length?here:empty()}
+  if(!other.length)return own.length?own:empty();
   return own.filter(Boolean).some(c=>!c.classList.contains('none'))?own:other;
+}
+// PAGE-8: "?" behind the first heading of the views SPRT and SPSA, with content and without
+const METHODS={sprt:['SPRT',
+  T('Der SPRT-Test prüft, ob eine neue Version stärker ist als die alte. Beide spielen so lange gegeneinander, bis das Ergebnis eindeutig genug ist.','The SPRT test checks whether a new version is stronger than the old one. The two play each other until the result is clear enough.'),
+  T('LLR: der Messwert. Erreicht er die obere Grenze, ist der Test bestanden, an der unteren ist er abgelehnt.','LLR: the measured value. At the upper bound the test has passed, at the lower one it is rejected.')],
+spsa:['SPSA',
+  T('Verfahren, um viele Werte gleichzeitig abzustimmen. In jeder Runde werden alle Werte ein wenig nach oben und unten verschoben, die beiden Fassungen spielen gegeneinander, und die Werte rücken zum Gewinner.','A method to tune many values at once. In every iteration all values are shifted a little up and down, the two versions play each other, and the values move towards the winner.'),
+  T('Die Kurven zeigen, wohin sich jeder Wert im Lauf der Runden bewegt.','The curves show where each value moves over the iterations.')]};
+function methodHelp(id,cards){
+  const about=METHODS[id],head=about&&cards.map(c=>c.querySelector('h2')).find(Boolean);
+  if(head)head.append(Help.button('tab:'+id,T('Was ist '+about[0]+'?','What is '+about[0]+'?'),about[0],[[about[1]],[about[2],'dim']]));
 }
 let state=null,shown='';
 function show(){
@@ -599,7 +611,9 @@ function show(){
   if(!state)return;
   const {time,machine,bot,lichess,...rest}=state,key=tab[0]+(tab[0]==='overview'?JSON.stringify(machine):'')+(tab[0]==='games'?JSON.stringify([rest.runs.map(r=>[r.id,r.stats.games]),rest.go_sources,rest.go.map(r=>[r.id,r.played])]):JSON.stringify(rest));
   if(key===shown)return;shown=key;
-  $('main').replaceChildren(...view(tab,state).filter(Boolean));
+  const cards=view(tab,state).filter(Boolean);
+  methodHelp(tab[0],cards);
+  $('main').replaceChildren(...cards);
   Help.reanchor();
 }
 for(const [id,name] of TABS){const a=el('a','',name);a.href='#'+id;$('tabs').append(a)}
