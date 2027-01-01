@@ -2,6 +2,12 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.49.1 (2027-01-01)
+
+- Tables: a long version no longer squeezes the test name, and on a phone words such as "angenommen" are no longer broken apart; names in the crosstable stay whole (ME-1070).
+- The move list of the replay and of Lichess games is set compactly, no longer with a line of empty space between the rows (ME-1070).
+- More room where things touched: replay and Lichess game, opening balance, engine figures, log, forest chart and the queue filter (ME-1070).
+
 ## 0.49.0 (2027-01-01)
 
 - Engine health of Go looks like that of chess: bars per match for time per move, longest move and game length, coloured by board size and time control, and a table of the matches (ME-1069).

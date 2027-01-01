@@ -24,6 +24,9 @@ const ELO=['Elo','Elo (95 %)','Elo zur vorigen','Elo to the one before','Summe',
 function cell(c,label){
   const e=el('td',NAMES.includes(label)?'wide':'',c??'–');e.dataset.label=label;
   const text=typeof c==='string'?c:'';
+  // A long text in any other column wraps, so that it does not squeeze the name (ME-1070); a name breaks at "_" first
+  if(!NAMES.includes(label)&&(c?.textContent??text).length>20)e.classList.add('long');
+  if(NAMES.includes(label)&&text.includes('_'))e.replaceChildren(...text.split('_').flatMap((part,i)=>i?['_',el('wbr'),part]:[part]));
   if(ELO.includes(label)&&/^[+−-]/.test(text))e.classList.add(text[0]==='+'?'up':'down');
   const share=text.match(/^(\d+(?:[.,]\d+)?) %$/);
   if(share){const fill=el('i');fill.style.width=Math.min(100,parseFloat(share[1].replace(',','.')))+'%';e.replaceChildren(el('span','share',el('span','track',fill),text))}
