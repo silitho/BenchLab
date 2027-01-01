@@ -378,10 +378,11 @@ function strikes(run){
   if(!run.striking?.length)return null;
   const d=el('details',null,'toggle'),key=run.id+' striking';d.open=open.has(key);d.ontoggle=()=>d.open?open.add(key):open.delete(key);
   d.append(el('summary',`${T('Auffällige Partien','Striking games')} (${run.striking.length})`));
-  d.append(table(T(['Partie','Paarung','Zug','Was auffällt'],['Game','Pairing','Move','What stands out']),run.striking.map(s=>{
+  const list=table(T(['Partie','Paarung','Zug','Was auffällt'],['Game','Pairing','Move','What stands out']),run.striking.map(s=>{
     const b=el('button',String(s.n+1),'link');b.type='button';b.onclick=()=>show_game(run.id,s.n,s.ply);
     return[b,kp(`${s.white} – ${s.black} ${s.result}`),String(Math.ceil(s.ply/2)),s.why];
-  })));return d;
+  }));
+  list.firstChild.classList.add('stack');d.append(list);return d;  // long engine names: blocks on a phone
 }
 async function show_game(id,n,ply){
   sources();$('source').value=id;games(true);
@@ -1227,7 +1228,7 @@ function linked(){
 async function refresh(){
   if(!document.hidden)try{
     const r=await fetch(api('state'),{cache:'no-store'});if(!r.ok)throw 0;
-    state=Game.state(await r.json());got=Date.now();$('offline').hidden=true;
+    state=Game.state(await r.json());got=Date.now();$('offline').hidden=true;Game.saved(r);
     // what stands above may grow or shrink: the section looked at stays where it is
     const middle=innerHeight/2,held=[...document.querySelectorAll('.view section')].find(e=>{const b=e.getBoundingClientRect();return b.height&&b.top<=middle&&b.bottom>middle});
     const was=held?.getBoundingClientRect().top;

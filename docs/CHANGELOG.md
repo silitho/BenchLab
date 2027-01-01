@@ -2,13 +2,23 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
-## 0.49.2 (2027-01-01)
+## 0.49.3 (2027-01-01)
 
 - The groups "running", "planned" and "done" of the queue, its entries, the rows of "All tests at a glance" and the time key have a frame all round again; it was lost with 0.48.0 (ME-1072).
 - Figure tiles: a long value such as "1 Tag 1 Std. 29 Min." wraps instead of running out of its box, and the line under the figure is smaller (ME-1073).
 - A single running game uses the whole width, with its curve and evaluations beside the board, and the curve has its grey box again, lost with 0.48.0 (ME-1074).
 - The expected line of a live game stays after a move as long as the game follows it; in fast games it had hardly ever been shown (ME-1074).
 - "Striking games" is a table in the style of the other tables (ME-1075).
+
+## No new version (2027-01-01)
+
+- Website: the text on tournaments names knockout, Swiss system and the form; news on 0.45 to 0.49 (ME-1076).
+- Docs: feature requests and comparison brought to 0.49.2 (ME-1076).
+
+## 0.49.2 (2027-01-01)
+
+- After a restart of the server the page shows its last figures at once, with their time, while the games are read again; before, it could stand at "Loading" for minutes on a busy computer (ME-1071).
+- Pages load faster over Wi-Fi: text is compressed, the browser keeps style sheets and scripts, and one connection serves several requests (ME-1071).
 
 ## 0.49.1 (2027-01-01)
 
