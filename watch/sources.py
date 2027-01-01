@@ -371,7 +371,23 @@ class Run:
                    white=round(100 * (colour["white"][0] + colour["black"][2]) / total, 1) if total else None,
                    draws=round(100 * (colour["white"][1] + colour["black"][1]) / total, 1) if total else None,
                    adjudicated=round(100 * how.get("vorzeitig gewertet", 0) / total, 1) if total and known else None)
+        out["cond"] = self.measured_under(name)
         return out
+
+    def measured_under(self, name):
+        """What speed and depth of the program `name` depend on, or None without a fastchess configuration."""
+        cfg = self.load_json("state.json") or self.load_json("config.json")
+        engines = (cfg or {}).get("engines") or []
+        if not engines:
+            return None
+        engine = next((e for e in engines if e.get("name") == name), engines[0])
+        limit = engine.get("limit", {})
+        tc = limit.get("tc", {})
+        threads = dict(engine.get("options", [])).get("Threads")
+        return {"base": tc["time"] / 1000 if tc.get("time") else None, "inc": tc.get("increment", 0) / 1000,
+                "move": tc["fixed_time"] / 1000 if tc.get("fixed_time") else None, "nodes": limit.get("nodes") or None,
+                "depth": limit.get("plies") or None, "threads": int(threads) if str(threads).isdigit() else 1,
+                "games": cfg.get("concurrency") or 1}
 
     def versus(self):
         """[[opponent, wins, draws, losses]] of a match against other engines (sprt.py --opponent)."""
@@ -682,7 +698,7 @@ class Matches:
             key = os.path.relpath(folder, self.root)
             entry = self.cache.get(key)
             if not entry or entry.get("changed") != stamp or "timing" not in entry or "players" not in entry \
-                    or "adjudicated" not in entry.get("health", {}) or "code" not in entry:
+                    or "cond" not in entry.get("health", {}) or "code" not in entry:
                 if now_measuring:
                     out.append({"id": key, "changed": stamp, "pending": True})
                     continue

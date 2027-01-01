@@ -54,6 +54,28 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
     await log.waitForTimeout(500);
     check('WATCH-50 the log stays on its page', /Seite 3 von 3/.test(await log.textContent('#logpage')), await log.textContent('#logpage'));
     await log.context().close();
+    // WATCH-54: engine health compares speed and depth only under the same conditions
+    for (const width of [1200, 390]) {
+      const eng = await (await browser.newContext({ locale: 'de-DE', viewport: { width, height: 900 } })).newPage();
+      eng.on('pageerror', e => errors.push(e.message));
+      const slow = { base: 6, inc: 0.06, threads: 1, games: 8 }, fast = { base: 10, inc: 0.1, threads: 1, games: 1 };
+      const row = (n, cond, nps, time) => ({ id: 'sprt/t' + n, title: 'Change ' + n, version: 'v' + n, date: 1e9 + n * 86400, games: 100, cond, nps, depth: 10 + n, time, crash: 0, stall: 0, illegal: 0 });
+      await eng.route('**/api/state*', async r => { const res = await r.fetch(), json = await res.json(); json.health = [row(1, fast, 4e6, 0), row(2, slow, 5e5, 2), row(3, fast, 5e6, 0)]; await r.fulfill({ response: res, json }); });
+      await eng.goto(base + '#results');
+      await eng.click('#restabs [data-tab=engine]');
+      await eng.locator('.htable').waitFor({ timeout: 20000 });
+      const rows = await eng.locator('.htable tr').allTextContents();
+      check('WATCH-54 newest first, change against the same conditions', /Change 3/.test(rows[1]) && /▲ 25 %/.test(rows[1]) && !/[▲▼±]/.test(rows[2]), rows.join(' / '));
+      check('WATCH-54 failures in one column', /fehlerfrei/.test(rows[1]) && /2 Zeitverluste/.test(rows[2]), rows.join(' / '));
+      const colours = await eng.locator('.hcharts .hcard').first().locator('.hslot i').evaluateAll(all => all.map(e => getComputedStyle(e).backgroundColor));
+      check('WATCH-54 one colour per set of conditions', colours.length === 3 && colours[0] === colours[2] && colours[0] !== colours[1], colours);
+      check('WATCH-54 legend and newest value', await eng.locator('.hlegend .cond').count() === 2 && await eng.locator('.hbig b').first().textContent() === '5,00');
+      await eng.locator('.hslot').first().click();
+      check('WATCH-54 a bar names its test', /Change 1 · 4,00/.test(await eng.locator('.hread').first().textContent()));
+      check('WATCH-54 nothing wider than the screen', await eng.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.hwrap').scrollWidth <= document.querySelector('.hwrap').clientWidth + (innerWidth > 600 ? 400 : 0)), width);
+      if (process.env.HSHOT) await eng.locator('section[data-tab=engine]').screenshot({ path: `${process.env.HSHOT}-${width}.png` });
+      await eng.context().close();
+    }
     // WATCH-51: tests a page, chosen by the reader
     const many = await (await browser.newContext({ locale: 'de-DE', viewport: { width: 1200, height: 900 } })).newPage();
     many.on('pageerror', e => errors.push(e.message));
