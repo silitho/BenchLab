@@ -197,6 +197,8 @@ EN = {
     "Bayes-Optimierung %s": "Bayesian optimization %s",
     "Parameter-Abstimmung (SPSA) %s": "Parameter tuning (SPSA) %s",
     "Iteration %d von %d.": "Iteration %d of %d.",
+    "%s gegen %d Gegner": "%s against %d opponents",
+    "%s · %s": "%s · %s",
     "bisheriges Tempo der Abstimmung": "speed of the tuning so far",
     "%s; %s": "%s; %s",
     # computer

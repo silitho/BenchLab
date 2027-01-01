@@ -40,17 +40,39 @@ def memory_used():
         return None
 
 
+PARENTS = {}  # {process id: its parent}, as of the latest processes()
+# A program that plays test games; what it starts plays them for it, whatever its name
+RUNNERS = r"(^|/)(fastchess|sigo-match)( |$)|[ /](cup|gocup)\.py run "
+
+
+def match_processes(found, parents):
+    """Ids of the programs that run a match and of everything started below them."""
+    runners = {pid for pid, _, command in found if re.search(RUNNERS, command)}
+    inside = set()
+    for pid, _, _ in found:
+        chain = []
+        while pid and pid not in chain and len(chain) < 20:
+            if pid in runners:
+                inside.update(chain, [pid])
+                break
+            chain.append(pid)
+            pid = parents.get(pid)
+    return inside
+
+
 def processes():
-    """[(process id, CPU seconds used so far, command line)]"""
-    out = subprocess.run(["ps", "-axww", "-o", "pid=,time=,command="], capture_output=True, text=True).stdout
+    """[(process id, CPU seconds used so far, command line)]; notes in PARENTS who started whom."""
+    out = subprocess.run(["ps", "-axww", "-o", "pid=,ppid=,time=,command="], capture_output=True, text=True).stdout
     found = []
+    PARENTS.clear()
     for line in out.splitlines():
-        parts = line.split(None, 2)
-        if len(parts) == 3:
+        parts = line.split(None, 3)
+        if len(parts) == 4:
             try:
-                clock = [float(x.replace(",", ".")) for x in re.split("[-:]", parts[1])]
+                clock = [float(x.replace(",", ".")) for x in re.split("[-:]", parts[2])]
                 seconds = sum(v * f for v, f in zip(reversed(clock), (1, 60, 3600, 86400)))
-                found.append((int(parts[0]), seconds, parts[2]))
+                found.append((int(parts[0]), seconds, parts[3]))
+                PARENTS[int(parts[0])] = int(parts[1])
             except ValueError:
                 pass
     return found
@@ -91,12 +113,13 @@ def state(found):
     games, bot, page, other = (Msg("Testpartien (Engines und fastchess)"), Msg("Bots (Lichess, OGS)"),
                                Msg("Zuschauerseite"), Msg("Alles andere"))
     groups = {games: 0.0, bot: 0.0, page: 0.0, other: 0.0}
+    playing = match_processes(found, PARENTS)
     for pid, _, command in found:
         cpu = LOAD.shares.get(pid, 0.0)
         program = command.split(" ")[0]
         if Patterns.bot and re.search(Patterns.bot, command) or re.search(r"(^|/)gtp2ogs\b", command):
             key = bot
-        elif re.search(Patterns.test, program):
+        elif pid in playing or re.search(Patterns.test, program):
             key = games
         elif re.search(r"watch/server\.py", command):
             key = page

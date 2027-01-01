@@ -8,9 +8,9 @@ const num=(v,d=0)=>v.toLocaleString(LOCALE,{minimumFractionDigits:d,maximumFract
 const signed=v=>(v>0?'+':'')+num(v,1);
 const day=t=>new Date(t*1000).toLocaleDateString(LOCALE,{day:'2-digit',month:'2-digit'});
 const table=(head,rows)=>{
-  const wrap=el('div',null,'scroll'),t=el('table'),h=el('tr');
+  const wrap=el('div',null,'scroll'),t=el('table',null,head.length>4?'stack':''),h=el('tr');
   h.append(...head.map(x=>el('th',x)));t.append(h);
-  for(const row of rows){const tr=el('tr');for(const c of row){const td=el('td');td.append(c??'–');tr.append(td)}t.append(tr)}
+  for(const row of rows){const tr=el('tr');for(const [i,c] of row.entries()){const td=el('td');td.append(c??'–');td.dataset.label=head[i];if(['Test','Eröffnung','Opening'].includes(head[i]))td.className='wide';tr.append(td)}t.append(tr)}
   wrap.append(t);return wrap;
 };
 const svg=(tag,attrs,text)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;return e};
