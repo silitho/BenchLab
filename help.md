@@ -680,7 +680,7 @@ pair the device. It offers
 waits under "Tests" like every prepared run. If the computer is busy at that moment, the time control is
 not scaled to its speed. The page accepts no other paths and uploads nothing.
 
-With engines in `engines/go/` the form has a switch Schach | Go. For Go it offers board, komi, time
+With engines in `engines/go/` the form has a switch Schach | Go (where the header has the switch "Chess | Go", that one chooses the game of the form). For Go it offers board, komi, time
 control, openings (`.sgf` and `.txt` files in `books/`) and an own time control per engine; see
 [Go tournaments](#go-tournaments).
 

@@ -147,6 +147,7 @@ function build(all,game){
       rule(draw,T('Remis','Draw'),T('ab Zug ','from move '),drawFrom,T(', wenn ',', when '),drawMoves,T(' Züge lang höchstens ',' moves stay within '),drawScore,T(' Centipawn',' centipawns')),
       o.tablebases?rule(tb,'Syzygy',T('Endspieltabellen entscheiden','endgame tables decide')):null)),
     el('div','foot',summary,el('div','buttons',...buttons),message));
+  card.dataset.game=game;
   $('new').replaceChildren(card);update();
 }
 
