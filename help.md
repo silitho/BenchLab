@@ -822,6 +822,7 @@ as charts:
   method. To explain your values, put a file beside the state file, `bayes_x.help.json` for
   `bayes_x.json`: `{"MyValue": {"en": "What it does.", "de": "Was er tut."}}`. A text under `""` goes
   to the heading.
+- The "?" behind the heading of SPRT and SPSA explains the method.
 - Runs are started, paused and deleted on the Queue view of the spectator page, not on the dashboard.
 
 ### Current Elo

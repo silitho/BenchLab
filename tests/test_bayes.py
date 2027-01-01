@@ -3,6 +3,7 @@
 import json
 import os
 import random
+import shutil
 import subprocess
 import sys
 import unittest
@@ -139,6 +140,15 @@ class Help(unittest.TestCase):
             shown = self.view(texts)
             self.assertNotIn("help", shown)
             self.assertEqual([c for c in shown["params"] if "help" in c], [], texts)
+
+
+class MethodHelp(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node") and subprocess.run(
+        ["node", "-e", "require('playwright')"], capture_output=True).returncode == 0, "Node with Playwright is not installed")
+    def test_page8_help_of_sprt_and_spsa(self):
+        here = os.path.dirname(os.path.abspath(__file__))
+        done = subprocess.run(["node", os.path.join(here, "methodhelp_browser.js")], capture_output=True, text=True, timeout=120)
+        self.assertEqual(done.returncode, 0, done.stderr)
 
 
 if __name__ == "__main__":
