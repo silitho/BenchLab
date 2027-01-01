@@ -105,6 +105,7 @@ changing something:
 | `test_bayes_queue.py` | a Bayesian optimization in the queue |
 | `test_benchlab.py` | settings file, preparing SPRT runs, bench check and exit codes, page basics, dashboards, speed measurement, tuning, engine check, test positions, games at once, versions, Bayesian optimization, tuning positions, events, AI access, documentation |
 | `test_tournament.py` | round robin, standings, crosstable, tournament page |
+| `test_cup.py` | knockout and Swiss tournaments, settings per engine, Polyglot books, the form "New tournament" |
 | `test_go.py` | Go matches of sigo-match, their pages |
 | `test_names.py` | titles and engine names the pages show |
 | `test_tools.py` | calibration, rating levels, time control by speed, Chess960 and the other tools, dashboard views |
@@ -165,7 +166,7 @@ Without a run folder the latest run is meant. `--config` stands before the comma
 | `--threads` | 1 | UCI option `Threads` |
 | `--option NAME=VALUE` | | UCI option for both, may be repeated |
 | `--new-option`, `--base-option` | | UCI option for one side, may be repeated |
-| `--openings` | `sprt/openings.epd` | EPD or PGN file with start positions |
+| `--openings` | `sprt/openings.epd` | EPD or PGN file with start positions; for a tournament also a Polyglot book (`.bin`) |
 | `--chess960` | off | play Chess960 from the 960 start positions in `sprt/chess960.epd` (see below) |
 | `--plies N` | all | so many half moves of a PGN opening |
 | `--tb FOLDER` | | Syzygy tables: end games by their result; leave out when endgames are tested |
@@ -567,8 +568,9 @@ the choice. With one game only there is no switch.
 
 The switch "Chess | Go" of the header chooses the game, see [Chess or Go](#chess-or-go).
 
-A tournament is a match with three or more engines: a **round robin** (everyone plays everyone) or a
-**gauntlet** (your engine plays each of the others, they do not meet).
+A tournament is a match with three or more engines: a **round robin** (everyone plays everyone), a
+**gauntlet** (your engine plays each of the others, they do not meet), a **knockout** (matches in rounds,
+the loser is out) or a **Swiss system** (a fixed number of rounds, engines with equal points meet).
 
 ### Setting up a tournament
 
@@ -593,6 +595,12 @@ to be added:
 | `--games N` | 100 per pairing | number of all games; every pairing gets the same share, each opening with both colours |
 | `--tc TC` | `6+0.06` | seconds per game + increment per move |
 | `--gauntlet` | off | your engine plays each of the others, they do not meet |
+| `--knockout` | off | knockout of 3 to 64 engines; `--games` is then the number per match (even, 4) |
+| `--swiss ROUNDS` | off | Swiss system over 1 to (engines − 1) rounds; `--games` is then the number per pairing (2) |
+| `--set "ENGINE:KEY=VALUE,..."` | | own `threads`, `hash`, `tc`, `nodes`, `depth` or `book` of one engine |
+| `--openings FILE.bin` | | take the start positions from a Polyglot book |
+| `--book-depth N` | 16 | half moves taken from the book |
+| `--seed N` | random | of the draw from the book, to repeat the positions |
 | `--title TEXT` | | name shown on the page |
 | `--name NAME` | `tournament` | name of the run folder |
 | `--concurrency N` | fast cores | games at the same time; do not run it beside another test |
@@ -605,6 +613,70 @@ match options of `start` (`--option`, `--openings`, `--tb`, `--dry-run`, ...) wo
 the tournament. `sprt.py start --new … --opponent … --opponent … --round-robin --games N` is the
 same match written out in full.
 
+### Knockout and Swiss system
+
+```sh
+python3 ~/benchlab/sprt/sprt.py tournament your-engine b c d e --knockout --games 4 --tc 10+0.1
+python3 ~/benchlab/sprt/sprt.py tournament your-engine b c d e f --swiss 3
+```
+
+BenchLab seeds, draws and scores; fastchess plays each game. Everything goes into one run folder with
+one `games.pgn` (PGN tag `Round` is `round.match.game`). `status` shows the rounds and exits with 0 once
+the tournament is over; `stop` and `resume` do not play a finished game again. `--concurrency` is the
+number of games at the same time.
+
+**Seeding:** engines with a rating in `[reference]` of benchlab.ini come first, by rating; the others
+follow in the order you name them.
+
+**Knockout:** 1 meets the last seed, 1 and 2 can only meet in the final; if the number of engines is not
+a power of two, the best seeds have a bye in the first round. All games of a match are played, each
+opening with both colours. On a tie two more games with a new opening follow, at most three times;
+then the higher seed advances. There is no match for third place.
+
+**Swiss system:** round 1 pairs the upper half of the seeding with the lower half, later rounds pair
+engines with equal points. Nobody meets twice; if no such round exists, the tournament ends early. With
+an odd number the lowest placed engine without a bye so far sits out and gets the points of a won
+pairing. Order: points, Buchholz (sum of the opponents' points), Sonneborn-Berger, wins, name. With one
+game per pairing the engine that had White less often gets White.
+
+### Settings per engine
+
+In every kind of tournament an engine can have its own settings; what is not set comes from the
+tournament. Name the engine as on the command line, by its file name or by its UCI name:
+
+```sh
+python3 ~/benchlab/sprt/sprt.py tournament a b c --set "b:threads=2,hash=128" --set "c:tc=5+0.05"
+```
+
+`book=FILE` gives an engine its own opening book; it needs the UCI options `OwnBook` and `BookFile`
+(or `MainBookFile`, as SiCE has it). Settings that differ are shown behind the name, for example
+`SiCE [hash=128]`, and the rating list counts such an engine separately. If your engine under test has
+its own time control or node or depth limit, the tournament does not count for the current Elo. A
+tournament with settings that need more cores than the computer has prints a warning.
+
+### Openings from a Polyglot book
+
+`--openings book.bin` draws the start positions from a Polyglot book: from the start position each move
+by its weight, up to `--book-depth` half moves (16) or until the book ends. The positions differ as long
+as the book allows, otherwise they repeat and `start` says so. The seed is kept with the run, so
+`resume` and tie-breaks use the same positions, and `--seed` repeats them. This is for tournaments only;
+`start` takes EPD and PGN.
+
+### The form "New tournament"
+
+With `--allow-control` the tournament page has a form for all four kinds. A browser on the test computer
+can use it at once, another device needs the token (see [The token](#the-token)). It offers
+
+- as engines the executable files in the folder `engines/` of the test folder (`[paths] engines`
+  changes it); the first one chosen is the engine under test;
+- as openings the built-in ones and the `.bin` books in `books/`;
+- time control, games at the same time, threads, hash and settings per engine;
+- the rules that end a game early (resign, draw), and Syzygy tables if `[paths] tablebases` is set.
+
+"Start now" is refused while something else tests or measures. "Add to the queue" prepares the run; it
+waits under "Tests" like every prepared run. If the computer is busy at that moment, the time control is
+not scaled to its speed. The page accepts no other paths and uploads nothing.
+
 ### What the page shows
 
 The progress, the games being played, the standings (points, wins, draws, losses, score and
@@ -612,7 +684,13 @@ Sonneborn-Berger) and the crosstable: per pairing the points and games, and the 
 shows the points with White and with Black. Below, a chess tournament lists its latest 40 finished
 games; a click replays one on the spectator page. A round robin is ordered by points, then
 Sonneborn-Berger, wins and name. In a gauntlet the engine under test comes first and the others
-follow by their score. The figures on a test card and on the dashboard stay those of `--new` against
+follow by their score.
+
+A **knockout** shows the bracket instead of standings and crosstable: one column per round (on a phone
+one below the other), per match both engines, their points and the single results; who advanced is
+bold, the running match is framed. A **Swiss tournament** shows the standings with Buchholz and
+Sonneborn-Berger and below them the pairings, one button per round. Both list all finished games with
+replay and offer the PGN of all games. The figures on a test card and on the dashboard stay those of `--new` against
 the others.
 
 ## Go matches (SiGo)
@@ -1102,6 +1180,8 @@ Rules:
 | `[paths] evaluation_engine` | empty | page | UCI engine that rates the positions of the opening balance, for example Stockfish |
 | `[paths] opening_names` | empty | page | named positions for the opening balance: a TSV file of `lichess-org/chess-openings`, or lines `{"ECO", "name", "moves"},` |
 | `[paths] openings` | empty | `sprt.py` | EPD file instead of `sprt/openings.epd` |
+| `[paths] engines` | `engines` | page | folder with the engines the form "New tournament" offers |
+| `[paths] tablebases` | empty | page | folder with Syzygy tables for that form |
 | `[paths] runs` | empty | `sprt.py` | folder for runs instead of `runs/` below the current folder |
 | `[reference] <engine name>` | none | page | rating of an opponent, for the current Elo |
 | `[bot] account` | empty | page | user name of the Lichess bot |

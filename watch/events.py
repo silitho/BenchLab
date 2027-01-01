@@ -172,6 +172,7 @@ class Events:
         texts = {"launch": Msg("Test gestartet"), "resume": Msg("Test gestartet"), "stop": Msg("Test angehalten"),
                  "reset": Msg("Test zurückgesetzt"), "delete": Msg("Test gelöscht"), "up": Msg("Test verschoben"),
                  "down": Msg("Test verschoben"), "top": Msg("Test verschoben"), "bottom": Msg("Test verschoben"),
+                 "new": Msg("Turnier angelegt"),
                  "pause": Msg("Automatischer Start aus"), "continue": Msg("Automatischer Start ein")}
         where = {"up": Msg("nach oben"), "down": Msg("nach unten"), "top": Msg("ganz nach oben"),
                  "bottom": Msg("ganz nach unten")}

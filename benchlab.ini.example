@@ -29,6 +29,9 @@ qapla =
 ordo =
 openings =
 runs =
+# For the form "New tournament" of the page: folder with the engines it offers, and Syzygy tables
+engines = engines
+tablebases =
 
 [bot]
 # Only for a lichess-bot (https://github.com/lichess-bot-devs/lichess-bot)

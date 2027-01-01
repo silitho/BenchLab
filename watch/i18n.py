@@ -68,6 +68,7 @@ EN = {
     'Neue BenchLab-Version': 'New BenchLab version',
     'Gerät gekoppelt': 'Device paired',
     'Test gestartet': 'Test started',
+    'Turnier angelegt': 'Tournament added',
     'Test angehalten': 'Test stopped',
     'Test zurückgesetzt': 'Test reset',
     'Test gelöscht': 'Test deleted',

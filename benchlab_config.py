@@ -9,7 +9,7 @@ import re
 import shlex
 import shutil
 
-VERSION = "0.44.2"  # also in README, SPEC and CHANGELOG
+VERSION = "0.45.0"  # also in README, SPEC and CHANGELOG
 
 DEFAULTS = {
     "project": {"name": "Engine", "repository_url": "", "ticket_pattern": r"(?<![a-z])[a-z]{2,5}-\d{2,5}",
@@ -17,7 +17,8 @@ DEFAULTS = {
     "engine": {"args": "", "process_pattern": r"(fastchess|engine-(new|base))$",
                "measure_pattern": r"^\S+ (\S+ )*bench\b", "reference_nps": ""},
     "paths": {"fastchess": "", "qapla": "", "ordo": "", "openings": "", "runs": "",
-              "opening_names": "", "evaluation_engine": ""},
+              "opening_names": "", "evaluation_engine": "",
+              "engines": "engines", "tablebases": ""},
     "bot": {"account": "", "log": "", "pgn": "", "process_pattern": "/lichess-bot/",
             "quiet_command": "", "restore_command": "", "idle_command": ""},
     "ogs": {"games": ""},
@@ -25,7 +26,7 @@ DEFAULTS = {
     "reference": {},  # engine name = its rating
 }
 PATHS = {"paths": ("fastchess", "qapla", "ordo", "openings", "runs", "opening_names",
-                   "evaluation_engine"), "bot": ("log", "pgn"),
+                   "evaluation_engine", "engines", "tablebases"), "bot": ("log", "pgn"),
          "ogs": ("games",)}
 
 

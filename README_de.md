@@ -4,7 +4,7 @@ Testwerkzeuge für UCI-Schachengines: herausfinden, ob eine Änderung die Engine
 Tests live im Heimnetz verfolgen, Suchkonstanten abstimmen und das Tempo auf einem ruhigen Rechner
 messen. Python 3.9 oder neuer, nur Standardbibliothek (die Abstimmung braucht zusätzlich
 `python-chess`). macOS und Linux. Unter Windows
-nur über [WSL2](INSTALL_de.md#windows-mit-wsl2-ungetestet), das ist ungetestet. Version 0.44.2.
+nur über [WSL2](INSTALL_de.md#windows-mit-wsl2-ungetestet), das ist ungetestet. Version 0.45.0.
 
 [Webseite](https://silitho.github.io/BenchLab/de/) · [English](README.md) · [Installation](INSTALL_de.md) · [Hilfe](help_de.md) · [Anforderungen](docs/SPEC.md) · [Änderungen](docs/CHANGELOG.md)
 
@@ -91,8 +91,10 @@ Rückschritts.
 
 **Tempomessung** (`bench/quiet.py`): hält andere Rechenlast an, misst und stellt wieder her.
 
-**Turniere** (`/tournament`): Rundenturnier (`sprt.py tournament`) und Gauntlet mit
-Tabelle und live geführter Kreuztabelle.
+**Turniere** (`/tournament`): Rundenturnier (`sprt.py tournament`) und Gauntlet mit Tabelle und
+Kreuztabelle, K.-o. mit Turnierbaum und Schweizer System mit Paarungen je Runde. Jede Engine kann eigene
+Zeit, Threads, Hash, Grenzen und ein eigenes Buch haben, Eröffnungen können aus einem Polyglot-Buch
+kommen, und mit `--allow-control` startet oder plant ein Formular auf der Seite ein Turnier.
 
 **Go-Läufe** von [SiGo](https://github.com/silitho/SiGo) (`sigo-match --events`): Ergebnisse und
 laufende Partien auf dem Brett auf der Zuschauerseite, Turniere auf der Turnierseite

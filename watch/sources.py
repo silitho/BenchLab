@@ -472,13 +472,20 @@ def fastchess_processes(found):
     folders = {}
     for line in found.splitlines():
         parts = line.split(None, 1)
-        if len(parts) < 2 or not re.match(r"\S*fastchess ", parts[1]):
+        if len(parts) < 2:
+            continue
+        cup = re.search(r"[\s/]cup\.py run (.+)/state\.json\s*$", parts[1])  # knockout and Swiss tournaments
+        if not cup and not re.match(r"\S*fastchess ", parts[1]):
             continue
         clock = [int(x) for x in re.split("[-:]", parts[0])]
         age = sum(v * f for v, f in zip(reversed(clock), (1, 60, 3600, 86400)))
+        if cup:
+            folders[os.path.realpath(cup.group(1))] = age
+            continue
         for pattern in (r"-config file=(\S+)", r"-pgnout (?:\S+=\S+ )*?file=(\S+)"):
             m = re.search(pattern, parts[1])
-            if m:
+            # the single games of a knockout or Swiss tournament are part of its run
+            if m and "%s.games%s" % (os.sep, os.sep) not in m.group(1):
                 folders[os.path.realpath(os.path.dirname(m.group(1)))] = age
     return folders
 
