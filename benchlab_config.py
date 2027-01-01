@@ -9,7 +9,7 @@ import re
 import shlex
 import shutil
 
-VERSION = "0.47.13"  # also in README, SPEC and CHANGELOG
+VERSION = "0.47.14"  # also in README, SPEC and CHANGELOG
 
 DEFAULTS = {
     "project": {"name": "Engine", "repository_url": "", "ticket_pattern": r"(?<![a-z])[a-z]{2,5}-\d{2,5}",

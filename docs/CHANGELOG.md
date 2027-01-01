@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.47.14 (2027-01-01)
+
+- Dashboard, SPRT: the "?" stands behind the heading of every test, not only the first one, and LLR and Elo have their own (ME-1060). The same for every run under SPSA.
+
 ## 0.47.13 (2027-01-01)
 
 - Results → Opponents: the order is chosen with the same row of buttons as on the dashboard, instead of a list that folds out (ME-1052).
