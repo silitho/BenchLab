@@ -844,7 +844,8 @@ Diagramme:
 - **Engine:** Knoten je Sekunde, Tiefe, Zeitverluste, Abstürze, Hänger und illegale Züge je Test.
   Außerdem Zeit je Zug, Partielänge, Siege von Weiß, Remisquote und vorzeitig gewertete Partien; für Go
   dasselbe mit den Siegen von Schwarz und den aufgegebenen Partien.
-- **Gegner:** Ergebnisse und Elo gegen fremde Engines (`sprt.py start --opponent`) über die Versionen.
+- **Gegner:** Ergebnisse und Elo gegen fremde Engines (`sprt.py start --opponent`) über die Versionen;
+  „Sortierung“ bestimmt die Reihenfolge der Karten, wie unter Ergebnisse → Gegner.
 - **Partien:** alle Partien eines Tests, gefiltert nach Seite, Ergebnis und Ende; die Nummer öffnet die
   Nachspielansicht. Bei mehreren Engines auch Kreuztabelle und Punkteverlauf.
 - **Rangliste:** die Ordo-Liste mit Fehlerbalken, Punkten von Weiß, Remisquote und CFS
