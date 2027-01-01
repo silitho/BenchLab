@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.47.3 (2027-01-01)
+
+- "All tests at a glance": the buttons to page keep the same distance from the list as the line above it (ME-1042).
+
 ## 0.47.2 (2027-01-01)
 
 - "All tests at a glance": "Per page" is a list that folds out, like the language menu, and takes less room (ME-1042).
