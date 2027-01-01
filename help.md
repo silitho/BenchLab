@@ -520,7 +520,7 @@ notes stand above every view.
 | Results | Progress of … | all stored SPRT tests with Elo and result, sum of accepted changes, rating list |
 | Results | Versions, Test positions | measured versions and test suites, if there are any |
 | Results | Archive | every match below the folder; press "Load archive", then a name to open it |
-| Results | Opponents, Engine | tabs beside "Strength", "Lichess" and "Openings": Elo against each other engine, with the engine cards sorted by name, strongest, weakest or newest first. A card shows the Elo of the latest match (green or orange only outside its range of error), the change since the latest one with the same settings, wins, draws and losses, and one line per match that opens the test; time losses, crashes, speed and depth per test; a colour stands for the same conditions, and only those compare |
+| Results | Opponents, Engine | tabs beside "Strength", "Lichess" and "Openings": Elo against each other engine, with the engine cards sorted by name, strongest, weakest or newest first. A card shows the Elo of the latest match (green or orange only outside its range of error), the change since the latest one with the same settings, wins, draws and losses, and one line per match that opens the test; the table "All results" below follows the same order, the matches against one opponent together, newest first (with newest first purely by date); time losses, crashes, speed and depth per test; a colour stands for the same conditions, and only those compare |
 | Games | All games of this test | button "Load games": every game of the chosen chess test, filtered by side, result and ending; a click on its number replays it |
 | Games | Replay a game | replay a finished game; arrow keys or the four buttons; PGN download |
 
@@ -731,9 +731,13 @@ Go games of every match; a number opens the replay. The queue view,
 captured stones and the time per move, also as a curve (Black upwards). The win rate curve needs [an engine that evaluates](#win-rates-of-go-games). The tournament page offers the games of a tournament as SGF, for runs started by BenchLab; others write them with `sigo-match --sgf`. Go matches are [in the queue](#go-matches-in-the-queue), but not in the
 archive or the messages.
 
+The spectator page shows for Go the same views as for chess where there are figures, including progress,
+opponents, engine health and all games of a match; tables, cards and figures look the same on all pages.
+
 The dashboard shows one game at a time and never adds the figures of Go to those of chess. The switch "Chess | Go" of the header chooses the game (see [Chess or Go](#chess-or-go)). For Go:
 
-- **Overview:** the running match and the matches of the last 7 days.
+- **Overview:** the running match, the matches of the last 7 days, the sum of the accepted changes, gains
+  and setbacks and the test computer.
 - **SPRT:** every running or recent match with bounds: LLR and its course, games, wins and losses, Elo,
   LOS and the game pairs.
 - **Engine:** per match and engine the games, losses on time, failures and the mean and longest time per move.

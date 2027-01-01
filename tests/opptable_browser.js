@@ -31,13 +31,13 @@ const opponents = [
       if (!address.startsWith('dashboard')) await page.click('#restabs [data-tab=opponents]');
       await page.locator('.ot table').waitFor({ timeout: 5000 }).catch(e => { console.log(errors); throw e });
       const names = await page.locator('.ot strong').allInnerTexts();
-      assert.deepEqual(names, ['Never 4.0', 'Strong 3.0', 'Weak 2.0', 'Level 1.0'], 'newest first');
+      assert.deepEqual(names, ['Level 1.0', 'Never 4.0', 'Strong 3.0', 'Weak 2.0'], 'by name, as the cards (WATCH-53)');
       const verdicts = await page.locator('.ot-elo').evaluateAll(all => all.map(e => e.className.split(' ')[1]));
-      assert.deepEqual(verdicts, ['even', 'minus', 'plus', 'even']);
-      assert.deepEqual(await page.locator('.ot-elo').allInnerTexts(), ['–', '−200', '+413', '−16']);
+      assert.deepEqual(verdicts, ['even', 'even', 'minus', 'plus']);
+      assert.deepEqual(await page.locator('.ot-elo').allInnerTexts(), ['−16', '–', '−200', '+413']);
       assert.equal(await page.locator('.ot-axis .dot').count(), 3, 'no dot without an Elo');
       assert((await page.locator('.ot-scale').textContent()).includes('−300 · 0 · +500'));
-      assert.deepEqual(await page.locator('.ot-tag').allInnerTexts(), ['NpsLimit 57000', 'selbst auf UCI_Elo 2600 begrenzt']);
+      assert.deepEqual(await page.locator('.ot-tag').allInnerTexts(), ['selbst auf UCI_Elo 2600 begrenzt', 'NpsLimit 57000']);
       const wide = await page.evaluate(() => { const t = document.querySelector('.ot'); return [t.scrollWidth - t.clientWidth, document.documentElement.scrollWidth - innerWidth]; });
       assert(wide[0] <= 0 && wide[1] <= 0, `${address} ${width} too wide: ${wide}`);
       assert.deepEqual(errors, []);

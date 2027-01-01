@@ -9,6 +9,8 @@ const LANG=pick(new URLSearchParams(location.search).get('lang'))??pick(stored)?
 const T=(de,en)=>LANG==='de'?de:en,LOCALE=T('de-DE','en-GB');
 const api=(path,query)=>`api/${path}?lang=${LANG}${query?'&'+query:''}`;
 document.documentElement.lang=LANG;
+Parts.use(LANG);
+const table=Parts.table;
 // Only one language stays in the page, so that the browser can translate it
 for(const e of document.querySelectorAll('body [lang]'))if(e.lang!==LANG)e.remove();
 // Names, moves and program output stay as they are when the browser translates the page
@@ -80,15 +82,6 @@ function chart(title,series,rules,unit=T('Partie','Game'),names,dots=[]){
   box.append(end);return box;
 }
 
-const WIDE_COLUMNS=['Test','Engine','Programm','Program','Eröffnung','Opening'];
-function table(head,rows){
-  // more than four columns: on a phone each row becomes a block with labelled values (ME-1063)
-  const wrap=el('div',null,'scroll'),t=el('table',null,head.length>4?'stack':''),tr=el('tr');
-  for(const h of head)tr.append(el('th',h));
-  t.append(tr);
-  for(const row of rows){const r=el('tr');for(const [i,c] of row.entries()){const td=el('td');if(c instanceof Node)td.append(c);else td.textContent=c??'–';td.dataset.label=head[i];if(WIDE_COLUMNS.includes(head[i]))td.className='wide';r.append(td)}t.append(r)}
-  wrap.append(t);return wrap;
-}
 function bars(items){
   const max=Math.max(1,...items.map(i=>i[1])),box=el('div',null,'bars');
   for(const [label,v] of items){const b=el('i');b.style.width=(v/max*100)+'%';const track=el('span');track.append(b);box.append(el('span',label),track,el('span',v.toLocaleString(LOCALE)))}
@@ -117,11 +110,7 @@ function more(run){
       [T('LOS (Wahrsch. besser)','LOS (likely better)'),s.los==null?'–':num(s.los)+' %'],[T('Remisquote','Draw ratio'),s.draw_ratio==null?'–':num(s.draw_ratio)+' %']]){const c=el('div');c.append(el('dt',k),el('dd',v));dl.append(c)}
     d.append(dl);
     if(pace.basis)d.append(el('p',T('Tempo berechnet aus: ','Speed calculated from: ')+pace.basis+'.','tiny'));
-    const pairs=el('h4',T('Partiepaare aus Sicht von „','Game pairs seen from "'));pairs.append(kp(run.engines[0]??'?'),T(`“ (${s.pairs})`,`" (${s.pairs})`));
-    d.append(pairs,
-      bars(T(['0 Punkte (zweimal verloren)','½ Punkt','1 Punkt','1½ Punkte','2 Punkte (zweimal gewonnen)'],['0 points (lost twice)','½ point','1 point','1½ points','2 points (won twice)']).map((l,i)=>[l,s.penta[i]])));
     d.append(chart(T('Elo-Verlauf (mit 95-%-Bereich)','Elo over time (with 95 % range)'),run.history.elo,[[0,T('Null','Zero')]]));
-    if(run.sprt)d.append(chart(T('LLR-Verlauf','LLR over time'),run.history.llr,[[run.sprt.upper,T('angenommen','accepted')],[run.sprt.lower,T('abgelehnt','rejected')]]));
     if(run.opponents?.length)d.append(el('h4',T('Je Gegner','Per opponent')),table(T(['Gegner','Partien','Siege','Remis','Niederlagen','Punkte'],['Opponent','Games','Wins','Draws','Losses','Score']),run.opponents.map(o=>[kp(o[0]),...o.slice(1,5),num(o[5])+' %'])));
     if(run.search?.length){
       d.append(el('h4',T('Suche je Version','Search per version')),table(T(['Programm','Tiefe je Zug','Zeit je Zug','Knoten je Sekunde','Züge','Latenz (Mittel / höchste)','Kleinste Restzeit'],['Program','Depth per move','Time per move','Nodes per second','Moves','Latency (mean / most)','Smallest time left']),run.search.map(e=>[kp(e.engine),num(e.depth),num(e.time,2)+' s',e.nps==null?'–':rate(e.nps).replace(T(' Knoten/s',' nodes/s'),''),e.moves.toLocaleString(LOCALE),e.latency_ms==null?'–':e.latency_ms+' / '+e.max_latency_ms+' ms',e.time_left==null?'–':num(e.time_left,2)+' s'])),
@@ -406,16 +395,10 @@ function runCard(run){
     h.append(el('span',run.running?T('läuft','running'):T('beendet/angehalten','ended/stopped'),'badge'+(run.running?'':' off')));
     d.append(h,el('p',e.text),el('p',verdict(run),'strong'));
     if(run.running&&run.pace?.end)d.append(el('p',`${run.sprt?T('Ende spätestens','End at the latest'):T('Voraussichtliches Ende','Expected end')}: ${when(run.pace.end)}`,'dim'));
-    const dl=el('dl',null,'nums'),a=run.engines[0]??'?';
-    for(const [k,v,err] of [[T('Partien','Games'),run.played??s.games,run.total?T('von ','of ')+run.total:null],[[T('Siege „','Wins "'),kp(a),T('“','"')],s.wins],[T('Remis','Draws'),s.draws],[T('Niederlagen','Losses'),s.losses],['Elo (95 %)',s.elo==null?'–':signed(s.elo),s.elo==null?null:'± '+num(s.error)],['nElo (95 %)',s.nelo==null?'–':signed(s.nelo),s.nelo==null?null:'± '+num(s.nelo_error)]]){const c=el('div'),dt=el('dt'),dd=el('dd',v);dt.append(...[k].flat());if(err)dd.append(el('small',err));c.append(dt,dd);dl.append(c)}
-    d.append(dl);
-    const p=run.sprt;
-    if(p){
-      const bar=el('div',null,'llr'),fill=el('i'),v=p.llr??0,share=Math.max(-1,Math.min(1,v/(v<0?-p.lower:p.upper)))*50;
-      fill.style.left=(share<0?50+share:50)+'%';fill.style.width=Math.abs(share)+'%';bar.append(fill,el('b'));
-      const ends=el('div',null,'ends');ends.append(el('span',T('abgelehnt ','rejected ')+num(p.lower,2)),el('span','LLR '+(p.llr==null?T('noch keiner','none yet'):num(p.llr,2))),el('span',T('angenommen ','accepted ')+num(p.upper,2)));
-      d.append(bar,ends);
-    }
+    const p=run.sprt,left=run.pace?.remaining_minutes;
+    d.append(...Parts.figures({sprt:p,llr:p?.llr,games:run.played??s.games,total:run.total,wdl:[s.wins,s.draws,s.losses],elo:s.elo,error:s.error,los:s.los,nelo:s.nelo,nerror:s.nelo_error,
+      time:run.running?duration(left)??'–':null,timeLabel:p?T('Höchstens bis zur Partiegrenze','At most up to the game limit'):T('Restzeit','Time left'),
+      timeNote:run.pace?.per_minute?num(run.pace.per_minute)+T(' Partien je Minute',' games per minute'):'',penta:s.penta,curve:p?run.history.llr:null,key:'llr '+run.id}));
     const guess=p&&forecast(run);if(guess)d.append(guess);
     const warn=warnings(run);if(warn)d.append(warn);
     if(run.running){
@@ -434,15 +417,16 @@ function runCard(run){
     return d;
 }
 let progressed='';
-function rating(){
-  const r=state.ratings;if(!r)return[];
-  return[el('h3',T('Rangliste (Ordo)','Rating list (Ordo)')),
-    table(T(['Platz','Programm','Elo','± (95 %)','Partien','Punkte'],['Rank','Program','Elo','± (95 %)','Games','Score']),r.players.map((p,i)=>[i+1,kp(p.name),signed(p.rating,0),p.error==null?T('Bezugspunkt','anchor'):num(p.error,0),p.games.toLocaleString(LOCALE),num(p.percent)+' %'])),
-    el('p',T(`Berechnet aus allen gespeicherten Partien, „${r.anchor}“ ist auf 0 gesetzt. Stand ${when(r.time)}.${r.left_out?` Nicht dabei: ${r.left_out} Programme ohne vergleichbare Ergebnisse.`:''} Die Tests liefen mit verschiedenen Bedenkzeiten, die Abstände sind deshalb nur ein grober Vergleich. In Klammern steht der Code-Stand oder die Kennung des Programms.`,`Calculated from all stored games, "${r.anchor}" is set to 0. As of ${when(r.time)}.${r.left_out?` Not included: ${r.left_out} programs without comparable results.`:''} The tests ran with different time controls, so the gaps are only a rough comparison. In brackets is the code state or the fingerprint of the program.`),'tiny')];
+// Finished Go matches with a verdict of the SPRT, oldest first, in the shape of the chess tests
+function goDecided(){
+  const all=new Map([...(state.go_last??[]),...(state.go??[]).filter(r=>!r.running)].map(r=>[r.id,r]));
+  return[...all.values()].filter(r=>r.verdict==='H1'||r.verdict==='H0').sort((a,b)=>a.changed-b.changed)
+    .map(r=>({id:r.id,title:r.title,date:r.changed,games:r.duel?.games??0,elo:r.duel?.elo??0,error:r.duel?.margin??0,verdict:r.verdict==='H1'?'angenommen':'abgelehnt'}));
 }
 function progress(){
-  const rows=state.progress??[];$('progresssec').hidden=!rows.length&&!state.ratings;
-  const key=JSON.stringify([rows,state.ratings]);if(key===progressed)return;progressed=key;
+  const go=!!state.go_only||document.body.dataset.game==='go',rows=go?goDecided():state.progress??[],ratings=go?state.go_board?.ratings:state.ratings;
+  $('progresssec').hidden=!rows.length&&!ratings;
+  const key=JSON.stringify([rows,ratings]);if(key===progressed)return;progressed=key;
   let sum=0;const curve=[[0,0]];
   const label=r=>r&&`${r.title??r.id.split('/').pop()}, ${new Date(r.date*1000).toLocaleDateString(LOCALE,{day:'2-digit',month:'2-digit'})}`;
   const passed=rows.filter(r=>r.verdict==='angenommen');
@@ -452,7 +436,7 @@ function progress(){
     el('p',T(`${rows.length} SPRT-Tests gespeichert, ${curve.length-1} davon angenommen. Zusammengezählt: etwa ${signed(sum,0)} Elo.`,`${rows.length} SPRT tests stored, ${curve.length-1} of them accepted. Added up: about ${signed(sum,0)} Elo.`),'strong'),
     ...(curve.length>1?[chart(T('Summe der angenommenen Änderungen (Elo)','Sum of accepted changes (Elo)'),curve,[[0,T('Null','Zero')]],T('Änderung','Change'),['Start',label(passed[passed.length-1])])]:[]),
     table(T(['Letzte Partie','Test','Partien','Elo (95 %)','Ergebnis'],['Latest game','Test','Games','Elo (95 %)','Result']),[...rows].reverse().map(r=>[new Date(r.date*1000).toLocaleDateString(LOCALE),r.title??r.id.split('/').pop(),String(r.games),`${signed(r.elo)} ± ${num(r.error)}`,word(r)])),
-    el('p',T('Die Summe ist eine Obergrenze: Ein bestandener SPRT überschätzt den Gewinn meist, und gegen die eigene Vorversion fallen die Werte höher aus als gegen fremde Programme. Gezählt sind nur Tests, deren Ordner noch da sind.','The sum is an upper limit: a passed SPRT usually overstates the gain, and against the previous version the figures are higher than against other programs. Only tests whose folders are still there are counted.'),'tiny'),...rating());
+    el('p',T('Die Summe ist eine Obergrenze: Ein bestandener SPRT überschätzt den Gewinn meist, und gegen die eigene Vorversion fallen die Werte höher aus als gegen fremde Programme. Gezählt sind nur Tests, deren Ordner noch da sind.','The sum is an upper limit: a passed SPRT usually overstates the gain, and against the previous version the figures are higher than against other programs. Only tests whose folders are still there are counted.'),'tiny'),...ratings?Parts.rating(ratings):[]);
 }
 let versioned='';
 function versions(){
@@ -591,21 +575,10 @@ function goCard(r){
   h.append(el('span',r.running?T('läuft','running'):T('beendet/angehalten','ended/stopped'),'badge'+(r.running?'':' off')));
   const clock=goClock(r),what=el('p',`${goName(r)} · Komi ${r.komi??'–'} · ${r.rules??'–'}${clock?' · '+clock:''} · `);what.append(kp(r.engines.join(' – ')));
   d.append(h,what,el('p',goVerdict(r),'strong'));
-  const dl=el('dl',null,'nums'),s=r.duel,figure=(k,v,more)=>{const c=el('div'),dt=el('dt'),dd=el('dd',v);dt.append(...[k].flat());if(more)dd.append(el('small',more));c.append(dt,dd);dl.append(c)};
-  figure(T('Partien','Games'),r.played,r.total?T('von ','of ')+r.total:null);
-  if(s){
-    figure([T('Siege „','Wins "'),kp(a),T('“','"')],s.wins);figure(T('Niederlagen','Losses'),s.losses);
-    if(s.draws)figure('Jigo',s.draws);
-    figure('Elo (95 %)',`${signed(s.elo)} ± ${num(s.margin)}`);figure('LOS',num(100*s.los)+' %');if(!r.no_sprt)figure('LLR',num(s.llr,2));
-  }
-  d.append(dl);
-  const p=goDuel(r)&&r.sprt;
-  if(p){
-    const bar=el('div',null,'llr'),fill=el('i'),v=s?.llr??0,share=Math.max(-1,Math.min(1,v/(v<0?-p.lower:p.upper)))*50;
-    fill.style.left=(share<0?50+share:50)+'%';fill.style.width=Math.abs(share)+'%';bar.append(fill,el('b'));
-    const ends=el('div',null,'ends');ends.append(el('span',T('abgelehnt ','rejected ')+num(p.lower,2)),el('span','LLR '+(s?num(s.llr,2):T('noch keiner','none yet'))),el('span',T('angenommen ','accepted ')+num(p.upper,2)));
-    d.append(bar,ends,el('p',T(`SPRT: ${signed(p.elo0,0)} gegen ${signed(p.elo1,0)} normalisierte Elo, höchstens ${r.total} Partien.`,`SPRT: ${signed(p.elo0,0)} against ${signed(p.elo1,0)} normalized Elo, at most ${r.total} games.`),'tiny'));
-  }else if(r.total){
+  const s=r.duel,p=goDuel(r)&&r.sprt;
+  d.append(...Parts.figures({sprt:p&&!r.no_sprt?p:null,llr:s?.llr,games:r.played,total:r.total,wdl:s?[s.wins,s.draws,s.losses]:null,elo:s?s.elo:undefined,error:s?.margin,los:s?100*s.los:null,penta:s?.pairs,curve:r.curve,key:'llr '+r.id}));
+  if(p)d.append(el('p',T(`SPRT: ${signed(p.elo0,0)} gegen ${signed(p.elo1,0)} normalisierte Elo, höchstens ${r.total} Partien.`,`SPRT: ${signed(p.elo0,0)} against ${signed(p.elo1,0)} normalized Elo, at most ${r.total} games.`),'tiny'));
+  else if(r.total){
     const bar=el('div',null,'llr'),fill=el('i');fill.style.left='0';fill.style.width=Math.min(100,100*r.played/r.total)+'%';bar.append(fill);d.append(bar);
   }
   const part=([points,games])=>`${points.toLocaleString(LOCALE)} / ${games}`;
@@ -613,7 +586,6 @@ function goCard(r){
     r.players.map(p=>[kp(p.name),p.points.toLocaleString(LOCALE),p.games,part(p.first),part(p.second),p.margin==null?'–':signed(p.margin)])));
   if(r.players.length>2){const p=el('p'),link=el('a',T('Turnierseite mit Kreuztabelle','Tournament page with crosstable'));link.href=`tournament?lang=${LANG}#${encodeURIComponent(r.id)}`;p.append(link);d.append(p)}
   for(const x of r.problems){const q=el('p',`⚠ ${x.kind==='T'?T('Zeitüberschreitungen','Time forfeits'):T('Ausfälle oder illegale Züge','Failures or illegal moves')}: ${x.count}× `,'warn');q.append(kp(x.engine));d.append(q)}
-  if(s&&!r.no_sprt&&r.curve.length>1)d.append(chart(T('Verlauf des LLR','Course of the LLR'),r.curve,p?[[p.lower,T('abgelehnt','rejected')],[p.upper,T('angenommen','accepted')]]:[[0,T('Null','zero')]]));
   if(r.running){
     d.append(el('p',`${T('Laufende Partien','Games in progress')} (${r.live.length}):`));
     const ul=el('ul',null,'boards'),grid=el('div',null,'games');
@@ -659,10 +631,7 @@ function runs(){
 function machine(){
   const m=state.machine,box=$('machine');if(!m)return;
   $('machinehead').textContent=T(`Testrechner · Last ${num(m.load[0])} bei ${m.cores.all??m.cores.fast+m.cores.slow} Kernen`,`Test computer · load ${num(m.load[0])} on ${m.cores.all??m.cores.fast+m.cores.slow} cores`);
-  const gb=v=>num(v/2**30),cores=m.cores.fast?T(`${m.cores.fast} schnelle + ${m.cores.slow} sparsame`,`${m.cores.fast} fast + ${m.cores.slow} efficient`):m.cores.all;
-  box.replaceChildren(facts([[T('Auslastung (1 / 5 / 15 min)','Load (1 / 5 / 15 min)'),m.load.map(x=>num(x)).join(' / ')],[T('Kerne','Cores'),cores],[T('Arbeitsspeicher','Memory'),m.memory.used?`${gb(m.memory.used)} ${T('von','of')} ${gb(m.memory.total)} GB`:T('nicht verfügbar','not available')]]),
-    el('h4',T('Rechenzeit (100 % = ein Kern)','CPU time (100 % = one core)')),m.cpu?bars(m.cpu.map(c=>[c.what,c.percent])):el('p',T('Wird in einigen Sekunden gemessen.','Measured in a few seconds.'),'tiny'));
-  if(m.cpu)box.append(el('p',T(`Mittel der letzten ${m.cpu_seconds} Sekunden.`,`Mean of the last ${m.cpu_seconds} seconds.`),'tiny'));
+  box.replaceChildren(...Parts.machine(m));
 }
 const startsAuto=q=>q?.auto?.active&&!q.auto.paused;
 // Running tunings, which are not among the matches: title and progress
@@ -767,120 +736,29 @@ for(const [value,name] of OPP_SORTS){
 }
 oppShow();
 function opponents(){
-  const list=state.opponents??[],key=JSON.stringify(list);if(key===opposed)return;opposed=key;
+  const go=!!state.go_only||document.body.dataset.game==='go',list=go?Parts.goResults(state.go_board):state.opponents??[],key=JSON.stringify(list);if(key===opposed)return;opposed=key;
   oppShow();$('oppsort').hidden=list.length<2;
   const box=$('opponentbox');
   if(!list.length){box.replaceChildren(el('p',T('Noch kein Match gegen fremde Engines.','No match against other engines yet.')));return}
   const grid=el('div',null,'oppcards');
-  for(const name of sortOpponents(list)){
-    grid.append(oppCard(name,list.filter(o=>o.opponent===name),{T,locale:LOCALE,link:o=>o.id?`./?lang=${LANG}&test=${encodeURIComponent(o.id)}#results`:null}));
+  const order=sortOpponents(list);
+  for(const name of order){
+    grid.append(oppCard(name,list.filter(o=>o.opponent===name),{T,locale:LOCALE,link:o=>Parts.testLink(o.id)}));
   }
-  box.replaceChildren(grid,oppTable(list,{T,locale:LOCALE}));
-}
-// Speed and depth compare only under the same conditions: each set of them has its own colour (ME-1053)
-const HUES=6;
-function condName(c){
-  if(!c)return T('Bedingungen unbekannt','conditions unknown');
-  const n=v=>v.toLocaleString(LOCALE,{maximumFractionDigits:3});
-  const limit=c.nodes?T(`${n(c.nodes)} Knoten je Zug`,`${n(c.nodes)} nodes per move`):c.depth?T(`Tiefe ${c.depth}`,`depth ${c.depth}`):c.move?T(`${n(c.move)} s je Zug`,`${n(c.move)} s per move`):c.base?`${n(c.base)}+${n(c.inc)}`:T('ohne Uhr','no clock');
-  return[limit,c.threads>1?`${c.threads} Threads`:'',...(c.options??[]).filter(o=>!o.startsWith('Hash=')),c.games===1?T('1 Partie','1 game at once'):T(`${c.games} Partien`,`${c.games} games at once`)].filter(x=>x).join(' · ');
-}
-const condKey=c=>c?JSON.stringify([c.base,c.inc,c.move,c.nodes,c.depth,c.threads,c.games,c.options]):null;
-// [class of the colour per set of conditions, the sets shown in the legend]: the six used last, the rest grey
-function condColours(rows){
-  const recent=[...new Set([...rows].reverse().map(r=>condKey(r.cond)).filter(k=>k))].slice(0,HUES);
-  const ordered=[...new Set(rows.map(r=>condKey(r.cond)))].filter(k=>recent.includes(k));
-  return[k=>'c'+(ordered.includes(k)?ordered.indexOf(k)+1:0),ordered.map(k=>[k,rows.find(r=>condKey(r.cond)===k).cond])];
-}
-// The test before row i with the same conditions and a value
-function comparable(rows,i,key){
-  const own=condKey(rows[i].cond);if(own==null)return null;
-  for(let j=i-1;j>=0;j--)if(rows[j][key]!=null&&condKey(rows[j].cond)===own)return j;
-  return null;
-}
-function sinceLast(rows,i,key){
-  const j=rows[i][key]==null?null:comparable(rows,i,key);
-  if(j==null||!rows[j][key])return null;
-  const q=Math.round((rows[i][key]-rows[j][key])/rows[j][key]*100);
-  return[el('em',(q>=2?'▲ ':q<=-2?'▼ ':'± ')+Math.abs(q)+' %',q>=2?'plus':q<=-2?'minus':null),j];
-}
-const testName=r=>r.title??r.id.split('/').pop();
-const swatch=(cls,text)=>{const e=el('span',null,'cond');e.append(el('i',null,cls),el('span',text));return e};
-const niceStep=max=>{const raw=max/4,base=10**Math.floor(Math.log10(raw));return[1,2,2.5,5,10].map(m=>m*base).find(s=>s>=raw)};
-function healthChart(rows,colour,key,title,unit,digits,scale=1){
-  const card=el('section',null,'hcard');card.append(el('h3',title));
-  const have=rows.map((r,i)=>i).filter(i=>rows[i][key]!=null);
-  if(!have.length){card.append(el('p',T('Noch keine Messwerte.','No measurements yet.'),'tiny'));return card}
-  const last=have[have.length-1],value=i=>num(rows[i][key]/scale,digits);
-  const big=el('p',null,'hbig');big.append(el('b',value(last)),el('span',unit));
-  const note=el('p',null,'hnote'),moved=sinceLast(rows,last,key);
-  note.append(`Test ${last+1} · ${condName(rows[last].cond)} · `);
-  if(moved)note.append(moved[0],T(` zu Test ${moved[1]+1}`,` on test ${moved[1]+1}`));
-  else note.append(T('noch kein Vergleich','nothing to compare yet'));
-  const max=Math.max(...have.map(i=>rows[i][key]/scale))||1,step=niceStep(max),top=Math.ceil(max/step)*step;
-  const plot=el('div',null,'hplot'),bars=el('div',null,'hbars'),readout=el('p',null,'hread');
-  for(let v=0;v<=top+step/2;v+=step){const line=el('div',null,'hgrid');line.style.bottom=v/top*100+'%';line.append(el('span',v.toLocaleString(LOCALE,{maximumFractionDigits:2})));plot.append(line)}
-  const say=i=>readout.textContent=`Test ${i+1} · ${shortDay(rows[i].date)} · ${testName(rows[i])} · ${value(i)} ${unit} · ${condName(rows[i].cond)}`;
-  rows.forEach((r,i)=>{
-    const slot=el('button',null,'hslot');slot.type='button';
-    if(r[key]!=null){const bar=el('i',null,colour(condKey(r.cond)));bar.style.height=r[key]/scale/top*100+'%';slot.append(bar);
-      slot.setAttribute('aria-label',`Test ${i+1}: ${value(i)} ${unit}`);slot.onpointerenter=slot.onfocus=slot.onclick=()=>say(i)}
-    else slot.disabled=true;
-    bars.append(slot);
-  });
-  say(last);plot.append(bars);
-  const ends=el('div',null,'ends hends');ends.append(el('span','Test 1'),el('span',`Test ${rows.length}`));
-  card.append(big,note,plot,ends,readout);return card;
-}
-function healthTable(rows,colour){
-  const heads=T(['Test','Bedingungen','Knoten/s','Änderung','Tiefe','Änderung','Fehler'],['Test','Conditions','Nodes/s','Change','Depth','Change','Failures']);
-  const most=key=>Math.max(...rows.map(r=>r[key]??0))||1,max={nps:most('nps'),depth:most('depth')};
-  const wrap=el('div',null,'scroll hwrap'),t=el('table',null,'htable'),head=el('tr');
-  for(const h of heads)head.append(el('th',h));
-  t.append(head);
-  const measure=(r,key,text)=>{
-    if(r[key]==null)return el('span','–');
-    const box=el('span',null,'meter'),track=el('span',null,'track'),fill=el('i',null,colour(condKey(r.cond)));
-    fill.style.width=r[key]/max[key]*100+'%';track.append(fill);box.append(track,el('span',text));return box;
-  };
-  const failures=r=>{
-    if(r.time==null)return el('span','–');
-    const found=[[r.time,T(['Zeitverlust','Zeitverluste'],['time loss','time losses'])],[r.crash,T(['Absturz','Abstürze'],['crash','crashes'])],[r.stall,T(['Hänger','Hänger'],['hang','hangs'])],[r.illegal,T(['illegaler Zug','illegale Züge'],['illegal move','illegal moves'])]]
-      .filter(([n])=>n).map(([n,words])=>`${n} ${words[n===1?0:1]}`);
-    return el('span',found.length?found.join(', '):T('✓ fehlerfrei','✓ clean'),'pill '+(found.length?'bad':'ok'));
-  };
-  for(let i=rows.length-1;i>=0;i--){
-    const r=rows[i],name=el('span',null,'tname'),sub=el('small',`Test ${i+1} · ${shortDay(r.date)}${r.version?' · ':''}`);
-    if(r.version)sub.append(kp(r.version));
-    name.append(asis(el('strong',testName(r))),sub);
-    const cells=[name,swatch(colour(condKey(r.cond)),condName(r.cond)),measure(r,'nps',r.nps==null?'':num(r.nps/1e6,2)+T(' Mio.',' M')),sinceLast(rows,i,'nps')?.[0]??el('span','–'),
-      measure(r,'depth',r.depth==null?'':num(r.depth)),sinceLast(rows,i,'depth')?.[0]??el('span','–'),failures(r)];
-    const line=el('tr');
-    cells.forEach((c,n)=>{const td=el('td');td.dataset.label=n===5?T('Änderung Tiefe','Change in depth'):n===3?T('Änderung Knoten/s','Change in nodes/s'):heads[n];td.append(c);line.append(td)});
-    t.append(line);
-  }
-  wrap.append(t);return wrap;
+  box.replaceChildren(grid,oppTable(list,{T,locale:LOCALE,order:oppSort==='recent'?null:order}));
 }
 function health(){
-  const rows=state.health??[],key=JSON.stringify(rows);if(key===healthy)return;healthy=key;
-  const box=$('enginebox');
-  if(!rows.length){box.replaceChildren(el('p',T('Noch keine gespeicherten Tests.','No stored tests yet.')));return}
-  const known=rows.filter(r=>r.time!=null),total=k=>known.length?num(known.reduce((a,r)=>a+(r[k]??0),0),0):null;
-  const [colour,sets]=condColours(rows),legend=el('p',null,'hlegend');
-  legend.append(...sets.map(([k,c])=>swatch(colour(k),condName(c))));
-  if(rows.some(r=>colour(condKey(r.cond))==='c0'))legend.append(swatch('c0',T('andere','others')));
-  const grid=el('div',null,'hcharts');
-  grid.append(healthChart(rows,colour,'nps',T('Knoten je Sekunde','Nodes per second'),T('Mio. Knoten/s','M nodes/s'),2,1e6),healthChart(rows,colour,'depth',T('Suchtiefe je Zug','Search depth per move'),T('Halbzüge','plies'),1));
-  box.replaceChildren(facts([[T('Zeitverluste','Time losses'),total('time')],[T('Abstürze','Crashes'),total('crash')],[T('Hänger','Hangs'),total('stall')],[T('Illegale Züge','Illegal moves'),total('illegal')]]),legend,grid,
-    el('p',T('Tempo und Tiefe lassen sich nur unter gleichen Bedingungen vergleichen. „Änderung“ vergleicht mit dem letzten Test in derselben Farbe.','Speed and depth compare only under the same conditions. “Change” compares with the last test of the same colour.'),'tiny'),
-    healthTable(rows,colour));
+  const go=!!state.go_only||document.body.dataset.game==='go',rows=state.health??[],key=JSON.stringify(go?state.go_board:rows);if(key===healthy)return;healthy=key;
+  const parts=go?Parts.goEngine(state.go_board):[];
+  $('enginebox').replaceChildren(...go?parts.length?parts:[el('p',T('Noch keine gespeicherten Läufe.','No stored matches yet.'))]:Parts.health(rows));
 }
 // Every game of the chosen test, filtered; the list is fetched when it is opened
 let everyGame=null;
 async function allGames(){
-  const id=$('source').value,section=$('allgames'),chess=!!id&&id!=='lichess'&&!goSource(id);
-  section.hidden=!chess;
-  if(!chess||$('allbody').hidden)return;
+  const id=$('source').value,section=$('allgames'),go=!!goSource(id);
+  section.hidden=!id||id==='lichess'||id==='ogs';
+  if(section.hidden||$('allbody').hidden)return;
+  $('allbody').querySelector('.filters').hidden=go;
   if(everyGame?.id!==id){
     everyGame={id,games:null};$('gametable').replaceChildren(el('p',T('Lade …','Loading …'),'tiny'));
     try{
@@ -888,23 +766,22 @@ async function allGames(){
       const games=(await r.json()).games;if(everyGame.id!==id)return;
       everyGame.games=games;
     }catch(e){everyGame=null;$('gametable').replaceChildren(el('p',T('Die Partien konnten nicht geladen werden.','The games could not be loaded.'),'tiny'));return}
-    const names=allRuns().find(r=>r.id===id)?.names??{},engines=[...new Set(everyGame.games.flatMap(g=>[g.white,g.black]))].sort();
-    everyGame.names=names;
-    $('fengine').replaceChildren(...engines.map(n=>asis(new Option(names[n]??n,n))));
-    if(engines.includes('new'))$('fengine').value='new';
-    $('fresult').replaceChildren(new Option(T('alle','all'),''),new Option(T('gewonnen','won'),'win'),new Option(T('remis','drawn'),'draw'),new Option(T('verloren','lost'),'loss'));
-    $('fhow').replaceChildren(new Option(T('alle','all'),''),...[...new Set(everyGame.games.map(g=>g.how))].sort().map(h=>new Option(h,h)));
+    if(!go){
+      const names=allRuns().find(r=>r.id===id)?.names??{},engines=[...new Set(everyGame.games.flatMap(g=>[g.white,g.black]))].sort();
+      everyGame.names=names;
+      $('fengine').replaceChildren(...engines.map(n=>asis(new Option(names[n]??n,n))));
+      if(engines.includes('new'))$('fengine').value='new';
+      $('fresult').replaceChildren(...Parts.results().map(([v,t])=>new Option(t,v)));
+      $('fhow').replaceChildren(new Option(T('alle','all'),''),...[...new Set(everyGame.games.map(g=>g.how))].sort().map(h=>new Option(h,h)));
+    }
   }
   if(everyGame.games)gameTable();
 }
 function gameTable(){
-  const {id,games,names}=everyGame,who=$('fengine').value,res=$('fresult').value,how=$('fhow').value;
-  const outcome=g=>g.result==='1/2-1/2'?'draw':(g.result==='1-0')===(g.white===who)?'win':'loss';
-  const rows=games.filter(g=>(g.white===who||g.black===who)&&(!res||outcome(g)===res)&&(!how||g.how===how));
-  $('gametable').replaceChildren(el('p',T(`${num(rows.length,0)} Partien`,`${num(rows.length,0)} games`)+(rows.length>200?T(', die letzten 200',', the latest 200'):''),'tiny'),
-    table(T(['Nr.','Weiß','Schwarz','Ergebnis','Ende','Züge','Eröffnung'],['No.','White','Black','Result','Ending','Moves','Opening']),rows.slice(-200).reverse().map(g=>{
-      const b=el('button',String(g.n+1),'link');b.type='button';b.onclick=()=>show_game(id,g.n);
-      return[b,kp(names[g.white]??g.white),kp(names[g.black]??g.black),g.result,g.how,g.moves,g.opening]})));
+  const {id,games,names}=everyGame;
+  const replay=n=>{const b=el('button',String(goSource(id)?n:n+1),'link');b.type='button';b.onclick=()=>show_game(id,n);return b};
+  $('gametable').replaceChildren(...goSource(id)?Parts.goGameList(games,g=>replay(g.n))
+    :Parts.gameList(Parts.filterGames(games,$('fengine').value,$('fresult').value,$('fhow').value),names,g=>replay(g.n)));
 }
 // ME-864: loaded on request, built like the archive; a second click reads the games again
 $('loadgames').onclick=()=>{$('allbody').hidden=false;everyGame=null;$('loadgames').textContent=T('Partien neu laden','Reload games');allGames()};

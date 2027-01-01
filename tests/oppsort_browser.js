@@ -32,11 +32,17 @@ const ORDER = {
       await page.locator('.oppcard').first().waitFor({ timeout: 5000 }).catch(e => { console.log(errors); throw e });
     };
     const names = () => page.locator('.oppcard h3').allInnerTexts();
+    // The table follows the cards, newest match first within an opponent; "newest first" goes purely by date
+    const listed = () => page.locator('.ot tr td.ot-name strong').allInnerTexts();
+    const inTable = value => value === 'recent' ? ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Bravo']
+      : ORDER[value].flatMap(n => n === 'Bravo' ? [n, n] : [n]);
     await open();
     assert.deepEqual(await names(), ORDER.name, 'name is preset');
+    assert.deepEqual(await listed(), inTable('name'), 'table by name');
     for (const [value, label] of [['strong', 'Stärkste zuerst'], ['weak', 'Schwächste zuerst'], ['recent', 'Neueste zuerst'], ['strong', 'Stärkste zuerst']]) {
       await page.click(`#oppsorts button[value=${value}]`);
       assert.deepEqual(await names(), ORDER[value], value);
+      assert.deepEqual(await listed(), inTable(value), 'table ' + value);
       assert.equal(await page.locator('#oppsorts [aria-pressed=true]').innerText(), label);
     }
     await open();
@@ -49,6 +55,7 @@ const ORDER = {
     for (const value of ['weak', 'recent', 'name', 'strong']) {
       await page.click(`.oppsort button[value=${value}]`);
       assert.deepEqual(await tiles(), ORDER[value], 'dashboard ' + value);
+      assert.deepEqual(await listed(), inTable(value), 'dashboard table ' + value);
     }
     await page.reload();
     await page.locator('.oppsort').waitFor();
