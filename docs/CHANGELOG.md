@@ -2,9 +2,14 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
-## 0.47.13 (2027-01-01)
+## 0.47.14 (2027-01-01)
 
 - Dashboard, SPRT: the "?" stands behind the heading of every test, not only the first one, and LLR and Elo have their own (ME-1060). The same for every run under SPSA.
+
+## 0.47.13 (2027-01-01)
+
+- Results → Opponents: the order is chosen with the same row of buttons as on the dashboard, instead of a list that folds out (ME-1052).
+- Dashboard → Opponents: the cards look like those under Results → Opponents (Elo with its range, boxes for wins, draws and losses, version and settings). The course over several matches stays; a single match has no chart any more (ME-1052).
 
 ## 0.47.12 (2027-01-01)
 

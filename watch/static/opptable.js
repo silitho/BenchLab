@@ -12,6 +12,22 @@ function ownSettings(text,T){
   return[base,[limited?T(`selbst auf UCI_Elo ${limited} begrenzt`,`limited itself to UCI_Elo ${limited}`):'',rest].filter(x=>x).join(' · ')];
 }
 
+// One opponent as a card: Elo with its range, wins, draws and losses, version and own settings of its
+// latest match. The page adds the course over several matches below
+function oppCard(name,last,{T,locale}){
+  const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null){e.textContent=text}return e};
+  const asis=e=>(e.setAttribute('translate','no'),e);
+  const num=(v,d=0)=>v.toLocaleString(locale,{minimumFractionDigits:d,maximumFractionDigits:d});
+  const card=el('div','oppcard'),title=asis(el('h3',null,name)),result=el('p','oppelo '+(last.elo>0?'plus':last.elo<0?'minus':''));
+  result.append(el('b',null,last.elo==null?num(last.score,1)+' %':(last.elo>0?'+':'')+num(last.elo||0)+' Elo'),el('span',null,last.error==null?'':'± '+num(last.error)));
+  const counts=el('dl','wdl');
+  for(const [label,value] of [[T('Siege','Wins'),last.wins],[T('Remis','Draws'),last.draws],[T('Niederl.','Losses'),last.losses]]){const cell=el('div');cell.append(el('dt',null,label),el('dd',null,String(value)));counts.append(cell)}
+  const [version,note]=ownSettings(last.version??last.title,T);
+  card.append(title,result,counts,asis(el('p','oppversion',version)));
+  if(note)card.append(el('p','oppnote',note));
+  return card;
+}
+
 // list: matches, oldest first; the table shows the newest first
 function oppTable(list,{T,locale}){
   const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null){e.textContent=text}return e};
