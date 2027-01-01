@@ -562,7 +562,8 @@ The page then goes through every finished Go game by itself, newest match first,
 
 If there is something of both games, the header of every page has a switch "Chess | Go" before the language
 menu. All pages then show only the chosen game: tests, queue, results, boards and dashboard. The browser keeps
-the choice. With one game only there is no switch.
+the choice. With one game only there is no switch. While a test of the other game runs, the queue says so
+and offers to switch.
 
 ## Tournament page
 

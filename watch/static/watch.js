@@ -851,7 +851,7 @@ function ogsRecord(){
 const VIEWS=['now','queue','results','games','log'];
 // A test folder with Go matches only has no queue, no replay and no archive: these are chess only
 // ME-867: the list of all tests stands in the Tests view, so Go runs alone need that view too
-const hidden=v=>!!state?.go_only&&v==='queue'&&!state.queue&&!state.go_sources?.length;
+const hidden=v=>!!state?.go_only&&v==='queue'&&!state.queue&&!state.go_sources?.length&&!state.other;
 function view(){
   const name=VIEWS.find(v=>'#'+v===location.hash&&!hidden(v))??'now';
   for(const v of VIEWS)$('v-'+v).hidden=v!==name;
@@ -1089,10 +1089,19 @@ const inQueue=item=>showDone||!isDone(item);
 // Which tests the list shows: all, running, waiting or finished
 let only='all';
 for(const b of $('chips').children)b.onclick=()=>{only=b.dataset.only;if(!state)return;queue();($('queue').querySelector('details[data-group]')??$('queue')).scrollIntoView({behavior:'smooth'})};
+// ME-967: a running test of the other game is named, with the way there
+function otherGame(id){
+  const box=$('othergame');if(box.dataset.other===(id??''))return;
+  box.dataset.other=id??'';box.hidden=!id;box.replaceChildren();if(!id)return;
+  const b=el('button',id==='go'?T('Zu Go wechseln','Switch to Go'):T('Zu Schach wechseln','Switch to chess'),'link');
+  b.type='button';b.onclick=()=>Game.choose(id);
+  box.append(id==='go'?T('Gerade läuft ein Go-Test. ','A Go test is running right now. '):T('Gerade läuft ein Schach-Test. ','A chess test is running right now. '),b);
+}
 function queue(){
   $('showdonebox').hidden=!state.queue?.items.some(isDone);
   const q=state.queue,box=$('queue'),sum=$('queuesum');box.replaceChildren();sum.replaceChildren();
   automaticStart(q);
+  otherGame(state.other);
   if(!q){box.append(el('p',T('Keine Warteschlange hinterlegt.','No queue stored.')));return}
   const all=q.total,pre=(flag,word,v)=>v==null?null:(flag?word+' ':'')+v;
   sum.append(el('p',T(`Noch offen: ${all.items} ${all.items===1?'Test':'Tests'}${all.unknown?`, davon ${all.unknown} ohne belegbare Dauer (nicht in der Summe)`:''}`,`Still open: ${all.items} ${all.items===1?'test':'tests'}${all.unknown?`, ${all.unknown} of them without a known duration (not in the sum)`:''}`),'strong'),

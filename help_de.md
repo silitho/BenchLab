@@ -587,7 +587,8 @@ Die Seite geht dann jede beendete Go-Partie von selbst durch, den neuesten Lauf 
 
 Gibt es von beiden Spielen etwas, steht in der Kopfzeile jeder Seite vor der Sprachauswahl ein Schalter
 „Schach | Go“. Alle Seiten zeigen dann nur das gewählte Spiel: Tests, Warteschlange, Ergebnisse, Bretter und
-Dashboard. Der Browser merkt sich die Wahl. Bei nur einem Spiel gibt es keinen Schalter.
+Dashboard. Der Browser merkt sich die Wahl. Bei nur einem Spiel gibt es keinen Schalter. Läuft gerade ein
+Test des anderen Spiels, sagt die Warteschlange das und bietet den Wechsel an.
 
 ## Turnierseite
 
