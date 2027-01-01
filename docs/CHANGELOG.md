@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.47.6 (2027-01-01)
+
+- Results, tab "Openings": the opening balance and the openings of the engine stand on white instead of grey (ME-1054).
+
 ## 0.47.5 (2027-01-01)
 
 - Results → Opponents: you choose the order of the opponent cards (name, strongest, weakest or newest first), and the browser keeps the choice. Name is preset, as before (ME-1052).
