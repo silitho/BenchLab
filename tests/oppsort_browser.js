@@ -35,11 +35,9 @@ const ORDER = {
     await open();
     assert.deepEqual(await names(), ORDER.name, 'name is preset');
     for (const [value, label] of [['strong', 'Stärkste zuerst'], ['weak', 'Schwächste zuerst'], ['recent', 'Neueste zuerst'], ['strong', 'Stärkste zuerst']]) {
-      await page.click('#oppsortbutton');
       await page.click(`#oppsorts button[value=${value}]`);
       assert.deepEqual(await names(), ORDER[value], value);
-      assert((await page.locator('#oppsortbutton').innerText()).startsWith(label));
-      assert(await page.locator('#oppsorts').isHidden(), 'the list folds in');
+      assert.equal(await page.locator('#oppsorts [aria-pressed=true]').innerText(), label);
     }
     await open();
     assert.deepEqual(await names(), ORDER.strong, 'the choice is kept');
@@ -59,7 +57,7 @@ const ORDER = {
     await open();
     assert.deepEqual(errors, []);
     await page.locator('#oppsort').scrollIntoViewIfNeeded();
-    await page.click('#oppsortbutton');
+    if (process.env.WIDE) { await page.setViewportSize({ width: 1100, height: 600 }); await page.locator('#oppsort').evaluate(e => e.scrollIntoView()); }
     await page.screenshot({ path: process.env.SHOT || '/tmp/oppsort.png' });
     console.log('ok');
   } finally {

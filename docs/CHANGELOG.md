@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.47.12 (2027-01-01)
+
+- Results → Opponents: the order is chosen with the same row of buttons as on the dashboard, instead of a list that folds out (ME-1052).
+
 ## 0.47.11 (2027-01-01)
 
 - Dashboard: a small "?" behind the first heading of SPRT and SPSA explains the method, also when the view is still empty (ME-1056).

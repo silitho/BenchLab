@@ -755,18 +755,11 @@ function sortOpponents(list){
   // equal values keep the order of the names
   return names.sort((a,b)=>key(a)===key(b)?0:key(a)<key(b)?-1:1);
 }
-const oppMenu=open=>{$('oppsorts').hidden=!open;$('oppsortbutton').setAttribute('aria-expanded',String(open))};
-const oppShow=()=>{
-  for(const b of $('oppsorts').children)b.setAttribute('aria-pressed',String(b.value===oppSort));
-  $('oppsortbutton').textContent=OPP_SORTS.find(s=>s[0]===oppSort)[1]+' ▾';
-};
-$('oppsortbutton').onclick=()=>oppMenu($('oppsorts').hidden);
-document.addEventListener('click',e=>{if(!e.target.closest('#oppsort .densesel'))oppMenu(false)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('oppsorts').hidden){oppMenu(false);$('oppsortbutton').focus()}});
+const oppShow=()=>{for(const b of $('oppsorts').children)b.setAttribute('aria-pressed',String(b.value===oppSort))};
 $('oppsortlabel').textContent=T('Sortierung','Sort by');$('oppsorts').setAttribute('aria-label',T('Gegner sortieren','Sort the opponents'));
 for(const [value,name] of OPP_SORTS){
   const b=el('button',name);b.type='button';b.value=value;
-  b.onclick=()=>{oppMenu(false);oppSort=value;try{localStorage.setItem('oppsort',value)}catch(e){}opposed='';opponents()};$('oppsorts').append(b);
+  b.onclick=()=>{oppSort=value;try{localStorage.setItem('oppsort',value)}catch(e){}opposed='';opponents()};$('oppsorts').append(b);
 }
 oppShow();
 function opponents(){
