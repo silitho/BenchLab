@@ -197,6 +197,9 @@ def tests(project, work):
               and (down.get("openings") or [{}])[0].get("name") == "Open Game", down)
         check("WATCH-02 game length", (down.get("length") or {}).get("mean") == 2, down.get("length"))
         check("WATCH-02 how games ended", sum(n for _, n in down.get("how", [])) == 4, down.get("how"))
+        measured = {r["id"]: r for r in s["health"]}.get("sprt/good_1", {}).get("cond")
+        check("WATCH-54 conditions of speed and depth", measured == {"base": 6.0, "inc": 0.06, "move": None, "nodes": None,
+              "depth": None, "threads": 1, "games": 2}, measured)
         search = {e["engine"]: e for e in good.get("search", [])}
         check("WATCH-02 depth and speed per program",
               set(search) == {NEW, BASE} and all(e.get("depth") for e in search.values()), search)

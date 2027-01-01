@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.47.7 (2027-01-01)
+
+- "Engine health" in the results: the two graphs show the newest value, an axis and one bar per test in the colour of its conditions (time control, threads, games at once); the table shows the conditions, the change against the last test with the same ones, and failures in one column (ME-1053).
+
 ## 0.47.6 (2027-01-01)
 
 - Results, tab "Openings": the opening balance and the openings of the engine stand on white instead of grey (ME-1054).

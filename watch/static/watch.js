@@ -801,17 +801,103 @@ function opponents(){
   box.replaceChildren(grid,table(T(['Datum','Gegner','Version','Partien','S / R / N','Punkte','Elo','± (95 %)'],['Date','Opponent','Version','Games','W / D / L','Score','Elo','± (95 %)']),
     [...list].reverse().map(o=>[shortDay(o.date),kp(o.opponent),kp(ownSettings(o.version).filter(x=>x).join(' · ')),num(o.games,0),`${o.wins} / ${o.draws} / ${o.losses}`,num(o.score)+' %',o.elo==null?null:signed(o.elo,0),o.error==null?null:num(o.error,0)])));
 }
+// Speed and depth compare only under the same conditions: each set of them has its own colour (ME-1053)
+const HUES=6;
+function condName(c){
+  if(!c)return T('Bedingungen unbekannt','conditions unknown');
+  const n=v=>v.toLocaleString(LOCALE,{maximumFractionDigits:3});
+  const limit=c.nodes?T(`${n(c.nodes)} Knoten je Zug`,`${n(c.nodes)} nodes per move`):c.depth?T(`Tiefe ${c.depth}`,`depth ${c.depth}`):c.move?T(`${n(c.move)} s je Zug`,`${n(c.move)} s per move`):c.base?`${n(c.base)}+${n(c.inc)}`:T('ohne Uhr','no clock');
+  return[limit,c.threads>1?`${c.threads} Threads`:'',c.games===1?T('1 Partie','1 game at once'):T(`${c.games} Partien`,`${c.games} games at once`)].filter(x=>x).join(' · ');
+}
+const condKey=c=>c?JSON.stringify([c.base,c.inc,c.move,c.nodes,c.depth,c.threads,c.games]):null;
+// [class of the colour per set of conditions, the sets shown in the legend]: the six used last, the rest grey
+function condColours(rows){
+  const recent=[...new Set([...rows].reverse().map(r=>condKey(r.cond)).filter(k=>k))].slice(0,HUES);
+  const ordered=[...new Set(rows.map(r=>condKey(r.cond)))].filter(k=>recent.includes(k));
+  return[k=>'c'+(ordered.includes(k)?ordered.indexOf(k)+1:0),ordered.map(k=>[k,rows.find(r=>condKey(r.cond)===k).cond])];
+}
+// The test before row i with the same conditions and a value
+function comparable(rows,i,key){
+  const own=condKey(rows[i].cond);if(own==null)return null;
+  for(let j=i-1;j>=0;j--)if(rows[j][key]!=null&&condKey(rows[j].cond)===own)return j;
+  return null;
+}
+function sinceLast(rows,i,key){
+  const j=rows[i][key]==null?null:comparable(rows,i,key);
+  if(j==null||!rows[j][key])return null;
+  const q=Math.round((rows[i][key]-rows[j][key])/rows[j][key]*100);
+  return[el('em',(q>=2?'▲ ':q<=-2?'▼ ':'± ')+Math.abs(q)+' %',q>=2?'plus':q<=-2?'minus':null),j];
+}
+const testName=r=>r.title??r.id.split('/').pop();
+const swatch=(cls,text)=>{const e=el('span',null,'cond');e.append(el('i',null,cls),el('span',text));return e};
+const niceStep=max=>{const raw=max/4,base=10**Math.floor(Math.log10(raw));return[1,2,2.5,5,10].map(m=>m*base).find(s=>s>=raw)};
+function healthChart(rows,colour,key,title,unit,digits,scale=1){
+  const card=el('section',null,'hcard');card.append(el('h3',title));
+  const have=rows.map((r,i)=>i).filter(i=>rows[i][key]!=null);
+  if(!have.length){card.append(el('p',T('Noch keine Messwerte.','No measurements yet.'),'tiny'));return card}
+  const last=have[have.length-1],value=i=>num(rows[i][key]/scale,digits);
+  const big=el('p',null,'hbig');big.append(el('b',value(last)),el('span',unit));
+  const note=el('p',null,'hnote'),moved=sinceLast(rows,last,key);
+  note.append(`Test ${last+1} · ${condName(rows[last].cond)} · `);
+  if(moved)note.append(moved[0],T(` zu Test ${moved[1]+1}`,` on test ${moved[1]+1}`));
+  else note.append(T('noch kein Vergleich','nothing to compare yet'));
+  const max=Math.max(...have.map(i=>rows[i][key]/scale))||1,step=niceStep(max),top=Math.ceil(max/step)*step;
+  const plot=el('div',null,'hplot'),bars=el('div',null,'hbars'),readout=el('p',null,'hread');
+  for(let v=0;v<=top+step/2;v+=step){const line=el('div',null,'hgrid');line.style.bottom=v/top*100+'%';line.append(el('span',v.toLocaleString(LOCALE,{maximumFractionDigits:2})));plot.append(line)}
+  const say=i=>readout.textContent=`Test ${i+1} · ${shortDay(rows[i].date)} · ${testName(rows[i])} · ${value(i)} ${unit} · ${condName(rows[i].cond)}`;
+  rows.forEach((r,i)=>{
+    const slot=el('button',null,'hslot');slot.type='button';
+    if(r[key]!=null){const bar=el('i',null,colour(condKey(r.cond)));bar.style.height=r[key]/scale/top*100+'%';slot.append(bar);
+      slot.setAttribute('aria-label',`Test ${i+1}: ${value(i)} ${unit}`);slot.onpointerenter=slot.onfocus=slot.onclick=()=>say(i)}
+    else slot.disabled=true;
+    bars.append(slot);
+  });
+  say(last);plot.append(bars);
+  const ends=el('div',null,'ends hends');ends.append(el('span','Test 1'),el('span',`Test ${rows.length}`));
+  card.append(big,note,plot,ends,readout);return card;
+}
+function healthTable(rows,colour){
+  const heads=T(['Test','Bedingungen','Knoten/s','Änderung','Tiefe','Änderung','Fehler'],['Test','Conditions','Nodes/s','Change','Depth','Change','Failures']);
+  const most=key=>Math.max(...rows.map(r=>r[key]??0))||1,max={nps:most('nps'),depth:most('depth')};
+  const wrap=el('div',null,'scroll hwrap'),t=el('table',null,'htable'),head=el('tr');
+  for(const h of heads)head.append(el('th',h));
+  t.append(head);
+  const measure=(r,key,text)=>{
+    if(r[key]==null)return el('span','–');
+    const box=el('span',null,'meter'),track=el('span',null,'track'),fill=el('i',null,colour(condKey(r.cond)));
+    fill.style.width=r[key]/max[key]*100+'%';track.append(fill);box.append(track,el('span',text));return box;
+  };
+  const failures=r=>{
+    if(r.time==null)return el('span','–');
+    const found=[[r.time,T(['Zeitverlust','Zeitverluste'],['time loss','time losses'])],[r.crash,T(['Absturz','Abstürze'],['crash','crashes'])],[r.stall,T(['Hänger','Hänger'],['hang','hangs'])],[r.illegal,T(['illegaler Zug','illegale Züge'],['illegal move','illegal moves'])]]
+      .filter(([n])=>n).map(([n,words])=>`${n} ${words[n===1?0:1]}`);
+    return el('span',found.length?found.join(', '):T('✓ fehlerfrei','✓ clean'),'pill '+(found.length?'bad':'ok'));
+  };
+  for(let i=rows.length-1;i>=0;i--){
+    const r=rows[i],name=el('span',null,'tname'),sub=el('small',`Test ${i+1} · ${shortDay(r.date)}${r.version?' · ':''}`);
+    if(r.version)sub.append(kp(r.version));
+    name.append(asis(el('strong',testName(r))),sub);
+    const cells=[name,swatch(colour(condKey(r.cond)),condName(r.cond)),measure(r,'nps',r.nps==null?'':num(r.nps/1e6,2)+T(' Mio.',' M')),sinceLast(rows,i,'nps')?.[0]??el('span','–'),
+      measure(r,'depth',r.depth==null?'':num(r.depth)),sinceLast(rows,i,'depth')?.[0]??el('span','–'),failures(r)];
+    const line=el('tr');
+    cells.forEach((c,n)=>{const td=el('td');td.dataset.label=n===5?T('Änderung Tiefe','Change in depth'):n===3?T('Änderung Knoten/s','Change in nodes/s'):heads[n];td.append(c);line.append(td)});
+    t.append(line);
+  }
+  wrap.append(t);return wrap;
+}
 function health(){
   const rows=state.health??[],key=JSON.stringify(rows);if(key===healthy)return;healthy=key;
   const box=$('enginebox');
   if(!rows.length){box.replaceChildren(el('p',T('Noch keine gespeicherten Tests.','No stored tests yet.')));return}
   const known=rows.filter(r=>r.time!=null),total=k=>known.length?num(known.reduce((a,r)=>a+(r[k]??0),0),0):null;
-  const series=(title,k,scale=1)=>chart(title,rows.map(r=>r[k]==null?null:r[k]/scale).map((v,i)=>[i+1,v]).filter(p=>p[1]!=null),[],T('Test','Test'));
-  const grid=el('div',null,'params');
-  grid.append(series(T('Knoten je Sekunde (Millionen)','Nodes per second (millions)'),'nps',1e6),series(T('Suchtiefe je Zug','Search depth per move'),'depth'));
-  box.replaceChildren(facts([[T('Zeitverluste','Time losses'),total('time')],[T('Abstürze','Crashes'),total('crash')],[T('Hänger','Hangs'),total('stall')],[T('Illegale Züge','Illegal moves'),total('illegal')]]),grid,
-    table(T(['Datum','Test','Version','Knoten/s','Tiefe','Zeit','Absturz','Hänger','Illegal'],['Date','Test','Version','Nodes/s','Depth','Time','Crash','Hang','Illegal']),
-      [...rows].reverse().map(r=>[shortDay(r.date),r.title??r.id.split('/').pop(),kp(r.version),r.nps==null?null:num(r.nps/1e6,2)+T(' Mio.',' M'),r.depth==null?null:num(r.depth),r.time,r.crash,r.stall,r.illegal])));
+  const [colour,sets]=condColours(rows),legend=el('p',null,'hlegend');
+  legend.append(...sets.map(([k,c])=>swatch(colour(k),condName(c))));
+  if(rows.some(r=>colour(condKey(r.cond))==='c0'))legend.append(swatch('c0',T('andere','others')));
+  const grid=el('div',null,'hcharts');
+  grid.append(healthChart(rows,colour,'nps',T('Knoten je Sekunde','Nodes per second'),T('Mio. Knoten/s','M nodes/s'),2,1e6),healthChart(rows,colour,'depth',T('Suchtiefe je Zug','Search depth per move'),T('Halbzüge','plies'),1));
+  box.replaceChildren(facts([[T('Zeitverluste','Time losses'),total('time')],[T('Abstürze','Crashes'),total('crash')],[T('Hänger','Hangs'),total('stall')],[T('Illegale Züge','Illegal moves'),total('illegal')]]),legend,grid,
+    el('p',T('Tempo und Tiefe lassen sich nur unter gleichen Bedingungen vergleichen. „Änderung“ vergleicht mit dem letzten Test in derselben Farbe.','Speed and depth compare only under the same conditions. “Change” compares with the last test of the same colour.'),'tiny'),
+    healthTable(rows,colour));
 }
 // Every game of the chosen test, filtered; the list is fetched when it is opened
 let everyGame=null;
