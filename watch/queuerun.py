@@ -35,7 +35,7 @@ TOOLS = ("spsa.py", "gotune.py", "bayes.py", "datagen.py", "speed.py", "depth.py
          "history.py")
 # These only name a program in their arguments; what they start shows up as a process of its own.
 ONLOOKERS = ("sh", "bash", "zsh", "dash", "grep", "pgrep", "tail", "less", "vim", "nano", "man", "ssh")
-MATCH = re.compile(r"(^|[\s/])(fastchess|cutechess-cli|sigo-match)(\s|$)")
+MATCH = re.compile(r"(^|[\s/])(fastchess|cutechess-cli|" + machine.SIGO_MATCH + r")(\s|$)")
 
 
 def read(path):

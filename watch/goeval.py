@@ -161,7 +161,7 @@ class Evaluations:
         if machine.measuring(processes):
             return True
         if any(re.search(machine.Patterns.test, command.split(" ")[0]) or
-               re.search(r"(^|/)sigo-match$", command.split(" ")[0]) for _, _, command in processes):
+               re.search(r"(^|/)" + machine.SIGO_MATCH + "$", command.split(" ")[0]) for _, _, command in processes):
             return True
         # gorun reads the command lines as "ps" prints them
         text = "".join("0 %s\n" % command for _, _, command in processes)

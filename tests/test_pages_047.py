@@ -10,6 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "watch"))
 sys.path.insert(0, os.path.dirname(HERE))
 import machine  # noqa: E402
+import queuerun  # noqa: E402
 import server  # noqa: E402
 import sources  # noqa: E402
 
@@ -23,6 +24,15 @@ class ComputerTime(unittest.TestCase):
                  (40, 0, "/engines/sigo --analyze"), (41, 0, "less sigo-match.log")]
         parents = {10: 1, 11: 10, 12: 10, 13: 12, 20: 1, 21: 20, 30: 1, 31: 30, 40: 1, 41: 1}
         self.assertEqual(machine.match_processes(found, parents), {10, 11, 12, 13, 20, 21, 30, 31})
+
+
+class VersionedSigoMatch(unittest.TestCase):
+    def test_a_copy_named_after_its_version_is_sigo_match(self):
+        found = [(10, 0, "/opt/SiGo/sigo-match-0.12.0-dev --games 200"), (11, 0, "/opt/SiGo/sigo-threads --gtp"),
+                 (20, 0, "less sigo-match-0.12.0.log"), (30, 0, "/opt/sigo-matchmaker")]
+        self.assertEqual(machine.match_processes(found, {11: 10}), {10, 11})
+        self.assertTrue(queuerun.MATCH.search(found[0][2]))
+        self.assertFalse(queuerun.MATCH.search(found[3][2]))
 
 
 class Conditions(unittest.TestCase):
