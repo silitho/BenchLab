@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.47.5 (2027-01-01)
+
+- Results → Opponents: you choose the order of the opponent cards (name, strongest, weakest or newest first), and the browser keeps the choice. Name is preset, as before (ME-1052).
+
 ## 0.47.4 (2027-01-01)
 
 - Tournament tables: a small "?" behind SB opens a short explanation of Sonneborn-Berger, in German and English; on a phone it stands below the table (ME-1047).
