@@ -250,7 +250,7 @@ function gamesBoard(s){
       select(T('Ergebnis','Result'),'result',Parts.results(),draw),
       select(T('Ende','Ending'),'how',[['',T('alle','all')],...[...new Set(games.map(g=>g.how))].sort().map(h=>[h,h])],draw));
     list.replaceChildren(...Parts.gameList(rows,real,g=>{
-      const a=el('a','',String(g.n+1));a.href=`./?lang=${LANG}&game=${encodeURIComponent(picked.run+':'+g.n)}`;return a}));
+      const a=el('a','',String(g.n+1));a.href=`./?lang=${LANG}&game=${encodeURIComponent(picked.run+':'+g.n)}`;return a},['games',picked.run,picked.engine,picked.result,picked.how].join(' ')));
   };
   const load=async()=>{
     const id=picked.run,known=s.runs.find(r=>r.id===id);
@@ -292,7 +292,7 @@ function goGames(s){
       const {games}=await fetch(`api/games?lang=${LANG}&id=${encodeURIComponent(id)}`).then(r=>r.json());
       if(id!==goPicked)return;
       list.replaceChildren(...Parts.goGameList(games,g=>{
-        const a=el('a','',String(g.n));a.href=`./?lang=${LANG}&game=${encodeURIComponent(id+':'+g.n)}`;return a}));
+        const a=el('a','',String(g.n));a.href=`./?lang=${LANG}&game=${encodeURIComponent(id+':'+g.n)}`;return a},'go games '+id));
     }catch(e){list.replaceChildren(el('p','dim',T('Die Partien konnten nicht geladen werden.','The games could not be loaded.')))}
   };
   load();

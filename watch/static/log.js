@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
-// The page "Protokoll" / "Log" (ME-888): the log of api/log, filtered and searched here, 25 entries a page.
-const $=i=>document.getElementById(i),SIZE=25;
+// The page "Protokoll" / "Log" (ME-888): the log of api/log, filtered and searched here, page by page.
+const $=i=>document.getElementById(i);
 const LANG=document.documentElement.lang==='de'?'de':'en',T=(de,en)=>LANG==='de'?de:en,LOCALE=T('de-DE','en-GB');
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 const KINDS=[['',T('Alle','All')],['test',T('Tests','Tests')],['result',T('Ergebnisse','Results')],['problem',T('Probleme','Problems')],['device',T('Geräte','Devices')],['system','System']];
@@ -11,6 +11,7 @@ for(const [value,name] of KINDS){
   b.onclick=()=>{kind=value;page=0;for(const o of $('logkinds').children)o.setAttribute('aria-pressed',String(o===b));draw()};$('logkinds').append(b);
 }
 $('logsearch').placeholder=T('Suchen','Search');$('logsearch').setAttribute('aria-label',T('Suchen','Search'));
+const per=Parts.chooser('log',()=>{page=0;draw()},25);$('logpages').append(per);
 $('logback').textContent=T('‹ Neuere','‹ Newer');$('lognext').textContent=T('Ältere ›','Older ›');
 let entries=null,page=0,timer=0;
 const opened=new Set(); // the entries unfolded, kept over a reload
@@ -24,7 +25,7 @@ function draw(){
   if(!entries)return;
   const game=document.body.dataset.game,search=$('logsearch').value.trim().toLocaleLowerCase(LOCALE);
   const rows=entries.filter(e=>(!game||!e.game||e.game===game)&&(!kind||e.kind===kind)&&(!search||[dayOf(e.time),clock(e.time),e.event,e.device,e.test,e.comment].join(' ').toLocaleLowerCase(LOCALE).includes(search)));
-  const pages=Math.max(1,Math.ceil(rows.length/SIZE));page=Math.min(page,pages-1);
+  const SIZE=Parts.pageSize(25)||Math.max(1,rows.length),pages=Math.max(1,Math.ceil(rows.length/SIZE));page=Math.min(page,pages-1);
   const head=[T('Zeit','Time'),T('Ereignis','Event'),'Test',T('Kommentar','Comment'),T('Gerät','Device')];
   const table=el('table'),top=el('tr',null,'head');top.append(...head.map(h=>el('th',h)));table.append(top);
   let day='';
@@ -51,7 +52,8 @@ function draw(){
     }
   }
   $('loglist').replaceChildren(rows.length?table:el('p',entries.length?T('Kein Eintrag passt zur Auswahl.','No entry matches.'):T('Noch keine Einträge.','No entries yet.')));
-  $('logpages').hidden=pages<2;$('logpage').textContent=T(`Seite ${page+1} von ${pages}`,`Page ${page+1} of ${pages}`);
+  $('logpages').hidden=rows.length<=Math.min(Parts.pageSize(25)||10,10);per.draw();
+  $('logback').hidden=$('lognext').hidden=$('logpage').hidden=pages<2;$('logpage').textContent=T(`Seite ${page+1} von ${pages}`,`Page ${page+1} of ${pages}`);
   $('logback').disabled=!page;$('lognext').disabled=page>=pages-1;
 }
 async function load(){

@@ -106,7 +106,7 @@ function oppTable(list,{T,locale,order}){
   head.lastChild.append(el('span','ot-scale',`${signed(low)} · 0 · ${signed(high)}`));
   table.append(head);
   const rows=order?order.flatMap(n=>list.filter(o=>o.opponent===n).reverse()):[...list].sort((a,b)=>b.date-a.date);
-  for(const o of rows){
+  const make=o=>{
     const name=el('span'),version=el('span'),elo=el('span'),[base,note]=ownSettings(o.version,T);
     name.append(asis(el('strong',null,o.opponent)),el('small',null,`${day(o.date)} · ${num(games(o))} ${games(o)===1?T('Partie','game'):T('Partien','games')}`));
     version.append(asis(el('span',null,base||'–')));if(note)version.append(asis(el('span','ot-tag',note)));
@@ -114,7 +114,12 @@ function oppTable(list,{T,locale,order}){
     const line=el('tr');
     [name,version,result(o),el('span',null,o.score==null?'–':num(o.score,1)+' %'),elo,range(o)].forEach((c,i)=>{
       const cell=el('td',['ot-name','ot-version','ot-result','ot-score r','ot-right r','ot-plot'][i]);cell.dataset.label=heads[i];cell.append(c);line.append(cell)});
-    table.append(line);
-  }
-  wrap.append(table);return wrap;
+    return line;
+  };
+  wrap.append(table);
+  // opptable.js also runs without parts.js (its tests)
+  if(typeof Parts==='undefined'){table.append(...rows.map(make));return wrap}
+  const nav=Parts.paged(table,'opponents '+(order?order.join('|'):'by date'),rows,make,[head]);
+  if(!nav)return wrap;
+  const both=el('div','paging');both.append(wrap,nav);return both;
 }

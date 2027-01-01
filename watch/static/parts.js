@@ -32,8 +32,50 @@ function cell(c,label){
   if(share){const fill=el('i');fill.style.width=Math.min(100,parseFloat(share[1].replace(',','.')))+'%';e.replaceChildren(el('span','share',el('span','track',fill),text))}
   return e;
 }
-const table=(head,rows)=>el('div','scroll',el('table',head.length>4&&head.every(h=>typeof h==='string'&&h)?'stack':'',
-  el('tr',head.every(h=>h==='')?'nohead':'',...head.map(h=>el('th','',h))),...rows.map(r=>el('tr','',...r.map((c,i)=>cell(c,String(head[i].textContent??head[i])))))));
+// ME-1078: a long list shows one page at a time. One choice of rows a page for every list, kept in the browser
+const SIZES=[5,10,25,50,100,0];
+const keptSize=()=>{try{const kept=localStorage.getItem('pagesize');if(kept!==null&&SIZES.includes(+kept))return +kept}catch(e){}return null};
+let chosenSize=null,openMenu=null;const turned=new Map(); // the page of each list, kept when the page draws again
+const size=(preset=10)=>chosenSize??keptSize()??preset; // without a choice each list has its preset
+// "Per page": a list that folds out; after(size) draws again
+function chooser(key,after,preset=10){
+  const choose=el('button','','');choose.type='button';choose.setAttribute('aria-haspopup','true');
+  const menu=el('span','densemenu',...SIZES.map(n=>{const b=el('button','',n?String(n):T('Alle','All'));b.type='button';b.value=n;
+    b.onclick=()=>{chosenSize=n;openMenu=null;turned.clear();try{localStorage.setItem('pagesize',n)}catch(e){}after();for(const other of document.querySelectorAll('.pager'))other.draw()};return b}));
+  menu.setAttribute('role','group');menu.setAttribute('aria-label',T('Zeilen je Seite','Rows per page'));
+  const show=open=>{menu.hidden=!open;choose.setAttribute('aria-expanded',String(open));openMenu=open?key:openMenu===key?null:openMenu};
+  choose.onclick=()=>show(menu.hidden);
+  const box=el('span','densesize',el('span','dim',T('Je Seite','Per page')),el('span','densesel',choose,menu));
+  box.draw=()=>{const now=size(preset);choose.textContent=(now||T('Alle','All'))+' ▾';for(const b of menu.children)b.setAttribute('aria-pressed',String(+b.value===now));show(openMenu===key)};
+  box.draw();return box;
+}
+// Fills box with the page of items (after `keep`) and gives back the bar to turn the pages, or null for a short list
+function paged(box,key,items,make=x=>x,keep=[]){
+  const nav=el('div','pager'),back=el('button','',T('‹ Zurück','‹ Back')),next=el('button','',T('Weiter ›','Next ›')),where=el('span',''),per=chooser(key,()=>{});
+  back.type=next.type='button';nav.append(back,where,next,per);
+  nav.draw=()=>{
+    const each=size()||Math.max(1,items.length),pages=Math.max(1,Math.ceil(items.length/each)),page=Math.min(turned.get(key)??0,pages-1);
+    box.replaceChildren(...keep,...items.slice(page*each,(page+1)*each).map(make));
+    where.textContent=T(`Seite ${page+1} von ${pages}`,`Page ${page+1} of ${pages}`);
+    back.hidden=next.hidden=where.hidden=pages<2;back.disabled=!page;next.disabled=page>=pages-1;per.draw();
+  };
+  const turn=step=>{turned.set(key,Math.max(0,(turned.get(key)??0)+step));nav.draw();if(box.getBoundingClientRect().top<0)box.scrollIntoView()};
+  back.onclick=()=>turn(-1);next.onclick=()=>turn(1);
+  nav.draw();
+  return items.length>Math.min(size()||10,10)?nav:null;
+}
+document.addEventListener('click',e=>{if(e.target.closest('.densesel'))return;openMenu=null;for(const m of document.querySelectorAll('.pager .densemenu'))m.hidden=true});
+
+// make(item) gives the cells of a row; without it the items are the rows. key names the list, so that its page is kept
+function table(head,rows,key,make=r=>r){
+  const full=head.every(h=>typeof h==='string'&&h);
+  const grid=el('table',head.length>4&&full?'stack':''),top=el('tr',head.every(h=>h==='')?'nohead':'',...head.map(h=>el('th','',h)));
+  const row=r=>el('tr','',...make(r).map((c,i)=>cell(c,String(head[i].textContent??head[i]))));
+  const box=el('div','scroll',grid);
+  if(!full){grid.append(top,...rows.map(row));return box}  // conditions and crosstable stay whole
+  const nav=paged(grid,key??head.join('|'),rows,row,[top]);
+  return nav?el('div','paging',box,nav):box;
+}
 
 const SVG='http://www.w3.org/2000/svg';
 const node=(name,attrs)=>{const e=document.createElementNS(SVG,name);for(const k in attrs)e.setAttribute(k,attrs[k]);return e};
@@ -197,15 +239,15 @@ function filterGames(games,who,result,how){
   const outcome=g=>g.result==='1/2-1/2'?'draw':(g.result==='1-0')===(g.white===who)?'win':'loss';
   return games.filter(g=>(g.white===who||g.black===who)&&(!result||outcome(g)===result)&&(!how||g.how===how));
 }
-const count=n=>el('p','dim',T(`${num(n,0)} Partien`,`${num(n,0)} games`)+(n>200?T(', die letzten 200',', the latest 200'):''));
-// number(game) gives the link or button that opens the replay
-function gameList(games,names,number){
+const count=n=>el('p','dim',T(`${num(n,0)} Partien`,`${num(n,0)} games`));
+// number(game) gives the link or button that opens the replay; the newest game stands first
+function gameList(games,names,number,key='games'){
   const nm=n=>names?.[n]??n;
   return[count(games.length),table(T(['Nr.','Weiß','Schwarz','Ergebnis','Ende','Züge','Eröffnung'],['No.','White','Black','Result','Ending','Moves','Opening']),
-    games.slice(-200).reverse().map(g=>[number(g),kp(nm(g.white)),kp(nm(g.black)),g.result,g.how,g.moves,g.opening]))];
+    [...games].reverse(),key,g=>[number(g),kp(nm(g.white)),kp(nm(g.black)),g.result,g.how,g.moves,g.opening])];
 }
-const goGameList=(games,number)=>[count(games.length),table(T(['Nr.','Schwarz','Weiß','Ergebnis'],['No.','Black','White','Result']),
-  games.slice(-200).reverse().map(g=>[number(g),kp(g.black),kp(g.white),g.result]))];
+const goGameList=(games,number,key='go games')=>[count(games.length),table(T(['Nr.','Schwarz','Weiß','Ergebnis'],['No.','Black','White','Result']),
+  [...games].reverse(),key,g=>[number(g),kp(g.black),kp(g.white),g.result])];
 
 // ---- the engine's health, written with el(tag,text,class) ----
 const engine=(()=>{
@@ -372,6 +414,6 @@ function go(board){
 return{health,go,condName};
 })();
 
-return{use:l=>{LANG=l},table,chart,closeTips,testLink,llrBar,figures,pairBars,rating:ratingCard,noRating,health:engine.health,goEngine:engine.go,goBoth,chessBoth,
+return{paged,chooser,pageSize:size,use:l=>{LANG=l},table,chart,closeTips,testLink,llrBar,figures,pairBars,rating:ratingCard,noRating,health:engine.health,goEngine:engine.go,goBoth,chessBoth,
   machine,filterGames,gameList,goGameList,results:RESULTS,count,goResults};
 })();

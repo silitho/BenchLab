@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.49.4. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.49.5. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 State (31.12.2026): every statement is implemented except those marked *planned*, which are specified
@@ -512,7 +512,9 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-59 | **Wide tables on a phone:** a table of the spectator page with more than four columns shows each row as a block with labelled values. | `tests/pages047_browser.js`: the Elo of all measurements is on the screen at 375 px. | ✓ 0.47.17 · ME-1063 |
 | WATCH-60 | **One look on all pages:** spectator page, dashboard and tournament page share one table style, one card style and one kind of figure tile; SPRT figures, opponent results, engine health, rating list, game list and test computer are the same parts on the spectator page and the dashboard. Go shows the same views as chess wherever there are figures: on the spectator page also progress, opponents, engine health and all games of a match, in the dashboard overview also the sum of accepted changes with gains and setbacks. | `tests/watch_page_browser.js`, `tests/opptable_browser.js`, `tests/oppsort_browser.js` | ✓ 0.48.0 · ME-1066 |
 | WATCH-61 | **Room between things:** a long entry in another column does not squeeze the column with the name; long entries wrap; on a phone no word is broken apart. Buttons, texts and blocks do not touch each other, at phone, tablet and desktop width. | `tests/tables_browser.js`, the rest checked by hand | ✓ 0.49.1 · ME-1070 |
-| WATCH-62 | **Lichess game on a wide screen:** from 901 px the open game takes the whole width above the two columns: board and clocks on the left, beside them the figures, the expected line and the score curve, and below both the moves so far as running text with the last move marked. Narrower screens keep it in the column. | `tests/watch_page_browser.js`: width and order at 1200 and 390 px. | ✓ 0.49.4 · ME-1077 |
+| WATCH-62 | **Lichess game on a wide screen:** from 901 px the Lichess section takes the whole width below the two columns, at the same place whether it is folded open or closed: board and clocks on the left, beside them the figures, the expected line and the score curve, and below both the moves so far as running text with the last move marked. Narrower screens keep it in the column. | `tests/watch_page_browser.js`: width, order and place at 1200 and 390 px. | ✓ 0.49.5 · ME-1077 |
+| WATCH-63 | **No doubled note:** the Now view shows a running game itself, so it shows no "is playing on Lichess" or "on OGS" note; the other views keep it. | `tests/watch_page_browser.js` | ✓ 0.49.5 · ME-1079 |
+| WATCH-64 | **Long lists page by page:** tables and game lists with more than ten lines show one page with "Back", "Next" and "Per page" (5, 10, 25, 50, 100, all). The choice holds for all of them and is kept in the browser; without a choice it is 10 lines (the log 25). Standings, crosstable and test conditions stay whole. | `tests/tables_browser.js` | ✓ 0.49.5 · ME-1078 |
 
 ## Dashboards (DASH)
 

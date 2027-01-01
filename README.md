@@ -4,7 +4,7 @@ Test tools for UCI chess engines: find out whether a change makes your engine st
 tests live in your home network, tune search constants and measure speed on a quiet machine.
 Python 3.9 or newer, standard library only (tuning also needs `python-chess`). macOS and Linux. On Windows only through
 [WSL2](INSTALL.md#windows-with-wsl2-untested), which is untested.
-Version 0.49.4.
+Version 0.49.5.
 
 [Website](https://silitho.github.io/BenchLab/) · [Deutsch](README_de.md) · [Installation](INSTALL.md) · [Help](help.md) · [Requirements](docs/SPEC.md) · [Changelog](docs/CHANGELOG.md)
 
@@ -69,6 +69,7 @@ browser's translation):
 - a menu with Now, Tests, Tournaments, Results, Games and Log (on phones at the bottom); warnings stand above
   every view
 - all tests at a glance, one line each, with filter, search and pages
+- long lists page by page, with a chosen number of lines per page
 - a log of what happened: tests created, started, stopped and finished, problems and new versions
 - a switch "Chess | Go" if there are tests of both games; with `[ogs] games` also the games of SiGo on OGS
 - running games with live boards, clocks, score, depth and principal variation

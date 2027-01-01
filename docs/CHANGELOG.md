@@ -2,6 +2,12 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.49.5 (2027-01-02)
+
+- Long lists (all games of a test, archive, opponents, pairings, finished tests of the queue and others) show one page at a time; the number of lines per page is chosen and kept in the browser. The list of all games is no longer cut after the latest 200 (ME-1078).
+- The Lichess section stands at the same place folded open or closed, on wide screens across both columns below them (ME-1077).
+- The "Now" view no longer shows a note that a game is being played; the game stands there itself (ME-1079).
+
 ## 0.49.4 (2027-01-01)
 
 - The open Lichess game uses the whole width on a tablet held sideways and on a computer: board on the left, beside it the figures, the expected line and the score curve; the moves so far stand at the bottom under their own heading, the last move marked (ME-1077).

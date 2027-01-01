@@ -4,7 +4,7 @@ Testwerkzeuge für UCI-Schachengines: herausfinden, ob eine Änderung die Engine
 Tests live im Heimnetz verfolgen, Suchkonstanten abstimmen und das Tempo auf einem ruhigen Rechner
 messen. Python 3.9 oder neuer, nur Standardbibliothek (die Abstimmung braucht zusätzlich
 `python-chess`). macOS und Linux. Unter Windows
-nur über [WSL2](INSTALL_de.md#windows-mit-wsl2-ungetestet), das ist ungetestet. Version 0.49.4.
+nur über [WSL2](INSTALL_de.md#windows-mit-wsl2-ungetestet), das ist ungetestet. Version 0.49.5.
 
 [Webseite](https://silitho.github.io/BenchLab/de/) · [English](README.md) · [Installation](INSTALL_de.md) · [Hilfe](help_de.md) · [Anforderungen](docs/SPEC.md) · [Änderungen](docs/CHANGELOG.md)
 
@@ -63,6 +63,7 @@ zu werden.
 - ein Menü mit Jetzt, Tests, Turniere, Ergebnisse, Partien und Protokoll (auf dem Handy unten); Warnungen
   stehen über jeder Ansicht
 - alle Tests auf einen Blick, eine Zeile je Test, mit Filter, Suche und Blättern
+- lange Listen seitenweise, mit wählbarer Zahl von Zeilen je Seite
 - ein Protokoll, was passiert ist: Tests angelegt, gestartet, angehalten und beendet, Probleme und neue Versionen
 - ein Schalter „Schach | Go“, wenn es Tests zu beiden Spielen gibt; mit `[ogs] games` auch die Partien von
   SiGo auf OGS

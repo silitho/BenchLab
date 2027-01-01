@@ -7,8 +7,10 @@ const LANG=document.documentElement.lang,T=(de,en)=>LANG==='de'?de:en;
 const table=(head,rows)=>{
   const wrap=el('div',null,'scroll'),t=el('table'),h=el('tr');
   h.append(...head.map(x=>el('th',x)));t.append(h);
-  for(const row of rows){const tr=el('tr');for(const c of row){const td=el('td');td.append(c??'–');tr.append(td)}t.append(tr)}
-  wrap.append(t);return wrap;
+  const line=row=>{const tr=el('tr');for(const c of row){const td=el('td');td.append(c??'–');tr.append(td)}return tr};
+  const nav=Parts.paged(t,'bot '+head.join('|'),rows,line,[h]);wrap.append(t);
+  if(!nav)return wrap;
+  const both=el('div',null,'paging');both.append(wrap,nav);return both;
 };
 const percent=v=>v==null?'–':v+' %';
 // A card of rows that all have the same three columns: name, bar, value

@@ -295,20 +295,19 @@ function clocks(){
   }
 }
 let played;
-// WATCH-62: on a wide screen the open game takes the whole width, above the two columns
+// WATCH-62: on a wide screen the game stands across both columns, below them, folded open or closed
 const wide=matchMedia('(min-width:901px)');
 function place(){
-  const card=$('botsec'),home=document.querySelector('#v-now .home'),full=wide.matches&&$('botfold').open&&!card.hidden;
+  const card=$('botsec'),home=document.querySelector('#v-now .home'),full=wide.matches;
   if(full===(card.parentNode===home))return;
-  if(full)home.prepend(card);else home.querySelector('.col').append(card);
+  if(full)home.append(card);else home.querySelector('.col').append(card);
 }
-wide.addEventListener('change',place);$('botfold').addEventListener('toggle',place);
+wide.addEventListener('change',place);place();
 function bot(){
   const g=state.bot,s=$('botstate');
   $('botsec').hidden=!state.has_bot;
   const playing=!!state.bot&&!state.bot.over;
   if(playing!==played){played=playing;$('botfold').open=playing}
-  place();
   $('bothead').textContent=g&&!g.over?T('Laufende Partie auf Lichess','Current game on Lichess'):T('Letzte Partie auf Lichess','Last game on Lichess');
   if(!g){s.textContent=T('Zurzeit ist keine Partie im Protokoll des Bots.','There is no game in the log of the bot at the moment.');s.classList.remove('on');board($('lboard'),START);return}
   const last=g.plies[g.plies.length-1];
@@ -391,8 +390,8 @@ function strikes(run){
   const list=table(T(['Partie','Paarung','Zug','Was auffällt'],['Game','Pairing','Move','What stands out']),run.striking.map(s=>{
     const b=el('button',String(s.n+1),'link');b.type='button';b.onclick=()=>show_game(run.id,s.n,s.ply);
     return[b,kp(`${s.white} – ${s.black} ${s.result}`),String(Math.ceil(s.ply/2)),s.why];
-  }));
-  list.firstChild.classList.add('stack');d.append(list);return d;  // long engine names: blocks on a phone
+  }),'striking '+run.id);
+  list.querySelector('table').classList.add('stack');d.append(list);return d;  // long engine names: blocks on a phone
 }
 async function show_game(id,n,ply){
   sources();$('source').value=id;games(true);
@@ -652,14 +651,14 @@ function summary(){
   const m=state.machine;
   const box=$('summary');box.replaceChildren();
   // A link to a view of this page scrolls there, also when that view is already the current one.
-  const note=(text,href,target)=>{const p=el('p',null,'notice'),a=el('a',text);a.href=href;p.append(a);box.append(p);
+  const note=(text,href,target,cls)=>{const p=el('p',null,'notice'+(cls?' '+cls:'')),a=el('a',text);a.href=href;p.append(a);box.append(p);
     if(href.startsWith('#'))a.onclick=e=>{e.preventDefault();goView(href.slice(1),target??document.body)}};
   for(const r of state.runs.filter(problems))note(T(`⚠ ${explain(r).title}: Partien sind nicht sauber zu Ende gegangen`,`⚠ ${explain(r).title}: games did not end properly`),r.running?'#now':'#results');
-  if(state.ogs&&!state.ogs.over)note(T(`${ogsName()} spielt gerade auf OGS`,`${ogsName()} is playing on OGS`),'#now',$('ogssec'));
+  if(state.ogs&&!state.ogs.over)note(T(`${ogsName()} spielt gerade auf OGS`,`${ogsName()} is playing on OGS`),'#now',$('ogssec'),'playing');
   if(m?.measuring)note(T('Gerade läuft eine Tempomessung.','A speed measurement is running.'),'#now',$('machinefold'));
   for(const t of (state.tuning??[]).filter(t=>t.running))note(T(`Abstimmung läuft: Iteration ${t.iteration} von ${t.total}`,`Tuning is running: iteration ${t.iteration} of ${t.total}`),'#queue');
   for(const o of state.optimizing??[])note(T(`Bayes-Optimierung läuft: ${o.iteration} von ${o.total} Runden fertig`,`Bayesian optimization is running: ${o.iteration} of ${o.total} iterations done`),'#queue');
-  if(state.bot&&!state.bot.over)note(T(`${NAME} spielt gerade auf Lichess`,`${NAME} is playing on Lichess`),'#now',$('botsec'));
+  if(state.bot&&!state.bot.over)note(T(`${NAME} spielt gerade auf Lichess`,`${NAME} is playing on Lichess`),'#now',$('botsec'),'playing');
 }
 // A short row of a list on "Now": the name, and on the right what says most about it
 function brief(name,right,handler){
@@ -790,8 +789,9 @@ async function allGames(){
 function gameTable(){
   const {id,games,names}=everyGame;
   const replay=n=>{const b=el('button',String(goSource(id)?n:n+1),'link');b.type='button';b.onclick=()=>show_game(id,n);return b};
-  $('gametable').replaceChildren(...goSource(id)?Parts.goGameList(games,g=>replay(g.n))
-    :Parts.gameList(Parts.filterGames(games,$('fengine').value,$('fresult').value,$('fhow').value),names,g=>replay(g.n)));
+  const key=['games',id,$('fengine').value,$('fresult').value,$('fhow').value].join(' ');
+  $('gametable').replaceChildren(...goSource(id)?Parts.goGameList(games,g=>replay(g.n),key)
+    :Parts.gameList(Parts.filterGames(games,$('fengine').value,$('fresult').value,$('fhow').value),names,g=>replay(g.n),key));
 }
 // ME-864: loaded on request, built like the archive; a second click reads the games again
 $('loadgames').onclick=()=>{$('allbody').hidden=false;everyGame=null;$('loadgames').textContent=T('Partien neu laden','Reload games');allGames()};
@@ -1016,7 +1016,8 @@ function groups(q){
     const d=el('details'),s=el('summary');d.dataset.group=key;d.open=opened[key]||only===key;
     s.append(el('span',T(...name)),el('span',rows.length,'count'),el('small',groupNote(key,rows.map(r=>r[0]))));
     s.onclick=()=>{opened[key]=!d.open};
-    d.append(s,...rows.map(([item,i])=>entry(item,i)));list.push(d);
+    const body=el('div'),nav=Parts.paged(body,'queue '+key,rows,([item,i])=>entry(item,i));
+    d.append(s,body,...nav?[nav]:[]);list.push(d);
   }
   return[tools,...list];
 }
