@@ -70,7 +70,7 @@ function oppCard(name,rows,{T,locale,link}){
   return card;
 }
 
-// list: matches, oldest first. Without order the table shows the newest first; with the names in the order of the
+// list: matches, oldest first. Without order the table goes purely by date, newest first; with the names in the order of the
 // cards it keeps the matches against one opponent together, newest first (WATCH-53)
 function oppTable(list,{T,locale,order}){
   const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null){e.textContent=text}return e};
@@ -105,7 +105,7 @@ function oppTable(list,{T,locale,order}){
   heads.forEach((h,i)=>head.append(el('th',i===3||i===4?'r':null,h)));
   head.lastChild.append(el('span','ot-scale',`${signed(low)} · 0 · ${signed(high)}`));
   table.append(head);
-  const rows=order?order.flatMap(n=>list.filter(o=>o.opponent===n).reverse()):[...list].reverse();
+  const rows=order?order.flatMap(n=>list.filter(o=>o.opponent===n).reverse()):[...list].sort((a,b)=>b.date-a.date);
   for(const o of rows){
     const name=el('span'),version=el('span'),elo=el('span'),[base,note]=ownSettings(o.version,T);
     name.append(asis(el('strong',null,o.opponent)),el('small',null,`${day(o.date)} · ${num(games(o))} ${games(o)===1?T('Partie','game'):T('Partien','games')}`));

@@ -1173,7 +1173,8 @@ function showGo(){
   // ME-869: win rates computed afterwards, Black upwards
   const rates=game.plies.map((q,i)=>({ply:i,score:(q.winrate-50)*.12})).filter(q=>!isNaN(q.score));
   $('rcurve').hidden=!rates.length;if(rates.length)curve($('rcurve'),rates,game.plies.length-1,at,null,i=>{at=Math.max(0,Math.min(game.plies.length-1,i));showGo()});
-  $('rgonote').textContent=rates.length?T('Gewinnwahrscheinlichkeit: oben Schwarz, unten Weiß. Nachträglich berechnet. Ein Klick springt zum Zug.','Win rate: Black above, White below. Computed afterwards. A click jumps to the move.')
+  const own=game.analysis!=='done';  // GO-19: what the engines said while they played
+  $('rgonote').textContent=rates.length?T('Gewinnwahrscheinlichkeit: oben Schwarz, unten Weiß. ','Win rate: Black above, White below. ')+(own?T('Aus der Suche der Engines während der Partie.','From the search of the engines during the game.'):T('Nachträglich berechnet.','Computed afterwards.'))+T(' Ein Klick springt zum Zug.',' A click jumps to the move.')
     :game.analysis==='waiting'?T('Gewinnwahrscheinlichkeit: wird berechnet, sobald kein Test läuft.','Win rate: computed as soon as no test runs.'):'';
   $('rmaterial').textContent=T(`Gefangene Steine: Schwarz ${p.captured.b}, Weiß ${p.captured.w}`,`Stones captured: Black ${p.captured.b}, White ${p.captured.w}`);
   $('rpgn').replaceChildren();$('ropening').textContent=`Go ${game.size}×${game.size}`;

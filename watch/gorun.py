@@ -21,7 +21,7 @@ import gomatch  # noqa: E402
 
 FILE = "events.ndjson"
 # Moves are most of the file; they are picked out by a pattern, not parsed as JSON.
-MOVE = re.compile(r'^\{"type":"move","game":(\d+),"ply":(\d+),(?:"color":"([bw])","move":"(\w+)"(?:,"seconds":([\d.]+))?)?')
+MOVE = re.compile(r'^\{"type":"move","game":(\d+),"ply":(\d+),(?:"color":"([bw])","move":"(\w+)"(?:,"seconds":([\d.]+)(?:,"visits":(\d+))?)?)?')
 COLUMNS = "ABCDEFGHJKLMNOPQRSTUVWXYZ"  # as in GTP: no "I"
 MARGIN = re.compile(r"^([BW])\+(\d+(?:\.\d+)?)$")
 
@@ -142,7 +142,7 @@ class GoRun:
         self.start = start
         self.games, self.open = {}, {}  # number -> game_end event; number -> game_start event
         self.stats, self.curve, self.verdict = {}, [], None
-        self.clock = {}  # engine -> [moves timed, seconds in all, longest]
+        self.clock = {}  # engine -> [moves timed, seconds in all, longest, moves with visits, visits, their seconds]
 
     def update(self):
         lines, restarted = self.tail.read()
@@ -157,9 +157,12 @@ class GoRun:
                     if m.group(3):
                         game["played"].append((m.group(3), m.group(4)))
                     if m.group(5):
-                        clock = self.clock.setdefault(game["black" if m.group(3) == "b" else "white"], [0, 0.0, 0.0])
+                        engine = game["black" if m.group(3) == "b" else "white"]
+                        clock = self.clock.setdefault(engine, [0, 0.0, 0.0, 0, 0, 0.0])
                         seconds = float(m.group(5))
                         clock[0], clock[1], clock[2] = clock[0] + 1, clock[1] + seconds, max(clock[2], seconds)
+                        if m.group(6):  # what the search said, sigo-match with ME-1068
+                            clock[3], clock[4], clock[5] = clock[3] + 1, clock[4] + int(m.group(6)), clock[5] + seconds
                 continue
             try:
                 self.event(json.loads(line))
@@ -261,7 +264,7 @@ class GoRun:
         size = self.start.get("size")
         if number not in self.games or not (isinstance(size, int) and 2 <= size <= len(COLUMNS)):
             return None
-        moves, played = [], False
+        moves, played, rates = [], False, {}  # rates: ply -> win rate of Black in %
         mark = re.compile(r'^\{"type":"(?:game_start|move|game_end)","game":%d,' % number)
         try:
             with open(self.path, encoding="utf-8", errors="replace") as f:
@@ -272,8 +275,12 @@ class GoRun:
                         event = json.loads(line)
                         if event["type"] == "game_start":  # again after a resume: from the start
                             moves = [("bw"[i % 2], str(v), None) for i, v in enumerate(event.get("opening") or [])]
+                            rates = {}
                         elif event["type"] == "move":
                             moves.append((event["color"], str(event["move"]), event.get("seconds")))
+                            rate = event.get("winrate")  # of the side that moved, 0 to 1
+                            if isinstance(rate, (int, float)) and 0 <= rate <= 1:
+                                rates[len(moves)] = round(100 * (rate if event["color"] == "b" else 1 - rate), 1)
                         else:
                             played = True
                     except (ValueError, KeyError, TypeError):
@@ -289,6 +296,8 @@ class GoRun:
             if i:
                 colour, vertex, seconds = moves[i - 1]
                 ply.update(last={"color": colour, "move": vertex, "point": point(size, vertex)}, time=seconds)
+                if i in rates:
+                    ply["winrate"] = rates[i]
             plies.append(ply)
         return {"go": True, "size": size, "plies": plies,
                 "tags": {"White": game["white"], "Black": game["black"], "Result": game["result"]}}
@@ -342,16 +351,25 @@ class GoRun:
         return out
 
     def health(self):
-        """Per engine of the match: finished games, losses on time and by failure, time per move."""
+        """Per engine of the match: finished games, losses on time and by failure, time per move, and what
+        the engine dashboard compares: the conditions, the length of the games and the search."""
         out = []
-        for name in self.start.get("engines") or []:
+        size, times = self.start.get("size"), self.start.get("time")
+        for index, name in enumerate(self.start.get("engines") or []):
             games = [g for g in self.games.values() if name in (g["black"], g["white"])]
             lost = [g["result"][-2:] for g in games if g["winner"] != ("b" if g["black"] == name else "w")]
-            moves, seconds, longest = self.clock.get(name, (0, 0.0, 0.0))
+            moves, seconds, longest, searched, visits, spent = self.clock.get(name, (0, 0.0, 0.0, 0, 0, 0.0))
+            lengths = [g["moves"] for g in games if g.get("moves")]
+            time_control = times[index] if isinstance(times, list) and index < len(times) else None
             if games or moves:
                 out.append({"engine": name, "games": len(games), "time": lost.count("+T"), "failure": lost.count("+F"),
                             "seconds": round(seconds / moves, 3) if moves else None,
-                            "longest": round(longest, 3) if moves else None})
+                            "longest": round(longest, 3) if moves else None,
+                            "length": round(sum(lengths) / len(lengths), 1) if lengths else None,
+                            "visits": round(visits / searched) if searched else None,
+                            "per_second": round(visits / spent) if spent else None,
+                            # the engine a match is about: --new, or the first one named
+                            "first": index == 0, "cond": {"size": size, "time": time_control}})
         return out
 
     def figures(self):

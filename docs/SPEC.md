@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.48.0. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.49.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 State (31.12.2026): every statement is implemented except those marked *planned*, which are specified
@@ -259,6 +259,14 @@ For round robin, gauntlet, knockout and Swiss tournaments; a book of a single en
 - GO-16 The dashboard view "Engine" shows for chess and for Go, apart: time per move, game length, the
   share of wins of the first mover (White in chess, Black in Go), draws, and games ended early (adjudicated
   in chess, resigned in Go); weighted by games, and per test or match. No lead in points. **[✓ 0.25.0 · ME-772]**
+- GO-18 "Engine health" of Go looks like that of chess, on the spectator page and on the dashboard:
+  one bar per match for time per move, longest move and game length of the first engine of the match,
+  a table of the matches, and one colour per board size and time control; time losses and failures are
+  counted over all engines. *(the drawing checked by hand)* **[✓ 0.49.0 · ME-1069]**
+- GO-19 Where `sigo-match` records `visits` and `winrate` (of the side that moved) with a move, the
+  engine health also shows simulations per second (visits of all such moves by their time) and visits
+  per move, and the replay shows the win rate of Black from these values until the win rates of GO-9
+  (WATCH-46) are computed. A match without them shows neither. **[✓ 0.49.0 · ME-1069]**
 - GO-9 The finished games of a Go match can be replayed in the view "Games": on a Go board, move by
   move from the empty board through the opening, with the captured stones, the last move and the time
   of each move; while no game has finished, an empty Go board of the size of the match. *(the drawing

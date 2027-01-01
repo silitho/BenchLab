@@ -771,8 +771,12 @@ Das Dashboard zeigt immer nur ein Spiel und zählt die Werte für Go nie mit den
   Gewinne und Rückschritte und der Testrechner.
 - **SPRT:** jeder laufende oder neuere Lauf mit Grenzen: LLR und sein Verlauf, Partien, Siege und
   Niederlagen, Elo, LOS und die Partiepaare.
-- **Engine:** je Lauf und Engine die Partien, Zeitverluste, Ausfälle sowie die mittlere und längste
-  Zeit je Zug.
+- **Engine:** wie im Schach je Lauf ein Balken für Zeit je Zug, längsten Zug und Partielänge der ersten
+  Engine („neu“), eine Tabelle der Läufe und eine Farbe je Brettgröße und Bedenkzeit; Zeitverluste und
+  Ausfälle über alle Engines. Mit einem `sigo-match`, das die Suche mitschreibt (SiGo ab 0.12.1),
+  zusätzlich Simulationen je Sekunde und Besuche je Zug; das Nachspielen zeigt dann die Gewinnchance aus
+  der Suche der Engines. Die Simulationen sind aus den Besuchen gerechnet und bei weiterverwendetem
+  Suchbaum etwas zu hoch.
 - **Gegner:** die Ergebnisse der Läufe zwischen mit `--engine` benannten Engines. Tests mit `--new` und
   `--base` stehen unter SPRT. Jede Paarung hat über der Tabelle eine Kachel mit der letzten Elo und dem
   Verlauf über ihre Läufe.
