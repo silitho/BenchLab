@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.47.18 (2027-01-01)
+
+- A sigo-match named after its version ("sigo-match-0.12.0-dev") is recognised: its games count as test games, and the automatic start sees that the computer is busy (ME-1065).
+
 ## 0.47.17 (2027-01-01)
 
 - Computer time: everything that sigo-match, fastchess and the tournament runners start counts as test games, whatever the program is called; Go matches no longer appear under "Everything else" (ME-1063).

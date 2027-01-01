@@ -41,8 +41,10 @@ def memory_used():
 
 
 PARENTS = {}  # {process id: its parent}, as of the latest processes()
+# sigo-match, also as a copy named after its version ("sigo-match-0.12.0-dev")
+SIGO_MATCH = r"sigo-match(-\d[^\s/]*)?"
 # A program that plays test games; what it starts plays them for it, whatever its name
-RUNNERS = r"(^|/)(fastchess|sigo-match)( |$)|[ /](cup|gocup)\.py run "
+RUNNERS = r"(^|/)(fastchess|" + SIGO_MATCH + r")( |$)|[ /](cup|gocup)\.py run "
 
 
 def match_processes(found, parents):
