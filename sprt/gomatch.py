@@ -159,11 +159,15 @@ def resume(a):
     else:
         command = info["sigo"] + ([] if "--sgf" in info["sigo"] else ["--sgf", os.path.join(folder, "sgf")]) \
             + ["--state", os.path.join(folder, "state.txt"), "--events", events]
+    # GTP does not pass the rules on, so the engines' start scripts read them here (SPEC GOCUP-6)
+    words = info["sigo"]
+    rules = words[words.index("--rules") + 1] if "--rules" in words[:-1] else "chinese"
     output = os.path.join(folder, "output.txt")
     with open(output, "ab") as out:
         at = out.tell()
         p = subprocess.Popen(command, cwd=info.get("cwd") or None, stdin=subprocess.DEVNULL, stdout=out,
-                             stderr=subprocess.STDOUT, start_new_session=True)
+                             stderr=subprocess.STDOUT, start_new_session=True,
+                             env=dict(os.environ, BENCHLAB_GO_RULES=rules))
     with open(os.path.join(folder, "pid"), "w", encoding="ascii") as f:
         f.write(str(p.pid))
     try:
@@ -208,6 +212,10 @@ def time_value(value):
                      "in whole seconds, not " + value)
 
 
+# The rules sigo-match can count, each with its usual komi (SPEC GOCUP-6).
+RULES = {"chinese": 7.5, "japanese": 6.5, "korean": 6.5, "aga": 7.5, "new-zealand": 7.0, "tromp-taylor": 7.5}
+
+
 def tournament(a):
     config = benchlab_config.load(a.config)
     program = a.sigo_match or config.get("paths", "sigo_match") or benchlab_config.which("sigo-match")
@@ -242,7 +250,8 @@ def tournament(a):
         if name not in engines:
             raise ValueError("--set wants ENGINE:tc=TIME for an engine of the tournament, not " + setting)
         engines[name].append("tc=" + time_value(value))
-    options = ["--size", str(a.size), "--komi", "%g" % a.komi, "--rules", "chinese", "--time", time_value(a.time)]
+    komi = RULES[a.rules] if a.komi is None else a.komi
+    options = ["--size", str(a.size), "--komi", "%g" % komi, "--rules", a.rules, "--time", time_value(a.time)]
     if a.openings:
         if not os.path.exists(a.openings):
             raise ValueError("no such openings: " + a.openings)
@@ -292,7 +301,8 @@ def main():
     kind.add_argument("--swiss", type=int, metavar="ROUNDS", help="Swiss system over this many rounds")
     s.add_argument("--games", type=int, help="games per pairing or match, even (2, knockout 4)")
     s.add_argument("--size", type=int, choices=(9, 13, 19), default=9)
-    s.add_argument("--komi", type=float, default=7.5)
+    s.add_argument("--rules", choices=list(RULES), default="chinese", help="the engines get them as BENCHLAB_GO_RULES")
+    s.add_argument("--komi", type=float, help="default: the usual one of the rules")
     s.add_argument("--time", default="st=1", help="st=S, MAIN+INCREMENT, MAIN,PERIOD,STONES, byoyomi:MAIN,PERIOD,N")
     s.add_argument("--set", action="append", metavar="ENGINE:tc=TIME", help="own time control of one engine")
     s.add_argument("--openings", help="text file, SGF file or folder of SGF files")

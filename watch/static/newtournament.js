@@ -35,6 +35,11 @@ function build(all,game){
   const name=input('','text',{maxlength:'40',placeholder:'tournament',pattern:'[A-Za-z0-9._\\-]*'});
   const number=(value,attrs)=>input(value,'number',{inputmode:'numeric',...attrs});
   const size=select([['9','9×9'],['13','13×13'],['19','19×19']]),komi=number(String(d.komi??7.5),{step:'0.5',inputmode:'decimal'});
+  const RULES={chinese:T('Chinesisch','Chinese'),japanese:T('Japanisch','Japanese'),korean:T('Koreanisch','Korean'),
+    aga:'AGA','new-zealand':T('Neuseeländisch','New Zealand'),'tromp-taylor':'Tromp-Taylor'};
+  const rules=isGo?select(Object.keys(o.rules??{chinese:7.5}).map(r=>[r,RULES[r]??r])):null;
+  // the komi follows the rules unless somebody typed another one
+  if(rules){let usual=o.rules?.[rules.value];rules.addEventListener('change',()=>{if(+komi.value===usual)komi.value=o.rules?.[rules.value];usual=o.rules?.[rules.value]})}
   const rounds=number('3',{min:'1'}),games=number('2',{min:'2',max:'1000',step:'2'}),tc=input(d.tc),concurrency=number(d.concurrency,{min:'1'}),
     threads=number(d.threads,{min:'1'}),hash=number(d.hash,{min:'1'});
   const openings=select([['',T('Standard-Eröffnungen','Standard openings')],...o.books.map(b=>[b,b])]),depth=number('16',{min:'1',max:'200'});
@@ -106,7 +111,7 @@ function build(all,game){
     const value=c=>c.value.trim();
     const data={start,game,name:value(name),kind,rounds:value(rounds),games:value(games),tc:value(tc),concurrency:value(concurrency),
       openings:openings.value,depth:value(depth),
-      ...isGo?{size:value(size),komi:value(komi)}:{threads:value(threads),hash:value(hash),resign:resign.checked?[value(resignMoves),value(resignScore)]:null,
+      ...isGo?{size:value(size),komi:value(komi),rules:rules.value}:{threads:value(threads),hash:value(hash),resign:resign.checked?[value(resignMoves),value(resignScore)]:null,
         draw:draw.checked?[value(drawFrom),value(drawMoves),value(drawScore)]:null,tb:tb.checked},
       engines:chosen.map(e=>({name:e,...Object.fromEntries(Object.entries(own[e].f).map(([k,c])=>[k,value(c)]).filter(([,v])=>v))}))};
     buttons.forEach(b=>b.disabled=true);message.textContent=T('Wird vorbereitet … Das kann eine Weile dauern.','Preparing … this can take a while.');
@@ -140,7 +145,8 @@ function build(all,game){
     section(3,T('Partien','Games'),el('div','row',roundsField,gamesField,isGo?boxed(T('Brett','Board'),size):null,isGo?boxed('Komi',komi):null,time,openingsField,depthField,
       stepper(concurrency,T('Gleichzeitig','At the same time')),isGo?null:stepper(threads,'Threads'),isGo?null:boxed('Hash',hash,'MB')),
       isGo?el('p','dim',T('Bedenkzeit: st=Sekunden je Zug, Grundzeit+Zugabe, Grundzeit,Periode,Steine oder byoyomi:G,P,N.','Time control: st=seconds per move, main+increment, main,period,stones or byoyomi:G,P,N.')):null),
-    isGo?section(4,T('Regeln','Rules'),el('p','dim',T('Chinesische Regeln; gezählt wird nach zweimal Passen, Aufgabe entscheidet die Engine. Jede Engine stellt die Regeln in ihrem Startskript selbst ein, GTP überträgt sie nicht.','Chinese rules; the game is counted after two passes, resigning is up to the engine. Every engine sets the rules in its own start script, GTP does not pass them on.')),
+    isGo?section(4,T('Regeln','Rules'),el('div','row',boxed(T('Wertung','Scoring'),rules)),
+      el('p','dim',T('Gezählt wird nach zweimal Passen, Aufgabe entscheidet die Engine. GTP überträgt die Regeln nicht: Ein Startskript liest sie aus der Variablen BENCHLAB_GO_RULES.','The game is counted after two passes, resigning is up to the engine. GTP does not pass the rules on: a start script reads them from the variable BENCHLAB_GO_RULES.')),
       o.ready?null:el('p','message',T('sigo-match wurde nicht gefunden: [paths] sigo_match in benchlab.ini eintragen.','sigo-match was not found: set [paths] sigo_match in benchlab.ini.')))
     :section(4,T('Abbruchregeln','Adjudication'),el('div','rules',
       rule(resign,T('Aufgabe','Resign'),T('nach ','after '),resignMoves,T(' Zügen ab ',' moves of at least '),resignScore,T(' Centipawn',' centipawns')),

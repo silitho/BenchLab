@@ -90,6 +90,23 @@ class GoCup(Folder):
         watch = self.watch()
         return watch, json.loads(watch.tournaments(lang="en", game="go"))["tournament"]
 
+    def test_gocup6_rules_set_komi_and_are_told_to_the_engines(self):
+        seen = os.path.join(self.dir, "rules.txt")
+        text = SIGO_MATCH.replace("names = [", 'open(%r, "a").write(os.environ.get("BENCHLAB_GO_RULES", "-") + "\\n")\nnames = [' % seen, 1)
+        program(self.dir, "sigo-match", text)
+        for rules, komi, extra in (("japanese", "6.5", []), ("new-zealand", "7", []), ("korean", "0.5", ["--komi", "0.5"]),
+                                   ("chinese", "7.5", None)):
+            p = self.tournament("--dry-run", "--name", rules, *([] if extra is None else ["--rules", rules] + extra))
+            self.assertEqual(p.returncode, 0, p.stderr)
+            command = json.load(open(glob.glob(os.path.join(self.dir, "runs", rules + "_*", "run.json"))[0]))["sigo"]
+            self.assertEqual((command[command.index("--rules") + 1], command[command.index("--komi") + 1]), (rules, komi))
+        self.assertNotEqual(self.tournament("--dry-run", "--rules", "ing").returncode, 0)
+        p = self.tournament("--knockout", "--rules", "japanese", "--name", "cup")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        path = os.path.join(glob.glob(os.path.join(self.dir, "runs", "cup_*"))[0], "events.ndjson")
+        self.wait(lambda: os.path.isfile(path) and '"finished"' in open(path).read())
+        self.assertEqual(set(open(seen).read().split()), {"japanese"})
+
     def test_gocup1_round_robin_and_gauntlet_are_one_sigo_match(self):
         for flag, kind in ((None, "roundrobin"), ("--gauntlet", "gauntlet")):
             p = self.tournament("--dry-run", "--games", "4", "--name", kind, *([flag] if flag else []))
