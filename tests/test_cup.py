@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.join(ROOT, "sprt"))
 import chessmini  # noqa: E402
 import cup  # noqa: E402
 import cupplan  # noqa: E402
+import newrun  # noqa: E402
 import polyglot  # noqa: E402
 import queuerun  # noqa: E402
 import server  # noqa: E402
@@ -382,6 +383,15 @@ class Tournament(Folder):
                                  watch.control.token)[1])
             self.assertFalse(out["done"], name)
         self.assertFalse(os.path.exists(os.path.join(self.dir, "runs")))
+
+    def test_form2_engines_of_the_test_folder_also_with_a_configuration_elsewhere(self):
+        put(self.dir, "data/benchlab.ini", "[project]\nname = X\n")
+        config = benchlab_config.load(os.path.join(self.dir, "data", "benchlab.ini"))
+        self.assertEqual(newrun.engines(self.dir, config), ["a", "b", "c", "new"])
+        put(self.dir, "data/benchlab.ini", "[paths]\nengines = engines\n")
+        os.chmod(put(self.dir, "data/engines/z", "x"), 0o755)
+        config = benchlab_config.load(os.path.join(self.dir, "data", "benchlab.ini"))
+        self.assertEqual(newrun.engines(self.dir, config), ["z"])
 
     def test_form3_every_value_is_checked(self):
         watch, ask = self.serve()
