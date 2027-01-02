@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.50.8 (2027-01-02)
+
+- "Progress of …" shows one bar per SPRT test instead of a line and a table: each bar starts at the sum reached before it, rejected and undecided tests are marked and not counted, the total stands below (ME-1092).
+
 ## 0.50.7 (2027-01-02)
 
 - On "Now" the test computer stands below the running test, and the lists beside them are as long as it takes for both sides to end level, also while something is folded open (ME-1093).
