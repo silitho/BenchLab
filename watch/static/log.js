@@ -11,8 +11,8 @@ for(const [value,name] of KINDS){
   b.onclick=()=>{kind=value;page=0;for(const o of $('logkinds').children)o.setAttribute('aria-pressed',String(o===b));draw()};$('logkinds').append(b);
 }
 $('logsearch').placeholder=T('Suchen','Search');$('logsearch').setAttribute('aria-label',T('Suchen','Search'));
-const per=Parts.chooser('log',()=>{page=0;draw()},25);$('logpages').append(per);
-$('logback').textContent=T('‹ Neuere','‹ Newer');$('lognext').textContent=T('Ältere ›','Older ›');
+const per=Parts.chooser(()=>Parts.pageSize(25),n=>{Parts.choose(n);page=0;draw()});$('logpages').append(per);
+$('logback').textContent=T('‹ Zurück','‹ Back');$('lognext').textContent=T('Weiter ›','Next ›');
 let entries=null,page=0,timer=0;
 const opened=new Set(); // the entries unfolded, kept over a reload
 const dayOf=t=>new Date(t*1000).toLocaleDateString(LOCALE,{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'});

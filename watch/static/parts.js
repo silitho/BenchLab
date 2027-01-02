@@ -35,23 +35,21 @@ function cell(c,label){
 // ME-1078: a long list shows one page at a time. One choice of rows a page for every list, kept in the browser
 const SIZES=[5,10,25,50,100,0];
 const keptSize=()=>{try{const kept=localStorage.getItem('pagesize');if(kept!==null&&SIZES.includes(+kept))return +kept}catch(e){}return null};
-let chosenSize=null,openMenu=null;const turned=new Map(); // the page of each list, kept when the page draws again
+let chosenSize=null;const turned=new Map(); // the page of each list, kept when the page draws again
 const size=(preset=10)=>chosenSize??keptSize()??preset; // without a choice each list has its preset
-// "Per page": a list that folds out; after(size) draws again
-function chooser(key,after,preset=10){
-  const choose=el('button','','');choose.type='button';choose.setAttribute('aria-haspopup','true');
-  const menu=el('span','densemenu',...SIZES.map(n=>{const b=el('button','',n?String(n):T('Alle','All'));b.type='button';b.value=n;
-    b.onclick=()=>{chosenSize=n;openMenu=null;turned.clear();try{localStorage.setItem('pagesize',n)}catch(e){}after();for(const other of document.querySelectorAll('.pager'))other.draw()};return b}));
-  menu.setAttribute('role','group');menu.setAttribute('aria-label',T('Zeilen je Seite','Rows per page'));
-  const show=open=>{menu.hidden=!open;choose.setAttribute('aria-expanded',String(open));openMenu=open?key:openMenu===key?null:openMenu};
-  choose.onclick=()=>show(menu.hidden);
-  const box=el('span','densesize',el('span','dim',T('Je Seite','Per page')),el('span','densesel',choose,menu));
-  box.draw=()=>{const now=size(preset);choose.textContent=(now||T('Alle','All'))+' ▾';for(const b of menu.children)b.setAttribute('aria-pressed',String(+b.value===now));show(openMenu===key)};
+// "Per page", the same under every long list: all numbers side by side (ME-1080)
+function chooser(current,pick){
+  const row=el('span','sizes',...SIZES.map(n=>{const b=el('button','',n?String(n):T('Alle','All'));b.type='button';b.value=n;b.onclick=()=>pick(n);return b}));
+  row.setAttribute('role','group');row.setAttribute('aria-label',T('Zeilen je Seite','Rows per page'));
+  const box=el('span','persize',el('span','dim',T('Je Seite','Per page')),row);
+  box.draw=()=>{for(const b of row.children)b.setAttribute('aria-pressed',String(+b.value===current()))};
   box.draw();return box;
 }
+// the choice for all lists built with paged; the caller draws itself again
+const choose=n=>{chosenSize=n;turned.clear();try{localStorage.setItem('pagesize',n)}catch(e){}for(const other of document.querySelectorAll('.pager'))other.draw()};
 // Fills box with the page of items (after `keep`) and gives back the bar to turn the pages, or null for a short list
 function paged(box,key,items,make=x=>x,keep=[]){
-  const nav=el('div','pager'),back=el('button','',T('‹ Zurück','‹ Back')),next=el('button','',T('Weiter ›','Next ›')),where=el('span',''),per=chooser(key,()=>{});
+  const nav=el('div','pager'),back=el('button','',T('‹ Zurück','‹ Back')),next=el('button','',T('Weiter ›','Next ›')),where=el('span',''),per=chooser(()=>size(),choose);
   back.type=next.type='button';nav.append(back,where,next,per);
   nav.draw=()=>{
     const each=size()||Math.max(1,items.length),pages=Math.max(1,Math.ceil(items.length/each)),page=Math.min(turned.get(key)??0,pages-1);
@@ -64,7 +62,6 @@ function paged(box,key,items,make=x=>x,keep=[]){
   nav.draw();
   return items.length>Math.min(size()||10,10)?nav:null;
 }
-document.addEventListener('click',e=>{if(e.target.closest('.densesel'))return;openMenu=null;for(const m of document.querySelectorAll('.pager .densemenu'))m.hidden=true});
 
 // make(item) gives the cells of a row; without it the items are the rows. key names the list, so that its page is kept
 function table(head,rows,key,make=r=>r){
@@ -414,6 +411,6 @@ function go(board){
 return{health,go,condName};
 })();
 
-return{paged,chooser,pageSize:size,use:l=>{LANG=l},table,chart,closeTips,testLink,llrBar,figures,pairBars,rating:ratingCard,noRating,health:engine.health,goEngine:engine.go,goBoth,chessBoth,
+return{paged,chooser,choose,pageSize:size,use:l=>{LANG=l},table,chart,closeTips,testLink,llrBar,figures,pairBars,rating:ratingCard,noRating,health:engine.health,goEngine:engine.go,goBoth,chessBoth,
   machine,filterGames,gameList,goGameList,results:RESULTS,count,goResults};
 })();

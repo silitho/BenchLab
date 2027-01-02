@@ -172,9 +172,8 @@ async function dense(){
   $('dense').replaceChildren(...shown.length?shown.map(denseRow):[el('p',T('Kein Test passt zur Auswahl.','No test matches.'))]);
   for(const b of $('densekinds').children)b.setAttribute('aria-pressed',String(b.value===denseKind));
   $('densecount').textContent=found.length===rows.length?T(`${rows.length} Tests`,`${rows.length} tests`):T(`${found.length} von ${rows.length} Tests`,`${found.length} of ${rows.length} tests`);
-  for(const b of $('densesizes').children)b.setAttribute('aria-pressed',String(+b.value===denseSize));
-  $('densesize').textContent=(denseSize||T('Alle','All'))+' ▾';
-  $('densepages').hidden=pages<2;$('densepage').textContent=T(`Seite ${densePage+1} von ${pages}`,`Page ${densePage+1} of ${pages}`);
+  densePer.draw();$('densepages').hidden=found.length<=Math.min(denseSize||10,10);
+  $('denseback').hidden=$('densenext').hidden=$('densepage').hidden=pages<2;$('densepage').textContent=T(`Seite ${densePage+1} von ${pages}`,`Page ${densePage+1} of ${pages}`);
   $('denseback').disabled=!densePage;$('densenext').disabled=densePage>=pages-1;
 }
 // Tests a page, 0 = all; the choice is kept in the browser
@@ -192,19 +191,11 @@ for(const [value,name] of [['',T('Alle','All')],['running',T('Läuft','Running')
   const b=el('button',name);b.type='button';b.value=value;b.setAttribute('aria-pressed',String(!value));
   b.onclick=()=>{denseKind=value;densePage=0;dense()};$('densekinds').append(b);
 }
-// ME-1042: a list that folds out, like the language menu of the header
-const denseMenu=open=>{$('densesizes').hidden=!open;$('densesize').setAttribute('aria-expanded',String(open))};
-$('densesize').onclick=()=>denseMenu($('densesizes').hidden);
-document.addEventListener('click',e=>{if(!e.target.closest('.densesel'))denseMenu(false)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('densesizes').hidden){denseMenu(false);$('densesize').focus()}});
-$('densesizelabel').textContent=T('Je Seite','Per page');$('densesizes').setAttribute('aria-label',T('Tests je Seite','Tests per page'));
-for(const size of DENSE_SIZES){
-  const b=el('button',size?String(size):T('Alle','All'));b.type='button';b.value=size;b.setAttribute('aria-pressed',String(size===denseSize));
-  b.onclick=()=>{denseMenu(false);denseSize=size;densePage=0;try{localStorage.setItem('densesize',size)}catch(e){}dense()};$('densesizes').append(b);
-}
+const densePer=Parts.chooser(()=>denseSize,size=>{denseSize=size;densePage=0;try{localStorage.setItem('densesize',size)}catch(e){}dense()});
+densePer.querySelector('.sizes').id='densesizes';$('densepages').append(densePer);
 $('densesearch').placeholder=T('Suchen','Search');$('densesearch').setAttribute('aria-label',T('Tests durchsuchen','Search the tests'));
 $('densesearch').oninput=()=>{densePage=0;dense()};
-$('denseback').textContent=T('‹ Neuere','‹ Newer');$('densenext').textContent=T('Ältere ›','Older ›');
+$('denseback').textContent=T('‹ Zurück','‹ Back');$('densenext').textContent=T('Weiter ›','Next ›');
 for(const [id,step] of [['denseback',-1],['densenext',1]])$(id).onclick=()=>{densePage+=step;dense().then(()=>$('densesec').scrollIntoView())};
 function denseRow(r){
   const row=el('div',null,'drow'),result=el('div',null,'dres'),name=el('div'),facts=el('div',null,'dfacts');
@@ -697,7 +688,7 @@ function home(){
   const e=state.strength;$('strengthsec').hidden=!e;
   // DASH-18: without a known rating of the opponent, a Go engine has only its distance to that one
   if(e)$('strength').replaceChildren(el('p',`${e.against?signed(e.elo,0):num(e.elo,0)} ± ${num(e.error,0)}`,'figure'),
-    el('p',`Elo${e.against?` ${T('gegenüber','against')} ${e.against}`:''} · ${e.version??''} · ${new Date(e.date*1000).toLocaleDateString(LOCALE,{day:'2-digit',month:'2-digit'})}`,'dim'));
+    el('p',`Elo${e.against?` ${T('gegenüber','against')} ${e.against}`:''} · ${e.version??''} · ${T('gemessen ','measured ')}${new Date(e.date*1000).toLocaleString(LOCALE,{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}${T(' Uhr','')}`,'dim'));
   ogsNow();
   const g=state.bot;$('lichessec').hidden=!state.has_bot;
   if(state.has_bot){

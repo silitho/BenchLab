@@ -735,8 +735,8 @@ Go games of every match; a number opens the replay. The queue view,
 captured stones and the time per move, also as a curve (Black upwards). The win rate curve needs [an engine that evaluates](#win-rates-of-go-games). The tournament page offers the games of a tournament as SGF, for runs started by BenchLab; others write them with `sigo-match --sgf`. Go matches are [in the queue](#go-matches-in-the-queue), but not in the
 archive or the messages.
 
-Long lists on the spectator page, the dashboard and the tournament page show one page at a time. "Per page"
-below the list sets the number of lines; the browser keeps the choice.
+Long lists on the spectator page, the dashboard and the tournament page show one page at a time. The numbers
+under "Per page" below the list set the number of lines; the browser keeps the choice.
 
 The spectator page shows for Go the same views as for chess where there are figures, including progress,
 opponents, engine health and all games of a match; tables, cards and figures look the same on all pages.

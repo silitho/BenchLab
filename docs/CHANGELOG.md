@@ -2,6 +2,11 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.49.6 (2027-01-02)
+
+- The lines per page stand side by side below every long list, also below "All tests at a glance" and the log, instead of in a list that folds out and is cut off at the foot of the page. The search field reaches to the right edge (ME-1080).
+- Under the current Elo only the time of the measurement is named, so the tiles stay low (ME-1081).
+
 ## 0.49.5 (2027-01-02)
 
 - Long lists (all games of a test, archive, opponents, pairings, finished tests of the queue and others) show one page at a time; the number of lines per page is chosen and kept in the browser. The list of all games is no longer cut after the latest 200 (ME-1078).
