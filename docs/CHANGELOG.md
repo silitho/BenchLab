@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.50.4 (2027-01-02)
+
+- The tabs of "Results" and the notes above them start where the boxes below start (ME-1091).
+
 ## 0.50.3 (2027-01-02)
 
 - After a restart the page server no longer works for minutes on what it had already found out: the names of start positions and the figures of each games file are kept on disk, and only new games are read (ME-1087).
