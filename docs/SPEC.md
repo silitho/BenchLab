@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.50.4. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.50.5. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 State (31.12.2026): every statement is implemented except those marked *planned*, which are specified
@@ -525,6 +525,8 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-67 | **Test conditions by colour:** the colours of the engine's health charts are explained in a table (time control, node speed limit, threads, other settings, games at once; Go: board and time control). A column without any value is left out; settings that all conditions share are named once below the table. |
 | WATCH-68 | **From the blocks to the test:** the heading of the next tests leads to the queue, to the same place as "Whole queue" on "Now"; the name of a waiting test leads to its entry there, which is marked; the name of a finished test (gains and setbacks, last finished) opens that test. Links look like the other links of the tables. |
 | WATCH-69 | **Lichess first:** on "Now" the tile about the Lichess bot stands at the top of the column beside the running test. |
+| WATCH-70 | **Verdict in a box:** the card of a test shows its result as a short headline (stronger green, weaker orange, otherwise neutral) with a badge "So far", "Final" or "Decided", the explanation small below it, and for a running test the expected end below a line. | `tests/verdict_browser.js` | ✓ 0.50.4 · ME-1090 |
+| WATCH-71 | **Blocks apart:** on the card of a test the game pairs (with the engine whose points they are), the note that the log holds no failure and the games in progress (with their number) each stand in a framed block of their own. | `tests/verdict_browser.js` | ✓ 0.50.4 · ME-1090 |
 
 ## Dashboards (DASH)
 
