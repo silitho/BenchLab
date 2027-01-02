@@ -2,9 +2,13 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
-## 0.50.2 (2027-01-02)
+## 0.50.3 (2027-01-02)
 
 - After a restart the page server no longer works for minutes on what it had already found out: the names of start positions and the figures of each games file are kept on disk, and only new games are read (ME-1087).
+
+## 0.50.2 (2027-01-02)
+
+- On "Now" the Lichess tile stands at the top of the right column (ME-1089).
 
 ## 0.50.1 (2027-01-02)
 
