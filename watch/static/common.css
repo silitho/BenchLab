@@ -106,8 +106,8 @@ details.toggle .scroll button.link{min-height:32px;min-width:32px;font-weight:70
 .chart b.mark[hidden],.chart .tip[hidden]{display:none}
 .ends{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--dim)}
 /* WATCH-76: the LLR curve; room on the left for its values and below for the games */
-.llrbox{display:flow-root}
-.llrhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px;margin:16px 0 0}
+.llrbox{display:flow-root;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:14px 0 0}@media(max-width:600px){.llrbox{padding:12px 10px}}
+.llrhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px;margin:0}
 .llrhead h3,.card .llrhead h3{margin:0}.llrhead span{font-size:13px;color:var(--dim)}
 .chart.llr-curve{--h:300px;margin:12px 8px 46px 48px}
 .llr-curve .up{color:var(--up)}.llr-curve .down{color:var(--down)}

@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.51.8 (2027-01-02)
+
+- The LLR chart stands in a frame of its own, as the other blocks of a test do (ME-1105).
+
 ## 0.51.7 (2027-01-02)
 
 - The chart "LLR on its way to a bound" (chess and Go) has values on both axes, a tinted zone for accepted and rejected, a colour for each side of zero, the latest value at the latest point and the share of the way to a bound in its heading (ME-1105).
