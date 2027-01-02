@@ -2,6 +2,11 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.49.7 (2027-01-02)
+
+- The list of games is easier to read: engines with the colour of their pieces, the result as a coloured mark from the chosen engine's side, a bar for the length of the game, and the number as a link in the look of the other links (ME-1082).
+- The test conditions behind the colours of the health charts stand in a table; settings that all of them share are named only once (ME-1082).
+
 ## 0.49.6 (2027-01-02)
 
 - The lines per page stand side by side below every long list, also below "All tests at a glance" and the log, instead of in a list that folds out and is cut off at the foot of the page. The search field reaches to the right edge (ME-1080).

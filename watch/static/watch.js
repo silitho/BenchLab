@@ -782,7 +782,7 @@ function gameTable(){
   const replay=n=>{const b=el('button',String(goSource(id)?n:n+1),'link');b.type='button';b.onclick=()=>show_game(id,n);return b};
   const key=['games',id,$('fengine').value,$('fresult').value,$('fhow').value].join(' ');
   $('gametable').replaceChildren(...goSource(id)?Parts.goGameList(games,g=>replay(g.n),key)
-    :Parts.gameList(Parts.filterGames(games,$('fengine').value,$('fresult').value,$('fhow').value),names,g=>replay(g.n),key));
+    :Parts.gameList(Parts.filterGames(games,$('fengine').value,$('fresult').value,$('fhow').value),names,g=>replay(g.n),key,$('fengine').value));
 }
 // ME-864: loaded on request, built like the archive; a second click reads the games again
 $('loadgames').onclick=()=>{$('allbody').hidden=false;everyGame=null;$('loadgames').textContent=T('Partien neu laden','Reload games');allGames()};

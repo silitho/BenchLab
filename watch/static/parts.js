@@ -237,14 +237,25 @@ function filterGames(games,who,result,how){
   return games.filter(g=>(g.white===who||g.black===who)&&(!result||outcome(g)===result)&&(!how||g.how===how));
 }
 const count=n=>el('p','dim',T(`${num(n,0)} Partien`,`${num(n,0)} games`));
-// number(game) gives the link or button that opens the replay; the newest game stands first
-function gameList(games,names,number,key='games'){
-  const nm=n=>names?.[n]??n;
-  return[count(games.length),table(T(['Nr.','Weiß','Schwarz','Ergebnis','Ende','Züge','Eröffnung'],['No.','White','Black','Result','Ending','Moves','Opening']),
-    [...games].reverse(),key,g=>[number(g),kp(nm(g.white)),kp(nm(g.black)),g.result,g.how,g.moves,g.opening])];
+// number(game) gives the link or button that opens the replay; the newest game stands first.
+// who is the engine from whose side the results are coloured (ME-1082)
+const link=e=>{e.classList.add('nr');return e};
+function piece(colour,name,who){const s=el('span','pn',el('i',colour),asis(el(name===who?'b':'span','',name??'–')));return s}
+function result(g,who){
+  const text=String(g.result??'–').replace(/1\/2/g,'½');
+  const side=who&&(g.white===who?'1-0':g.black===who?'0-1':null);
+  return el('span','res'+(!side?'':g.result===side?' won':g.result==='1-0'||g.result==='0-1'?' lost':''),text);
 }
-const goGameList=(games,number,key='go games')=>[count(games.length),table(T(['Nr.','Schwarz','Weiß','Ergebnis'],['No.','Black','White','Result']),
-  [...games].reverse(),key,g=>[number(g),kp(g.black),kp(g.white),g.result])];
+const games_=t=>{t.querySelector('table').classList.add('glist');return t};
+function gameList(games,names,number,key='games',who){
+  const nm=n=>names?.[n]??n,most=Math.max(1,...games.map(g=>+g.moves||0));
+  const length=m=>{const fill=el('i','');fill.style.width=(+m||0)/most*100+'%';return el('span','len',el('span','track',fill),el('span','',m??'–'))};
+  const note=who?[el('p','dim',T(`Farben beim Ergebnis aus Sicht von „${nm(who)}“: grün gewonnen, orange verloren, grau remis`,`Result colours as seen from "${nm(who)}": green won, orange lost, grey drawn`))]:[];
+  return[count(games.length),...note,games_(table(T(['Nr.','Weiß','Schwarz','Ergebnis','Ende','Züge','Eröffnung'],['No.','White','Black','Result','Ending','Moves','Opening']),
+    [...games].reverse(),key,g=>[link(number(g)),piece('w',nm(g.white),who&&nm(who)),piece('b',nm(g.black),who&&nm(who)),result(g,who),g.how,length(g.moves),g.opening]))];
+}
+const goGameList=(games,number,key='go games')=>[count(games.length),games_(table(T(['Nr.','Schwarz','Weiß','Ergebnis'],['No.','Black','White','Result']),
+  [...games].reverse(),key,g=>[link(number(g)),piece('b',g.black),piece('w',g.white),result(g)]))];
 
 // ---- the engine's health, written with el(tag,text,class) ----
 const engine=(()=>{
@@ -270,6 +281,31 @@ function condColours(rows){
   const recent=[...new Set([...rows].reverse().map(r=>condKey(r.cond)).filter(k=>k))].slice(0,HUES);
   const ordered=[...new Set(rows.map(r=>condKey(r.cond)))].filter(k=>recent.includes(k));
   return[k=>'c'+(ordered.includes(k)?ordered.indexOf(k)+1:0),ordered.map(k=>[k,rows.find(r=>condKey(r.cond)===k).cond])];
+}
+// ME-1082: settings that every set of conditions shares are named once, below the legend
+function split(rows){
+  const sets=[...new Map(rows.filter(r=>r.cond?.options).map(r=>[condKey(r.cond),r.cond])).values()];
+  const plain=o=>!o.startsWith('Hash=');
+  const common=sets.length<2?[]:sets[0].options.filter(o=>plain(o)&&sets.every(c=>c.options.includes(o)));
+  return[rows.map(r=>r.cond?.options?{...r,cond:{...r.cond,options:r.cond.options.filter(o=>plain(o)&&!common.includes(o))}}:r),common];
+}
+function condLegend(rows,colour,sets,common){
+  if(!sets.length)return[];
+  const chess=sets[0][1].size===undefined,limit=c=>condName({...c,threads:1,options:[],games:0}).split(' · ')[0];
+  const nps=c=>(c.options??[]).find(o=>o.startsWith('NpsLimit='))?.slice(9),more=c=>(c.options??[]).filter(o=>!o.startsWith('NpsLimit='));
+  const brake=chess&&sets.some(([,c])=>nps(c)),threads=chess&&sets.some(([,c])=>c.threads>1),extra=chess&&sets.some(([,c])=>more(c).length);
+  const columns=[[T('Farbe','Colour'),([k])=>swatch(colour(k),'')],
+    ...chess?[[T('Bedenkzeit','Time control'),([,c])=>el('b',limit(c))]]:[[T('Brett','Board'),([,c])=>el('b',`${c.size}×${c.size}`)],[T('Bedenkzeit','Time control'),([,c])=>condName(c).split(' · ').slice(1).join(' · ')]],
+    ...brake?[[T('Knotenbremse (NpsLimit)','Node speed limit (NpsLimit)'),([,c])=>nps(c)?num(+nps(c),0):'–']]:[],
+    ...threads?[['Threads',([,c])=>String(c.threads??1)]]:[],
+    ...extra?[[T('Weitere Einstellungen','Other settings'),([,c])=>more(c).join(' · ')||'–']]:[],
+    ...chess?[[T('Partien gleichzeitig','Games at once'),([,c])=>String(c.games??'–')]]:[]];
+  const lines=sets.map(set=>columns.map(([,of])=>of(set)));
+  if(rows.some(r=>colour(condKey(r.cond))==='c0'))lines.push(columns.map((x,i)=>i===0?swatch('c0',''):i===1?el('b',T('andere','others')):''));
+  const box=el('div',null,'hlegend');
+  box.append(el('h3',T('Testbedingungen je Farbe','Test conditions by colour')),table(columns.map(x=>x[0]),lines));
+  if(common.length)box.append(el('p',T('Bei allen gleich: ','The same for all: ')+common.join(', ')+'.','dim'));
+  return[box];
 }
 // The test before row i with the same conditions and a value
 function comparable(rows,i,key){
@@ -346,15 +382,13 @@ function healthTable(rows,colour){
 function health(rows){
   if(!rows.length)return[el('p',T('Noch keine gespeicherten Tests.','No stored tests yet.'),'tiny')];
   const known=rows.filter(r=>r.time!=null),total=k=>known.length?num(known.reduce((a,r)=>a+(r[k]??0),0),0):null;
-  const [colour,sets]=condColours(rows),legend=el('p',null,'hlegend');
-  legend.append(...sets.map(([k,c])=>swatch(colour(k),condName(c))));
-  if(rows.some(r=>colour(condKey(r.cond))==='c0'))legend.append(swatch('c0',T('andere','others')));
+  const [shown,common]=split(rows),[colour,sets]=condColours(shown),legend=condLegend(shown,colour,sets,common);
   const grid=el('div',null,'hcharts');
-  grid.append(healthChart(rows,colour,'nps',T('Knoten je Sekunde','Nodes per second'),T('Mio. Knoten/s','M nodes/s'),2,{scale:1e6}),healthChart(rows,colour,'depth',T('Suchtiefe je Zug','Search depth per move'),T('Halbzüge','plies'),1));
+  grid.append(healthChart(shown,colour,'nps',T('Knoten je Sekunde','Nodes per second'),T('Mio. Knoten/s','M nodes/s'),2,{scale:1e6}),healthChart(shown,colour,'depth',T('Suchtiefe je Zug','Search depth per move'),T('Halbzüge','plies'),1));
   const box=el('div');box.className='enginebox';
-  box.append(facts([[T('Zeitverluste','Time losses'),total('time')],[T('Abstürze','Crashes'),total('crash')],[T('Hänger','Hangs'),total('stall')],[T('Illegale Züge','Illegal moves'),total('illegal')]]),legend,grid,
+  box.append(facts([[T('Zeitverluste','Time losses'),total('time')],[T('Abstürze','Crashes'),total('crash')],[T('Hänger','Hangs'),total('stall')],[T('Illegale Züge','Illegal moves'),total('illegal')]]),...legend,grid,
     el('p',T('Tempo und Tiefe lassen sich nur unter gleichen Bedingungen vergleichen. „Änderung“ vergleicht mit dem letzten Test in derselben Farbe.','Speed and depth compare only under the same conditions. “Change” compares with the last test of the same colour.'),'tiny'),
-    healthTable(rows,colour));
+    healthTable(shown,colour));
   return[box,...chessBoth(rows)];
 }
 // The Go matches like the chess tests (ME-1069): bars and a table of the first engine of every match
@@ -387,9 +421,7 @@ function goTable(rows,colour,search){
 function go(board){
   const all=board?.engines??[],rows=all.filter(r=>r.first);
   if(!rows.length)return[];
-  const total=k=>num(all.reduce((a,r)=>a+r[k],0),0),[colour,sets]=condColours(rows),legend=el('p',null,'hlegend');
-  legend.append(...sets.map(([k,c])=>swatch(colour(k),condName(c))));
-  if(rows.some(r=>colour(condKey(r.cond))==='c0'))legend.append(swatch('c0',T('andere','others')));
+  const total=k=>num(all.reduce((a,r)=>a+r[k],0),0),[colour,sets]=condColours(rows),legend=condLegend(rows,colour,sets,[]);
   const search=rows.some(r=>r.visits!=null),grid=el('div',null,'hcharts gocharts');
   const add=(key,title,unit,digits,more)=>grid.append(healthChart(rows,colour,key,title,unit,digits,{go:true,...more}));
   add('seconds',T('Zeit je Zug','Time per move'),'s',2,{plain:true});
@@ -400,7 +432,7 @@ function go(board){
     add('visits',T('Besuche je Zug','Visits per move'),T('Tsd.','k'),1,{scale:1e3});
   }
   const box=el('div');box.className='enginebox';
-  box.append(facts([[T('Zeitverluste','Time losses'),total('time')],[T('Ausfälle','Failures'),total('failure')]]),legend,grid,
+  box.append(facts([[T('Zeitverluste','Time losses'),total('time')],[T('Ausfälle','Failures'),total('failure')]]),...legend,grid,
     el('p',search?T('Gezeigt ist die erste Engine jedes Laufs („neu“). Simulationen sind aus den Besuchen gerechnet; bei weiterverwendetem Suchbaum ist das etwas zu hoch. Vergleichbar sind nur Läufe in derselben Farbe.',
         'Shown is the first engine of each match ("neu"). Simulations are worked out from the visits; with a reused search tree that is a little too high. Only matches of the same colour compare.')
       :T('Gezeigt ist die erste Engine jedes Laufs („neu“). Simulationen und Besuche erscheinen, sobald ein neueres sigo-match sie mitschreibt.',

@@ -250,7 +250,7 @@ function gamesBoard(s){
       select(T('Ergebnis','Result'),'result',Parts.results(),draw),
       select(T('Ende','Ending'),'how',[['',T('alle','all')],...[...new Set(games.map(g=>g.how))].sort().map(h=>[h,h])],draw));
     list.replaceChildren(...Parts.gameList(rows,real,g=>{
-      const a=el('a','',String(g.n+1));a.href=`./?lang=${LANG}&game=${encodeURIComponent(picked.run+':'+g.n)}`;return a},['games',picked.run,picked.engine,picked.result,picked.how].join(' ')));
+      const a=el('a','',String(g.n+1));a.href=`./?lang=${LANG}&game=${encodeURIComponent(picked.run+':'+g.n)}`;return a},['games',picked.run,picked.engine,picked.result,picked.how].join(' '),picked.engine));
   };
   const load=async()=>{
     const id=picked.run,known=s.runs.find(r=>r.id===id);
