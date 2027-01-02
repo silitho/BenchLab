@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.50.6 (2027-01-02)
+
+- The green progress bar of a Go match without SPRT is shown only while the match runs, with "x of y games" beside it (ME-1094).
+
 ## 0.50.5 (2027-01-02)
 
 - The tabs of "Results" and the notes above them start where the boxes below start (ME-1091).

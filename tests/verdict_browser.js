@@ -8,7 +8,9 @@ const run = (id, elo, more = {}) => ({ id, title: id, text: 'SlowMover 90 agains
   stats: { games: 400, wins: 100, draws: 200, losses: 100, elo, error: 5, los: 50, nelo: null, penta: [6, 38, 118, 41, 3] },
   pace: { end: 1e9 + 3600, remaining_minutes: 60, per_minute: 10 }, ...more });
 const sprt = llr => ({ llr, lower: -2.94, upper: 2.94, elo0: 0, elo1: 5 });
-const state = { time: 1e9, go: [], events: [], health: [], opponents: [], present: { chess: true, go: false },
+const goRun = (id, running) => ({ id, title: id, size: 9, komi: 7, rules: 'chinese', engines: ['new', 'old'], running, verdict: null, duel: null, sprt: null,
+  played: running ? 1 : 4, total: 4, curve: [], problems: [], live: [], recent: [], players: [] });
+const state = { time: 1e9, go: [goRun('go/running', true), goRun('go/finished', false)], events: [], health: [], opponents: [], present: { chess: true, go: false },
   queue: { editable: false, auto: { active: false }, items: [], total: { items: 0, unknown: 0, remaining_minutes: 0, total_minutes: 0, end: null } },
   runs: [run('sprt/weaker', -12), run('sprt/stronger', 12), run('sprt/even', 1), run('sprt/passed', 12, { sprt: sprt(3), running: true })] };
 
@@ -34,7 +36,12 @@ const state = { time: 1e9, go: [], events: [], health: [], opponents: [], presen
         ['verdict down', '▼ „new“ ist schwächer', 'Zwischenstand', true],
         ['verdict up', '▲ „new“ ist stärker', 'Zwischenstand', true],
         ['verdict', 'Noch kein sicherer Unterschied', 'Zwischenstand', true],
-        ['verdict up', '▲ Die Änderung ist angenommen', 'Entschieden', true]]);
+        ['verdict up', '▲ Die Änderung ist angenommen', 'Entschieden', true],
+        ['verdict', 'Der Lauf geht weiter', 'Zwischenstand', false]]);
+      assert.deepEqual(await page.locator('#runs .progress span').allTextContents(), ['1 von 4 Partien']);
+      await page.locator('#finished details').evaluateAll(all => all.forEach(d => { d.open = true; }));
+      await page.locator('#finished article').first().waitFor({ state: 'attached' });
+      assert.equal(await page.locator('#finished .llr').count(), 0, 'no bar on a finished match');
       const blocks = await page.locator('#runs article').first().locator('.sec').evaluateAll(all => all.map(b =>
         [b.firstElementChild.textContent, getComputedStyle(b).borderTopWidth]));
       assert.deepEqual(blocks, [['Partiepaare206 Paare · Punkte für „new“', '1px'], ['✓', '1px'], ['Laufende Partien0', '1px']]);
@@ -43,6 +50,6 @@ const state = { time: 1e9, go: [], events: [], health: [], opponents: [], presen
       assert.deepEqual(errors, []);
       await page.context().close();
     }
-    console.log('PASS WATCH-70 WATCH-71');
+    console.log('PASS WATCH-70 WATCH-71 WATCH-72');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
