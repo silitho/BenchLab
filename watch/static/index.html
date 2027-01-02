@@ -111,23 +111,20 @@
 </div>
 <div class="view" id="v-games" hidden>
 
-<section class="band" id="replay"><h2><span lang="de">Partie nachspielen</span><span lang="en">Replay a game</span></h2>
-<div class="pick"><label><span lang="de">Quelle</span><span lang="en">Source</span> <select id="source"></select></label><label><span lang="de">Partie</span><span lang="en">Game</span> <select id="pick"></select></label></div>
+<section class="band" id="replay"><div class="rhead"><h2><span lang="de">Partie nachspielen</span><span lang="en">Replay a game</span></h2>
+<div class="pick"><label><span lang="de">Quelle</span><span lang="en">Source</span> <select id="source"></select></label><label><span lang="de">Partie</span><span lang="en">Game</span> <select id="pick"></select></label></div></div>
+<p id="rtitle" class="dim"><span lang="de">Wähle eine beendete Partie.</span><span lang="en">Choose a finished game.</span></p>
 <div class="live"><div class="side1">
-<div class="pl" id="rtop"><b></b><span></span><time></time></div>
+<div class="pl" id="rtop"><b></b><span></span><time></time><em></em></div>
 <svg id="rboard" viewBox="0 0 800 800" role="img" aria-label="Chessboard"></svg>
+<div class="pl" id="rbottom"><b></b><span></span><time></time><em></em></div>
+<div class="nav4"><button id="first" type="button" aria-label="To the start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h2.5v14H5zM20 5v14L9 12z"/></svg></button><button id="prev" type="button" aria-label="Previous move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5v14L6 12z"/></svg></button><button id="next" type="button" aria-label="Next move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l11 7-11 7z"/></svg></button><button id="last" type="button" aria-label="To the end"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 5H19v14h-2.5zM4 5l11 7-11 7z"/></svg></button></div>
 <p id="rmaterial" class="tiny"></p>
-<div class="pl" id="rbottom"><b></b><span></span><time></time></div>
-</div><div>
-<p id="rtitle" class="strong"><span lang="de">Wähle eine beendete Partie.</span><span lang="en">Choose a finished game.</span></p><p id="ropening" class="dim"></p>
-<div class="nav4"><button id="first" type="button" aria-label="To the start">⏮</button><button id="prev" type="button" aria-label="Previous move">◀</button><button id="next" type="button" aria-label="Next move">▶</button><button id="last" type="button" aria-label="To the end">⏭</button></div>
-<p id="rinfo" class="dim"></p><p id="rpgn" class="tiny"></p>
-<svg class="curve" id="rcurve" viewBox="0 0 600 160" preserveAspectRatio="none"></svg>
-<div id="rchess"><p class="tiny"><span lang="de">Dunkle Linie: Bewertung von Weiß, grüne Linie: von Schwarz. Senkrechte Striche: die beiden sind um mehr als 1,5 Bauern uneins. Ein Klick springt zum Zug.</span><span lang="en">Dark line: score of White, green line: of Black. Vertical strokes: the two disagree by more than 1.5 pawns. A click jumps to the move.</span></p>
-</div>
-<p class="tiny" id="rgonote" hidden></p>
-<div id="rclock"><p class="tiny" id="rtimesnote"></p><svg class="curve times" id="rtimes" viewBox="0 0 600 160" preserveAspectRatio="none"></svg></div>
-<ol class="moves" id="rmoves" translate="no"></ol>
+</div><div class="side2">
+<dl id="rinfo" class="rfacts"></dl><p id="rerror" class="dim tiny" hidden></p>
+<div class="frame" id="reval" hidden><header><b id="revaltitle"></b><span id="revalnote"></span></header><svg class="curve" id="rcurve" viewBox="0 0 600 160" preserveAspectRatio="none"></svg><p class="tiny" id="rgonote" hidden></p></div>
+<div class="frame" id="rclock" hidden><header><b><span lang="de">Zugzeiten</span><span lang="en">Move times</span></b><span id="rtimesnote"></span></header><svg class="curve times" id="rtimes" viewBox="0 0 600 160" preserveAspectRatio="none"></svg></div>
+<div class="frame" id="rmovebox"><header><b><span lang="de">Züge</span><span lang="en">Moves</span></b><span id="ropening"></span><span id="rpgn"></span></header><ol class="moves" id="rmoves" translate="no"></ol></div>
 </div></div></section>
 
 <section class="band soft" id="allgames" hidden><h2><span lang="de">Alle Partien dieses Tests</span><span lang="en">All games of this test</span></h2><p><button id="loadgames" type="button" class="btn"><span lang="de">Partien laden</span><span lang="en">Load games</span></button></p><div id="allbody" hidden>

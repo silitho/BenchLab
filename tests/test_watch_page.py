@@ -35,6 +35,11 @@ class SpectatorPage(unittest.TestCase):
         done = subprocess.run(["node", os.path.join(HERE, "tables_browser.js")], capture_output=True, text=True, timeout=120)
         self.assertEqual(done.returncode, 0, done.stderr)
 
+    @unittest.skipUnless(playwright(), "Node with Playwright is not installed")
+    def test_watch75_the_replay_in_blocks(self):
+        done = subprocess.run(["node", os.path.join(HERE, "replay_browser.js")], capture_output=True, text=True, timeout=120)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
     def test_server_and_data(self):
         self.check([sys.executable, "-B", HELPER])
 

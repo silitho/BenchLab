@@ -1256,59 +1256,82 @@ function awaitRates(shown){
 function emptyGo(size){
   goBoard($('rboard'),Array(size>1&&size<=25?size:19).fill('.'.repeat(size>1&&size<=25?size:19)));
   goParts(true);
-  for(const n of ['rmoves','rpgn'])$(n).replaceChildren();
-  for(const n of ['rmaterial','ropening','rinfo'])$(n).textContent='';
+  for(const n of ['rmoves','rpgn','rinfo'])$(n).replaceChildren();
+  for(const n of ['rmaterial','ropening'])$(n).textContent='';
+  for(const n of ['rerror','reval','rclock'])$(n).hidden=true;
+  $('rtitle').hidden=false;
   $('rtitle').textContent=T('Noch keine beendete Partie.','No finished game yet.');
-  for(const n of ['rtop','rbottom'])player($(n),n==='rtop'?'black':'white','',null,null);
+  for(const n of ['rtop','rbottom']){player($(n),n==='rtop'?'black':'white','',null,null);outcome($(n),'')}
 }
-// The chess curves and notes under the replay do not apply to Go
-function goParts(go,clock=false){
-  $('rchess').hidden=go;$('rcurve').hidden=go;$('rgonote').hidden=!go;
-  // ME-868: the time per move is what a Go match records; Black is on top there, as it moves first
-  $('rclock').hidden=go&&!clock;
-  $('rtimesnote').textContent=go?T('Zugzeiten: Schwarz nach oben, Weiß nach unten.','Time per move: Black upwards, White downwards.'):T('Zugzeiten: Weiß nach oben, Schwarz nach unten.','Time per move: White upwards, Black downwards.');
+// ME-1095: the head of a frame and the figures of the move. The curve of chess has a line per program,
+// that of Go one line for Black
+function frames(go){
+  $('rtitle').hidden=true;
+  $('revaltitle').textContent=go?T('Gewinnwahrscheinlichkeit','Win rate'):T('Bewertung','Score');
+  $('revalnote').replaceChildren(...go?[]:[el('i',null,'w'),T('Weiß','White'),el('i',null,'b'),T('Schwarz','Black')]);
+  $('revalnote').title=go?'':T('Die Linien zeigen die Bewertung beider Programme. Senkrechte Striche: um mehr als 1,5 Bauern uneins. Ein Klick springt zum Zug.','The lines show the score of both programs. Vertical strokes: they disagree by more than 1.5 pawns. A click jumps to the move.');
+  $('rtimesnote').textContent=go?T('oben Schwarz, unten Weiß','Black above, White below'):T('oben Weiß, unten Schwarz','White above, Black below');
   $('rboard').setAttribute('aria-label',go?T('Go-Brett','Go board'):T('Schachbrett','Chessboard'));
+}
+function facts(list){
+  $('rinfo').replaceChildren(...list.map(([name,value])=>{const d=el('div');d.append(el('dt',name),el('dd',value??'–'));return d}));
+}
+// what stands beside a player: 1, 0 or ½ in chess; in Go how the winner won
+function outcome(node,text,win){const e=node.children[3];e.textContent=text;e.classList.toggle('win',!!win)}
+function chessOutcome(result,white){
+  const [w,b]=String(result).split('-'),mine=white?w:b;
+  return mine==='1/2'?['½']:mine==='1'||mine==='0'?[mine,mine==='1']:[''];
+}
+function goOutcome(result,colour){
+  const r=String(result??''),[side,how]=r.split('+');
+  if(/^(0|draw|jigo)$/i.test(r))return ['Jigo'];
+  if(side!==colour)return [''];
+  const by={R:T('Sieg durch Aufgabe','Wins by resignation'),T:T('Sieg durch Zeit','Wins on time')}[how?.[0]];
+  const points=Number(how);
+  return [by??(how&&!isNaN(points)?T(`Sieg mit ${num(points)}`,`Wins by ${num(points)}`):T('Sieg','Wins')),true];
 }
 function showGo(){
   const t=game.tags,p=game.plies[at],black=c=>c==='b'?T('Schwarz','Black'):T('Weiß','White');
-  goBoard($('rboard'),p.board,p.last);goParts(true,game.plies.some(q=>q.time!=null));times($('rtimes'),game.plies,at);
+  goBoard($('rboard'),p.board,p.last);frames(true);
+  $('rclock').hidden=!game.plies.some(q=>q.time!=null);times($('rtimes'),game.plies,at);
   // ME-869: win rates computed afterwards, Black upwards
   const rates=game.plies.map((q,i)=>({ply:i,score:(q.winrate-50)*.12})).filter(q=>!isNaN(q.score));
-  $('rcurve').hidden=!rates.length;if(rates.length)curve($('rcurve'),rates,game.plies.length-1,at,null,i=>{at=Math.max(0,Math.min(game.plies.length-1,i));showGo()});
+  $('rcurve').toggleAttribute('hidden',!rates.length);if(rates.length)curve($('rcurve'),rates,game.plies.length-1,at,null,i=>{at=Math.max(0,Math.min(game.plies.length-1,i));showGo()});
   const own=game.analysis!=='done';  // GO-19: what the engines said while they played
-  $('rgonote').textContent=rates.length?T('Gewinnwahrscheinlichkeit: oben Schwarz, unten Weiß. ','Win rate: Black above, White below. ')+(own?T('Aus der Suche der Engines während der Partie.','From the search of the engines during the game.'):T('Nachträglich berechnet.','Computed afterwards.'))+T(' Ein Klick springt zum Zug.',' A click jumps to the move.')
-    :game.analysis==='waiting'?T('Gewinnwahrscheinlichkeit: wird berechnet, sobald kein Test läuft.','Win rate: computed as soon as no test runs.'):'';
+  $('revalnote').textContent=rates.length?T('oben Schwarz, unten Weiß · ','Black above, White below · ')+(own?T('aus der Suche der Engines','from the search of the engines'):T('nachträglich berechnet','computed afterwards')):'';
+  const waiting=!rates.length&&game.analysis==='waiting';
+  $('rgonote').hidden=!waiting;$('rgonote').textContent=waiting?T('Wird berechnet, sobald kein Test läuft.','Computed as soon as no test runs.'):'';
+  $('reval').hidden=!rates.length&&!waiting;
   $('rmaterial').textContent=T(`Gefangene Steine: Schwarz ${p.captured.b}, Weiß ${p.captured.w}`,`Stones captured: Black ${p.captured.b}, White ${p.captured.w}`);
-  $('rpgn').replaceChildren();$('ropening').textContent=`Go ${game.size}×${game.size}`;
+  $('rpgn').replaceChildren();$('ropening').textContent='';$('rerror').hidden=true;
   player($('rtop'),'black',t.Black,null,null);player($('rbottom'),'white',t.White,null,null);
-  $('rtitle').replaceChildren(kp(`${t.Black} – ${t.White}: ${t.Result}`));
+  outcome($('rtop'),...goOutcome(t.Result,'B'));outcome($('rbottom'),...goOutcome(t.Result,'W'));
   const move=m=>m==='pass'?T('passt','passes'):m;
-  const info=[at?`${T('Zug','Move')} ${at}: ${black(p.last.color)} ${move(p.last.move)}`:T('Anfangsstellung','Start position')];
-  if(p.time!=null)info.push(T('Zugzeit ','Move time ')+num(p.time,2)+' s');
-  if(p.winrate!=null)info.push(T('Schwarz gewinnt zu ','Black wins with ')+num(p.winrate,0)+' %');
-  $('rinfo').textContent=info.join(' · ');
+  facts([[T('Zug','Move'),at?`${at} · ${black(p.last.color)} ${move(p.last.move)}`:T('Anfangsstellung','Start position')],
+    [T('Sieg Schwarz','Black wins'),p.winrate!=null?num(p.winrate,0)+' %':null],
+    [T('Zugzeit','Move time'),p.time!=null?num(p.time,2)+' s':null],
+    [T('Brett','Board'),`${game.size}×${game.size}`]]);
   // one item per move number, as in chess: number, Black, White
   moveList($('rmoves'),game.plies.map(q=>({san:q.last&&move(q.last.move)})),at,i=>{at=i;showGo()});
 }
 function show(){
   if(!game){board($('rboard'),START);return}
   if(game.go)return showGo();
-  goParts(false);
+  frames(false);
   const t=game.tags,p=game.plies[at];
   board($('rboard'),p.fen,p.lm);$('rmaterial').textContent=material(p.fen);
-  $('rpgn').replaceChildren(pgnLink($('source').value,$('pick').value,T('Diese Partie als PGN','This game as PGN')),' · ',pgnLink($('source').value,null,T('alle Partien','all games')));
+  $('rpgn').replaceChildren(pgnLink($('source').value,$('pick').value,T('PGN dieser Partie','PGN of this game')),pgnLink($('source').value,null,T('PGN aller Partien','PGN of all games')));
   const clockOf=c=>{for(let i=at;i>0;i--)if(game.plies[i].clock!=null&&(i%2===1)===(c==='w'))return game.plies[i].clock;return null};
   player($('rbottom'),'white',t.White,null,clockOf('w'));player($('rtop'),'black',t.Black,null,clockOf('b'));
-  $('rtitle').replaceChildren(kp(`${t.White} – ${t.Black}: ${t.Result}`));
-  $('ropening').textContent=[t.ECO,t.Opening].filter(Boolean).join(' ')||T('Kein Eröffnungsname in der Partie.','No opening name in the game.');
-  const info=[at?`${T('Zug','Move')} ${Math.ceil(at/2)}${at%2?'.':'…'} ${p.san}`:T('Anfangsstellung','Start position')];
-  if(score(p))info.push(T('Bewertung ','Score ')+score(p)+T(' (Sicht Weiß)',' (from White)'));
-  if(p.depth)info.push(T('Tiefe ','Depth ')+p.depth);
-  if(p.time!=null)info.push(T('Zugzeit ','Move time ')+num(p.time,2)+' s');
-  if(game.error)info.push(game.error);
-  $('rinfo').textContent=info.join(' · ');
-  curve($('rcurve'),game.plies.map((q,i)=>({...q,ply:i})).filter(q=>q.score!=null||q.mate!=null),game.plies.length-1,at,game.plies[0].fen.split(' ')[1]!=='b',go);
-  times($('rtimes'),game.plies,at);
+  outcome($('rbottom'),...chessOutcome(t.Result,true));outcome($('rtop'),...chessOutcome(t.Result,false));
+  $('ropening').textContent=[t.ECO,t.Opening].filter(Boolean).join(' ');
+  facts([[T('Zug','Move'),at?`${Math.ceil(at/2)}${at%2?'.':'…'} ${p.san}`:T('Anfangsstellung','Start position')],
+    [T('Bewertung','Score'),score(p)],[T('Tiefe','Depth'),p.depth||null],[T('Zugzeit','Move time'),p.time!=null?num(p.time,2)+' s':null]]);
+  $('rerror').textContent=game.error??'';$('rerror').hidden=!game.error;
+  const points=game.plies.map((q,i)=>({...q,ply:i})).filter(q=>q.score!=null||q.mate!=null);
+  $('reval').hidden=!points.length;$('rgonote').hidden=true;$('rcurve').removeAttribute('hidden');
+  curve($('rcurve'),points,game.plies.length-1,at,game.plies[0].fen.split(' ')[1]!=='b',go);
+  $('rclock').hidden=false;times($('rtimes'),game.plies,at);
   moveList($('rmoves'),game.plies,at,i=>{at=i;show()});
 }
 const go=i=>{if(game){at=Math.max(0,Math.min(game.plies.length-1,i));show()}};
