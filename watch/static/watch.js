@@ -163,14 +163,14 @@ async function dense(){
   await denseLoad;
   if(!denseRows)return;
   const live=new Map(state.runs.map(r=>[r.id,r])),goLive=new Set(state.go.filter(r=>r.running).map(r=>r.id)),game=document.body.dataset.game;
-  const rows=[...denseRows,...denseGo].filter(r=>!/fehlstart/i.test(r.id)&&(!game||!!r.go===(game==='go'))).map(r=>{if(r.go)return{...r,running:goLive.has(r.id)};const now=live.get(r.id);return now?{...r,stats:now.stats,sprt:now.sprt,running:now.running,code:now.code??r.code}:r})
+  const rows=[...denseRows,...denseGo].filter(r=>!/fehlstart/i.test(r.id)&&(!game||!!r.go===(game==='go'))).map(r=>{if(r.go)return{...r,running:goLive.has(r.id)};const now=live.get(r.id);return now?{...r,engines:now.engines??r.engines,played:now.played,stats:now.stats,sprt:now.sprt,running:now.running,code:now.code??r.code}:r})
     .sort((a,b)=>!!b.running-!!a.running||b.changed-a.changed);
   // ME-889: narrowed by result and by a search, then paged
   const search=$('densesearch').value.trim().toLocaleLowerCase(LOCALE);
   const found=rows.filter(r=>(!denseKind||denseTone(r)===denseKind)&&(!search||[r.title,r.id,r.code?.base,r.code?.new,new Date(r.changed*1000).toLocaleDateString(LOCALE,{day:'2-digit',month:'2-digit',year:'numeric'})].join(' ').toLocaleLowerCase(LOCALE).includes(search)));
   const size=denseSize||Math.max(1,found.length),pages=Math.max(1,Math.ceil(found.length/size));densePage=Math.min(densePage,pages-1);
   const shown=found.slice(densePage*size,(densePage+1)*size);
-  const key=JSON.stringify([denseKind,search,denseSize,densePage,found.length,shown.map(r=>[r.id,r.running,r.pending,r.title,r.stats?.games,r.sprt?.llr])]);
+  const key=JSON.stringify([denseKind,search,denseSize,densePage,found.length,shown.map(r=>[r.id,r.running,r.pending,r.title,r.stats?.games,r.played,r.sprt?.llr])]);
   if(key===denseShown)return;denseShown=key;
   $('densesec').hidden=!rows.length;
   $('dense').replaceChildren(...shown.length?shown.map(denseRow):[el('p',T('Kein Test passt zur Auswahl.','No test matches.'))]);
@@ -224,9 +224,11 @@ function denseRow(r){
   const t=r.timing;if(t?.base!=null)sub.append(` · ${t.base.toLocaleString(LOCALE)} + ${(t.inc??0).toLocaleString(LOCALE)} s`);
   name.append(sub);
   if(!r.pending){
-    facts.append(el('span',`${T('Partien','Games')} ${s.games}${r.total?' / '+r.total:''}`));
-    if(s.wins!=null)facts.append(el('span',`${T('S','W')} ${s.wins} · ${T('N','L')} ${s.losses} · ${T('R','D')} ${s.draws}`));
-    if(s.penta)facts.append(el('span',`${T('Paare','Pairs')} [${s.penta.join(', ')}]`));
+    // three or more programs: no result of one side, and the games are counted apart
+    const multi=!r.go&&r.engines?.length>2,games=multi?r.played:s.games;
+    if(games!=null)facts.append(el('span',`${T('Partien','Games')} ${num(games,0)}${r.total?' / '+num(r.total,0):''}`));
+    if(!multi&&s.wins!=null)facts.append(el('span',`${T('S','W')} ${num(s.wins,0)} · ${T('R','D')} ${num(s.draws,0)} · ${T('N','L')} ${num(s.losses,0)}`));
+    if(!multi&&s.penta)facts.append(el('span',`${T('Paare','Pairs')} [${s.penta.join(', ')}]`));
   }
   row.append(result,name,facts);return row;
 }
@@ -344,7 +346,7 @@ function bot(){
   const kind={bullet:'Bullet',blitz:'Blitz',rapid:T('Schnellschach','Rapid')}[g.speed]??g.speed??'';
   $('botinfo').replaceChildren(`${kind} ${g.tc[0]/60}+${g.tc[1]} · ${g.rated?T('gewertet','rated'):T('ungewertet','casual')} · ${T('letzter Zug','last move')}: `,last.san?kp(last.san):T('noch keiner','none yet'));
   const i=g.search??{},ev=i.evaluation;
-  const fields=[[T(`Bewertung (${NAME})`,`Score (${NAME})`),ev==null?null:ev.startsWith('#')?T('Matt ','Mate ')+ev.slice(1):signed(+ev,2)],[T('Suchtiefe','Depth'),i.depth],[T('Knoten','Nodes'),i.nodes],[T('Knoten je Sekunde','Nodes per second'),i.speed?.replace('nps','')]];
+  const fields=[[T(`Bewertung (${NAME})`,`Score (${NAME})`),ev==null?null:ev.startsWith('#')?T('Matt ','Mate ')+ev.slice(1):signed(+ev,2)],[T('Suchtiefe','Depth'),i.depth],[T('Knoten','Nodes'),i.nodes],[T('Knoten je Sekunde','Nodes per second'),i.speed?.replace('nps','').replace('.',T(',','.')).replace(/ ?K$/,T(' Tsd.',' k')).replace(/ ?M$/,T(' Mio.',' M'))]];
   $('search').replaceChildren(...fields.map(([k,v])=>{const d=el('div');d.append(el('dt',k),el('dd',v??'–'));return d}));
   $('pv').replaceChildren(i.pv?kp(i.pv):'–');
   curve($('botcurve'),g.curve,g.plies.length-1);
@@ -591,7 +593,7 @@ const problems=run=>run.problems?.list?.length>0;
 function shortVerdict(run){
   const p=run.sprt;
   if(/spsa/i.test(run.id))return T('Abstimmung','Tuning');
-  if(!p)return T('Match','Match');
+  if(!p)return run.engines?.length>2?T('Turnier','Tournament'):'Match';
   return p.llr!=null&&p.llr>=p.upper?T('angenommen','accepted'):p.llr!=null&&p.llr<=p.lower?T('abgelehnt','rejected'):T('ohne Entscheidung','no decision');
 }
 function doneRow(run){
@@ -646,7 +648,7 @@ function goClock(r){
   return new Set(each).size===1?each[0]:each.map((t,i)=>`${r.engines[i]}: ${t}`).join(', ');
 }
 const goScore=r=>r.duel?`+${r.duel.wins} −${r.duel.losses} =${r.duel.draws}`:r.players.map(p=>`${p.name} ${p.points.toLocaleString(LOCALE)}/${p.games}`).join(' · ');
-const goWord=r=>r.verdict==='H1'?T('angenommen','accepted'):r.verdict==='H0'?T('abgelehnt','rejected'):goDuel(r)?r.no_sprt?T('kein SPRT','no SPRT'):T('ohne Entscheidung','no decision'):r.kind==='gauntlet'?'Gauntlet':T('Turnier','tournament');
+const goWord=r=>r.verdict==='H1'?T('angenommen','accepted'):r.verdict==='H0'?T('abgelehnt','rejected'):r.verdict===null&&!r.running?T('abgebrochen','broken off'):goDuel(r)?r.no_sprt?T('kein SPRT','no SPRT'):T('ohne Entscheidung','no decision'):r.kind==='gauntlet'?'Gauntlet':T('Turnier','tournament');
 function goVerdict(r){
   const a=r.engines[0];
   if(r.verdict==='H1')return{tone:'up',badge:T('Entschieden','Decided'),head:T('▲ Die Änderung ist angenommen','▲ The change is accepted'),text:T(`„${a}“ ist stärker.`,`"${a}" is stronger.`)};
@@ -657,7 +659,7 @@ function goVerdict(r){
 function goCard(r){
   const d=el('article',null,'run'),h=el('h3',r.title),a=r.engines[0];
   h.append(el('span',r.running?T('läuft','running'):T('beendet/angehalten','ended/stopped'),'badge'+(r.running?'':' off')));
-  const clock=goClock(r),what=el('p',`${goName(r)} · Komi ${r.komi??'–'} · ${r.rules??'–'}${clock?' · '+clock:''} · `);what.append(kp(r.engines.join(' – ')));
+  const clock=goClock(r),what=el('p',`${goName(r)} · ${goTerms(r.komi,r.rules)}${clock?' · '+clock:''} · `);what.append(kp(r.engines.join(' – ')));
   d.append(h,what,verdictBox(goVerdict(r)));
   const s=r.duel,p=goDuel(r)&&r.sprt;
   d.append(...Parts.figures({sprt:p&&!r.no_sprt?p:null,llr:s?.llr,games:r.played,total:r.total,wdl:s?[s.wins,s.draws,s.losses]:null,elo:s?s.elo:undefined,error:s?.margin,los:s?100*s.los:null,penta:s?.pairs,who:a,curve:r.curve,key:'llr '+r.id}));
@@ -720,7 +722,7 @@ function machine(){
 }
 const startsAuto=q=>q?.auto?.active&&!q.auto.paused;
 // Running tunings, which are not among the matches: title and progress
-const working=()=>[...(state.tuning??[]).filter(t=>t.running).map(t=>({title:T('Parameter-Abstimmung (SPSA)','Parameter tuning (SPSA)'),text:T(`Iteration ${t.iteration} von ${t.total}`,`Iteration ${t.iteration} of ${t.total}`)})),
+const working=()=>[...(state.tuning??[]).filter(t=>t.running).map(t=>({title:T('Parameter-Abstimmung (SPSA)','Parameter tuning (SPSA)'),text:T(`Iteration ${num(t.iteration,0)} von ${num(t.total,0)}`,`Iteration ${num(t.iteration,0)} of ${num(t.total,0)}`)})),
   ...(state.optimizing??[]).map(o=>({title:(state.queue?.items??[]).find(i=>i.folder&&(o.folder===i.folder||o.folder.startsWith(i.folder+'/')))?.title??T('Bayes-Optimierung','Bayesian optimization'),text:T(`${o.games} von ${o.total_games} Partien`,`${o.games} of ${o.total_games} games`)}))];
 // Warnings and notes above the views; the figures of the running test stand on "Now"
 function summary(){
@@ -732,7 +734,7 @@ function summary(){
   for(const r of state.runs.filter(problems))note(T(`⚠ ${explain(r).title}: Partien sind nicht sauber zu Ende gegangen`,`⚠ ${explain(r).title}: games did not end properly`),r.running?'#now':'#results');
   if(state.ogs&&!state.ogs.over)note(T(`${ogsName()} spielt gerade auf OGS`,`${ogsName()} is playing on OGS`),'#now',$('ogssec'),'playing');
   if(m?.measuring)note(T('Gerade läuft eine Tempomessung.','A speed measurement is running.'),'#now',$('machinefold'));
-  for(const t of (state.tuning??[]).filter(t=>t.running))note(T(`Abstimmung läuft: Iteration ${t.iteration} von ${t.total}`,`Tuning is running: iteration ${t.iteration} of ${t.total}`),'#queue');
+  for(const t of (state.tuning??[]).filter(t=>t.running))note(T(`Abstimmung läuft: Iteration ${num(t.iteration,0)} von ${num(t.total,0)}`,`Tuning is running: iteration ${num(t.iteration,0)} of ${num(t.total,0)}`),'#queue');
   for(const o of state.optimizing??[])note(T(`Bayes-Optimierung läuft: ${o.iteration} von ${o.total} Runden fertig`,`Bayesian optimization is running: ${o.iteration} of ${o.total} iterations done`),'#queue');
   if(state.bot&&!state.bot.over)note(T(`${NAME} spielt gerade auf Lichess`,`${NAME} is playing on Lichess`),'#now',$('botsec'),'playing');
 }
@@ -752,7 +754,7 @@ function queueLink(){
 }
 // WATCH-52: verdict and gain of a finished Go match, as shortVerdict and the Elo of a chess test
 function goDone(r){
-  const d=r.duel,label=r.verdict==='H1'?T('angenommen','accepted'):r.verdict==='H0'?T('abgelehnt','rejected'):r.sprt?T('ohne Entscheidung','no decision'):T('Match','Match');
+  const d=r.duel,label=r.verdict==='H1'||r.verdict==='H0'||r.verdict===null||!goDuel(r)||r.no_sprt?goWord(r):r.sprt?T('ohne Entscheidung','no decision'):'Match';
   return brief(r.title,[el('span',label,'badge off'),...d?.wins&&d?.losses?[el('b',signed(d.elo))]:[]],()=>openTest(r.id));
 }
 // The column beside the running test: what comes, what came out, how strong the engine is
@@ -901,7 +903,7 @@ function ogsBot(){
   goBoard(svg,g.board,g.last);
   const s=g.search,facts=[[T('Gewinnchance','Win chance'),s?.winrate==null?null:num(100*s.winrate)+' %'],[T('Besuche','Visits'),s?.visits==null?null:num(s.visits,0)],[T('Zugzeit','Move time'),s?.seconds==null?null:num(s.seconds,2)+' s']];
   const dl=el('dl',null,'nums');for(const [k,v] of facts){const d=el('div');d.append(el('dt',k),el('dd',v??'–'));dl.append(d)}
-  const info=el('p',`${g.size}×${g.size} · Komi ${g.komi??'–'} · ${g.rules??'–'}${g.ranked==null?'':' · '+(g.ranked?T('gewertet','rated'):T('ungewertet','casual'))} · ${T('Zug','Move')} ${g.number}`,'tiny');
+  const info=el('p',`${g.size}×${g.size} · ${goTerms(g.komi,g.rules)}${g.ranked==null?'':' · '+(g.ranked?T('gewertet','rated'):T('ungewertet','casual'))} · ${T('Zug','Move')} ${g.number}`,'tiny');
   const captured=el('p',T(`Gefangene Steine: Schwarz ${g.captured.b}, Weiß ${g.captured.w}`,`Stones captured: Black ${g.captured.b}, White ${g.captured.w}`),'tiny');
   const left=el('div');left.append(bar('b',g.black),svg,bar('w',g.white),captured);
   const right=el('div');right.append(info,dl);

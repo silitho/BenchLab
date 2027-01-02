@@ -13,7 +13,7 @@ import time
 import analysis
 import chessmini
 import interim
-from i18n import Msg
+from i18n import Msg, Dec
 
 sys.path.append(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "sprt"))
 import gomatch  # noqa: E402
@@ -31,7 +31,7 @@ def clock_text(tc):
     """The time control of one engine of a fastchess run, or "" for a fixed limit without a clock."""
     if tc.get("fixed_time"):
         return Msg("%s s je Zug", "%g" % (tc["fixed_time"] / 1000))
-    return "%g s + %g s" % (tc["time"] / 1000, tc.get("increment", 0) / 1000) if tc.get("time") else ""
+    return Msg("%s s + %s s", Dec("%g", tc["time"] / 1000), Dec("%g", tc.get("increment", 0) / 1000)) if tc.get("time") else ""
 
 
 def adjudication_text(resign, draw):
@@ -776,7 +776,8 @@ class Matches:
             entry = self.cache.get(key)
             if not entry or entry.get("changed") != stamp or "timing" not in entry or "players" not in entry \
                     or "options" not in (entry.get("health", {}).get("cond") or {"options": 0}) \
-                    or "cond" not in entry.get("health", {}) or "code" not in entry:
+                    or "cond" not in entry.get("health", {}) or "code" not in entry \
+                    or len(entry.get("engines") or ()) > 2 and "played" not in entry:
                 if now_measuring:
                     out.append({"id": key, "changed": stamp, "pending": True})
                     continue
@@ -785,7 +786,7 @@ class Matches:
                     continue
                 run.update()
                 data = run.summary(None)
-                entry = {"id": key, "changed": stamp, "engines": data["engines"], "new": data.get("new"),
+                entry = {"id": key, "changed": stamp, "engines": data["engines"], "new": data.get("new"), "played": data.get("played"),
                          "title": data.get("title"), "timing": data["timing"], "total": data["total"],
                          "base": data.get("base"), "sprt": data["sprt"], "code": data.get("code"),
                          "stats": data["stats"],

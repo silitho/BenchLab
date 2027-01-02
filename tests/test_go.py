@@ -293,6 +293,12 @@ time.sleep(%d)
         self.assertEqual([r["engine"] for r in data["go_board"]["engines"]], ["neu", "alt"])
         self.assertEqual(data["go"][0]["duel"]["pairs"], [0, 0, 0, 0, 1])
 
+    def test_go3_a_game_without_its_pair_counts(self):
+        self.events(start(["new", "old"]), game(1, "new", "old", "B+3.5"), game(2, "old", "new", "W+R"), STATS,
+                    game(3, "new", "old", "W+R"))
+        duel = self.state()["go"][0]["duel"]
+        self.assertEqual([duel[k] for k in ("games", "wins", "losses", "draws")], [3, 2, 1, 0])
+
     def test_go11_go_is_not_added_to_chess(self):
         self.events(start(["a", "b"]), game(1, "a", "b", "W+T"))
         put(os.path.join(self.dir, "chess"), "games.pgn",

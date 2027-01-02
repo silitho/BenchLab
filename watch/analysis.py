@@ -4,7 +4,7 @@ import math
 import re
 import time
 
-from i18n import Msg
+from i18n import Msg, Dec
 
 POINTS = {"1-0": 1.0, "0-1": 0.0, "1/2-1/2": 0.5}
 LENGTHS = ((0, 30), (31, 50), (51, 70), (71, 90), (91, 120), (121, None))
@@ -54,10 +54,10 @@ def striking(scores, white_points, white_starts):
         points = white_points if sides[i] == "Weiß" else 1 - white_points
         if now >= 3 and before >= 3 and points < 1:
             found.append((8 + min(now, 10) + (4 if points == 0 else 0), i + 1,
-                          Msg("%s sah sich klar im Vorteil (%s) und gewann nicht", sides[i], "%+.1f" % now)))
+                          Msg("%s sah sich klar im Vorteil (%s) und gewann nicht", sides[i], Dec("%+.1f", now))))
         if abs(before) < 6 and abs(now - before) >= 3:
-            found.append((min(abs(now - before), 15), i + 1, Msg("Bewertung von %s springt von %s auf %s", sides[i], "%+.1f" % before,
-                              Msg("Matt") if abs(now) == 30 else "%+.1f" % now)))
+            found.append((min(abs(now - before), 15), i + 1, Msg("Bewertung von %s springt von %s auf %s", sides[i], Dec("%+.1f", before),
+                              Msg("Matt") if abs(now) == 30 else Dec("%+.1f", now))))
     return max(found) if found else None
 
 

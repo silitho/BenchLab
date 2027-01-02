@@ -2,6 +2,20 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.51.4 (2027-01-02)
+
+Fixes from a check of all pages with chess and Go (ME-1100).
+
+- A chess tournament in "All tests" shows the games played instead of "0 / 72" with zero wins and pairs, and is called "Tournament", not "Match".
+- A Go match that was broken off is called "broken off", a Go tournament "tournament", not "Match".
+- Go: wins, draws and losses include a game whose pair is not finished, so they add up to the number of games.
+- "Tests in 7 days" of Go counts tests with an SPRT only, as chess does.
+- The rating list calls only its anchor "anchor".
+- German pages write decimal commas in time controls, komi, score jumps and the speed of the Lichess bot; the rules of Go are translated.
+- Large numbers have thousands separators; wins, draws and losses stand in the same order everywhere.
+- The share of the test computer names the "match runner" instead of fastchess.
+- Narrow screens: numbers in the bar of the queue no longer overlap, names of opponents wrap instead of being cut.
+
 ## 0.51.3 (2027-01-02)
 
 - The Go pages no longer report "No connection to the test computer" while the games of a match are loaded or when it has no finished game yet; 0.51.0 broke this (ME-1099).

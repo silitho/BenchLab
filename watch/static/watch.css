@@ -49,7 +49,8 @@ h3{margin:18px 0 6px}
 .done-bar span{flex:1;height:14px;background:var(--bg);border:1px solid var(--line);border-radius:4px;overflow:hidden}
 .done-bar i{display:block;height:100%;background:var(--accent)}
 .timeline{display:flex;gap:2px;height:36px;margin:18px 0 6px;border-radius:6px;overflow:hidden}
-.timeline button{position:relative;flex:1 1 0;min-width:4px;min-height:0;padding:0;border:0;border-radius:0;display:flex;align-items:center;justify-content:center;color:#fff;font:800 16px system-ui,sans-serif;text-shadow:0 0 3px #000;cursor:pointer}
+.timeline button{position:relative;flex:1 1 0;min-width:4px;min-height:0;padding:0;border:0;border-radius:0;display:flex;align-items:center;justify-content:center;color:#fff;font:800 16px system-ui,sans-serif;text-shadow:0 0 3px #000;overflow:hidden;cursor:pointer}
+@media(max-width:600px){.timeline button{font-size:11px}}
 .timeline button span{position:absolute;left:0;top:0;bottom:0;background:rgba(0,0,0,.4)}
 .timeends{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}.timeends span{color:var(--dim);font-size:14px}.timeends span:last-child{margin-left:auto}
 .timekey{list-style:none;padding:4px 14px;margin:12px 0 6px;background:var(--bg);border-radius:10px}.timekey li{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto;gap:0 10px;align-items:center;margin:0;padding:8px 0;border-bottom:1px solid var(--line)}.timekey li:last-child{border:0}

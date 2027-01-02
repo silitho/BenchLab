@@ -181,7 +181,7 @@ function ratingCard(r,go){
     el('div','moves',...r.players.flatMap(p=>{const bar=el('i','range'),dot=el('em');bar.style.left=at(p.rating-(p.error??0))+'%';bar.style.width=(2*(p.error??0))/span*100+'%';dot.style.left=at(p.rating)+'%';
       return[asis(el('span','',p.name)),el('span','track',bar,dot),el('span','',signed(p.rating,0))]})),
     table(T(['Platz','Programm','Elo','± (95 %)','Partien','Punkte','CFS zum nächsten'],['Rank','Program','Elo','± (95 %)','Games','Score','CFS over the next']),
-      r.players.map((p,i)=>[i+1,kp(p.name),signed(p.rating,0),p.error==null?T('Bezugspunkt','anchor'):num(p.error,0),num(p.games,0),num(p.percent)+' %',p.cfs==null?'–':p.cfs+' %'])),
+      r.players.map((p,i)=>[i+1,kp(p.name),signed(p.rating,0),p.error!=null?num(p.error,0):p.name===r.anchor?T('Bezugspunkt','anchor'):'–',num(p.games,0),num(p.percent)+' %',p.cfs==null?'–':p.cfs+' %'])),
     el('p','dim',T('CFS: Wahrscheinlichkeit, dass der Platz wirklich vor dem nächsten liegt (Näherung aus den Fehlerbalken). Unter 95 % ist die Reihenfolge nicht gesichert.','CFS: chance that this rank really is ahead of the next one (approximated from the error bars). Below 95 % the order is not certain.')))];
 }
 
@@ -196,7 +196,7 @@ function llrBar(llr,lower,upper){
 function figures(d){
   const p=d.sprt,tiles=[
     p&&tile('LLR',num(d.llr),`${T('Grenzen','Bounds')} ${num(p.lower,2)} / ${num(p.upper,2)}`),
-    tile(T('Partien','Games'),num(d.games,0)+(d.total?' / '+num(d.total,0):''),d.wdl?`${d.wdl.join(' / ')} ${T('(S / R / N)','(W / D / L)').replaceAll(' ','\u00a0')}`:''),
+    tile(T('Partien','Games'),num(d.games,0)+(d.total?' / '+num(d.total,0):''),d.wdl?`${d.wdl.map(n=>num(n,0)).join(' / ')} ${T('(S / R / N)','(W / D / L)').replaceAll(' ','\u00a0')}`:''),
     d.elo!==undefined&&tile('Elo',signed(d.elo),[d.error==null?'':`± ${num(d.error)} (95 %)`,d.los==null?'':`LOS\u00a0${num(d.los)}\u00a0%`].filter(Boolean).join(' · '),tone(d.elo)),
     d.nelo!=null&&tile('nElo',signed(d.nelo),`± ${num(d.nerror)} (95 %)`,tone(d.nelo)),
     d.time!=null&&tile(d.timeLabel,d.time,d.timeNote??'')].filter(Boolean);
