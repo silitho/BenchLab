@@ -321,7 +321,9 @@ function fit(){
     else if(n[k]>=lists[k].length)open.delete(k);
   }
   // what is left, less than one line: the last box of the shorter side is drawn down
-  const gap=height(cols[0])-height(cols[1]),short=cols[gap>0?1:0],box=[...short.children].reverse().find(e=>e.offsetHeight);
+  // on the right a list takes it, not a box with one figure such as the strength
+  const gap=height(cols[0])-height(cols[1]),short=cols[gap>0?1:0],boxes=[...short.children].reverse().filter(e=>e.offsetHeight);
+  const box=(gap>0&&boxes.find(e=>['eventsec','lastsec','nextsec'].includes(e.id)))||boxes[0];
   if(gap&&box)box.style.minHeight=box.offsetHeight+Math.abs(gap)+'px';
 }
 // folding something open or shut on the left changes the lists at once
