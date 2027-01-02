@@ -296,11 +296,11 @@ function place(){
   const card=$('botsec'),machine=$('machinefold').closest('section'),home=document.querySelector('#v-now .home'),full=wide.matches;
   if(full===(card.parentNode===home))return;
   const [left,right]=home.querySelectorAll(':scope>.col');
-  // WATCH-71: on a wide screen the test computer stands below the running test
+  // WATCH-74: on a wide screen the test computer stands below the running test
   if(full){left.append(machine);home.append(card)}else{left.append(card);right.append(machine)}
 }
 wide.addEventListener('change',place);place();
-// WATCH-71: the lists beside the running test are as long as it takes for both sides to end level
+// WATCH-74: the lists beside the running test are as long as it takes for both sides to end level
 const LEAST=3,lists={next:[],last:[],events:[],lastLeast:LEAST,nextMore:null,lastMore:null};
 function shownLists(n){
   $('nextlist').replaceChildren(...lists.next.slice(0,n.next),...lists.nextMore?[lists.nextMore]:[]);
