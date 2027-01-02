@@ -148,7 +148,12 @@ function pairBars(penta){
   const max=Math.max(1,...penta),names=T(['0 Punkte','½ Punkt','1 Punkt','1½ Punkte','2 Punkte'],['0 points','½ point','1 point','1½ points','2 points']);
   return el('div','bars pairs',...penta.flatMap((v,i)=>{const fill=el('i',i<2?'down':i>2?'up':'');fill.style.width=v/max*100+'%';return[el('span','',names[i]),el('span','track',fill),el('span','',num(v,0))]}));
 }
-const pairs=penta=>penta?.some(v=>v)?el('div','',el('h3','',T(`Partiepaare (${num(penta.reduce((a,v)=>a+v,0),0)})`,`Game pairs (${num(penta.reduce((a,v)=>a+v,0),0)})`)),pairBars(penta)):null;
+// WATCH-71: the game pairs as a block of their own, with the engine whose points they are
+const pairs=(penta,who)=>{
+  if(!penta?.some(v=>v))return null;
+  const n=num(penta.reduce((a,v)=>a+v,0),0);
+  return el('div','sec',el('p','sechead',T('Partiepaare','Game pairs'),el('small','',T(`${n} Paare`,`${n} pairs`)+(who?T(` · Punkte für „${who}“`,` · points of "${who}"`):''))),pairBars(penta));
+};
 // Figures that both games have. rows: one per test or match, newest last; win is the first mover's share
 // (White in chess, Black in Go), cut the games ended early.
 function bothGames(rows,words){
@@ -198,7 +203,7 @@ function figures(d){
   if(p&&tiles[0])tiles[0].querySelector('.big').textContent=num(d.llr,2);
   const curve=(d.curve??[]).map(([x,y])=>({x,y,tip:[T('Partie ','Game ')+num(x,0),'LLR '+num(y,2)]}));
   return[p&&llrBar(d.llr,p.lower,p.upper),el('div','tiles kpi',...tiles),
-    d.penta?.some(v=>v)?pairs(d.penta):null,
+    pairs(d.penta,d.who),
     d.foot?el('p','dim',d.foot):null,
     p&&curve.length>1?el('div','',el('h3','',T('LLR-Verlauf bis zur Grenze','LLR on its way to a bound')),
       chart(curve,{cls:'llr-curve',href:d.href??null,key:d.key,rules:[[p.upper,T('angenommen','accepted')],[0,''],[p.lower,T('abgelehnt','rejected')]],digits:2,height:240,
