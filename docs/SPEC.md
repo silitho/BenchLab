@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.49.6. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.49.7. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 State (31.12.2026): every statement is implemented except those marked *planned*, which are specified
@@ -516,6 +516,8 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-63 | **No doubled note:** the Now view shows a running game itself, so it shows no "is playing on Lichess" or "on OGS" note; the other views keep it. | `tests/watch_page_browser.js` | ✓ 0.49.5 · ME-1079 |
 | WATCH-64 | **Long lists page by page:** tables and game lists with more than ten lines show one page with "Back", "Next" and "Per page" (5, 10, 25, 50, 100, all). The choice holds for all of them and is kept in the browser; without a choice it is 10 lines (the log 25). Standings, crosstable and test conditions stay whole. | `tests/tables_browser.js` | ✓ 0.49.5 · ME-1078 |
 | WATCH-65 | **One choice of lines everywhere:** the numbers per page (5, 10, 25, 50, 100, all) stand side by side below every long list, also below "All tests at a glance" and the log; no list folds out. The search field above a list reaches to the right edge of the lines below. | `tests/watch_page_browser.js`, `tests/tables_browser.js` | ✓ 0.49.6 · ME-1080 |
+| WATCH-66 | **Game list:** each game shows its number as a link to the replay, both engines with the colour of their pieces, the result as a coloured mark seen from the chosen engine (green won, orange lost, grey drawn; named above the list), the ending, the number of moves with a bar against the longest game of the list, and the opening. Go lists show both players with their stones and the result. |
+| WATCH-67 | **Test conditions by colour:** the colours of the engine's health charts are explained in a table (time control, node speed limit, threads, other settings, games at once; Go: board and time control). A column without any value is left out; settings that all conditions share are named once below the table. |
 
 ## Dashboards (DASH)
 
