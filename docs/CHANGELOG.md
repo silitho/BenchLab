@@ -2,6 +2,12 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.52.0 (2027-01-02)
+
+- The MCP server reads Go matches as it reads chess: single games with moves, win rates and final board, the
+  conspicuous ones, the table of a tournament, a full report and the figures over all Go matches. Folders
+  with only the event file of `sigo-match` are listed, and running Go matches are shown as running (ME-1107).
+
 ## 0.51.9 (2027-01-02)
 
 - The line that marks the point under the pointer in a chart is thin again; it had become a wide grey bar (ME-1106).

@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.51.9. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.52.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 State (31.12.2026): every statement is implemented except those marked *planned*, which are specified
@@ -607,6 +607,11 @@ installed. The page is in German or English (WATCH-12).
   tests or measures, and `stop_tuning` stops only a process that this tool started. **[✓ 0.50.0 · ME-1084]**
 - MCP-14 `machine_status` tells the state of the computer without the arguments of other programs,
   `run_log` the failures and output of a run, `report` a test as Markdown. **[✓ 0.50.0 · ME-1085]**
+- MCP-15 Go matches, also a folder with only an `events.ndjson`: `list_runs` names them and whether they
+  run, `run_status` gives the table of the engines, `games` and `game` work as for chess (conspicuous: lost
+  on time or by a failure, or not won although a search saw at least 85 %), `report` names conditions,
+  figures, failures and table, `results` with game `go` gives progress, health and opponents, and a
+  prepared Go match can be queued. **[✓ 0.52.0 · ME-1107]**
 
 ## Documentation (DOC)
 - DOC-1 README, installation guide and help exist in English and German. **[✓ 0.1.1 · ME-481, ME-526]**
