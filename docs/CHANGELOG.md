@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.50.1 (2027-01-02)
+
+- "Next in the queue" on the dashboard leads straight to the queue, like "Whole queue" on "Now" (ME-1083).
+
 ## 0.50.0 (2027-01-02)
 
 The MCP server for AI assistants can do much more (ME-1084, ME-1085):
