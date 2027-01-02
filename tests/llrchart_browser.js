@@ -38,7 +38,7 @@ const state = { time: 1e9, go: [go], events: [], health: [], opponents: [], pres
         const chart = b.querySelector('.llr-curve').getBoundingClientRect(), [up, down] = [...b.querySelectorAll('.half polygon')].map(p => p.ownerSVGElement);
         return { head: b.querySelector('.llrhead b').textContent, y: q('.yl'), zones: q('.zname'), now: q('.now'),
           halves: Math.round((+up.getAttribute('height') + +down.getAttribute('height'))),
-          fits: [...b.querySelectorAll('span')].every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }), height: chart.height };
+          fits: [...b.querySelectorAll('span')].every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }), height: chart.height, frame: getComputedStyle(b).borderTopWidth };
       }));
       assert.equal(seen.length, 3, 'two chess tests and one Go test');
       for (const s of seen) {
@@ -47,6 +47,7 @@ const state = { time: 1e9, go: [go], events: [], health: [], opponents: [], pres
         assert.equal(s.halves, 100);
         assert(s.fits, 'no label outside the window');
         assert.equal(s.height, 300);
+        assert.equal(s.frame, '1px');
       }
       assert.deepEqual(seen.map(s => s.head).sort(), ['38 % des Wegs zur Ablehnung', '50 % des Wegs zur Annahme', '7 % des Wegs zur Ablehnung']);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scrolling');
