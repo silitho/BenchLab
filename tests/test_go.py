@@ -242,7 +242,7 @@ time.sleep(%d)
                              "--once")
         path = os.path.join(self.dir, folder)
         self.addCleanup(self.run_tool, os.path.join(ROOT, "sprt", "gomatch.py"), "stop", path)
-        self.assertEqual(done.stdout.strip(), "started " + folder, done.stderr)
+        self.assertEqual(done.stdout.splitlines()[-1:], ["started " + folder], done.stderr)  # "nice" adds a warning
         watch = self.watch()
         item, = json.loads(watch.state("en"))["queue"]["items"]
         self.assertEqual((item["state"], item["total_games"]), ("läuft", 10))
