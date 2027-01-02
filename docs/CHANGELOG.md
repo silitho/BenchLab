@@ -2,6 +2,11 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.52.1 (2027-01-02)
+
+- The MCP server no longer takes a chess run for a Go run because fastchess wrote an `events.ndjson` into
+  its folder (ME-1108).
+
 ## 0.52.0 (2027-01-02)
 
 - The MCP server reads Go matches as it reads chess: single games with moves, win rates and final board, the
