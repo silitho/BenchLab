@@ -143,6 +143,44 @@ function chart(points,{cls='',rules=[],dots=false,digits=1,height=220,from,to,la
   return wrap;
 }
 
+// WATCH-76: the LLR on its way to one of the two bounds. Each side of zero has its colour, the zone beyond
+// a bound is tinted, both axes carry values and the latest value stands at the latest point.
+function llrChart(curve,{lower,upper,href,key}){
+  const points=curve.map(([x,y])=>({x,y,tip:[T('Partie ','Game ')+num(x,0),'LLR '+num(y,2)]})),last=points[points.length-1];
+  const ys=points.map(p=>p.y),hi=Math.max(upper,...ys)*1.19,lo=Math.min(lower,...ys)*1.19;
+  // games axis from 0 with at most six steps of 1, 2 or 5 times a power of ten
+  const raw=Math.max(1,last.x/6),mag=10**Math.floor(Math.log10(raw)),step=[1,2,5,10].map(f=>f*mag).find(v=>v>=raw),end=Math.max(1,Math.ceil(last.x/step))*step;
+  const x=v=>v/end*100,y=v=>(hi-v)/(hi-lo)*100,side=v=>v<0?'down':'up';
+  const box=el('div','chart llr-curve'),svg=node('svg',{viewBox:'0 0 100 100',preserveAspectRatio:'none','aria-hidden':'true'});
+  box.setAttribute('role','group');
+  box.setAttribute('aria-label',`LLR ${T('letzter Wert','latest value')} ${num(last.y,2)}`);
+  const line=(v,cls)=>node('line',{x1:0,x2:100,y1:y(v),y2:y(v),class:cls});
+  svg.append(node('rect',{x:0,y:0,width:100,height:y(upper),class:'zone up'}),node('rect',{x:0,y:y(lower),width:100,height:100-y(lower),class:'zone down'}),
+    line(upper/2,'grid'),line(lower/2,'grid'),line(upper,'bound up'),line(lower,'bound down'),line(0,'zero'),node('line',{x1:0,x2:100,y1:100,y2:100,class:'axis'}));
+  const path=points.map(p=>`${x(p.x).toFixed(2)},${y(p.y).toFixed(2)}`).join(' ');
+  // one inner picture above zero and one below: each cuts the curve off at the zero line
+  for(const [cls,top,height] of [['up',0,y(0)],['down',y(0),100-y(0)]]){
+    const half=node('svg',{x:0,y:top,width:100,height,viewBox:`0 ${top} 100 ${height}`,preserveAspectRatio:'none',class:'half '+cls});
+    half.append(node('polygon',{points:`${x(points[0].x)},${y(0)} ${path} ${x(last.x)},${y(0)}`}),node('polyline',{points:path}));
+    svg.append(half);
+  }
+  box.append(svg);
+  const label=(cls,text,left,top)=>{const s=el('span',cls,text);if(left!=null)s.style.left=left+'%';if(top!=null)s.style.top=top+'%';box.append(s);return s};
+  for(const v of [upper,upper/2,0,lower/2,lower])label('yl'+(v===upper?' up':v===lower?' down':''),v?signed(v,2):'0',null,y(v));
+  for(let g=0;g<=end;g+=step)label('xl',num(g,0),x(g));
+  label('xname',T('Partien','Games'));
+  label('zname up',T('▲ angenommen','▲ accepted'),null,y(upper));
+  label('zname down',T('▼ abgelehnt','▼ rejected'),null,y(lower));
+  const dot=el('i',side(last.y));dot.style.left=x(last.x)+'%';dot.style.top=y(last.y)+'%';box.append(dot);
+  const now=label('now '+side(last.y),'',x(last.x),y(last.y));now.dataset.v=signed(last.y,2);now.style.setProperty('--x',-x(last.x)+'%');
+  hover(box,points,x,y,key??'LLR',p=>p.tip,()=>href??null);
+  const bound=last.y<0?lower:upper,share=num(Math.min(100,Math.abs(last.y/bound)*100),0);
+  const how=Math.abs(last.y)>=Math.abs(bound)?(last.y<0?T('Grenze zur Ablehnung erreicht','Bound of rejection reached'):T('Grenze zur Annahme erreicht','Bound of acceptance reached'))
+    :last.y<0?T(`${share} % des Wegs zur Ablehnung`,`${share} % of the way to rejection`):T(`${share} % des Wegs zur Annahme`,`${share} % of the way to acceptance`);
+  return el('div','llrbox',el('div','llrhead',el('h3','',T('LLR-Verlauf bis zur Grenze','LLR on its way to a bound')),
+    el('span','',T('Partie ','Game ')+num(last.x,0)+' · ',el('b',side(last.y),how))),box);
+}
+
 // FR-20: what the LLR is made of
 function pairBars(penta){
   const max=Math.max(1,...penta),names=T(['0 Punkte','½ Punkt','1 Punkt','1½ Punkte','2 Punkte'],['0 points','½ point','1 point','1½ points','2 points']);
@@ -201,13 +239,10 @@ function figures(d){
     d.nelo!=null&&tile('nElo',signed(d.nelo),`± ${num(d.nerror)} (95 %)`,tone(d.nelo)),
     d.time!=null&&tile(d.timeLabel,d.time,d.timeNote??'')].filter(Boolean);
   if(p&&tiles[0])tiles[0].querySelector('.big').textContent=num(d.llr,2);
-  const curve=(d.curve??[]).map(([x,y])=>({x,y,tip:[T('Partie ','Game ')+num(x,0),'LLR '+num(y,2)]}));
   return[p&&llrBar(d.llr,p.lower,p.upper),el('div','tiles kpi',...tiles),
     pairs(d.penta,d.who),
     d.foot?el('p','dim',d.foot):null,
-    p&&curve.length>1?el('div','',el('h3','',T('LLR-Verlauf bis zur Grenze','LLR on its way to a bound')),
-      chart(curve,{cls:'llr-curve',href:d.href??null,key:d.key,rules:[[p.upper,T('angenommen','accepted')],[0,''],[p.lower,T('abgelehnt','rejected')]],digits:2,height:240,
-        from:T('Partie ','Game ')+curve[0].x,to:T('Partie ','Game ')+curve[curve.length-1].x,label:'LLR'})):null].filter(Boolean);
+    p&&d.curve?.length>1?llrChart(d.curve,{lower:p.lower,upper:p.upper,href:d.href,key:d.key}):null].filter(Boolean);
 }
 
 // The test computer

@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.51.6. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.51.7. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 State (31.12.2026): every statement is implemented except those marked *planned*, which are specified
@@ -531,6 +531,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-74 | **Both sides end level:** on a wide screen the test computer stands below the running test. "Next", "Finished last" and "Messages" beside them show as many lines as it takes for both sides to end at the same height, three at least, and follow at once when something is folded open or shut on the left; what is left, less than a line, draws the last box of the shorter side down (on the right a list, never "Strength" while a list is there). For Go the messages are the entries of the log about Go matches, the latest 30. "Finished last" goes on with older stored tests when there is room. |
 | WATCH-73 | **Progress as bars:** "Progress of …" shows every stored SPRT test as one line, oldest at the top: name, date, games, Elo with its error and a bar on one axis. The bar of an accepted test starts at the sum reached before it (orange if its Elo is negative); a rejected or undecided test has a hollow mark at the sum and does not change it. Below the lines stands the total. A long list shows the newest tests first page (WATCH-64), the total always counts all. On a phone the bar stands below name and Elo. | `tests/waterfall_browser.js` | ✓ 0.50.8 · ME-1092 |
 | WATCH-75 | **Replay in blocks (chess and Go):** source and game stand in the line of the heading. Board, both players with the result (chess `1`, `0`, `½`; Go: how the winner won), the clocks where the game records them, four flat buttons and the material or the captured stones form one block, the board at most 440 px wide. Beside it stand the figures of the move as fields (chess: move, score from White, depth, move time; Go: move, win rate of Black, move time, board size), then the curve of the score or win rate, the move times and the moves, each in a frame of its own; the PGN downloads stand at the head of the moves. No headline repeats the result, and a missing opening name is not mentioned. On a narrow screen all stands one below the other. | `tests/replay_browser.js` | ✓ 0.51.0 · ME-1095 |
+| WATCH-76 | **LLR chart:** the LLR curve of a test (chess and Go) shows the values of both bounds, of half of each and of zero on the left and the games from 0 below; the zone beyond a bound is tinted and named, the curve and its area are green above zero and orange below, the latest value stands at the latest point, and the heading gives that game and the share of the way to the bound on that side. | `tests/llrchart_browser.js` | ✓ 0.51.7 · ME-1105 |
 
 ## Dashboards (DASH)
 

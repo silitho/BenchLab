@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.51.7 (2027-01-02)
+
+- The chart "LLR on its way to a bound" (chess and Go) has values on both axes, a tinted zone for accepted and rejected, a colour for each side of zero, the latest value at the latest point and the share of the way to a bound in its heading (ME-1105).
+
 ## 0.51.6 (2027-01-02)
 
 - Go: the games of a test decided by its SPRT all count in wins and losses, also those finished after the last figures of sigo-match (ME-1104).
