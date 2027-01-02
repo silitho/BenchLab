@@ -199,3 +199,4 @@ table.glist td.wide{font-weight:400}
   .wname{grid-column:1;grid-row:1}.wrow>.wvalue{grid-column:2;grid-row:1}.wrow>.wtrack{grid-column:1/-1;grid-row:2;min-height:26px}
   .whead>span:nth-child(2),.waxis>span:not(.wtrack){display:none}.waxis>.wtrack{grid-row:1}
 }
+#progress>*+*{margin-top:14px}

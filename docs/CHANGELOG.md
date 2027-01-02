@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.50.9 (2027-01-02)
+
+- Under "Progress of …" the key, the note and the rating list no longer touch each other (ME-1096).
+
 ## 0.50.8 (2027-01-02)
 
 - "Progress of …" shows one bar per SPRT test instead of a line and a table: each bar starts at the sum reached before it, rejected and undecided tests are marked and not counted, the total stands below (ME-1092).

@@ -8,6 +8,7 @@ const progress = [row(0, 2, 'angenommen', 'A'), row(1, -3.1, 'abgelehnt', 'B'), 
   row(4, 1, null, 'E'), row(5, 2.2, 'angenommen', 'SPRT niedrigere Lazy-Schwelle 400 (ME-446)')];
 const long = Array.from({ length: 13 }, (_, i) => row(i, 1, 'angenommen', 'N' + i));
 const state = rows => ({ time: 1e9, go: [], events: [], health: [], opponents: [], runs: [], progress: rows, present: { chess: true, go: false },
+  ratings: { anchor: 'base', white_score: 52, draw_ratio: 66, players: [{ name: 'new', rating: 10, error: 5, games: 100, percent: 52, cfs: 90 }, { name: 'base', rating: 0, games: 100, percent: 48 }] },
   queue: { editable: false, auto: { active: false }, items: [], total: { items: 0, unknown: 0, remaining_minutes: 0, total_minutes: 0, end: null } } });
 
 (async () => {
@@ -40,6 +41,9 @@ const state = rows => ({ time: 1e9, go: [], events: [], health: [], opponents: [
         assert.deepEqual(seen.map(r => r[0]), long.slice(3).map(r => r.title));
         assert.equal(total, '+13');
       }
+      // WATCH-61: chart, key, note and rating list do not touch each other
+      const gaps = await page.locator('#progress > *').evaluateAll(all => all.slice(1).map((e, i) => Math.round(e.getBoundingClientRect().top - all[i].getBoundingClientRect().bottom)));
+      assert(gaps.length >= 4 && gaps.every(g => g >= 12), 'gaps ' + gaps);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scrolling');
       if (process.env.SHOTS && rows === progress) await page.locator('#progresssec').screenshot({ path: `${process.env.SHOTS}/water-${width}.png` });
       assert.deepEqual(errors, []);
