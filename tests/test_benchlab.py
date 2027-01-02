@@ -15,7 +15,9 @@ import urllib.request
 from types import SimpleNamespace
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path[:0] = [ROOT, os.path.join(ROOT, "watch")]
+sys.path[:0] = [ROOT, os.path.join(ROOT, "watch"), os.path.dirname(os.path.abspath(__file__))]
+
+import private_ps  # noqa: E402,F401  (hides other programs of this computer from the tests)
 
 import queueplan  # noqa: E402
 import server  # noqa: E402

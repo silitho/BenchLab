@@ -7,13 +7,11 @@ import subprocess
 import sys
 import time
 import unittest
-import unittest.mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_tools  # noqa: E402
 from test_benchlab import PYTHON, put  # noqa: E402  (also sets up sys.path)
 
-import machine  # noqa: E402
 import queuerun  # noqa: E402
 
 QUEUERUN = os.path.join(test_tools.ROOT, "watch", "queuerun.py")
@@ -24,12 +22,6 @@ class Queue(test_tools.Control):
 
     def setUp(self):
         super().setUp()
-        # Only the processes of this test count: the computer may be busy with real tests.
-        every = machine.processes
-        patch = unittest.mock.patch.object(machine, "processes",
-                                           lambda: [p for p in every() if self.dir in p[2]])
-        patch.start()
-        self.addCleanup(patch.stop)
         for name in ("a", "b"):
             self.assertEqual(self.start("--new", "new", "--base", "base", "--name", name, "--title", name).returncode, 0)
         self.folders = {n[0]: "runs/" + n for n in os.listdir(os.path.join(self.dir, "runs"))}
