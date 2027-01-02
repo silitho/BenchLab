@@ -68,3 +68,6 @@ const Game=(()=>{
   }
   return{of,state,choose,saved};
 })();
+// Komi and rules of a Go game in the language of the page
+const goTerms=(komi,rules)=>{const de=document.documentElement.lang==='de',names={chinese:de?'Chinesisch':'Chinese',japanese:de?'Japanisch':'Japanese',korean:de?'Koreanisch':'Korean',aga:'AGA','new-zealand':de?'Neuseeländisch':'New Zealand','tromp-taylor':'Tromp-Taylor'};
+  return`Komi ${komi==null?'–':Number(komi).toLocaleString(de?'de-DE':'en-GB')} · ${names[rules]??rules??'–'}`};

@@ -202,13 +202,14 @@ EN = {
     "bisheriges Tempo der Abstimmung": "speed of the tuning so far",
     "%s; %s": "%s; %s",
     # computer
-    "Testpartien (Engines und fastchess)": "Test games (engines and fastchess)",
+    "Testpartien (Engines und Matchprogramm)": "Test games (engines and match runner)",
     "Lichess-Bot": "Lichess bot",
     "Bots (Lichess, OGS)": "Bots (Lichess, OGS)",
     "Zuschauerseite": "Spectator page",
     "Alles andere": "Everything else",
     # scores of the bot
     "ohne Uhr": "no clock",
+    "%s s + %s s": "%s s + %s s",
     "Schnellschach": "Rapid",
     "Klassisch": "Classical",
     "über 100 schwächer": "over 100 weaker",

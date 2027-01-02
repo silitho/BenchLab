@@ -181,7 +181,7 @@ def tests(project, work):
         check("WATCH-02 SPRT bounds and LLR",
               [sprt.get(k) for k in ("elo0", "elo1", "lower", "upper", "llr")] == [0, 10, -2.94, 2.94, 3.1], sprt)
         cond = dict(good.get("conditions", []))
-        check("WATCH-02 conditions", cond.get("Bedenkzeit") == "6 s + 0.06 s" and cond.get("Hash") == "16"
+        check("WATCH-02 conditions", cond.get("Bedenkzeit") == "6 s + 0,06 s" and cond.get("Hash") == "16"
               and cond.get("Eröffnungen") == "openings.epd" and cond.get("Gleichzeitige Partien") == "2", cond)
         down = good.get("breakdown", {})
         en = json.loads(get(base, "api/state?lang=en")[2])

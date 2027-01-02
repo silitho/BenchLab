@@ -36,7 +36,7 @@
 .oppcard h4{margin:16px 0 4px;font-size:13px;color:var(--dim)}
 .opprow{display:grid;grid-template-columns:minmax(0,64px) minmax(0,1fr) 44px;gap:8px;align-items:center;margin:4px 0;color:inherit;text-decoration:none;font-variant-numeric:tabular-nums}
 a.opprow:hover{background:light-dark(#eceff080,#ffffff10);border-radius:6px}
-.opprow>span:first-child{overflow:hidden;white-space:nowrap}.opprow>span:first-child b{display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis}.opprow small{display:block;font-size:11px;color:var(--dim);line-height:1.2}
+.opprow>span:first-child{overflow:hidden;white-space:nowrap}.opprow>span:first-child b{display:block;font-size:12px;white-space:normal;overflow-wrap:anywhere}.opprow small{display:block;font-size:11px;color:var(--dim);line-height:1.2}
 .opprow .val{text-align:right;font-size:13px}
 .oppaxis{display:block;position:relative;height:30px}.oppaxis i{position:absolute;display:block}.oppaxis .zero{top:0;bottom:0;width:1px;background:var(--dim)}
 .oppaxis .range{top:13px;height:4px;border-radius:2px;opacity:.4;background:var(--dim)}.oppaxis .dot{top:10px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--dim)}

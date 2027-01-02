@@ -350,6 +350,20 @@ class GoRun:
                     cell["margin"] = average(leads.get((row["id"], other["id"]), []))
         return out
 
+    def counted(self, first, second, s):
+        """The figures of a pairing with the games whose pair is not complete added to wins, draws and losses:
+        the "stats" event of sigo-match counts complete pairs only (games 1 and 2, 3 and 4, ...)."""
+        alone = [g for n, g in self.games.items() if n - 1 + 2 * (n % 2) not in self.games
+                 and (g["black"], g["white"]) in ((first, second), (second, first))]
+        games = sum((g["black"], g["white"]) in ((first, second), (second, first)) for g in self.games.values())
+        # Only games beyond those of the event: else its figures already hold them.
+        if first == second or not alone or games <= s.get("games", 0):
+            return s
+        wins = sum(g["winner"] == ("b" if g["black"] == first else "w") for g in alone)
+        losses = sum(g["winner"] == ("b" if g["black"] == second else "w") for g in alone)
+        return {**s, "games": s.get("games", 0) + len(alone), "wins": s.get("wins", 0) + wins,
+                "losses": s.get("losses", 0) + losses, "draws": s.get("draws", 0) + len(alone) - wins - losses}
+
     def health(self):
         """Per engine of the match: finished games, losses on time and by failure, time per move, and what
         the engine dashboard compares: the conditions, the length of the games and the search."""
@@ -394,6 +408,7 @@ class GoRun:
         --base), which are SPRT matches and not opponents."""
         out = []
         for (first, second), s in sorted(self.stats.items()):
+            s = self.counted(first, second, s)
             games = s.get("games", 0)
             if {first, second} <= OWN or not games:
                 continue
@@ -421,6 +436,7 @@ class GoRun:
         if len(names) == 2 and self.stats:
             s = self.stats.get((names[0], names[1]))
             if s:
+                s = self.counted(names[0], names[1], s)
                 duel = {k: s.get(k) for k in ("games", "wins", "losses", "draws", "elo", "margin", "los", "llr", "pairs")}
         problems = {}
         for g in self.games.values():
@@ -563,7 +579,8 @@ class GoMatches:
             run = self.runs.get(key) if measuring else self.get(key)
             if run:
                 summary = run.summary(False)
-                out.append({k: summary.get(k) for k in ("id", "title", "changed", "verdict", "sprt", "duel")})
+                out.append({k: summary.get(k) for k in ("id", "title", "changed", "verdict", "sprt", "duel", "engines", "kind",
+                                                     "played", "total", "no_sprt")})
                 if len(out) == count:
                     break
         return out
@@ -601,6 +618,8 @@ class GoMatches:
             if key in running or time.time() - changed >= days * 86400 or "fehlstart" in key.lower():
                 continue
             run = self.runs.get(key) if measuring else self.get(key)
+            if run and not run.start.get("sprt") and run.verdict not in ("H1", "H0"):
+                continue  # the tile counts tests, as in chess
             out.append(run.verdict if run else None)
         return out
 

@@ -112,7 +112,7 @@ LOAD = Load()
 
 def state(found):
     LOAD.update(found)
-    games, bot, page, other = (Msg("Testpartien (Engines und fastchess)"), Msg("Bots (Lichess, OGS)"),
+    games, bot, page, other = (Msg("Testpartien (Engines und Matchprogramm)"), Msg("Bots (Lichess, OGS)"),
                                Msg("Zuschauerseite"), Msg("Alles andere"))
     groups = {games: 0.0, bot: 0.0, page: 0.0, other: 0.0}
     playing = match_processes(found, PARENTS)
