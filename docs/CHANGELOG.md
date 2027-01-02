@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.50.2 (2027-01-02)
+
+- On "Now" the Lichess tile stands at the top of the right column (ME-1089).
+
 ## 0.50.1 (2027-01-02)
 
 - "Next in the queue" on the dashboard leads straight to the queue, like "Whole queue" on "Now" (ME-1083).
