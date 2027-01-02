@@ -532,6 +532,9 @@ its SPSA tab.
 In the blocks of the dashboard and of "Now" the names of tests are links: a waiting test opens its
 entry in the queue, a finished one its figures; the heading of the next tests opens the queue.
 
+On a wide screen "Next", "Finished last" and "Messages" on "Now" are as long as the space beside the running
+test and the test computer allows.
+
 **A test card** shows games, wins, draws and losses of the new version, Elo and nElo with their
 95 % range, the LLR bar between "rejected" and "accepted", a forecast, and
 a red warning for time forfeits, crashes, hangs or illegal moves. "Striking games" lists games
