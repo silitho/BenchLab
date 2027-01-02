@@ -351,18 +351,15 @@ class GoRun:
         return out
 
     def counted(self, first, second, s):
-        """The figures of a pairing with the games whose pair is not complete added to wins, draws and losses:
-        the "stats" event of sigo-match counts complete pairs only (games 1 and 2, 3 and 4, ...)."""
-        alone = [g for n, g in self.games.items() if n - 1 + 2 * (n % 2) not in self.games
-                 and (g["black"], g["white"]) in ((first, second), (second, first))]
-        games = sum((g["black"], g["white"]) in ((first, second), (second, first)) for g in self.games.values())
-        # Only games beyond those of the event: else its figures already hold them.
-        if first == second or not alone or games <= s.get("games", 0):
+        """The figures of a pairing with wins, draws and losses of every finished game where the file has more
+        games than the last "stats" event: sigo-match counts complete pairs only, and a test decided by its
+        SPRT plays its last games to the end. Else the event's figures stand (a resumed run has them all)."""
+        games = [g for g in self.games.values() if (g["black"], g["white"]) in ((first, second), (second, first))]
+        if first == second or len(games) <= s.get("games", 0):
             return s
-        wins = sum(g["winner"] == ("b" if g["black"] == first else "w") for g in alone)
-        losses = sum(g["winner"] == ("b" if g["black"] == second else "w") for g in alone)
-        return {**s, "games": s.get("games", 0) + len(alone), "wins": s.get("wins", 0) + wins,
-                "losses": s.get("losses", 0) + losses, "draws": s.get("draws", 0) + len(alone) - wins - losses}
+        wins = sum(g["winner"] == ("b" if g["black"] == first else "w") for g in games)
+        losses = sum(g["winner"] == ("b" if g["black"] == second else "w") for g in games)
+        return {**s, "games": len(games), "wins": wins, "losses": losses, "draws": len(games) - wins - losses}
 
     def health(self):
         """Per engine of the match: finished games, losses on time and by failure, time per move, and what

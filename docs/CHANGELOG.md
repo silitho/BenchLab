@@ -2,6 +2,12 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.51.6 (2027-01-02)
+
+- Go: the games of a test decided by its SPRT all count in wins and losses, also those finished after the last figures of sigo-match (ME-1104).
+- "Striking games" of stored tests are read again once, so that their numbers have the decimal comma in German; nodes of the Lichess bot too (ME-1104).
+- Narrow screens: a segment of the queue bar that is too small has no number (ME-1104).
+
 ## 0.51.5 (2027-01-02)
 
 - A test with a verdict is called "accepted" or "rejected" everywhere ("angenommen", "abgelehnt"): filter of "All tests", log, messages, help of the dashboard and website; "passed" and "failed" are gone for verdicts. Older log entries read the same way (ME-1102).

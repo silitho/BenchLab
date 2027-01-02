@@ -10,7 +10,7 @@ import threading
 from i18n import Both, Dec, Msg
 
 # Raise it whenever what is counted changes: older files are then read again from the start.
-FORMAT = 1
+FORMAT = 2
 EDGE = 4096
 
 
