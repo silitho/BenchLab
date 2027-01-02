@@ -346,7 +346,7 @@ function bot(){
   const kind={bullet:'Bullet',blitz:'Blitz',rapid:T('Schnellschach','Rapid')}[g.speed]??g.speed??'';
   $('botinfo').replaceChildren(`${kind} ${g.tc[0]/60}+${g.tc[1]} · ${g.rated?T('gewertet','rated'):T('ungewertet','casual')} · ${T('letzter Zug','last move')}: `,last.san?kp(last.san):T('noch keiner','none yet'));
   const i=g.search??{},ev=i.evaluation;
-  const fields=[[T(`Bewertung (${NAME})`,`Score (${NAME})`),ev==null?null:ev.startsWith('#')?T('Matt ','Mate ')+ev.slice(1):signed(+ev,2)],[T('Suchtiefe','Depth'),i.depth],[T('Knoten','Nodes'),i.nodes],[T('Knoten je Sekunde','Nodes per second'),i.speed?.replace('nps','').replace('.',T(',','.')).replace(/ ?K$/,T(' Tsd.',' k')).replace(/ ?M$/,T(' Mio.',' M'))]];
+  const fields=[[T(`Bewertung (${NAME})`,`Score (${NAME})`),ev==null?null:ev.startsWith('#')?T('Matt ','Mate ')+ev.slice(1):signed(+ev,2)],[T('Suchtiefe','Depth'),i.depth],[T('Knoten','Nodes'),i.nodes?.replace('.',T(',','.')).replace(/ ?K$/,T(' Tsd.',' k')).replace(/ ?M$/,T(' Mio.',' M'))],[T('Knoten je Sekunde','Nodes per second'),i.speed?.replace('nps','').replace('.',T(',','.')).replace(/ ?K$/,T(' Tsd.',' k')).replace(/ ?M$/,T(' Mio.',' M'))]];
   $('search').replaceChildren(...fields.map(([k,v])=>{const d=el('div');d.append(el('dt',k),el('dd',v??'–'));return d}));
   $('pv').replaceChildren(i.pv?kp(i.pv):'–');
   curve($('botcurve'),g.curve,g.plies.length-1);
@@ -986,7 +986,7 @@ function timeline(q){
   const sum=parts.reduce((a,p)=>a+p.min,0),bar=el('div',null,'timeline'),key=el('ul',null,'timekey'),late=q.total.at_latest;
   const share=min=>{const v=min/sum*100;return v<1?T('unter 1 %','under 1 %'):Math.round(v)+' %'};
   for(const p of parts){
-    const seg=el('button',p.min/sum>=0.04?p.i+1:'');seg.type='button';seg.style.flexGrow=p.min;seg.style.background=shade(p.item,p.i);
+    const seg=el('button',p.min/sum>=(innerWidth<600?0.07:0.04)?p.i+1:'');seg.type='button';seg.style.flexGrow=p.min;seg.style.background=shade(p.item,p.i);
     seg.title=`${p.i+1}. ${p.item.title}: ${duration(p.min)} (${share(p.min)})`;seg.setAttribute('aria-label',seg.title);seg.onclick=()=>showEntry(p.i);
     if(p.item.state==='läuft'&&p.item.remaining_minutes!=null){const gone=el('span');gone.style.width=Math.max(0,Math.min(100,(1-p.item.remaining_minutes/p.min)*100))+'%';seg.append(gone)}
     bar.append(seg);
