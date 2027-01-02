@@ -168,6 +168,7 @@ table.glist td.wide{font-weight:400}
 .run .sec.clean{display:flex;align-items:center;gap:12px;padding:12px 16px}.run .sec.clean p{margin:0;font-size:15px}.sec.clean small{display:block;font-size:13px;color:var(--dim)}
 .sec .tick{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;background:light-dark(#e4f6ec,#1d3b2c);color:light-dark(#17693f,#7fe3a6)}
 .run .sec .games{margin:0}@media(max-width:600px){.run .sec{padding:12px 10px}}
+<<<<<<< HEAD
 
 /* WATCH-72: the sum of the accepted tests, one line per test */
 .water{margin:12px 0;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden;font-variant-numeric:tabular-nums}
@@ -197,3 +198,7 @@ table.glist td.wide{font-weight:400}
   .wname{grid-column:1;grid-row:1}.wrow>.wvalue{grid-column:2;grid-row:1}.wrow>.wtrack{grid-column:1/-1;grid-row:2;min-height:26px}
   .whead>span:nth-child(2),.waxis>span:not(.wtrack){display:none}.waxis>.wtrack{grid-row:1}
 }
+=======
+/* progress of a running match without SPRT (WATCH-72) */
+.progress{display:flex;align-items:center;gap:12px;margin:14px 0 0;font-size:14px;color:var(--dim);white-space:nowrap}.progress .llr{flex:1;margin:0;height:12px}
+>>>>>>> origin/main
