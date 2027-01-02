@@ -1237,7 +1237,7 @@ let test=new URLSearchParams(location.search).get('test');
 let wanted=new URLSearchParams(location.search).get('entry');
 function linked(){
   if(test){const id=test;test=null;openTest(id)}
-  if(wanted&&state.queue){const key=wanted;wanted=null;openEntry(key)}
+  if(wanted!==null&&state.queue){const key=wanted;wanted=null;openEntry(key)}
   const m=asked?.match(/^(.*):(\d+)$/);asked=null;
   if(m)show_game(m[1],+m[2]);
 }
