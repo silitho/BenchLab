@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.49.8. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.50.0. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 State (31.12.2026): every statement is implemented except those marked *planned*, which are specified
@@ -566,7 +566,8 @@ installed. The page is in German or English (WATCH-12).
   request gets an error and the server goes on. **[✓ 0.8.0 · ME-518]**
 - MCP-2 It lists the matches, shows the state of one, gives the figures over all tests and previews an
   SPRT. **[✓ 0.8.0 · ME-518]**
-- MCP-3 Starting, stopping and resuming matches is offered only with `--allow-control`. **[✓ 0.8.0 · ME-518]**
+- MCP-3 Everything that starts, stops or changes something is offered only with `--allow-control`.
+  **[✓ 0.8.0 · ME-518, ME-1084]**
 - MCP-4 Only programs inside the test folder or a folder named with `--engines` can be started, run and
   folder names cannot leave the test folder or the runs folder, and no argument chooses fastchess, the
   settings or the queue file. Only matches in the runs folder can be stopped and resumed. **[✓ 0.8.0 · ME-518, ME-760, ME-761, ME-762, ME-763]**
@@ -579,6 +580,20 @@ installed. The page is in German or English (WATCH-12).
   far (Bayes: as the spectator page estimates them), with the note that only an SPRT confirms them. **[✓ 0.21.0 · ME-760, ME-761, ME-762, ME-763]**
 - MCP-8 With `--queue <file>`, `queue` gives the tests of that queue file in order, with state and
   estimated times, as the spectator page does. It changes nothing in the file. **[✓ 0.21.0 · ME-760, ME-761, ME-762, ME-763]**
+- MCP-9 With `--queue` and `--allow-control` a prepared run or a planned test can be added, a waiting entry
+  moved, one entry or the whole automatic start held, and an entry removed. No run folder is changed; a
+  prepared run cannot be removed, only held. **[✓ 0.50.0 · ME-1084]**
+- MCP-10 `games` lists the finished games of a match or of the Lichess bot, newest first, filtered by the
+  result of one engine, by the ending or to the conspicuous ones (with ply and reason); `game` gives the
+  moves of one with their comments. **[✓ 0.50.0 · ME-1084]**
+- MCP-11 `lichess` gives the current or last game of the bot, its latest games and its record from its
+  files, without any network request. **[✓ 0.50.0 · ME-1084]**
+- MCP-12 Tournaments take only engines of the engine folder; a Go match takes programs as MCP-4 says.
+  Both can be stopped and resumed. **[✓ 0.50.0 · ME-1084]**
+- MCP-13 An optimization runs in `tuning/<name>` below the test folder, is refused while something else
+  tests or measures, and `stop_tuning` stops only a process that this tool started. **[✓ 0.50.0 · ME-1084]**
+- MCP-14 `machine_status` tells the state of the computer without the arguments of other programs,
+  `run_log` the failures and output of a run, `report` a test as Markdown. **[✓ 0.50.0 · ME-1085]**
 
 ## Documentation (DOC)
 - DOC-1 README, installation guide and help exist in English and German. **[✓ 0.1.1 · ME-481, ME-526]**

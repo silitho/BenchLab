@@ -1179,7 +1179,8 @@ laufen oder ein Match blieb ohne Entscheidung.
 
 `mcp/benchlab_mcp.py` ist ein Server für das Model Context Protocol. Eine KI, die es spricht (etwa
 Claude oder Mistral Vibe), kann fragen, welche Tests es gibt, wie einer steht, was alle Tests zusammen
-sagen und wie lange ein SPRT dauern würde. Die KI startet den Server selbst; du trägst nur den Befehl in
+sagen und welche Partien gespielt wurden, und, wenn du es erlaubst, Tests starten und die Warteschlange
+verwalten. Die KI startet den Server selbst; du trägst nur den Befehl in
 ihre Einstellungen ein, zum Beispiel
 
 ```
@@ -1206,18 +1207,42 @@ Werkzeuge zum Lesen:
 - `current_tests`: alles, was gerade läuft (Matches, Bayes- und SPSA-Optimierungen, Go-Matches), und ob
   eine Tempomessung läuft.
 - `list_runs`, `run_status`: alle Matches bis vier Ebenen unter dem Testordner und der Stand eines Matches.
+- `games`, `game`: die beendeten Partien eines Matches oder des Lichess-Bots (Lauf `lichess`), nach
+  Ergebnis, nach Art des Endes oder nur die auffälligen, und die Züge einer Partie mit Bewertungen und
+  Zeitangaben.
+- `lichess`: die laufende oder letzte Partie des Lichess-Bots, seine letzten Partien und die Bilanz.
+- `run_log`: durch Zeit, Absturz, Hänger oder illegalen Zug verlorene Partien, Warnungen und Fehler in der
+  Ausgabe eines Laufs oder einer Optimierung und deren letzte Zeilen.
+- `report`: ein Test als kurzer Text in Markdown, englisch oder deutsch, fertig für ein Ticket.
+- `machine_status`: Auslastung, Speicher, freier Platz, was testet oder misst, die aktivsten Programme.
 - `tuning_status`: die Optimierungen; mit Namen Fortschritt und bisher beste Werte. Bestätigen kann sie nur
   ein SPRT.
-- `queue`: die Tests der Warteschlangendatei (braucht `--queue`) mit Stand und geschätzten Zeiten.
+- `tournament_options`: Engines, Bücher und Vorgaben für `start_tournament`.
+- `queue`: die Tests der Warteschlangendatei (braucht `--queue`) mit Schlüssel, Stand und geschätzten Zeiten.
 - `results`, `preview_sprt`: Zahlen über alle Tests und wie lange ein SPRT dauern würde.
+
+Werkzeuge, die etwas ändern, nur mit `--allow-control`:
+
+- `start_test`, `stop_test`, `resume_test`: SPRT oder Match fester Länge; Anhalten und Fortsetzen geht auch
+  für Turniere und Go-Matches im runs-Ordner.
+- `start_tuning`, `stop_tuning`: eine SPSA- oder Bayes-Optimierung in `tuning/<Name>` im Testordner
+  (braucht `python-chess`). Abgelehnt, solange auf diesem Rechner etwas anderes testet oder misst;
+  angehalten werden nur so gestartete Optimierungen.
+- `start_tournament`: Jeder gegen jeden, Gauntlet, K.-o.- oder Schweizer Turnier mit drei oder mehr Engines
+  aus dem Engine-Ordner, Schach oder Go. `start_go_match`: ein Go-Match zweier Engines mit `sigo-match`.
+- `queue_add`, `queue_move`, `queue_hold`, `queue_pause`, `queue_remove` (brauchen auch `--queue`): einen
+  vorbereiteten Lauf oder geplanten Test einreihen, einen wartenden verschieben, einen oder den ganzen
+  automatischen Start zurückhalten, einen Eintrag aus der Warteschlangendatei nehmen. Kein Laufordner wird
+  gelöscht.
 
 Optionen:
 
 - `--root <Ordner>`: der Testordner (Vorgabe: der aktuelle).
 - `--config <Datei>`: Einstellungsdatei statt `benchlab.ini` im Testordner.
-- `--queue <Datei>`: die Warteschlangendatei des Testordners (wie bei `watch/server.py --queue`), für das
-  Werkzeug `queue`. Ein relativer Name gilt ab dem Testordner.
-- `--allow-control`: auch Matches starten, anhalten und fortsetzen. Ohne die Option liest die KI nur.
+- `--queue <Datei>`: die Warteschlangendatei des Testordners (wie bei `watch/server.py --queue`), für die
+  Werkzeuge der Warteschlange. Ein relativer Name gilt ab dem Testordner.
+- `--allow-control`: auch die Werkzeuge anbieten, die etwas starten, anhalten oder ändern. Ohne die Option
+  liest die KI nur.
 - `--engines <Ordner>`: auch Programme aus diesem Ordner dürfen getestet werden; mehrfach möglich. Ohne
   die Option lassen sich nur Programme aus dem Testordner starten.
 
