@@ -206,3 +206,50 @@ table.glist td.wide{font-weight:400}
 .card .moves .track{position:relative;display:block;height:14px;background:var(--soft);border-radius:4px}
 .card .moves .track i.range{position:absolute;top:5px;bottom:5px;border-radius:3px;background:var(--dim)}
 .card .moves .track em{position:absolute;top:2px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--ink)}
+/* ME-1095, WATCH-75: the replay in blocks */
+#replay .rhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;margin-bottom:14px}
+#replay .rhead h2{margin:0}
+#replay .rhead .pick{margin:0;min-width:0;max-width:100%}
+#replay .rhead .pick label{flex-direction:row;align-items:center;gap:8px;min-width:0}
+#replay .rhead select{min-width:0;max-width:min(520px,100%)}
+#replay .live{grid-template-columns:clamp(320px,40%,440px) minmax(0,1fr);gap:18px;align-items:stretch;margin:0}
+#replay .side1{max-width:440px;align-self:start;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#replay .live>div>*+*{margin-top:0}
+#replay .side1 .pl{min-height:48px;padding:0 10px 0 14px;background:var(--soft)}
+#replay .side1 .pl em{flex:none;min-width:24px;text-align:right;font-style:normal;font-weight:800;font-size:20px;font-variant-numeric:tabular-nums}
+#replay .side1 .pl em.win{color:var(--up)}
+#replay .side1 .pl em:empty{display:none}
+#replay #rboard{display:block;width:100%;border-radius:0}
+#replay .nav4{gap:0;margin:0;border-top:1px solid var(--line)}
+#replay .nav4 button{display:flex;align-items:center;justify-content:center;min-height:52px;padding:0;border:0;border-radius:0;background:var(--card);color:var(--ink);cursor:pointer}
+#replay .nav4 button+button{border-left:1px solid var(--line)}
+#replay .nav4 svg{width:22px;height:22px;fill:currentColor}
+#replay #rmaterial{margin:0;padding:8px 14px;border-top:1px solid var(--line);color:var(--dim)}
+#replay #rmaterial:empty{display:none}
+#replay .side2{display:flex;flex-direction:column;gap:12px;min-width:0}
+#replay .rfacts{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#replay .rfacts:empty{display:none}
+#replay .rfacts div{min-width:0;padding:8px 14px}
+#replay .rfacts div+div{border-left:1px solid var(--line)}
+#replay .rfacts dt{font-size:12px;font-weight:700;color:var(--dim)}
+#replay .rfacts dd{margin:0;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:break-word}
+#replay #rerror{margin:0}
+#replay .frame{flex:none;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#replay .frame>header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:7px 14px;background:var(--soft);border-bottom:1px solid var(--line);font-size:12px;font-weight:700;color:var(--dim)}
+#replay .frame>header b{margin-right:auto;font-size:14px;color:var(--ink)}
+#revalnote i{display:inline-block;width:14px;height:3px;margin:0 5px 0 12px;border-radius:2px;vertical-align:middle;background:var(--ink)}
+#revalnote i.b{background:var(--accent)}
+#replay #rpgn{display:flex;flex-wrap:wrap;gap:4px 14px}#replay #rpgn:empty,#replay #ropening:empty{display:none}
+#replay #rpgn a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px}
+#replay .frame .curve{display:block;width:100%;height:96px;margin:0;border-radius:0;background:var(--card)}
+#replay .frame .curve.times{height:64px}
+#replay .frame .curve[hidden]{display:none}
+#replay #rgonote{margin:0;padding:10px 14px}
+/* the moves fill what is left beside the board */
+#replay #rmovebox{display:flex;flex-direction:column;flex:1 1 0;min-height:200px}
+#replay #rmoves{flex:1;min-height:0;max-height:none;margin:0;border-radius:0;background:var(--card)}
+@media(max-width:820px){#replay .live{grid-template-columns:minmax(0,1fr)}#replay .side1{width:100%;justify-self:center}
+#replay #rmovebox{flex:none}#replay #rmoves{max-height:260px}}
+@media(max-width:600px){#replay .rhead .pick,#replay .rhead .pick label{width:100%}#replay .rhead .pick label{flex-direction:column;align-items:stretch;gap:5px}#replay .rhead select{max-width:100%}
+#replay .rfacts{grid-template-columns:1fr 1fr}#replay .rfacts div:nth-child(3){border-left:0}#replay .rfacts div:nth-child(n+3){border-top:1px solid var(--line)}
+#replay .side1 .pl em{font-size:15px}}
