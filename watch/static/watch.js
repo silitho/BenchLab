@@ -191,7 +191,7 @@ function denseTone(r){
   if(p)return llr==null?'open':llr>=p.upper?'passed':llr<=p.lower?'failed':'open';
   return s.elo==null?'open':s.elo-s.error>0?'passed':s.elo+s.error<0?'failed':'open';
 }
-for(const [value,name] of [['',T('Alle','All')],['running',T('Läuft','Running')],['passed',T('Bestanden','Passed')],['failed',T('Durchgefallen','Failed')],['open',T('Offen','Open')]]){
+for(const [value,name] of [['',T('Alle','All')],['running',T('Läuft','Running')],['passed',T('Angenommen','Accepted')],['failed',T('Abgelehnt','Rejected')],['open',T('Offen','Open')]]){
   const b=el('button',name);b.type='button';b.value=value;b.setAttribute('aria-pressed',String(!value));
   b.onclick=()=>{denseKind=value;densePage=0;dense()};$('densekinds').append(b);
 }
@@ -484,7 +484,7 @@ function progress(){
   const passed=rows.filter(r=>r.verdict==='angenommen').length,total=rows.reduce((a,r)=>a+(r.verdict==='angenommen'?r.elo:0),0);
   $('progress').replaceChildren(
     ...rows.length?[el('p',T(`${signed(total,0)} Elo aus ${passed} angenommenen von ${rows.length} SPRT-Tests`,`${signed(total,0)} Elo from ${passed} accepted of ${rows.length} SPRT tests`),'strong'),...waterfall(rows),
-      el('p',T('Die Summe ist eine Obergrenze: Ein bestandener SPRT überschätzt den Gewinn meist, und gegen die eigene Vorversion fallen die Werte höher aus als gegen fremde Programme. Gezählt sind nur Tests, deren Ordner noch da sind.','The sum is an upper limit: a passed SPRT usually overstates the gain, and against the previous version the figures are higher than against other programs. Only tests whose folders are still there are counted.'),'tiny')]:[],
+      el('p',T('Die Summe ist eine Obergrenze: Ein angenommener SPRT überschätzt den Gewinn meist, und gegen die eigene Vorversion fallen die Werte höher aus als gegen fremde Programme. Gezählt sind nur Tests, deren Ordner noch da sind.','The sum is an upper limit: an accepted SPRT usually overstates the gain, and against the previous version the figures are higher than against other programs. Only tests whose folders are still there are counted.'),'tiny')]:[],
     ...ratings?Parts.rating(ratings):[]);
 }
 // WATCH-73: one line per test. A bar starts at the sum reached before it; only accepted tests add to the sum.

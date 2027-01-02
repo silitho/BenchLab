@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.51.5 (2027-01-02)
+
+- A test with a verdict is called "accepted" or "rejected" everywhere ("angenommen", "abgelehnt"): filter of "All tests", log, messages, help of the dashboard and website; "passed" and "failed" are gone for verdicts. Older log entries read the same way (ME-1102).
+
 ## 0.51.4 (2027-01-02)
 
 Fixes from a check of all pages with chess and Go (ME-1100).

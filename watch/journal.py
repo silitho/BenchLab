@@ -11,6 +11,9 @@ import time
 
 KEEP, SLACK = 5000, 500  # the file is cut back to KEEP once it holds KEEP + SLACK lines
 KINDS = ("test", "result", "problem", "device", "system")
+# entries written before 0.51.5 are read with today's words
+FORMER = {"Test bestanden": "Test angenommen", "Test durchgefallen": "Test abgelehnt",
+          "Test passed": "Test accepted", "Test failed": "Test rejected"}
 
 
 def both(text):
@@ -89,7 +92,7 @@ class Journal:
                 return None
             return {"facts": [[one(k), one(v)] for k, v in details.get("facts", ())], "lines": details.get("lines", [])}
 
-        return [{"time": e["time"], "kind": e.get("kind"), "event": one(e.get("event")), "test": e.get("test", ""),
+        return [{"time": e["time"], "kind": e.get("kind"), "event": FORMER.get(one(e.get("event")), one(e.get("event"))), "test": e.get("test", ""),
                  "comment": one(e.get("comment")), "device": one(e.get("device")), "game": e.get("game"), "run": e.get("run"), "tone": e.get("tone"),
                  "details": more(e.get("details"))}
                 for e in sorted(kept, key=lambda e: -e["time"])]
