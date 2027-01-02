@@ -599,8 +599,9 @@ function goCard(r){
   const s=r.duel,p=goDuel(r)&&r.sprt;
   d.append(...Parts.figures({sprt:p&&!r.no_sprt?p:null,llr:s?.llr,games:r.played,total:r.total,wdl:s?[s.wins,s.draws,s.losses]:null,elo:s?s.elo:undefined,error:s?.margin,los:s?100*s.los:null,penta:s?.pairs,who:a,curve:r.curve,key:'llr '+r.id}));
   if(p)d.append(el('p',T(`SPRT: ${signed(p.elo0,0)} gegen ${signed(p.elo1,0)} normalisierte Elo, höchstens ${r.total} Partien.`,`SPRT: ${signed(p.elo0,0)} against ${signed(p.elo1,0)} normalized Elo, at most ${r.total} games.`),'tiny'));
-  else if(r.total){
-    const bar=el('div',null,'llr'),fill=el('i');fill.style.left='0';fill.style.width=Math.min(100,100*r.played/r.total)+'%';bar.append(fill);d.append(bar);
+  else if(r.running&&r.total){  // WATCH-72: a finished match says this in the tile "Games" already
+    const box=el('div',null,'progress'),bar=el('div',null,'llr'),fill=el('i');fill.style.left='0';fill.style.width=Math.min(100,100*r.played/r.total)+'%';bar.append(fill);
+    box.append(bar,el('span',T(`${num(r.played,0)} von ${num(r.total,0)} Partien`,`${num(r.played,0)} of ${num(r.total,0)} games`)));d.append(box);
   }
   const part=([points,games])=>`${points.toLocaleString(LOCALE)} / ${games}`;
   d.append(table([T('Engine','Engine'),T('Punkte','Points'),T('Partien','Games'),T('mit Schwarz','as Black'),T('mit Weiß','as White'),T('Ø Punktabstand','Avg. margin')],

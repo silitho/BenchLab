@@ -168,3 +168,5 @@ table.glist td.wide{font-weight:400}
 .run .sec.clean{display:flex;align-items:center;gap:12px;padding:12px 16px}.run .sec.clean p{margin:0;font-size:15px}.sec.clean small{display:block;font-size:13px;color:var(--dim)}
 .sec .tick{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;background:light-dark(#e4f6ec,#1d3b2c);color:light-dark(#17693f,#7fe3a6)}
 .run .sec .games{margin:0}@media(max-width:600px){.run .sec{padding:12px 10px}}
+/* progress of a running match without SPRT (WATCH-72) */
+.progress{display:flex;align-items:center;gap:12px;margin:14px 0 0;font-size:14px;color:var(--dim);white-space:nowrap}.progress .llr{flex:1;margin:0;height:12px}

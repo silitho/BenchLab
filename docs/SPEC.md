@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.50.5. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.50.6. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 State (31.12.2026): every statement is implemented except those marked *planned*, which are specified
@@ -527,6 +527,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-69 | **Lichess first:** on "Now" the tile about the Lichess bot stands at the top of the column beside the running test. |
 | WATCH-70 | **Verdict in a box:** the card of a test shows its result as a short headline (stronger green, weaker orange, otherwise neutral) with a badge "So far", "Final" or "Decided", the explanation small below it, and for a running test the expected end below a line. | `tests/verdict_browser.js` | ✓ 0.50.4 · ME-1090 |
 | WATCH-71 | **Blocks apart:** on the card of a test the game pairs (with the engine whose points they are), the note that the log holds no failure and the games in progress (with their number) each stand in a framed block of their own. | `tests/verdict_browser.js` | ✓ 0.50.4 · ME-1090 |
+| WATCH-72 | **Progress bar with words:** a running Go match or tournament without SPRT shows a bar of the games played with "x of y games" beside it; a finished one shows no bar. | `tests/verdict_browser.js` | ✓ 0.50.6 · ME-1094 |
 
 ## Dashboards (DASH)
 
