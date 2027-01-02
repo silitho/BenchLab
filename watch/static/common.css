@@ -200,3 +200,9 @@ table.glist td.wide{font-weight:400}
   .whead>span:nth-child(2),.waxis>span:not(.wtrack){display:none}.waxis>.wtrack{grid-row:1}
 }
 #progress>*+*{margin-top:14px}
+/* the error bars of the rating list, on the spectator page as on the dashboard */
+.card .moves{display:grid;grid-template-columns:minmax(0,auto) minmax(60px,1fr) auto;gap:6px 10px;align-items:center;font-size:14px;margin:12px 0;font-variant-numeric:tabular-nums}
+.card .moves>span:nth-child(3n+1){overflow-wrap:anywhere}
+.card .moves .track{position:relative;display:block;height:14px;background:var(--soft);border-radius:4px}
+.card .moves .track i.range{position:absolute;top:5px;bottom:5px;border-radius:3px;background:var(--dim)}
+.card .moves .track em{position:absolute;top:2px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--ink)}

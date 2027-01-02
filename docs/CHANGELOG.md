@@ -5,6 +5,7 @@ Everything listed here is done. The Linear issue of each change stands in bracke
 ## 0.50.9 (2027-01-02)
 
 - Under "Progress of …" the key, the note and the rating list no longer touch each other (ME-1096).
+- The rating list on the spectator page shows its error bars again; only names and numbers stood there in one line (ME-1096).
 
 ## 0.50.8 (2027-01-02)
 

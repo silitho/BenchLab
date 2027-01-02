@@ -44,6 +44,8 @@ const state = rows => ({ time: 1e9, go: [], events: [], health: [], opponents: [
       // WATCH-61: chart, key, note and rating list do not touch each other
       const gaps = await page.locator('#progress > *').evaluateAll(all => all.slice(1).map((e, i) => Math.round(e.getBoundingClientRect().top - all[i].getBoundingClientRect().bottom)));
       assert(gaps.length >= 4 && gaps.every(g => g >= 12), 'gaps ' + gaps);
+      // the rating list has its error bars
+      assert((await page.locator('#progress .moves .range').first().boundingBox())?.width > 10, 'error bar');
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scrolling');
       if (process.env.SHOTS && rows === progress) await page.locator('#progresssec').screenshot({ path: `${process.env.SHOTS}/water-${width}.png` });
       assert.deepEqual(errors, []);
