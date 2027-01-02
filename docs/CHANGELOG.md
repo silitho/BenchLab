@@ -6,6 +6,11 @@ Everything listed here is done. The Linear issue of each change stands in bracke
 
 - "Replay a game" is laid out anew for chess and Go: source and game in the line of the heading, a larger board in one block with the players, the result, flat buttons and material or captured stones, and beside it the figures of the move, curve, move times and moves in frames of their own (ME-1095).
 
+## 0.50.9 (2027-01-02)
+
+- Under "Progress of …" the key, the note and the rating list no longer touch each other (ME-1096).
+- The rating list on the spectator page shows its error bars again; only names and numbers stood there in one line (ME-1096).
+
 ## 0.50.8 (2027-01-02)
 
 - "Progress of …" shows one bar per SPRT test instead of a line and a table: each bar starts at the sum reached before it, rejected and undecided tests are marked and not counted, the total stands below (ME-1092).
