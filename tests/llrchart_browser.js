@@ -55,6 +55,9 @@ const state = { time: 1e9, go: [go], events: [], health: [], opponents: [], pres
         let i = 0;
         for (const box of await page.locator('.llrbox').all()) await box.screenshot({ path: `${process.env.SHOTS}/llr-${width}-${i++}.png` });
       }
+      // the line under the pointer is a hairline (the label style "mark" of the log must not widen it)
+      await page.locator('.llr-curve').first().hover();
+      assert.equal(await page.locator('.llr-curve b.mark:not([hidden])').first().evaluate(e => e.getBoundingClientRect().width), 1);
       assert.deepEqual(errors, []);
       await page.context().close();
     }

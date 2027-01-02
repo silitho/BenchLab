@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.51.9 (2027-01-02)
+
+- The line that marks the point under the pointer in a chart is thin again; it had become a wide grey bar (ME-1106).
+
 ## 0.51.8 (2027-01-02)
 
 - The LLR chart stands in a frame of its own, as the other blocks of a test do (ME-1105).
