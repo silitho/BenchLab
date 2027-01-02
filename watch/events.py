@@ -108,6 +108,15 @@ def from_message(entry, titles):
     return dict(entry, kind=kind, event=journal.both(event), test=name, comment=journal.both(comment), tone=tone)
 
 
+GO_MESSAGES = 30
+
+
+def line(entry):
+    """One message from an entry of the log: what happened, to which test, and what is to say about it."""
+    text = "%s: %s" % (entry["test"], entry["event"]) if entry["test"] else entry["event"]
+    return "%s. %s" % (text, entry["comment"]) if entry["comment"] else text
+
+
 class Events:
     def __init__(self, matches, tunings, state_file=None, title="BenchLab", notify=True):
         self.matches, self.tunings = matches, tunings
@@ -240,6 +249,11 @@ class Events:
         with self.lock:
             kept = list(self.data["messages"])
         names = self.names()
+        # WATCH-16: what happened to Go matches is in the log only; there it is a message too
+        logged = [{"time": de["time"], "game": "go", "text": line(de), "en": line(en)}
+                  for de, en in zip(self.log.entries("de"), self.log.entries("en")) if de["game"] == "go"][:GO_MESSAGES]
+        if logged:
+            kept = sorted([m for m in kept if m.get("game") != "go"] + logged, key=lambda m: m["time"], reverse=True)
 
         def named(match):
             path = match.group(2)

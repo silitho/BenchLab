@@ -236,7 +236,7 @@ class Watch:
                                         "go_board": go_board if self.go.find() or go_tuned else None,
                                         "runs": runs,
                                         "go": go,
-                                        "go_last": self.titles(self.go.last(go_running, host["measuring"])),
+                                        "go_last": self.titles(self.go.last(go_running, host["measuring"], count=20)),
                                         "go_sources": self.titles([{"id": k, "title": self.go_title(k)}
                                                                    for k in sorted(self.go.find())]),
                                         "lichess": finished,

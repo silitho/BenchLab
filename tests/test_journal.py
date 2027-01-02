@@ -45,6 +45,14 @@ class Log(unittest.TestCase):
         again = journal.Journal(self.path).entries("de")
         self.assertEqual((len(again), again[0]["test"]), (journal.KEEP, str(journal.KEEP + journal.SLACK - 1)))
 
+    def test_watch16_go_matches_of_the_log_are_messages(self):
+        box = self.box()
+        box.log.add("test", Msg("Test gestartet"), "Match 19", game="go", when=10)
+        box.log.add("test", Msg("Test gestartet"), "Chess", game="chess", when=11)
+        box.data["messages"] = [{"time": 5, "text": "Abstimmung fertig", "en": "Tuning done", "game": "go"}]
+        messages = box.messages()
+        self.assertEqual([(str(m["text"]), m["game"]) for m in messages], [("Match 19: Test gestartet", "go")])
+
     def test_both_languages_and_broken_lines(self):
         journal.Journal(self.path).add("device", Msg("Gerät gekoppelt"), device="iPad")
         with open(self.path, "a", encoding="utf-8") as f:
