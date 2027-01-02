@@ -681,8 +681,8 @@ class BenchLab:
             verdict = word("läuft noch", "still running")
         elif all(os.path.isfile(os.path.join(folder, n)) for n in ("run.json", "state.json")):
             code = self.sprt("status", folder)[0]
-            verdict = {0: word("bestanden oder vollständig", "passed or complete"),
-                       1: word("nicht bestanden", "failed"), 2: word("nicht verwertbar", "not usable"),
+            verdict = {0: word("angenommen oder vollständig", "accepted or complete"),
+                       1: word("abgelehnt", "rejected"), 2: word("nicht verwertbar", "not usable"),
                        3: word("keine Entscheidung", "no decision")}.get(code, code)
         else:
             verdict = None

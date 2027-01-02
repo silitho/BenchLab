@@ -111,7 +111,7 @@ class Log(unittest.TestCase):
         log.convert(lambda e: events.from_message(e, {}))
         got = journal.Journal(self.path).entries("de")
         self.assertEqual([(e["event"], e["test"], e["comment"], e["tone"]) for e in got],
-                         [("Test bestanden", "A", "370 Partien, +66,5 ± 20,9 Elo.", "good")])
+                         [("Test angenommen", "A", "370 Partien, +66,5 ± 20,9 Elo.", "good")])
 
     def test_watch50_a_go_match_that_has_ended_is_not_called_aborted(self):  # ME-958
         def match(name, *more):
@@ -130,7 +130,7 @@ class Log(unittest.TestCase):
         box.tidy()  # once at the start of the server
         entries = {e["test"]: (e["event"], e["kind"], e["tone"]) for e in box.log.entries("en")}
         self.assertEqual(entries, {"Test done": ("Test finished", "result", None),
-                                   "Test passed": ("Test passed", "result", "good"),
+                                   "Test passed": ("Test accepted", "result", "good"),
                                    "Test cut": ("Test aborted", "problem", "warn")})
 
     def test_the_details_of_an_entry(self):

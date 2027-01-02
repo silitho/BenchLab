@@ -38,8 +38,8 @@ def show(text, title):
 
 
 ENDED = ("ist beendet: ", "has ended: ")
-VERDICTS = (("angenommen. ", "accepted. ", "Test bestanden", "good"),
-            ("abgelehnt. ", "rejected. ", "Test durchgefallen", "bad"),
+VERDICTS = (("angenommen. ", "accepted. ", "Test angenommen", "good"),
+            ("abgelehnt. ", "rejected. ", "Test abgelehnt", "bad"),
             ("alle Partien gespielt. ", "all games played. ", "Test beendet", None))
 
 
@@ -68,7 +68,7 @@ def go_ending(folder):
     run.update()
     if run.verdict is None:
         return Msg("Test abgebrochen"), None, "warn", "problem"
-    event, tone = {"H1": ("Test bestanden", "good"), "H0": ("Test durchgefallen", "bad")}.get(run.verdict, ("Test beendet", None))
+    event, tone = {"H1": ("Test angenommen", "good"), "H0": ("Test abgelehnt", "bad")}.get(run.verdict, ("Test beendet", None))
     games = len(run.games)
     return Msg(event), Msg("%d %s.", games, Msg("Partie") if games == 1 else Msg("Partien")), tone, "result"
 

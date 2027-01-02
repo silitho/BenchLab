@@ -64,8 +64,8 @@ Grenzen bei +2,94 und -2,94. Dazwischen läuft das Match weiter.
 - **Welche Vorlage?** `gain` für eine Änderung, die stärker machen soll, `small` für eine kleine
   Verbesserung (findet auch kleinere Gewinne, dauert länger), `noloss` für Aufräumarbeiten oder eine neue Funktion, die
   keine Stärke kosten darf.
-- **Ergebnis lesen:** „bestanden“ heißt, der Test hält die Änderung für besser als die untere
-  Grenze. Die dabei angezeigte Elo-Zahl ist bei einem gerade bestandenen Test meist zu hoch, und
+- **Ergebnis lesen:** „angenommen“ heißt, der Test hält die Änderung für besser als die untere
+  Grenze. Die dabei angezeigte Elo-Zahl ist bei einem gerade angenommenen Test meist zu hoch, und
   Gewinne gegen die Vorversion fallen größer aus als gegen fremde Engines.
 - **Keine Entscheidung** beweist nicht, dass die Änderung nichts taugt; bewiesen ist dann keines.
 
@@ -204,7 +204,7 @@ hilft: `--games 400` gegen deine Vorversion, oder gegen ein oder mehrere `--oppo
 **Feste Knotenzahl oder Tiefe** (`--nodes`, `--depth`) ist eine schnelle Vorprüfung von
 Bewertungsänderungen. Über verlorenes Tempo sagt sie nichts; die Seite kennzeichnet solche Läufe.
 
-**Lange Bedenkzeit.** Mit `--ltc 60+0.6` startet ein bestandener Test noch einmal mit dieser
+**Lange Bedenkzeit.** Mit `--ltc 60+0.6` startet ein angenommener Test noch einmal mit dieser
 Bedenkzeit in einem eigenen Laufordner (`<name>-ltc_...`). Ein kleiner Prozess wartet auf das Ende
 des ersten Laufs; nach einem Neustart des Rechners startet `resume` ihn wieder.
 
@@ -276,8 +276,8 @@ bleiben beim normalen Schach.
 
 | Wert | Bedeutung |
 | :-- | :-- |
-| 0 | bestanden: H1 angenommen |
-| 1 | nicht bestanden: H0 angenommen |
+| 0 | angenommen (H1) |
+| 1 | abgelehnt (H0) |
 | 2 | nicht verwertbar: Partien durch Absturz, Hänger oder illegalen Zug beendet, oder ein Fehler |
 | 3 | keine Entscheidung: läuft noch, angehalten oder Partiegrenze erreicht |
 
@@ -540,7 +540,7 @@ Hinweise stehen über jeder Ansicht.
 | Jetzt | Laufende Partie auf Lichess | laufende oder letzte Partie deines Bots: Brett, Uhren, Bewertung, Tiefe, Knoten, erwartete Zugfolge, Bewertungskurve. Während einer Partie offen, sonst zugeklappt. Ohne Bot-Dateien ausgeblendet |
 | Jetzt | Als Nächstes, Zuletzt beendet, Spielstärke, Lichess oder OGS, Meldungen | kurz neben dem laufenden Test: die nächsten drei geplanten Tests, die letzten drei Ergebnisse, die Elo deiner Engine, was der Bot tut, die Meldungen |
 | Jetzt | Laufende Partie auf OGS | laufende oder letzte Partie von SiGo auf OGS aus dem Ordner seiner Partien (`[ogs] games` in `benchlab.ini`, sonst `ogs/games`): Go-Brett, Spieler, Uhren, letzte Suche, Gewinnchance. Beendete Partien stehen unter „Partien“ (Quelle „OGS“), Siege und Niederlagen unter „Ergebnisse“. Ohne Partien ausgeblendet |
-| Tests | Alle Tests auf einen Blick | eine Zeile je gespeichertem Match, laufende zuerst: LLR oder Elo (grün bestanden, rot durchgefallen, gelb läuft), Name, Datum, Code-Vergleich, Bedenkzeit, Partien, Siege/Niederlagen/Remis und Partiepaare; der Name öffnet das Match; Go-Läufe stehen ebenso darin, ein beendeter öffnet seine Partien. Die Liste lässt sich mit Alle, Läuft, Bestanden, Durchgefallen und Offen filtern und nach Titel, Ordner, Commit oder Datum durchsuchen; je Seite stehen 10 Tests; mit der Klappliste „Je Seite“ wählst du 5, 10, 25, 50, 100 oder Alle, die Seitenzahl richtet sich danach, und der Browser merkt sich die Wahl |
+| Tests | Alle Tests auf einen Blick | eine Zeile je gespeichertem Match, laufende zuerst: LLR oder Elo (grün angenommen, rot abgelehnt, gelb läuft), Name, Datum, Code-Vergleich, Bedenkzeit, Partien, Siege/Niederlagen/Remis und Partiepaare; der Name öffnet das Match; Go-Läufe stehen ebenso darin, ein beendeter öffnet seine Partien. Die Liste lässt sich mit Alle, Läuft, Angenommen, Abgelehnt und Offen filtern und nach Titel, Ordner, Commit oder Datum durchsuchen; je Seite stehen 10 Tests; mit der Klappliste „Je Seite“ wählst du 5, 10, 25, 50, 100 oder Alle, die Seitenzahl richtet sich danach, und der Browser merkt sich die Wahl |
 | Jetzt | Der Testrechner | Last und Kerne in der Überschrift; darunter Arbeitsspeicher und Rechenzeit von Testpartien, Bot, Seite und allem anderen |
 | Tests | Warteschlange | geplante, laufende und beendete Tests mit Zeiten; ein Klick auf einen Eintrag oben führt zu seinen Details, gruppiert nach Läuft, Geplant und Erledigt, jede Gruppe einklappbar. Ein laufender Test mit bekannter Partienzahl hat einen eigenen Fortschrittsbalken mit Prozentangabe, auch eine Bayes-Optimierung |
 | Ergebnisse | Beendete Tests | in den letzten 3 Tagen beendete Tests, je eine Zeile mit Urteil und Elo; Klick öffnet die Karte |

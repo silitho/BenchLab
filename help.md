@@ -59,8 +59,8 @@ upper bound the change is **accepted**, at the lower bound it is **rejected**; w
 - **Which preset?** `gain` for a change that should make the engine stronger, `small` for a change
   expected to bring only a little (finds smaller gains, takes longer), `noloss` for a clean-up or a new function that must not
   cost strength.
-- **Reading the result:** "passed" means the test found the change better than the lower bound. The
-  Elo figure shown with it is usually too high for a test that just passed, and gains against the
+- **Reading the result:** "accepted" means the test found the change better than the lower bound. The
+  Elo figure shown with it is usually too high for a test that was just accepted, and gains against the
   previous version are larger than against other engines.
 - **No decision** is not a proof that the change is worthless; it is not proven either way.
 
@@ -197,7 +197,7 @@ games are played.
 **Fixed nodes or depth** (`--nodes`, `--depth`) is a quick pre-check of evaluation changes. It says
 nothing about lost speed; the page marks such runs.
 
-**Long time control.** With `--ltc 60+0.6` a passed test starts again with that time control in its
+**Long time control.** With `--ltc 60+0.6` an accepted test starts again with that time control in its
 own run folder (`<name>-ltc_...`). A small process waits for the end of the first run; after a
 restart of the computer, `resume` starts it again.
 
@@ -264,8 +264,8 @@ standard chess. `datagen.py` and the Lichess bot part stay with standard chess.
 
 | Code | Meaning |
 | :-- | :-- |
-| 0 | passed: H1 accepted |
-| 1 | failed: H0 accepted |
+| 0 | accepted (H1) |
+| 1 | rejected (H0) |
 | 2 | not usable: games ended by a crash, hang or illegal move, or an error |
 | 3 | no decision: still running, stopped or game limit reached |
 
@@ -515,7 +515,7 @@ notes stand above every view.
 | Now | Current game on Lichess | current or last game of your bot: board, clocks, score, depth, nodes, expected line, score curve. Open while a game runs, else folded. Hidden without bot files |
 | Now | Next, Finished last, Strength, Lichess or OGS, Messages | beside the running test, short: the next three planned tests, the last three results, your engine's Elo, what the bot is doing, the messages |
 | Now | Current game on OGS | running or latest game of SiGo on OGS, from the folder of its games (`[ogs] games` in `benchlab.ini`, default `ogs/games`): Go board, players, clocks, last search, win chance. Finished games are under "Games" (source "OGS"), wins and losses under "Results". Hidden without games |
-| Tests | All tests at a glance | one line per stored match, running ones first: LLR or Elo (green passed, red failed, yellow running), name, date, code comparison, time control, games, wins/losses/draws and pairs; the name opens the match; Go matches are listed the same way, a finished one opens its games. Narrow the list with All, Running, Passed, Failed or Open, or search it by title, folder, commit or date; 10 tests show at a time; with the "Per page" list you choose 5, 10, 25, 50, 100 or All, the page count follows, and the browser keeps the choice |
+| Tests | All tests at a glance | one line per stored match, running ones first: LLR or Elo (green accepted, red rejected, yellow running), name, date, code comparison, time control, games, wins/losses/draws and pairs; the name opens the match; Go matches are listed the same way, a finished one opens its games. Narrow the list with All, Running, Accepted, Rejected or Open, or search it by title, folder, commit or date; 10 tests show at a time; with the "Per page" list you choose 5, 10, 25, 50, 100 or All, the page count follows, and the browser keeps the choice |
 | Now | The test computer | load and cores in the heading; below, memory and the CPU time of test games, bot, page and everything else |
 | Tests | Queue | planned, running and finished tests with times; a click on an entry at the top leads to its details, grouped into Running, Planned and Finished, each of which can be closed. A running test with a known number of games has its own progress bar with the percentage, a Bayesian optimization included |
 | Results | Finished tests | tests that ended in the last 3 days, one line each with verdict and Elo; click for the card |

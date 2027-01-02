@@ -62,8 +62,8 @@ EN = {
     'Neue Version': 'New version',
     'Alte Version': 'Old version',
     # the log (ME-888)
-    'Test bestanden': 'Test passed',
-    'Test durchgefallen': 'Test failed',
+    'Test angenommen': 'Test accepted',
+    'Test abgelehnt': 'Test rejected',
     'Meldung': 'Message',
     'Neue BenchLab-Version': 'New BenchLab version',
     'Gerät gekoppelt': 'Device paired',
