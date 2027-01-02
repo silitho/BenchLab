@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.51.1 (2027-01-02)
+
+- The cards of the tests and of the queue show their durations and times again; 0.51.0 showed "undefined" there (ME-1098).
+
 ## 0.51.0 (2027-01-02)
 
 - "Replay a game" is laid out anew for chess and Go: source and game in the line of the heading, a larger board in one block with the players, the result, flat buttons and material or captured stones, and beside it the figures of the move, curve, move times and moves in frames of their own (ME-1095).

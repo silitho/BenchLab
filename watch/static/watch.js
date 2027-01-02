@@ -1273,7 +1273,7 @@ function frames(go){
   $('rtimesnote').textContent=go?T('oben Schwarz, unten Weiß','Black above, White below'):T('oben Weiß, unten Schwarz','White above, Black below');
   $('rboard').setAttribute('aria-label',go?T('Go-Brett','Go board'):T('Schachbrett','Chessboard'));
 }
-function facts(list){
+function moveFacts(list){
   $('rinfo').replaceChildren(...list.map(([name,value])=>{const d=el('div');d.append(el('dt',name),el('dd',value??'–'));return d}));
 }
 // what stands beside a player: 1, 0 or ½ in chess; in Go how the winner won
@@ -1307,7 +1307,7 @@ function showGo(){
   player($('rtop'),'black',t.Black,null,null);player($('rbottom'),'white',t.White,null,null);
   outcome($('rtop'),...goOutcome(t.Result,'B'));outcome($('rbottom'),...goOutcome(t.Result,'W'));
   const move=m=>m==='pass'?T('passt','passes'):m;
-  facts([[T('Zug','Move'),at?`${at} · ${black(p.last.color)} ${move(p.last.move)}`:T('Anfangsstellung','Start position')],
+  moveFacts([[T('Zug','Move'),at?`${at} · ${black(p.last.color)} ${move(p.last.move)}`:T('Anfangsstellung','Start position')],
     [T('Sieg Schwarz','Black wins'),p.winrate!=null?num(p.winrate,0)+' %':null],
     [T('Zugzeit','Move time'),p.time!=null?num(p.time,2)+' s':null],
     [T('Brett','Board'),`${game.size}×${game.size}`]]);
@@ -1325,7 +1325,7 @@ function show(){
   player($('rbottom'),'white',t.White,null,clockOf('w'));player($('rtop'),'black',t.Black,null,clockOf('b'));
   outcome($('rbottom'),...chessOutcome(t.Result,true));outcome($('rtop'),...chessOutcome(t.Result,false));
   $('ropening').textContent=[t.ECO,t.Opening].filter(Boolean).join(' ');
-  facts([[T('Zug','Move'),at?`${Math.ceil(at/2)}${at%2?'.':'…'} ${p.san}`:T('Anfangsstellung','Start position')],
+  moveFacts([[T('Zug','Move'),at?`${Math.ceil(at/2)}${at%2?'.':'…'} ${p.san}`:T('Anfangsstellung','Start position')],
     [T('Bewertung','Score'),score(p)],[T('Tiefe','Depth'),p.depth||null],[T('Zugzeit','Move time'),p.time!=null?num(p.time,2)+' s':null]]);
   $('rerror').textContent=game.error??'';$('rerror').hidden=!game.error;
   const points=game.plies.map((q,i)=>({...q,ply:i})).filter(q=>q.score!=null||q.mate!=null);
