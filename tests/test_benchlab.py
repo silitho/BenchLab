@@ -1053,6 +1053,17 @@ class McpControl(Folder):
         self.assertTrue(json.loads(self.ok("results", {"part": "health", "game": "go"})))
         self.refused("results", {"part": "epd", "game": "go"}, "for Go there are")
 
+    def test_mcp15_fastchess_events_are_chess(self):
+        """MCP-15: fastchess writes an events.ndjson too; such a run stays a chess run."""
+        put(self.dir, "m/games.pgn", '[White "new"]\n[Black "base"]\n[Result "1-0"]\n\n1. e4 e5 1-0\n\n')
+        put(self.dir, "m/events.ndjson", '{"event":"tournament_started"}\n')
+        put(self.dir, "other/events.ndjson", '{"event":"tournament_started"}\n')
+        [row] = json.loads(self.ok("list_runs"))
+        self.assertEqual((row["run"], row["game"]), ("m", "chess"))
+        self.assertEqual(json.loads(self.ok("games", {"run": "m"}))["matching"], 1)
+        self.assertNotIn('"kind": "go"', self.ok("run_status", {"run": "m"}))
+        self.refused("run_status", {"run": "other"}, "no run")
+
     def test_mcp11_lichess(self):
         self.refused("lichess", {}, "no Lichess bot")
         put(self.dir, "lichess/games.pgn",
