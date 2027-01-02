@@ -2,6 +2,11 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.50.9 (2027-01-02)
+
+- On "Now" of Go, "Messages" lists what happened to Go matches (started, ended, aborted), and "Finished last" goes on with up to 20 older matches (ME-1097).
+- A large gap beside the running test is taken by a list, no longer by the box "Strength" (ME-1097).
+
 ## 0.50.8 (2027-01-02)
 
 - "Progress of …" shows one bar per SPRT test instead of a line and a table: each bar starts at the sum reached before it, rejected and undecided tests are marked and not counted, the total stands below (ME-1092).
