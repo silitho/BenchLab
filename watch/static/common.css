@@ -152,3 +152,17 @@ table.glist td.wide{font-weight:400}
 .htable,.htable tbody{display:block}.htable tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;padding:12px;border-bottom:1px solid var(--line)}.htable tr:first-child{display:none}
 .htable td{display:block;border:0;padding:0;min-width:0}.htable td::before{content:attr(data-label);display:block;font-size:12px;color:var(--dim)}.htable td:first-child,.htable td:nth-child(2),.htable td:last-child{grid-column:1/-1}.htable td:first-child::before{display:none}.meter{white-space:normal}.meter .track{width:60px}}
 .enginebox>*+*{margin-top:14px}
+/* the verdict of a test (WATCH-70): headline and badge, explanation small below */
+.run .verdict{background:var(--soft);border-left:4px solid var(--line);border-radius:6px;padding:12px 16px;margin:14px 0}
+.run .verdict.up{border-left-color:var(--up)}.run .verdict.down{border-left-color:var(--down)}
+.run .verdict p{margin:0}.run .verdict .head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;font-size:19px;line-height:1.35}
+.verdict.up .head b{color:var(--up)}.verdict.down .head b{color:var(--down)}.verdict .head .badge{margin:0}
+.run .verdict .why{margin-top:4px;font-size:15px;color:var(--dim)}.run .verdict .end{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}.verdict .end b{color:var(--ink)}
+/* the lower blocks of a test card (WATCH-71): game pairs, the check of the log, games in progress */
+.sec>.sechead{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:0 0 10px;font-size:16px;font-weight:700}
+.sec>.sechead small{font-size:13px;font-weight:400;color:var(--dim)}.sec>.sechead .badge{margin:0}
+.run .sec{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:14px 0 0}.run .sec>.sechead{margin:0 0 10px}
+.sec .bars.pairs{grid-template-columns:90px minmax(60px,1fr) minmax(44px,auto);gap:8px 12px;margin:0;max-width:none}.sec .bars.pairs>span:nth-child(3n){text-align:right}
+.run .sec.clean{display:flex;align-items:center;gap:12px;padding:12px 16px}.run .sec.clean p{margin:0;font-size:15px}.sec.clean small{display:block;font-size:13px;color:var(--dim)}
+.sec .tick{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;background:light-dark(#e4f6ec,#1d3b2c);color:light-dark(#17693f,#7fe3a6)}
+.run .sec .games{margin:0}@media(max-width:600px){.run .sec{padding:12px 10px}}

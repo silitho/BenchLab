@@ -2,6 +2,11 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.50.4 (2027-01-02)
+
+- The verdict of a test stands in its own box instead of one long bold sentence: a short coloured headline, the explanation small below it, and the expected end in the same box (ME-1090).
+- Below the figures, the game pairs, the check of the log and the games in progress each stand in a framed block of their own (ME-1090).
+
 ## 0.50.3 (2027-01-02)
 
 - After a restart the page server no longer works for minutes on what it had already found out: the names of start positions and the figures of each games file are kept on disk, and only new games are read (ME-1087).

@@ -55,7 +55,11 @@ const kinds=T({time:'Zeitüberschreitung',crash:'Absturz oder Verbindungsabbruch
 function warnings(run){
   const p=run.problems;if(!p)return null;
   if(!p.checked)return el('p',T('Zeitüberschreitungen, Abstürze, illegale Züge: nicht verfügbar, das Protokoll dieses Laufs fehlt oder ist leer.','Time forfeits, crashes, illegal moves: not available, the log of this run is missing or empty.'),'tiny');
-  if(!p.list.length)return el('p',T('✓ Keine Zeitüberschreitung, kein Absturz, kein illegaler Zug im Protokoll.','✓ No time forfeit, no crash, no illegal move in the log.'),'ok');
+  if(!p.list.length){
+    const clean=el('div',null,'sec clean'),text=el('p',T('Alles sauber','All clean'));
+    text.append(el('small',T('Keine Zeitüberschreitung, kein Absturz, kein illegaler Zug im Protokoll.','No time forfeit, no crash, no illegal move in the log.')));
+    clean.append(el('span','✓','tick'),text);return clean;
+  }
   const box=el('div',null,'warn');box.setAttribute('role','alert');
   box.append(el('b',T('⚠ Achtung: Partien sind nicht sauber zu Ende gegangen','⚠ Warning: games did not end properly')));
   for(const x of p.list){const q=el('p',`${kinds[x.kind]??x.kind}: ${x.count}× ${T('bei „','for "')}`);q.append(kp(x.engine),T('“','"'));box.append(q)}
@@ -323,18 +327,31 @@ function explain(run){
   if(run.sprt)return{title:run.id.split('/').pop(),text:run.new===run.base?T(`Geprüft wird eine Änderung: das neue Programm („new“) gegen das Vergleichsprogramm („base“), beide melden sich als ${run.new}.`,`A change is tested: the new program ("new") against the base program ("base"), both report as ${run.new}.`):T(`Geprüft wird, ob „${run.new}“ stärker ist als „${run.base}“.`,`Tests whether "${run.new}" is stronger than "${run.base}".`)};
   return{title:run.id,text:T(`Vergleich „${run.engines.join('“ gegen „')}“. Keine Beschreibung hinterlegt.`,`"${run.engines.join('" against "')}". No description stored.`)};
 }
+// WATCH-70: the verdict of a test as a short headline with a badge, the explanation small below it
 function verdict(run){
   const s=run.stats,p=run.sprt,a=run.engines[0];
-  if(/spsa/i.test(run.id))return T('Parameter-Abstimmung (SPSA): Die Partien vergleichen keine feste Änderung.','Parameter tuning (SPSA): the games do not compare a fixed change.');
+  const badge=run.running?T('Zwischenstand','So far'):T('Endstand','Final');
+  if(/spsa/i.test(run.id))return{head:T('Parameter-Abstimmung (SPSA)','Parameter tuning (SPSA)'),text:T('Die Partien vergleichen keine feste Änderung.','The games do not compare a fixed change.')};
   if(p){
-    if(p.llr!=null&&p.llr>=p.upper)return T(`Entschieden: Die Änderung ist angenommen (mehr als ${signed(p.elo0,0)} Elo).`,`Decided: the change is accepted (more than ${signed(p.elo0,0)} Elo).`);
-    if(p.llr!=null&&p.llr<=p.lower)return T(`Entschieden: Die Änderung ist abgelehnt (kein Hinweis auf ${signed(p.elo1,0)} Elo).`,`Decided: the change is rejected (no sign of ${signed(p.elo1,0)} Elo).`);
-    return run.running?T('Noch nicht entschieden, der Test läuft weiter.','Not decided yet, the test goes on.'):T('Ohne Entscheidung beendet oder angehalten.','Ended or stopped without a decision.');
+    const decided=T('Entschieden','Decided');
+    if(p.llr!=null&&p.llr>=p.upper)return{tone:'up',badge:decided,head:T('▲ Die Änderung ist angenommen','▲ The change is accepted'),text:T(`Mehr als ${signed(p.elo0,0)} Elo.`,`More than ${signed(p.elo0,0)} Elo.`)};
+    if(p.llr!=null&&p.llr<=p.lower)return{tone:'down',badge:decided,head:T('▼ Die Änderung ist abgelehnt','▼ The change is rejected'),text:T(`Kein Hinweis auf ${signed(p.elo1,0)} Elo.`,`No sign of ${signed(p.elo1,0)} Elo.`)};
+    return run.running?{badge,head:T('Noch nicht entschieden','Not decided yet'),text:T('Der Test läuft weiter.','The test goes on.')}
+      :{badge,head:T('Ohne Entscheidung','No decision'),text:T('Beendet oder angehalten.','Ended or stopped.')};
   }
-  const state_=run.running?T('Zwischenstand','So far'):T('Endstand','Final');
-  if(s.elo==null)return`${state_}: ${T('noch zu wenige Partien.','too few games yet.')}`;
-  if(Math.abs(s.elo)>s.error)return`${state_}: `+T(`„${a}“ ist ${s.elo>0?'stärker':'schwächer'}; der Abstand ist größer als die Unsicherheit. Feste Partienzahl, kein SPRT.`,`"${a}" is ${s.elo>0?'stronger':'weaker'}; the gap is larger than the uncertainty. Fixed number of games, no SPRT.`);
-  return`${state_}: ${T('noch kein sicherer Unterschied. Feste Partienzahl, kein SPRT.','no certain difference yet. Fixed number of games, no SPRT.')}`;
+  const fixed=T('Feste Partienzahl, kein SPRT.','Fixed number of games, no SPRT.');
+  if(s.elo==null)return{badge,head:T('Noch zu wenige Partien','Too few games yet'),text:fixed};
+  if(Math.abs(s.elo)>s.error)return{badge,tone:s.elo>0?'up':'down',head:s.elo>0?T(`▲ „${a}“ ist stärker`,`▲ "${a}" is stronger`):T(`▼ „${a}“ ist schwächer`,`▼ "${a}" is weaker`),
+    text:T('Der Abstand ist größer als die Unsicherheit. ','The gap is larger than the uncertainty. ')+fixed};
+  return{badge,head:T('Noch kein sicherer Unterschied','No certain difference yet'),text:fixed};
+}
+// the box with that verdict; the expected end of a running test stands below a line
+function verdictBox(v,end){
+  const box=el('div',null,'verdict'+(v.tone?' '+v.tone:'')),top=el('p',null,'head');
+  top.append(el('b',v.head));if(v.badge)top.append(el('span',v.badge,'badge off'));
+  box.append(top);if(v.text)box.append(el('p',v.text,'why'));
+  if(end){const p=el('p',end[0]+': ','why end');p.append(el('b',end[1]));box.append(p)}
+  return box;
 }
 const value=s=>s.mate!=null?T('Matt in ','mate in ')+Math.abs(s.mate)+(s.mate<0?T(' (gegen sich)',' (against itself)'):''):s.score!=null?signed(s.score,2):'–';
 const rate=v=>v==null?'':v>=1e6?num(v/1e6)+T(' Mio. Knoten/s',' M nodes/s'):num(v/1e3,0)+T(' Tsd. Knoten/s',' k nodes/s');
@@ -374,6 +391,11 @@ function forecast(run){
   const games=(Math.round(total/100)*100).toLocaleString(LOCALE);
   return el('p',T(`Hochrechnung: ${word} nach etwa ${games} Partien${minutes==null?'':`, also in etwa ${duration(minutes).replace(/\.$/,'')}`}. Grob, kann sich noch stark ändern.`,`Forecast: ${word} after about ${games} games${minutes==null?'':`, that is in about ${duration(minutes)}`}. Rough, may still change a lot.`));
 }
+// WATCH-71: the games in progress as a block with their number
+function gamesBlock(count){
+  const box=el('div',null,'sec'),head=el('p',T('Laufende Partien','Games in progress'),'sechead');
+  head.append(el('span',String(count),'badge off'));box.append(head);return box;
+}
 function strikes(run){
   if(!run.striking?.length)return null;
   const d=el('details',null,'toggle'),key=run.id+' striking';d.open=open.has(key);d.ontoggle=()=>d.open?open.add(key):open.delete(key);
@@ -393,22 +415,21 @@ async function show_game(id,n,ply){
 function runCard(run){
     const e=explain(run),s=run.stats,d=el('article',null,'run'),h=el('h3',e.title);
     h.append(el('span',run.running?T('läuft','running'):T('beendet/angehalten','ended/stopped'),'badge'+(run.running?'':' off')));
-    d.append(h,el('p',e.text),el('p',verdict(run),'strong'));
-    if(run.running&&run.pace?.end)d.append(el('p',`${run.sprt?T('Ende spätestens','End at the latest'):T('Voraussichtliches Ende','Expected end')}: ${when(run.pace.end)}`,'dim'));
+    d.append(h,el('p',e.text),verdictBox(verdict(run),run.running&&run.pace?.end?[run.sprt?T('Ende spätestens','End at the latest'):T('Voraussichtliches Ende','Expected end'),when(run.pace.end)]:null));
     const p=run.sprt,left=run.pace?.remaining_minutes;
     d.append(...Parts.figures({sprt:p,llr:p?.llr,games:run.played??s.games,total:run.total,wdl:[s.wins,s.draws,s.losses],elo:s.elo,error:s.error,los:s.los,nelo:s.nelo,nerror:s.nelo_error,
       time:run.running?duration(left)??'–':null,timeLabel:p?T('Höchstens bis zur Partiegrenze','At most up to the game limit'):T('Restzeit','Time left'),
-      timeNote:run.pace?.per_minute?num(run.pace.per_minute)+T(' Partien je Minute',' games per minute'):'',penta:s.penta,curve:p?run.history.llr:null,key:'llr '+run.id}));
+      timeNote:run.pace?.per_minute?num(run.pace.per_minute)+T(' Partien je Minute',' games per minute'):'',penta:s.penta,who:run.engines[0],curve:p?run.history.llr:null,key:'llr '+run.id}));
     const guess=p&&forecast(run);if(guess)d.append(guess);
     const warn=warnings(run);if(warn)d.append(warn);
     if(run.running){
-      d.append(el('p',`${T('Laufende Partien','Games in progress')} (${run.live.length}):`));
+      const block=gamesBlock(run.live.length);d.append(block);
       const shown=run.live.filter(g=>g.fen),hidden=run.live.filter(g=>!g.fen);
       if(shown.length){const grid=el('div',null,'games');for(const g of shown)grid.append(liveGame(g));
-        d.append(grid,el('p',T('Bewertung aus Sicht der jeweiligen Seite, Kurve: oben gut für Weiß. Die Bretter werden etwa alle 3 Sekunden erneuert.','Score seen from the side to which it belongs; curve: up is good for White. The boards renew about every 3 seconds.'),'tiny'))}
+        block.append(grid,el('p',T('Bewertung aus Sicht der jeweiligen Seite, Kurve: oben gut für Weiß. Die Bretter werden etwa alle 3 Sekunden erneuert.','Score seen from the side to which it belongs; curve: up is good for White. The boards renew about every 3 seconds.'),'tiny'))}
       if(hidden.length){const ul=el('ul',null,'boards');
         for(const g of hidden){const li=el('li',`${T('Partie','Game')} ${g.number}: `);li.append(kp(`${g.white} – ${g.black}`));ul.append(li)}
-        d.append(ul,el('p',T('Brett, Uhren und Bewertung dieser Partien sind nicht verfügbar: Der Lauf wurde ohne Live-Protokoll gestartet.','Board, clocks and score of these games are not available: the run was started without a live log.'),'tiny'))}
+        block.append(ul,el('p',T('Brett, Uhren und Bewertung dieser Partien sind nicht verfügbar: Der Lauf wurde ohne Live-Protokoll gestartet.','Board, clocks and score of these games are not available: the run was started without a live log.'),'tiny'))}
     }
     const notable=strikes(run);if(notable)d.append(notable);
     d.append(more(run));
@@ -565,18 +586,18 @@ const goScore=r=>r.duel?`+${r.duel.wins} −${r.duel.losses} =${r.duel.draws}`:r
 const goWord=r=>r.verdict==='H1'?T('angenommen','accepted'):r.verdict==='H0'?T('abgelehnt','rejected'):goDuel(r)?r.no_sprt?T('kein SPRT','no SPRT'):T('ohne Entscheidung','no decision'):r.kind==='gauntlet'?'Gauntlet':T('Turnier','tournament');
 function goVerdict(r){
   const a=r.engines[0];
-  if(r.verdict==='H1')return T(`Entschieden: angenommen, „${a}“ ist stärker.`,`Decided: accepted, "${a}" is stronger.`);
-  if(r.verdict==='H0')return T(`Entschieden: abgelehnt, „${a}“ bringt nicht genug.`,`Decided: rejected, "${a}" does not gain enough.`);
-  if(r.running)return goDuel(r)?T('Zwischenstand, der Lauf geht weiter.','So far, the match goes on.'):T('Das Turnier läuft.','The tournament is running.');
-  return r.verdict===null?T('Angehalten oder abgebrochen.','Stopped or broken off.'):T('Beendet.','Finished.');
+  if(r.verdict==='H1')return{tone:'up',badge:T('Entschieden','Decided'),head:T('▲ Die Änderung ist angenommen','▲ The change is accepted'),text:T(`„${a}“ ist stärker.`,`"${a}" is stronger.`)};
+  if(r.verdict==='H0')return{tone:'down',badge:T('Entschieden','Decided'),head:T('▼ Die Änderung ist abgelehnt','▼ The change is rejected'),text:T(`„${a}“ bringt nicht genug.`,`"${a}" does not gain enough.`)};
+  if(r.running)return goDuel(r)?{badge:T('Zwischenstand','So far'),head:T('Der Lauf geht weiter','The match goes on')}:{head:T('Das Turnier läuft','The tournament is running')};
+  return{head:r.verdict===null?T('Angehalten oder abgebrochen','Stopped or broken off'):T('Beendet','Finished')};
 }
 function goCard(r){
   const d=el('article',null,'run'),h=el('h3',r.title),a=r.engines[0];
   h.append(el('span',r.running?T('läuft','running'):T('beendet/angehalten','ended/stopped'),'badge'+(r.running?'':' off')));
   const clock=goClock(r),what=el('p',`${goName(r)} · Komi ${r.komi??'–'} · ${r.rules??'–'}${clock?' · '+clock:''} · `);what.append(kp(r.engines.join(' – ')));
-  d.append(h,what,el('p',goVerdict(r),'strong'));
+  d.append(h,what,verdictBox(goVerdict(r)));
   const s=r.duel,p=goDuel(r)&&r.sprt;
-  d.append(...Parts.figures({sprt:p&&!r.no_sprt?p:null,llr:s?.llr,games:r.played,total:r.total,wdl:s?[s.wins,s.draws,s.losses]:null,elo:s?s.elo:undefined,error:s?.margin,los:s?100*s.los:null,penta:s?.pairs,curve:r.curve,key:'llr '+r.id}));
+  d.append(...Parts.figures({sprt:p&&!r.no_sprt?p:null,llr:s?.llr,games:r.played,total:r.total,wdl:s?[s.wins,s.draws,s.losses]:null,elo:s?s.elo:undefined,error:s?.margin,los:s?100*s.los:null,penta:s?.pairs,who:a,curve:r.curve,key:'llr '+r.id}));
   if(p)d.append(el('p',T(`SPRT: ${signed(p.elo0,0)} gegen ${signed(p.elo1,0)} normalisierte Elo, höchstens ${r.total} Partien.`,`SPRT: ${signed(p.elo0,0)} against ${signed(p.elo1,0)} normalized Elo, at most ${r.total} games.`),'tiny'));
   else if(r.total){
     const bar=el('div',null,'llr'),fill=el('i');fill.style.left='0';fill.style.width=Math.min(100,100*r.played/r.total)+'%';bar.append(fill);d.append(bar);
@@ -587,14 +608,14 @@ function goCard(r){
   if(r.players.length>2){const p=el('p'),link=el('a',T('Turnierseite mit Kreuztabelle','Tournament page with crosstable'));link.href=`tournament?lang=${LANG}#${encodeURIComponent(r.id)}`;p.append(link);d.append(p)}
   for(const x of r.problems){const q=el('p',`⚠ ${x.kind==='T'?T('Zeitüberschreitungen','Time forfeits'):T('Ausfälle oder illegale Züge','Failures or illegal moves')}: ${x.count}× `,'warn');q.append(kp(x.engine));d.append(q)}
   if(r.running){
-    d.append(el('p',`${T('Laufende Partien','Games in progress')} (${r.live.length}):`));
+    const block=gamesBlock(r.live.length);d.append(block);
     const ul=el('ul',null,'boards'),grid=el('div',null,'games');
     // Larger boards get wider columns, so that their points stay readable
     grid.style.gridTemplateColumns=`repeat(auto-fill,minmax(min(${r.size>13?360:r.size>9?300:260}px,100%),1fr))`;
     for(const g of r.live){
       if(g.board){grid.append(goGame(g));continue}  // no board: the size of the board is not known
       const li=el('li',`${T('Partie','Game')} ${g.number}, ${T('Zug','move')} ${g.moves}: `);li.append(kp(`${g.black} (${T('Schwarz','Black')}) – ${g.white} (${T('Weiß','White')})`));ul.append(li)}
-    d.append(grid,ul);
+    block.append(grid,ul);
   }
   if(r.recent.length){
     const det=el('details',null,'toggle'),key=r.id+' recent';det.open=open.has(key);det.ontoggle=()=>det.open?open.add(key):open.delete(key);
