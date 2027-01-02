@@ -556,7 +556,9 @@ auf dem SPSA-Reiter.
 
 **Eine Testkarte** zeigt Partien, Siege, Remis und Niederlagen der neuen Fassung, Elo und nElo mit
 95-%-Bereich, den LLR-Balken zwischen „abgelehnt“ und „angenommen“, eine Hochrechnung und eine rote
-Warnung bei Zeitüberschreitungen, Abstürzen, Hängern oder illegalen Zügen. „Auffällige Partien“
+Warnung bei Zeitüberschreitungen, Abstürzen, Hängern oder illegalen Zügen. Die Grafik
+„LLR-Verlauf bis zur Grenze“ zeigt beide Grenzen mit ihren Werten: über null grün, unter null orange,
+der aktuelle Wert am letzten Punkt und oben, wie weit der Weg zu einer Grenze ist. „Auffällige Partien“
 nennt sehenswerte Partien (klarer Vorteil nicht gewonnen, oder ein Bewertungssprung); ein Klick
 spielt sie ab diesem Zug nach. „Mehr Zahlen“ ergänzt Partien je Minute, voraussichtliches Ende,
 LOS, Remisquote, Partiepaare, Elo- und LLR-Verlauf, Tiefe und Tempo je Fassung, Testbedingungen,

@@ -537,7 +537,9 @@ test and the test computer allows.
 
 **A test card** shows games, wins, draws and losses of the new version, Elo and nElo with their
 95 % range, the LLR bar between "rejected" and "accepted", a forecast, and
-a red warning for time forfeits, crashes, hangs or illegal moves. "Striking games" lists games
+a red warning for time forfeits, crashes, hangs or illegal moves. The chart "LLR on its way to a
+bound" shows both bounds with their values: green above zero, orange below, the latest value at the
+last point and in the heading how far the way to a bound is. "Striking games" lists games
 worth a look (a clear advantage that was not won, or a jump of the score); click to replay at that
 move. "More figures" adds games per minute, expected end, LOS, draw ratio, game pairs, Elo and LLR
 curves, depth and speed per version, test conditions, the compare link, results by colour and
