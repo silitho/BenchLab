@@ -454,7 +454,7 @@ function progress(){
       el('p',T('Die Summe ist eine Obergrenze: Ein bestandener SPRT überschätzt den Gewinn meist, und gegen die eigene Vorversion fallen die Werte höher aus als gegen fremde Programme. Gezählt sind nur Tests, deren Ordner noch da sind.','The sum is an upper limit: a passed SPRT usually overstates the gain, and against the previous version the figures are higher than against other programs. Only tests whose folders are still there are counted.'),'tiny')]:[],
     ...ratings?Parts.rating(ratings):[]);
 }
-// WATCH-72: one line per test. A bar starts at the sum reached before it; only accepted tests add to the sum.
+// WATCH-73: one line per test. A bar starts at the sum reached before it; only accepted tests add to the sum.
 // rows: oldest first. Returns the chart, its buttons to page (newest page first) and the key to the marks
 function waterfall(rows){
   let sum=0;const steps=rows.map(r=>{const from=sum;if(r.verdict==='angenommen')sum+=r.elo;return{r,from,to:sum}});

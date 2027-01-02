@@ -1,4 +1,4 @@
-// WATCH-72 in the browser: the progress of the engine as one bar per test (ME-1092).
+// WATCH-73 in the browser: the progress of the engine as one bar per test (ME-1092).
 const { chromium } = require('playwright');
 const assert = require('assert'), fs = require('fs'), path = require('path');
 const STATIC = path.join(__dirname, '..', 'watch', 'static');
@@ -45,6 +45,6 @@ const state = rows => ({ time: 1e9, go: [], events: [], health: [], opponents: [
       assert.deepEqual(errors, []);
       await page.context().close();
     }
-    console.log('PASS WATCH-72');
+    console.log('PASS WATCH-73');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
