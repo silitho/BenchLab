@@ -293,11 +293,40 @@ let played;
 // WATCH-62: on a wide screen the game stands across both columns, below them, folded open or closed
 const wide=matchMedia('(min-width:901px)');
 function place(){
-  const card=$('botsec'),home=document.querySelector('#v-now .home'),full=wide.matches;
+  const card=$('botsec'),machine=$('machinefold').closest('section'),home=document.querySelector('#v-now .home'),full=wide.matches;
   if(full===(card.parentNode===home))return;
-  if(full)home.append(card);else home.querySelector('.col').append(card);
+  const [left,right]=home.querySelectorAll(':scope>.col');
+  // WATCH-70: on a wide screen the test computer stands below the running test
+  if(full){left.append(machine);home.append(card)}else{left.append(card);right.append(machine)}
 }
 wide.addEventListener('change',place);place();
+// WATCH-70: the lists beside the running test are as long as it takes for both sides to end level
+const LEAST=3,lists={next:[],last:[],events:[],lastLeast:LEAST,nextMore:null,lastMore:null};
+function shownLists(n){
+  $('nextlist').replaceChildren(...lists.next.slice(0,n.next),...lists.nextMore?[lists.nextMore]:[]);
+  $('lastlist').replaceChildren(...lists.last.slice(0,n.last),...lists.lastMore?[lists.lastMore]:[]);
+  $('events').replaceChildren(...lists.events.slice(0,n.events));
+}
+function fit(){
+  const cols=document.querySelectorAll('#v-now .home>.col'),shown=cols[0].offsetWidth>0;
+  for(const c of cols)for(const s of c.children)s.style.minHeight='';
+  // one below the other on a narrow screen: nothing to level, all messages
+  const n={next:LEAST,last:lists.lastLeast,events:shown&&wide.matches?LEAST:lists.events.length};
+  shownLists(n);
+  if(!shown||!wide.matches)return;
+  const height=c=>c.offsetHeight,open=new Set(['next','last','events'].filter(k=>lists[k].length>n[k]));
+  while(open.size&&height(cols[1])<height(cols[0]))for(const k of [...open]){
+    n[k]++;shownLists(n);
+    if(height(cols[1])>height(cols[0])){n[k]--;shownLists(n);open.delete(k)}
+    else if(n[k]>=lists[k].length)open.delete(k);
+  }
+  // what is left, less than one line: the last box of the shorter side is drawn down
+  const gap=height(cols[0])-height(cols[1]),short=cols[gap>0?1:0],box=[...short.children].reverse().find(e=>e.offsetHeight);
+  if(gap&&box)box.style.minHeight=box.offsetHeight+Math.abs(gap)+'px';
+}
+// folding something open or shut on the left changes the lists at once
+new ResizeObserver(()=>fit()).observe(document.querySelector('#v-now .home>.col'));
+document.querySelector('#v-now .home>.col').addEventListener('toggle',()=>fit(),true);
 function bot(){
   const g=state.bot,s=$('botstate');
   $('botsec').hidden=!state.has_bot;
@@ -485,7 +514,7 @@ function testsuites(){
 }
 function events(){
   const list=state.events??[];$('eventsec').hidden=!list.length;
-  $('events').replaceChildren(...list.map(e=>el('li',when(e.time)+': '+e.text)));
+  lists.events=list.map(e=>el('li',when(e.time)+': '+e.text));
 }
 let balanced='';
 function balance(){
@@ -695,19 +724,22 @@ function goDone(r){
 function home(){
   const q=state.queue;
   const planned=q?.items?.filter(i=>i.state==='geplant')??[],first=startsAuto(q)&&planned.find(i=>i.next);
-  const next=(first?[first,...planned.filter(i=>i!==first)]:planned).slice(0,3);
+  const next=first?[first,...planned.filter(i=>i!==first)]:planned;
   $('nextsec').hidden=!next.length;
-  $('nextlist').replaceChildren(...next.map(i=>brief(i.title,i.start?[el('span',when(i.start),'dim')]:[],()=>openEntry(entryKey(i)))),queueLink());
+  lists.next=next.map(i=>brief(i.title,i.start?[el('span',when(i.start),'dim')]:[],()=>openEntry(entryKey(i))));lists.nextMore=queueLink();
   const elo=s=>s?.elo==null?[]:[el('b',signed(s.elo))];
   let last=[...state.runs.filter(r=>!r.running).map(r=>brief(explain(r).title,[el('span',shortVerdict(r),'badge off'),...elo(r.stats)],()=>openTest(r.id))),
     ...state.go.filter(r=>!r.running).map(goDone)];
-  // Nothing in the last three days: the latest stored SPRT tests and Go matches
-  if(!last.length)last=[...[...state.progress??[]].reverse().map(r=>brief(r.title??r.id.split('/').pop(),[el('span',T(r.verdict??'ohne Entscheidung',{angenommen:'accepted',abgelehnt:'rejected'}[r.verdict]??'no decision'),'badge off'),...elo(r)],r.id?()=>openTest(r.id):toView('results'))),
-    ...(state.go_last??[]).map(goDone)];
+  // Older stored SPRT tests and Go matches follow; with nothing in the last three days they stand for those
+  const seen=new Set([...state.runs,...state.go].map(r=>r.id));
+  const older=[...[...state.progress??[]].reverse().filter(r=>!seen.has(r.id)).map(r=>brief(r.title??r.id.split('/').pop(),[el('span',T(r.verdict??'ohne Entscheidung',{angenommen:'accepted',abgelehnt:'rejected'}[r.verdict]??'no decision'),'badge off'),...elo(r)],r.id?()=>openTest(r.id):toView('results'))),
+    ...(state.go_last??[]).filter(r=>!seen.has(r.id)).map(goDone)];
+  lists.lastLeast=Math.min(LEAST,last.length||older.length);
+  last=[...last,...older];
   $('lastsec').hidden=!last.length;
   const heading=$('nextsec').querySelector('h3');
   if(!heading.onclick){heading.classList.add('tl');heading.onclick=queueLink().onclick;heading.tabIndex=0;heading.setAttribute('role','link');heading.onkeydown=e=>{if(e.key==='Enter')heading.onclick()}}
-  $('lastlist').replaceChildren(...last.slice(0,3),more_(T('Alle Ergebnisse','All results'),'results'));
+  lists.last=last;lists.lastMore=more_(T('Alle Ergebnisse','All results'),'results');
   const e=state.strength;$('strengthsec').hidden=!e;
   // DASH-18: without a known rating of the opponent, a Go engine has only its distance to that one
   if(e)$('strength').replaceChildren(el('p',`${e.against?signed(e.elo,0):num(e.elo,0)} ± ${num(e.error,0)}`,'figure'),
@@ -864,6 +896,8 @@ function view(){
   for(const a of $('views').children){a.hidden=hidden(a.hash.slice(1));a.setAttribute('aria-current',a.hash==='#'+name?'page':'false')}
   $('loadarchive').closest('section').hidden=!!state?.go_only;
   if(name==='queue'&&state)dense();
+  // before a link scrolls to something below the lists: they have their length then
+  if(state)fit();
 }
 function goView(name,target){
   history.replaceState(null,'','#'+name);

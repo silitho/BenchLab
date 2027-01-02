@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.50.6 (2027-01-02)
+
+- On "Now" the test computer stands below the running test, and the lists beside them are as long as it takes for both sides to end level, also while something is folded open (ME-1093).
+
 ## 0.50.5 (2027-01-02)
 
 - The tabs of "Results" and the notes above them start where the boxes below start (ME-1091).
