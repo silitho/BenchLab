@@ -1174,7 +1174,8 @@ Tools for reading:
   whether a speed measurement is running.
 - `list_runs`, `run_status`: all matches up to four levels below the test folder, and the state of one.
 - `games`, `game`: the finished games of a match or of the Lichess bot (run `lichess`), by result, by
-  ending or only the conspicuous ones, and the moves of one with evaluations and clock comments.
+  ending or only the conspicuous ones, and the moves of one with evaluations and clock comments. For Go
+  matches the moves come with times, win rates (if the engine says them) and the final board.
 - `lichess`: the current or last game of the Lichess bot, its latest games and the record.
 - `run_log`: games lost on time, by a crash, a stall or an illegal move, warnings and errors of the output
   of a run or optimization, and its last lines.
@@ -1184,7 +1185,12 @@ Tools for reading:
   confirms them.
 - `tournament_options`: engines, books and defaults for `start_tournament`.
 - `queue`: the tests of the queue file (needs `--queue`), with key, state and estimated times.
-- `results`, `preview_sprt`: figures over all tests, and how long an SPRT would take.
+- `results`, `preview_sprt`: figures over all tests, and how long an SPRT would take. `results` with game
+  `go` gives the Go matches: progress, health and opponents. Chess and Go are not mixed.
+
+Go: `run_status` also gives the table of the engines, and `list_runs` covers folders that hold only the
+`events.ndjson` of `sigo-match`. To queue a Go match, prepare it (`start_go_match` or `start_tournament`
+with `prepare_only`) and add it with `queue_add`.
 
 Tools that change something, offered only with `--allow-control`:
 

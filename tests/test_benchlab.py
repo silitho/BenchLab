@@ -1019,6 +1019,40 @@ class McpControl(Folder):
         self.refused("game", {"run": "m", "game": 2}, "from 0 to 1")
         self.refused("games", {"run": "m", "engine": "other"}, "no games of other")
 
+    def test_mcp15_go(self):
+        """MCP-15: Go matches, also one without run.json: list, status with table, games, one game, report."""
+        def game(n, black, white, result, rate):
+            winner = {"B": '"b"', "W": '"w"'}[result[0]]
+            return ('{"type":"game_start","game":%d,"black":"%s","white":"%s","opening":["E5"]}\n'
+                    '{"type":"move","game":%d,"ply":2,"color":"w","move":"C3","seconds":0.1,"visits":9,'
+                    '"winrate":%s}\n{"type":"game_end","game":%d,"black":"%s","white":"%s","result":"%s",'
+                    '"winner":%s,"moves":2}' % (n, black, white, n, rate, n, black, white, result, winner))
+        put(self.dir, "plain/events.ndjson", "\n".join((
+            '{"type":"start","engines":["A","B","C"],"size":9,"komi":7.5,"rules":"chinese"}',
+            game(1, "A", "B", "B+3.5", 0.5), game(2, "B", "A", "B+R", 0.95), game(3, "A", "C", "W+T", 0.5))) + "\n")
+        [row] = json.loads(self.ok("list_runs"))
+        self.assertEqual((row["run"], row["game"], row["running"]), ("plain", "go", False))
+        status = json.loads(self.ok("run_status", {"run": "plain"}))
+        self.assertEqual([p["engine"] for p in status["table"]], ["C", "B", "A"])
+        games = json.loads(self.ok("games", {"run": "plain", "engine": "A", "result": "losses"}))["games"]
+        self.assertEqual([g["game"] for g in games], [3, 2])
+        [timed] = json.loads(self.ok("games", {"run": "plain", "ending": "time"}))["games"]
+        self.assertEqual(timed["game"], 3)
+        odd = json.loads(self.ok("games", {"run": "plain", "conspicuous": True}))["games"]
+        self.assertEqual([(g["game"], g["why"]) for g in odd],
+                         [(3, "lost on time"), (2, "A saw 95 % to win and did not win")])
+        one = json.loads(self.ok("game", {"run": "plain", "game": 2}))
+        self.assertIn("2. W C3 0.1s B5%", one["moves"])
+        self.assertEqual(len(one["final_board"]), 9)
+        self.refused("game", {"run": "plain", "game": 9}, "no finished game")
+        report = self.ok("report", {"run": "plain", "lang": "de"})
+        self.assertIn("| 1 | C |", report)
+        self.assertIn("A Zeit abgelaufen ×1", report)
+        [figures_] = json.loads(self.ok("results", {"part": "progress", "game": "go"}))
+        self.assertEqual((figures_["run"], figures_["played"]), ("plain", 3))
+        self.assertTrue(json.loads(self.ok("results", {"part": "health", "game": "go"})))
+        self.refused("results", {"part": "epd", "game": "go"}, "for Go there are")
+
     def test_mcp11_lichess(self):
         self.refused("lichess", {}, "no Lichess bot")
         put(self.dir, "lichess/games.pgn",
@@ -1049,6 +1083,12 @@ class McpControl(Folder):
         self.assertIn("Games: 1/10", self.ok("report", {"run": run}))
         self.assertIn("stopped", self.ok("stop_test", {"run": run}))
         self.assertFalse(json.loads(self.ok("run_status", {"run": run}))["running"])
+        # a prepared Go match goes into the queue like a chess test
+        waiting = json.loads(self.ok("start_go_match", {"new": "new", "base": "base", "games": 10, "name": "later",
+                                                        "prepare_only": True}))["run"]
+        self.ok("queue_add", {"run": waiting})
+        items = json.loads(self.ok("queue"))["items"]
+        self.assertEqual([i.get("game") for i in items if i["key"] == "runs/" + waiting], ["go"])
 
     def test_mcp13_tuning(self):
         put(self.dir, "engine.py", "#!%s\nimport time\ntime.sleep(60)\n" % PYTHON)

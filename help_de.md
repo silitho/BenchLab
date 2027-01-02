@@ -1213,7 +1213,8 @@ Werkzeuge zum Lesen:
 - `list_runs`, `run_status`: alle Matches bis vier Ebenen unter dem Testordner und der Stand eines Matches.
 - `games`, `game`: die beendeten Partien eines Matches oder des Lichess-Bots (Lauf `lichess`), nach
   Ergebnis, nach Art des Endes oder nur die auffälligen, und die Züge einer Partie mit Bewertungen und
-  Zeitangaben.
+  Zeitangaben. Bei Go-Matches
+  kommen die Züge mit Zeiten, Gewinnwahrscheinlichkeiten (wenn die Engine sie nennt) und dem Schlussbrett.
 - `lichess`: die laufende oder letzte Partie des Lichess-Bots, seine letzten Partien und die Bilanz.
 - `run_log`: durch Zeit, Absturz, Hänger oder illegalen Zug verlorene Partien, Warnungen und Fehler in der
   Ausgabe eines Laufs oder einer Optimierung und deren letzte Zeilen.
@@ -1223,7 +1224,12 @@ Werkzeuge zum Lesen:
   ein SPRT.
 - `tournament_options`: Engines, Bücher und Vorgaben für `start_tournament`.
 - `queue`: die Tests der Warteschlangendatei (braucht `--queue`) mit Schlüssel, Stand und geschätzten Zeiten.
-- `results`, `preview_sprt`: Zahlen über alle Tests und wie lange ein SPRT dauern würde.
+- `results`, `preview_sprt`: Zahlen über alle Tests und wie lange ein SPRT dauern würde. `results` mit game
+  `go` liefert die Go-Matches: progress, health und opponents. Schach und Go werden nicht vermischt.
+
+Go: `run_status` nennt auch die Tabelle der Engines, und `list_runs` erfasst auch Ordner, in denen nur die
+`events.ndjson` von `sigo-match` liegt. Ein Go-Match kommt so in die Warteschlange: vorbereiten
+(`start_go_match` oder `start_tournament` mit `prepare_only`) und mit `queue_add` einreihen.
 
 Werkzeuge, die etwas ändern, nur mit `--allow-control`:
 
