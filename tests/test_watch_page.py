@@ -11,6 +11,9 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 HELPER = os.path.join(HERE, "watch_page_test.py")
+sys.path.insert(0, HERE)
+
+import private_ps  # noqa: E402,F401  (hides other programs of this computer from the tests)
 
 
 def playwright():
