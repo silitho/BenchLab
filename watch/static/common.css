@@ -9,6 +9,8 @@ body.spectator,body[data-repository]{background:var(--page)}
 .card,.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
 body[data-repository] .view>.band{margin:18px max(12px,calc((100% - 1180px)/2),2vw);padding:18px;background:var(--card);border:1px solid var(--line);border-radius:14px}
 body[data-repository] .view>.band:first-child{margin-top:18px}
+/* ME-1091: the tabs and the note above start where the boxes start */
+body[data-repository] :is(.chips.tabs,.band.overview){padding-left:max(12px,calc((100% - 1180px)/2),2vw);padding-right:max(12px,calc((100% - 1180px)/2),2vw)}
 body[data-repository] .home{padding-top:18px}
 /* one size for the heading of an area, one below it */
 body[data-repository] h2,.card h2,.box h2{font-size:20px;line-height:1.25;margin:0 0 10px;letter-spacing:0}

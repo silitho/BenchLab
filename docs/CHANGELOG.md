@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.50.5 (2027-01-02)
+
+- The tabs of "Results" and the notes above them start where the boxes below start (ME-1091).
+
 ## 0.50.4 (2027-01-02)
 
 - The verdict of a test stands in its own box instead of one long bold sentence: a short coloured headline, the explanation small below it, and the expected end in the same box (ME-1090).
