@@ -2,9 +2,13 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
-## 0.50.5 (2027-01-02)
+## 0.50.6 (2027-01-02)
 
 - "Progress of …" shows one bar per SPRT test instead of a line and a table: each bar starts at the sum reached before it, rejected and undecided tests are marked and not counted, the total stands below (ME-1092).
+
+## 0.50.5 (2027-01-02)
+
+- The tabs of "Results" and the notes above them start where the boxes below start (ME-1091).
 
 ## 0.50.4 (2027-01-02)
 
