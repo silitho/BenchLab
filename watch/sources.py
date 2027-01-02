@@ -12,6 +12,7 @@ import time
 
 import analysis
 import chessmini
+import interim
 from i18n import Msg
 
 sys.path.append(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "sprt"))
@@ -57,39 +58,78 @@ class Tail:
 
     def read(self):
         """(lines, restarted). restarted: the file is new or shorter, forget what came before."""
+        lines, _, restarted = self.read_bytes()
+        return [line.decode("utf-8", "replace") for line in lines], restarted
+
+    def read_bytes(self):
+        """(lines as bytes, place of the first one in the file, restarted)."""
         try:
             st = os.stat(self.path)
         except OSError:
-            return [], False
+            return [], 0, False
         restarted = st.st_ino != self.inode or st.st_size < self.offset
         if restarted:
             self.inode, self.rest = st.st_ino, b""
             self.offset = max(0, st.st_size - self.last_bytes) if self.last_bytes else 0
         if st.st_size <= self.offset:
-            return [], restarted
+            return [], 0, restarted
+        start = self.offset - len(self.rest)
         with open(self.path, "rb") as f:
             f.seek(self.offset)
             data = self.rest + f.read(st.st_size - self.offset)
         self.offset = st.st_size
         data, _, self.rest = data.rpartition(b"\n")
-        return data.decode("utf-8", "replace").split("\n") if data else [], restarted
+        return data.split(b"\n") if data else [], start, restarted
+
+
+class Game(dict):
+    """A game known from a kept file: its moves are read from the games file only when somebody asks."""
+
+    def __init__(self, path, tags, plies, at, end):
+        super().__init__(tags=tags, plies=plies, at=at, end=end)
+        self.path = path
+
+    def __missing__(self, key):
+        if key != "text":
+            raise KeyError(key)
+        with open(self.path, "rb") as f:
+            f.seek(self["at"])
+            lines = f.read(self["end"] - self["at"]).decode("utf-8", "replace").split("\n")
+        # not remembered: a list of all games would fill the memory with their moves again
+        return " ".join(line.rstrip("\r") for line in lines if line.rstrip("\r") and not TAG.match(line.rstrip("\r")))
 
 
 class PgnFile:
     def __init__(self, path):
         self.tail = Tail(path)
         self.games, self.cur = [], None
+        self.done = 0  # the place after the last complete game
+
+    def restore(self, games, offset):
+        """Goes on after the first `offset` bytes; `games` as [[tags, plies, begin, end]]."""
+        try:
+            inode = os.stat(self.tail.path).st_ino
+        except OSError:
+            return
+        self.games = [Game(self.tail.path, {k: sys.intern(v) for k, v in tags.items()}, plies, at, end)
+                      for tags, plies, at, end in games]
+        self.tail.inode, self.tail.offset, self.done = inode, offset, offset
+
+    def kept(self):
+        """The games without their moves, as restore() takes them."""
+        return [[g["tags"], g["plies"], g["at"], g["end"]] for g in self.games]
 
     def update(self):
-        lines, restarted = self.tail.read()
+        lines, place, restarted = self.tail.read_bytes()
         if restarted:
-            self.games, self.cur = [], None
-        for line in lines:
-            line = line.rstrip("\r")
+            self.games, self.cur, self.done = [], None, 0
+        for raw in lines:
+            at, place = place, place + len(raw) + 1
+            line = raw.decode("utf-8", "replace").rstrip("\r")
             m = TAG.match(line)
             if m:
                 if self.cur is None or self.cur["text"]:
-                    self.cur = {"tags": {}, "text": []}
+                    self.cur = {"tags": {}, "text": [], "at": at}
                 if m.group(1) in KEPT:
                     self.cur["tags"][m.group(1)] = sys.intern(m.group(2))
             elif line and self.cur:
@@ -99,8 +139,9 @@ class PgnFile:
                     text = " ".join(self.cur["text"])
                     count = self.cur["tags"].get("PlyCount", "")
                     plies = int(count) if count.isdigit() else analysis.ply_count(text)
-                    self.games.append({"tags": self.cur["tags"], "text": text, "plies": plies})
-                    self.cur = None
+                    self.games.append({"tags": self.cur["tags"], "text": text, "plies": plies,
+                                       "at": self.cur["at"], "end": place})
+                    self.cur, self.done = None, place
 
 
 def movetext(text):
@@ -172,7 +213,7 @@ def replay(game):
 class Run:
     """One fastchess match: a folder with a PGN file and fastchess's console output."""
 
-    def __init__(self, key, folder, pgn, log):
+    def __init__(self, key, folder, pgn, log, store=None):
         self.key, self.folder = key, folder
         self.pgn = PgnFile(pgn)
         self.log = Tail(log)
@@ -185,7 +226,33 @@ class Run:
             self.engine_log = livelog.LiveLog(os.path.join(folder, "fastchess.log"))
         self.tally = None
         self.samples = []
+        self.store, self.saved, self.saved_at = store, 0, 0
         self.reset()
+        self.restore()
+
+    def restore(self):
+        """Takes over what an earlier server read of the games file."""
+        kept = self.store and self.store.load(self.pgn.tail.path)
+        if not kept:
+            return
+        try:
+            tally = analysis.Tally(None)
+            figures = interim.unpack(kept["tally"])
+            if set(figures) != set(vars(tally)):
+                return
+            vars(tally).update(figures)
+            self.pgn.restore(kept["games"], kept["offset"])
+        except (KeyError, ValueError, TypeError, AttributeError):
+            return
+        self.tally, self.saved, self.saved_at = tally, tally.count, time.time()
+
+    def keep(self):
+        """Writes the figures when games were added, while a match runs at most once a minute."""
+        if self.store and self.tally.count != self.saved and self.tally.count == len(self.pgn.games) \
+                and (time.time() - self.saved_at >= 60 or not self.open):
+            self.saved, self.saved_at = self.tally.count, time.time()
+            self.store.save(self.pgn.tail.path, self.pgn.done, tally=interim.pack(vars(self.tally)),
+                            games=self.pgn.kept())
 
     def reset(self):
         self.open, self.total, self.first, self.llr = {}, None, None, None
@@ -242,6 +309,7 @@ class Run:
             self.tally = analysis.Tally(first)
         for game in games[self.tally.count:]:
             self.tally.add(game)
+        self.keep()
         return info, first
 
     def pace(self, age, sprt):
@@ -600,6 +668,8 @@ class Matches:
         self.runs, self.scanned, self.old = {}, 0, {}
         self.waiting = []  # runs set up with "sprt.py start --dry-run", not started yet
         self.cache_file, self.cache = cache, {}
+        # ME-1087: beside the cache, what was read of each games file
+        self.store = interim.Store(os.path.join(os.path.dirname(os.path.abspath(cache)), "games")) if cache else None
         if cache:
             try:
                 with open(cache, encoding="utf-8") as f:
@@ -612,7 +682,7 @@ class Matches:
         for pgn, log in (("games.pgn", "output.txt"), ("match.pgn", "match.log")):
             path = os.path.join(folder, pgn)
             if os.path.isfile(path) and (running or os.path.getsize(path)):
-                return Run(os.path.relpath(folder, self.root), folder, path, os.path.join(folder, log))
+                return Run(os.path.relpath(folder, self.root), folder, path, os.path.join(folder, log), self.store)
         return None
 
     def find(self):
@@ -710,7 +780,7 @@ class Matches:
                 if now_measuring:
                     out.append({"id": key, "changed": stamp, "pending": True})
                     continue
-                run = self.make(folder)
+                run = self.runs.get(key) or self.make(folder)  # a loaded match reads only what is new
                 if not run:
                     continue
                 run.update()
