@@ -1138,8 +1138,8 @@ match gave no decision.
 ## AI assistants (MCP)
 
 `mcp/benchlab_mcp.py` is a server for the Model Context Protocol. An AI assistant that speaks it (for
-example Claude or Mistral Vibe) can ask which tests exist, how one stands, what all tests together say,
-and how long an SPRT would take. The assistant starts the server itself; you only enter the command in
+example Claude or Mistral Vibe) can ask which tests exist, how one stands, what all tests together say
+and which games were played, and, if you allow it, start tests and manage the queue. The assistant starts the server itself; you only enter the command in
 its settings, for example
 
 ```
@@ -1166,18 +1166,40 @@ Tools for reading:
 - `current_tests`: everything that runs now (matches, Bayesian and SPSA optimizations, Go matches) and
   whether a speed measurement is running.
 - `list_runs`, `run_status`: all matches up to four levels below the test folder, and the state of one.
+- `games`, `game`: the finished games of a match or of the Lichess bot (run `lichess`), by result, by
+  ending or only the conspicuous ones, and the moves of one with evaluations and clock comments.
+- `lichess`: the current or last game of the Lichess bot, its latest games and the record.
+- `run_log`: games lost on time, by a crash, a stall or an illegal move, warnings and errors of the output
+  of a run or optimization, and its last lines.
+- `report`: one test as a short text in Markdown, English or German, ready for a ticket.
+- `machine_status`: load, memory, free disk space, what is testing or measuring, the busiest programs.
 - `tuning_status`: the optimizations; with a name, progress and the best values so far. Only an SPRT
   confirms them.
-- `queue`: the tests of the queue file (needs `--queue`), with state and estimated times.
+- `tournament_options`: engines, books and defaults for `start_tournament`.
+- `queue`: the tests of the queue file (needs `--queue`), with key, state and estimated times.
 - `results`, `preview_sprt`: figures over all tests, and how long an SPRT would take.
+
+Tools that change something, offered only with `--allow-control`:
+
+- `start_test`, `stop_test`, `resume_test`: SPRT or fixed match; stopping and resuming also works for
+  tournaments and Go matches of the runs folder.
+- `start_tuning`, `stop_tuning`: an SPSA or Bayesian optimization in `tuning/<name>` of the test folder
+  (needs `python-chess`). It is refused while something else tests or measures on this computer, and only
+  optimizations started this way are stopped.
+- `start_tournament`: round robin, gauntlet, knockout or Swiss tournament of three or more engines of the
+  engine folder, chess or Go. `start_go_match`: a Go match of two engines with `sigo-match`.
+- `queue_add`, `queue_move`, `queue_hold`, `queue_pause`, `queue_remove` (also need `--queue`): add a
+  prepared run or a planned test, move a waiting one, hold one or the whole automatic start, take an entry
+  off the queue file. No run folder is deleted.
 
 Options:
 
 - `--root <folder>`: the test folder (default: the current one).
 - `--config <file>`: settings file instead of `benchlab.ini` in the test folder.
-- `--queue <file>`: the queue file of the test folder (as for `watch/server.py --queue`), for the tool
-  `queue`. A relative name is meant from the test folder.
-- `--allow-control`: also offer to start, stop and resume matches. Without it the assistant only reads.
+- `--queue <file>`: the queue file of the test folder (as for `watch/server.py --queue`), for the queue
+  tools. A relative name is meant from the test folder.
+- `--allow-control`: also offer the tools that start, stop or change something. Without it the assistant
+  only reads.
 - `--engines <folder>`: programs in this folder may be tested too; may be repeated. Without it only
   programs inside the test folder can be started.
 

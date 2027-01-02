@@ -835,9 +835,15 @@ class Mcp(Folder):
             [reply] = self.talk(self.request("tools/list"), options=options)
             return [t["name"] for t in reply["result"]["tools"]]
 
-        reading = ["current_tests", "list_runs", "run_status", "tuning_status", "queue", "results", "preview_sprt"]
+        reading = ["current_tests", "list_runs", "run_status", "tuning_status", "queue", "games", "game", "lichess",
+                   "machine_status", "run_log", "report", "tournament_options", "results", "preview_sprt"]
+        control = ["start_test", "stop_test", "resume_test", "start_tuning", "stop_tuning", "start_tournament",
+                   "start_go_match"]
+        queue = ["queue_add", "queue_move", "queue_hold", "queue_pause", "queue_remove"]
         self.assertEqual(names(()), reading)
-        self.assertEqual(names(("--allow-control",)), reading + ["start_test", "stop_test", "resume_test"])
+        self.assertEqual(names(("--queue", "q.json")), reading)
+        self.assertEqual(names(("--allow-control",)), reading + control)
+        self.assertEqual(names(("--allow-control", "--queue", "q.json")), reading + control + queue)
         [reply] = self.talk(self.request("tools/call", {"name": "start_test", "arguments": {"new": "new"}}))
         self.assertEqual(reply["error"]["code"], -32602)
 
@@ -947,6 +953,126 @@ class Mcp(Folder):
             with self.subTest(arguments=arguments):
                 self.assertTrue(self.call(name, arguments)[0])
         self.assertFalse(os.path.exists(os.path.join(self.dir, "runs")))
+
+
+class McpControl(Folder):
+    """MCP-9 to MCP-14."""
+    SERVER, talk, request = Mcp.SERVER, Mcp.talk, Mcp.request
+    ALL = ("--allow-control", "--queue", "queue.json")
+
+    def setUp(self):
+        super().setUp()
+        for name in ("new", "base", "fastchess"):
+            os.chmod(put(self.dir, name, '#!%s\nprint("id name Stub 1\\nuciok")\n' % PYTHON), 0o755)
+        put(self.dir, "benchlab.ini", "[paths]\nfastchess = fastchess\n")
+
+    def call(self, name, arguments={}, options=ALL):
+        [reply] = self.talk(self.request("tools/call", {"name": name, "arguments": arguments}), options=options)
+        return reply["result"]["isError"], reply["result"]["content"][0]["text"]
+
+    def ok(self, name, arguments={}):
+        failed, out = self.call(name, arguments)
+        self.assertFalse(failed, "%s: %s" % (name, out))
+        return out
+
+    def refused(self, name, arguments, reason):
+        failed, out = self.call(name, arguments)
+        self.assertTrue(failed, out)
+        self.assertIn(reason, out)
+
+    def keys(self, out):
+        return [i["key"] for i in json.loads(out)["items"]]
+
+    def test_mcp9_queue_control(self):
+        self.ok("start_test", {"new": "new", "base": "base", "name": "t", "prepare_only": True})
+        [prepared] = self.keys(self.ok("queue"))
+        self.ok("queue_add", {"title": "later", "games": 100, "tc": "6+0.06"})
+        self.assertEqual(self.keys(self.ok("queue_add", {"title": "urgent", "top": True}))[0], "urgent")
+        self.refused("queue_add", {"title": "later"}, "already")
+        self.assertEqual(self.keys(self.ok("queue_move", {"key": "later", "to": "top"}))[:2], ["later", "urgent"])
+        self.refused("queue_move", {"key": "later", "to": "sideways"}, "one of")
+        items = json.loads(self.ok("queue_hold", {"key": prepared, "hold": True}))["items"]
+        self.assertEqual([i.get("held") for i in items if i["key"] == prepared], [True])
+        self.refused("queue_remove", {"key": prepared}, "queue_hold")
+        self.assertNotIn("later", self.keys(self.ok("queue_remove", {"key": "later"})))
+        self.assertTrue(json.loads(self.ok("queue_pause", {"paused": True}))["paused"])
+        self.assertTrue(os.path.isdir(os.path.join(self.dir, prepared)))
+        self.refused("queue_hold", {"key": "nothing", "hold": True}, "no entry")
+
+    def test_mcp10_games(self):
+        put(self.dir, "m/games.pgn",
+            '[White "new"]\n[Black "base"]\n[Result "0-1"]\n\n1. e4 {+3.50/10 0.1s} e5 {-3.40/10 0.1s} '
+            '2. d4 {+3.60/10 0.1s} d5 {-3.40/10 0.1s} 0-1\n\n'
+            '[White "base"]\n[Black "new"]\n[Result "0-1"]\n\n1. e4 {+0.10/10 0.1s} e5 {+0.00/10 0.1s} 0-1\n\n')
+        out = json.loads(self.ok("games", {"run": "m", "engine": "new"}))
+        self.assertEqual([g["game"] for g in out["games"]], [1, 0])
+        [lost] = json.loads(self.ok("games", {"run": "m", "engine": "new", "result": "losses"}))["games"]
+        self.assertEqual(lost["game"], 0)
+        [odd] = json.loads(self.ok("games", {"run": "m", "conspicuous": True}))["games"]
+        self.assertEqual((odd["game"], odd["ply"]), (0, 3))
+        self.assertIn("did not win", odd["why"])
+        page = json.loads(self.ok("games", {"run": "m", "limit": 1, "offset": 1}))
+        self.assertEqual((page["matching"], [g["game"] for g in page["games"]]), (2, [0]))
+        self.assertIn("+3.50/10", json.loads(self.ok("game", {"run": "m", "game": 0}))["moves"])
+        self.refused("game", {"run": "m", "game": 2}, "from 0 to 1")
+        self.refused("games", {"run": "m", "engine": "other"}, "no games of other")
+
+    def test_mcp11_lichess(self):
+        self.refused("lichess", {}, "no Lichess bot")
+        put(self.dir, "lichess/games.pgn",
+            '[White "Bot"]\n[Black "x"]\n[Result "1-0"]\n\n1. e4 { [%eval 0.5,10] } e5 1-0\n\n')
+        put(self.dir, "benchlab.ini", "[bot]\naccount = Bot\n")
+        out = json.loads(self.ok("lichess"))
+        self.assertEqual(out["record"], {"wins": 1, "draws": 0, "losses": 0})
+        self.assertEqual(out["recent"][0]["black"], "x")
+        self.assertEqual(json.loads(self.ok("games", {"run": "lichess", "result": "losses"}))["matching"], 0)
+
+    def test_mcp12_tournaments_and_go(self):
+        for name in ("a", "b", "c"):
+            path = put(self.dir, "engines/" + name, '#!%s\nprint("id name Stub %s\\nuciok")\n' % (PYTHON, name))
+            os.chmod(path, 0o755)
+        self.assertEqual(json.loads(self.ok("tournament_options"))["engines"], ["a", "b", "c"])
+        out = json.loads(self.ok("start_tournament", {"kind": "roundrobin", "engines": ["a", "b", "c"],
+                                                      "prepare_only": True}))
+        self.assertTrue(os.path.isfile(os.path.join(self.dir, out["run"], "run.json")))
+        self.refused("start_tournament", {"kind": "roundrobin", "engines": ["a", "b", "/bin/sh"]}, "from the list")
+        self.refused("start_go_match", {"new": "new", "base": "base"}, "sigo-match not found")
+        import test_go
+        test_go.GoMatch.fake_match(self)
+        put(self.dir, "benchlab.ini", "[paths]\nsigo_match = sigo-match\n")
+        self.refused("start_go_match", {"new": "/bin/sh", "base": "base"}, "outside")
+        run = json.loads(self.ok("start_go_match", {"new": "new", "base": "base", "games": 10}))["run"]
+        self.addCleanup(self.call, "stop_test", {"run": run})
+        self.assertTrue(json.loads(self.ok("run_status", {"run": run}))["running"])
+        self.assertIn("Games: 1/10", self.ok("report", {"run": run}))
+        self.assertIn("stopped", self.ok("stop_test", {"run": run}))
+        self.assertFalse(json.loads(self.ok("run_status", {"run": run}))["running"])
+
+    def test_mcp13_tuning(self):
+        put(self.dir, "engine.py", "#!%s\nimport time\ntime.sleep(60)\n" % PYTHON)
+        os.chmod(os.path.join(self.dir, "engine.py"), 0o755)
+        self.refused("start_tuning", {"method": "bayes", "engine": "engine.py", "name": "x"}, "params")
+        self.refused("start_tuning", {"method": "spsa", "engine": "engine.py", "name": "../x"}, "name may hold")
+        self.refused("start_tuning", {"method": "spsa", "engine": "/bin/sh", "name": "x"}, "outside")
+        self.refused("stop_tuning", {"name": "x"}, "no optimization")
+        # a process this server did not start is not stopped, whatever the pid file says
+        put(self.dir, "tuning/x/pid", str(os.getpid()))
+        self.refused("stop_tuning", {"name": "x"}, "no optimization")
+
+    def test_mcp14_machine_log_and_report(self):
+        state = json.loads(self.ok("machine_status"))
+        self.assertGreater(state["disk_bytes"]["free"], 0)
+        self.assertIn("busy", state)
+        put(self.dir, "m/games.pgn", '[White "new"]\n[Black "base"]\n[Result "0-1"]\n\n1. e4 e5 0-1\n\n')
+        put(self.dir, "m/output.txt", "Started game 1 of 2 (new vs base)\n"
+            "Finished game 1 (new vs base): 0-1 {White loses on time}\nWarning; something\nfine\n")
+        log = json.loads(self.ok("run_log", {"run": "m"}))
+        self.assertEqual((log["failures"], log["findings"]), ({"new: time": 1}, 2))
+        self.assertEqual(log["last_lines"][-1], "fine")
+        report = self.ok("report", {"run": "m", "lang": "de"})
+        self.assertIn("Siege / Remis / Niederlagen: 0 / 0 / 1", report)
+        self.assertIn("new time ×1", report)
+        self.refused("run_log", {"run": "../x"}, "name may hold")
 
 
 class Documentation(unittest.TestCase):

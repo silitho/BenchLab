@@ -2,6 +2,13 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.50.0 (2027-01-02)
+
+The MCP server for AI assistants can do much more (ME-1084, ME-1085):
+
+- Reading: finished games of a match or of the Lichess bot, by result, ending or only the conspicuous ones, with their moves; the current game of the Lichess bot; the test computer; the failures and output of a run; a test as a short report in English or German.
+- With `--allow-control`: add, move, hold, pause and remove queue entries; start and stop SPSA and Bayesian optimizations; start tournaments and Go matches; stop and resume also works for Go matches.
+
 ## 0.49.8 (2027-01-02)
 
 - The heading of the next tests leads to the queue, and the names of tests in the blocks of the dashboard and of "Now" lead to their queue entry or to the finished test (ME-1083).

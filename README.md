@@ -4,7 +4,7 @@ Test tools for UCI chess engines: find out whether a change makes your engine st
 tests live in your home network, tune search constants and measure speed on a quiet machine.
 Python 3.9 or newer, standard library only (tuning also needs `python-chess`). macOS and Linux. On Windows only through
 [WSL2](INSTALL.md#windows-with-wsl2-untested), which is untested.
-Version 0.49.8.
+Version 0.50.0.
 
 [Website](https://silitho.github.io/BenchLab/) · [Deutsch](README_de.md) · [Installation](INSTALL.md) · [Help](help.md) · [Requirements](docs/SPEC.md) · [Changelog](docs/CHANGELOG.md)
 
@@ -113,7 +113,8 @@ health, results against other engines, game list with filters and crosstable, ra
 bars and Bayesian optimization. Tests are started and stopped in the queue of the spectator page.
 
 **AI access** (`mcp/benchlab_mcp.py`): an MCP server through which an assistant sees what is running,
-reads the results and the queue and, if you allow it, starts and stops matches.
+reads results, games, logs and the Lichess bot and, if you allow it, starts and stops tests,
+tournaments and optimizations and manages the queue.
 
 **Checking the setup**: calibration run, rating against `UCI_Elo` levels, warning about foreign load,
 opening file check (`sprt/openings.py`), speed comparison of two builds (`bench/speed.py`), search comparison at a fixed depth (`bench/depth.py`), the first
