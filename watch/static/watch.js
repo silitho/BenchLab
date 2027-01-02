@@ -448,16 +448,48 @@ function progress(){
   const go=!!state.go_only||document.body.dataset.game==='go',rows=go?goDecided():state.progress??[],ratings=go?state.go_board?.ratings:state.ratings;
   $('progresssec').hidden=!rows.length&&!ratings;
   const key=JSON.stringify([rows,ratings]);if(key===progressed)return;progressed=key;
-  let sum=0;const curve=[[0,0]];
-  const label=r=>r&&`${r.title??r.id.split('/').pop()}, ${new Date(r.date*1000).toLocaleDateString(LOCALE,{day:'2-digit',month:'2-digit'})}`;
-  const passed=rows.filter(r=>r.verdict==='angenommen');
-  for(const r of rows)if(r.verdict==='angenommen'){sum+=r.elo;curve.push([curve.length,Math.round(sum*10)/10])}
-  const word=r=>r.verdict==='angenommen'?T('angenommen','accepted'):r.verdict==='abgelehnt'?T('abgelehnt','rejected'):T('ohne Entscheidung','no decision');
+  const passed=rows.filter(r=>r.verdict==='angenommen').length,total=rows.reduce((a,r)=>a+(r.verdict==='angenommen'?r.elo:0),0);
   $('progress').replaceChildren(
-    el('p',T(`${rows.length} SPRT-Tests gespeichert, ${curve.length-1} davon angenommen. Zusammengezählt: etwa ${signed(sum,0)} Elo.`,`${rows.length} SPRT tests stored, ${curve.length-1} of them accepted. Added up: about ${signed(sum,0)} Elo.`),'strong'),
-    ...(curve.length>1?[chart(T('Summe der angenommenen Änderungen (Elo)','Sum of accepted changes (Elo)'),curve,[[0,T('Null','Zero')]],T('Änderung','Change'),['Start',label(passed[passed.length-1])])]:[]),
-    table(T(['Letzte Partie','Test','Partien','Elo (95 %)','Ergebnis'],['Latest game','Test','Games','Elo (95 %)','Result']),[...rows].reverse().map(r=>[new Date(r.date*1000).toLocaleDateString(LOCALE),r.title??r.id.split('/').pop(),String(r.games),`${signed(r.elo)} ± ${num(r.error)}`,word(r)])),
-    el('p',T('Die Summe ist eine Obergrenze: Ein bestandener SPRT überschätzt den Gewinn meist, und gegen die eigene Vorversion fallen die Werte höher aus als gegen fremde Programme. Gezählt sind nur Tests, deren Ordner noch da sind.','The sum is an upper limit: a passed SPRT usually overstates the gain, and against the previous version the figures are higher than against other programs. Only tests whose folders are still there are counted.'),'tiny'),...ratings?Parts.rating(ratings):[]);
+    ...rows.length?[el('p',T(`${signed(total,0)} Elo aus ${passed} angenommenen von ${rows.length} SPRT-Tests`,`${signed(total,0)} Elo from ${passed} accepted of ${rows.length} SPRT tests`),'strong'),...waterfall(rows),
+      el('p',T('Die Summe ist eine Obergrenze: Ein bestandener SPRT überschätzt den Gewinn meist, und gegen die eigene Vorversion fallen die Werte höher aus als gegen fremde Programme. Gezählt sind nur Tests, deren Ordner noch da sind.','The sum is an upper limit: a passed SPRT usually overstates the gain, and against the previous version the figures are higher than against other programs. Only tests whose folders are still there are counted.'),'tiny')]:[],
+    ...ratings?Parts.rating(ratings):[]);
+}
+// WATCH-72: one line per test. A bar starts at the sum reached before it; only accepted tests add to the sum.
+// rows: oldest first. Returns the chart, its buttons to page (newest page first) and the key to the marks
+function waterfall(rows){
+  let sum=0;const steps=rows.map(r=>{const from=sum;if(r.verdict==='angenommen')sum+=r.elo;return{r,from,to:sum}});
+  const sums=[0,...steps.map(s=>s.to)];
+  let lo=Math.min(...sums),hi=Math.max(...sums,lo+1);
+  const rough=(hi-lo)/4,ten=10**Math.floor(Math.log10(rough)),step=ten*[1,2,2.5,5,10].find(f=>f*ten>=rough);
+  lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
+  const ticks=[];for(let v=lo;v<=hi+step/2;v+=step)ticks.push(Math.round(v*100)/100);
+  const x=v=>(v-lo)/(hi-lo)*100,digits=step<1?1:0;
+  const mark=(tag,cls,left,width)=>{const e=el(tag,null,cls);e.style.left=left+'%';if(width!=null)e.style.width=width+'%';return e};
+  const track=(...marks)=>{const t=el('span',null,'wtrack');t.append(...ticks.map(v=>mark('u',v?'':'zero',x(v))),...marks);t.setAttribute('aria-hidden','true');return t};
+  const line=(cls,name,meta,bar,value)=>{const row=el('div',null,'wrow '+cls),who=el('span',null,'wname');who.append(name,el('small',meta));row.append(who,bar,el('span',value,'wvalue'));return row};
+  const make=({r,from,to})=>{
+    const counts=r.verdict==='angenommen',kind=counts?r.elo<0?'loss':'gain':r.verdict==='abgelehnt'?'rejected':'open';
+    const bar=counts?mark('i','',x(Math.min(from,to)),Math.abs(x(to)-x(from))):mark('i','',x(to));
+    const after=counts?el('em',num(to,0)):null;if(after){after.style.setProperty('--at',x(Math.max(from,to))+'%');after.title=T('Summe danach','Sum after it')}
+    const word=counts?null:r.verdict==='abgelehnt'?T('abgelehnt','rejected'):T('ohne Entscheidung','no decision');
+    const meta=[new Date(r.date*1000).toLocaleDateString(LOCALE),`${num(r.games,0)} ${T('Partien','games')}`,word].filter(Boolean).join(' · ');
+    return line(kind,kp(r.title??r.id.split('/').pop()),meta,track(bar,...after?[after]:[]),r.elo==null?'–':`${signed(r.elo)} ± ${num(r.error??0)}`);
+  };
+  const box=el('div',null,'water'),list=el('div',null,'wlist');
+  const head=el('div',null,'wrow whead');head.append(el('span','Test'),el('span',null),el('span',T('Elo (95 %)','Elo (95 %)'),'wvalue'));
+  const end=track(mark('i','',x(Math.min(0,sum)),Math.abs(x(sum)-x(0))));
+  const foot=line('wsum'+(sum<0?' loss':''),el('span',T('Gesamt','Total')),'',end,signed(sum,0));
+  const axis=el('div',null,'wrow waxis'),scale=el('span',null,'wtrack');
+  scale.append(...ticks.map((v,i)=>mark('span',i===0?'first':i===ticks.length-1?'last':'',x(v))));
+  [...scale.children].forEach((e,i)=>e.textContent=num(ticks[i],digits)+(i===ticks.length-1?' Elo':''));
+  axis.append(el('span',null),scale,el('span',null));
+  // newest first for the pages, shown oldest first (column-reverse), so that the last line leads to the total
+  const nav=Parts.paged(list,'progress',[...steps].reverse(),make);
+  box.append(head,list,foot,axis);
+  const keys=el('p',null,'wkeys');
+  for(const [cls,text] of [['gain',T('angenommen, zählt zur Summe','accepted, counts for the sum')],['rejected',T('abgelehnt, zählt nicht','rejected, does not count')],
+    ...rows.some(r=>r.verdict!=='angenommen'&&r.verdict!=='abgelehnt')?[['open',T('ohne Entscheidung, zählt nicht','no decision, does not count')]]:[]]){const k=el('span',text);k.prepend(el('i',null,cls));keys.append(k)}
+  return[box,...nav?[nav]:[],keys];
 }
 let versioned='';
 function versions(){

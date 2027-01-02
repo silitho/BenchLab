@@ -166,3 +166,32 @@ table.glist td.wide{font-weight:400}
 .run .sec.clean{display:flex;align-items:center;gap:12px;padding:12px 16px}.run .sec.clean p{margin:0;font-size:15px}.sec.clean small{display:block;font-size:13px;color:var(--dim)}
 .sec .tick{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;background:light-dark(#e4f6ec,#1d3b2c);color:light-dark(#17693f,#7fe3a6)}
 .run .sec .games{margin:0}@media(max-width:600px){.run .sec{padding:12px 10px}}
+
+/* WATCH-72: the sum of the accepted tests, one line per test */
+.water{margin:12px 0;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden;font-variant-numeric:tabular-nums}
+.wlist{display:flex;flex-direction:column-reverse}
+.wrow{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr) 112px;column-gap:16px;align-items:center;padding:0 14px;min-height:46px}
+.wlist .wrow+.wrow{border-bottom:1px solid var(--line)}
+.wname{font-weight:700;font-size:14px;overflow-wrap:anywhere;padding:6px 0}
+.wname small{display:block;font-weight:400;font-size:12px;color:var(--dim)}
+.wvalue{text-align:right;font-weight:700;font-size:14px;white-space:nowrap}
+.whead{min-height:34px;background:var(--soft);font-size:12px;font-weight:700;color:var(--dim);border-bottom:1px solid var(--line)}.whead .wvalue{font-size:12px}
+.wtrack{position:relative;align-self:stretch;min-height:34px;margin-right:34px}
+.wtrack u{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}.wtrack u.zero{background:var(--dim)}
+.wtrack i{position:absolute;top:50%;height:18px;margin-top:-9px;min-width:3px;border-radius:3px;background:var(--up);box-sizing:border-box}
+.wtrack em{position:absolute;left:calc(var(--at) + 8px);top:50%;transform:translateY(-50%);font-style:normal;font-size:12px;color:var(--dim)}
+.gain .wvalue{color:var(--up)}
+.loss .wvalue,.rejected .wvalue,.rejected .wname small{color:var(--down)}
+.loss .wtrack i{background:var(--down)}
+.rejected .wtrack i,.open .wtrack i{width:8px;margin-left:-4px;background:var(--card);border:2px solid var(--down)}
+.open .wtrack i{border-color:var(--dim)}
+.wsum{border-top:2px solid var(--dim);min-height:52px}.wsum .wvalue{font-size:18px}.wsum .wtrack i{background:color-mix(in srgb,var(--up) 65%,var(--card))}
+.waxis{min-height:28px;font-size:12px;color:var(--dim)}.waxis .wtrack{min-height:22px}
+.waxis .wtrack span{position:absolute;transform:translateX(-50%);white-space:nowrap}.waxis .wtrack span.first{transform:none}.waxis .wtrack span.last{transform:translateX(-40%)}
+.wkeys{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:13px;color:var(--dim)}.wkeys span{display:inline-flex;align-items:center;gap:6px}
+.wkeys i{width:12px;height:12px;border-radius:3px;box-sizing:border-box;background:var(--up)}.wkeys i.rejected{background:none;border:2px solid var(--down)}.wkeys i.open{background:none;border:2px solid var(--dim)}
+@media(max-width:640px){
+  .wrow{grid-template-columns:minmax(0,1fr) auto;column-gap:10px;padding:0 10px}
+  .wname{grid-column:1;grid-row:1}.wrow>.wvalue{grid-column:2;grid-row:1}.wrow>.wtrack{grid-column:1/-1;grid-row:2;min-height:26px}
+  .whead>span:nth-child(2),.waxis>span:not(.wtrack){display:none}.waxis>.wtrack{grid-row:1}
+}
