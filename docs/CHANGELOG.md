@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.51.2 (2027-01-02)
+
+- The cards of the tests and of the queue show their durations and times again; 0.51.0 showed "undefined" there (ME-1098).
+
 ## 0.51.1 (2027-01-02)
 
 - On "Now" of Go, "Messages" lists what happened to Go matches (started, ended, aborted), and "Finished last" goes on with up to 20 older matches (ME-1097).

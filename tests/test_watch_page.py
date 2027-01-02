@@ -1,6 +1,7 @@
 """Runs the acceptance tests of the spectator page (SPEC WATCH-01 to WATCH-12)."""
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -39,6 +40,15 @@ class SpectatorPage(unittest.TestCase):
     def test_watch75_the_replay_in_blocks(self):
         done = subprocess.run(["node", os.path.join(HERE, "replay_browser.js")], capture_output=True, text=True, timeout=120)
         self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_watch11_no_function_replaces_another(self):
+        """A second top-level function of one name silently replaces the first (ME-1098)."""
+        static = os.path.join(HERE, "..", "watch", "static")
+        for name in sorted(os.listdir(static)):
+            if name.endswith(".js"):
+                with open(os.path.join(static, name), encoding="utf-8") as script:
+                    found = re.findall(r"^(?:async )?function\s+([\w$]+)", script.read(), re.M)
+                self.assertEqual(sorted({f for f in found if found.count(f) > 1}), [], name)
 
     def test_server_and_data(self):
         self.check([sys.executable, "-B", HELPER])

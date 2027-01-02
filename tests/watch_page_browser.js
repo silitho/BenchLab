@@ -28,6 +28,7 @@ const check = (name, ok, detail = '') => console.log(ok ? `PASS ${name}` : `FAIL
     const run = page.locator('#finished article', { hasText: TITLE });
     await run.waitFor({ timeout: 20000 });
     check('WATCH-11 match with title and number of games', /Partien\s*4/.test(await run.textContent()), await run.textContent());
+    check('WATCH-11 every figure of the queue has its value', !/undefined/.test(await page.textContent('#queue')), await page.textContent('#queue'));
     check('WATCH-11 warning of a time forfeit', await page.locator('#summary .notice', { hasText: '⚠' }).count() > 0);
     check('WATCH-11 queue', await page.locator('#queue article', { hasText: 'By hand' }).count() === 1);
     await run.getByRole('button', { name: /beendete Partie/ }).click();
