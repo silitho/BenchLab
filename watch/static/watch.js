@@ -668,7 +668,7 @@ function queueLink(){
 // WATCH-52: verdict and gain of a finished Go match, as shortVerdict and the Elo of a chess test
 function goDone(r){
   const d=r.duel,label=r.verdict==='H1'?T('angenommen','accepted'):r.verdict==='H0'?T('abgelehnt','rejected'):r.sprt?T('ohne Entscheidung','no decision'):T('Match','Match');
-  return brief(r.title,[el('span',label,'badge off'),...d?.wins&&d?.losses?[el('b',signed(d.elo))]:[]],toView('results'));
+  return brief(r.title,[el('span',label,'badge off'),...d?.wins&&d?.losses?[el('b',signed(d.elo))]:[]],()=>openTest(r.id));
 }
 // The column beside the running test: what comes, what came out, how strong the engine is
 function home(){
@@ -676,14 +676,16 @@ function home(){
   const planned=q?.items?.filter(i=>i.state==='geplant')??[],first=startsAuto(q)&&planned.find(i=>i.next);
   const next=(first?[first,...planned.filter(i=>i!==first)]:planned).slice(0,3);
   $('nextsec').hidden=!next.length;
-  $('nextlist').replaceChildren(...next.map(i=>brief(i.title,i.start?[el('span',when(i.start),'dim')]:[])),queueLink());
+  $('nextlist').replaceChildren(...next.map(i=>brief(i.title,i.start?[el('span',when(i.start),'dim')]:[],()=>openEntry(entryKey(i)))),queueLink());
   const elo=s=>s?.elo==null?[]:[el('b',signed(s.elo))];
-  let last=[...state.runs.filter(r=>!r.running).map(r=>brief(explain(r).title,[el('span',shortVerdict(r),'badge off'),...elo(r.stats)],toView('results'))),
+  let last=[...state.runs.filter(r=>!r.running).map(r=>brief(explain(r).title,[el('span',shortVerdict(r),'badge off'),...elo(r.stats)],()=>openTest(r.id))),
     ...state.go.filter(r=>!r.running).map(goDone)];
   // Nothing in the last three days: the latest stored SPRT tests and Go matches
-  if(!last.length)last=[...[...state.progress??[]].reverse().map(r=>brief(r.title??r.id.split('/').pop(),[el('span',T(r.verdict??'ohne Entscheidung',{angenommen:'accepted',abgelehnt:'rejected'}[r.verdict]??'no decision'),'badge off'),...elo(r)],toView('results'))),
+  if(!last.length)last=[...[...state.progress??[]].reverse().map(r=>brief(r.title??r.id.split('/').pop(),[el('span',T(r.verdict??'ohne Entscheidung',{angenommen:'accepted',abgelehnt:'rejected'}[r.verdict]??'no decision'),'badge off'),...elo(r)],r.id?()=>openTest(r.id):toView('results'))),
     ...(state.go_last??[]).map(goDone)];
   $('lastsec').hidden=!last.length;
+  const heading=$('nextsec').querySelector('h3');
+  if(!heading.onclick){heading.classList.add('tl');heading.onclick=queueLink().onclick;heading.tabIndex=0;heading.setAttribute('role','link');heading.onkeydown=e=>{if(e.key==='Enter')heading.onclick()}}
   $('lastlist').replaceChildren(...last.slice(0,3),more_(T('Alle Ergebnisse','All results'),'results'));
   const e=state.strength;$('strengthsec').hidden=!e;
   // DASH-18: without a known rating of the opponent, a Go engine has only its distance to that one
@@ -876,6 +878,16 @@ function showEntry(i){
   opened[group.dataset.group]=true;group.open=true;
   for(const other of $('queue').querySelectorAll('article'))other.classList.toggle('marked',other===card);
   card.scrollIntoView();
+}
+// ME-1083: from a name on "Now" or the dashboard to its queue entry or its test
+function openEntry(key){
+  const i=(state.queue?.items??[]).findIndex(x=>entryKey(x)===key),section=$('queue').closest('section');
+  goView('queue',section);
+  dense().then(()=>i<0?section.scrollIntoView():showEntry(i));
+}
+function openTest(id){
+  if(goSource(id)){sources();$('source').value=id;games();goView('games',$('replay'))}
+  else{goView('results',$('archiverun'));openRun(id).then(()=>setTimeout(()=>$('archiverun').scrollIntoView(),1500))}
 }
 function timeline(q){
   const parts=q.items.map((item,i)=>({item,i,min:item.total_minutes})).filter(p=>p.min>0&&inQueue(p.item));
@@ -1221,9 +1233,11 @@ document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;if
 let asked=new URLSearchParams(location.search).get('game');
 // ?test=<run> (from the log, ME-888) opens what that test has: the games of a Go match, else its figures
 let test=new URLSearchParams(location.search).get('test');
+// ?entry=<folder or title> (from the dashboard) marks that entry of the queue
+let wanted=new URLSearchParams(location.search).get('entry');
 function linked(){
-  if(test){const id=test;test=null;
-    if(goSource(id)){sources();$('source').value=id;games();goView('games',$('replay'))}else{goView('results',$('archiverun'));openRun(id).then(()=>setTimeout(()=>$('archiverun').scrollIntoView(),1500))}}
+  if(test){const id=test;test=null;openTest(id)}
+  if(wanted&&state.queue){const key=wanted;wanted=null;openEntry(key)}
   const m=asked?.match(/^(.*):(\d+)$/);asked=null;
   if(m)show_game(m[1],+m[2]);
 }

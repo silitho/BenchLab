@@ -14,6 +14,9 @@ const day=t=>new Date(t*1000).toLocaleDateString(locale(),{day:'2-digit',month:'
 const nps=v=>v==null?'–':v>=1e6?num(v/1e6,2)+T(' Mio.',' M'):num(v/1e3,0)+T(' Tsd.',' k');
 const testName=r=>r.title??r.id.split('/').pop();
 const testLink=id=>id?`./?lang=${LANG}&test=${encodeURIComponent(id)}#results`:null;
+// ME-1083: a name that leads to its test or queue entry, in the look of the other links
+const queueHref=key=>`./?lang=${LANG}${key?`&entry=${encodeURIComponent(key)}`:''}#queue`;
+function named(text,href){if(!href)return text;const a=document.createElement('a');a.className='tl';a.href=href;a.textContent=text;return a}
 const card=(title,note,...kids)=>el('section','card',el('h2','',title),note&&el('p','dim',note),...kids);
 const tile=(label,value,note,cls,extra)=>el('section','card tile',el('span','label',label),el('span','big '+(cls??'')+(String(value).length>11?' long':''),value),extra,el('p','dim',note));
 
@@ -443,6 +446,6 @@ function go(board){
 return{health,go,condName};
 })();
 
-return{paged,chooser,choose,pageSize:size,use:l=>{LANG=l},table,chart,closeTips,testLink,llrBar,figures,pairBars,rating:ratingCard,noRating,health:engine.health,goEngine:engine.go,goBoth,chessBoth,
+return{paged,chooser,choose,pageSize:size,use:l=>{LANG=l},table,chart,closeTips,testLink,queueHref,named,llrBar,figures,pairBars,rating:ratingCard,noRating,health:engine.health,goEngine:engine.go,goBoth,chessBoth,
   machine,filterGames,gameList,goGameList,results:RESULTS,count,goResults};
 })();

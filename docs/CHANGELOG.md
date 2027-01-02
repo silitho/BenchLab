@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.49.8 (2027-01-02)
+
+- The heading of the next tests leads to the queue, and the names of tests in the blocks of the dashboard and of "Now" lead to their queue entry or to the finished test (ME-1083).
+
 ## 0.49.7 (2027-01-02)
 
 - The list of games is easier to read: engines with the colour of their pieces, the result as a coloured mark from the chosen engine's side, a bar for the length of the game, and the number as a link in the look of the other links (ME-1082).

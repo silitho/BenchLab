@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.49.7. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.49.8. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 State (31.12.2026): every statement is implemented except those marked *planned*, which are specified
@@ -518,6 +518,7 @@ installed. The page is in German or English (WATCH-12).
 | WATCH-65 | **One choice of lines everywhere:** the numbers per page (5, 10, 25, 50, 100, all) stand side by side below every long list, also below "All tests at a glance" and the log; no list folds out. The search field above a list reaches to the right edge of the lines below. | `tests/watch_page_browser.js`, `tests/tables_browser.js` | ✓ 0.49.6 · ME-1080 |
 | WATCH-66 | **Game list:** each game shows its number as a link to the replay, both engines with the colour of their pieces, the result as a coloured mark seen from the chosen engine (green won, orange lost, grey drawn; named above the list), the ending, the number of moves with a bar against the longest game of the list, and the opening. Go lists show both players with their stones and the result. |
 | WATCH-67 | **Test conditions by colour:** the colours of the engine's health charts are explained in a table (time control, node speed limit, threads, other settings, games at once; Go: board and time control). A column without any value is left out; settings that all conditions share are named once below the table. |
+| WATCH-68 | **From the blocks to the test:** the heading of the next tests leads to the queue; the name of a waiting test leads to its entry there, which is marked; the name of a finished test (gains and setbacks, last finished) opens that test. Links look like the other links of the tables. |
 
 ## Dashboards (DASH)
 

@@ -528,6 +528,9 @@ notes stand above every view.
 The dashboard shows the test computer on its Overview tab too, and the curves of a parameter tuning on
 its SPSA tab.
 
+In the blocks of the dashboard and of "Now" the names of tests are links: a waiting test opens its
+entry in the queue, a finished one its figures; the heading of the next tests opens the queue.
+
 **A test card** shows games, wins, draws and losses of the new version, Elo and nElo with their
 95 % range, the LLR bar between "rejected" and "accepted", a forecast, and
 a red warning for time forfeits, crashes, hangs or illegal moves. "Striking games" lists games

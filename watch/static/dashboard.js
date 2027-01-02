@@ -10,7 +10,7 @@ document.documentElement.lang=LANG;
 Parts.use(LANG);
 // ME-1081: under the current Elo only when it was measured; the opponents stand under "Opponents"
 const measuredAt=now=>T('gemessen ','measured ')+new Date(now.date*1000).toLocaleString(T('de-DE','en-GB'),{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+T(' Uhr','');
-const {table,chart,closeTips,testLink}=Parts;
+const {table,chart,closeTips,testLink,queueHref,named}=Parts;
 // Names, moves and program output stay as they are when the browser translates the page
 const asis=e=>(e.setAttribute('translate','no'),e);
 $('tour').textContent=T('Turniere','Tournaments');$('tour').href='tournament?lang='+LANG;
@@ -85,7 +85,7 @@ function overview(s){
     tile(T('Rechentempo','Speed'),health.length?nps(health[0].nps):'–',T('Knoten je Sekunde im letzten Test','Nodes per second in the latest test')));
   const events=[...s.progress].reverse().filter(r=>r.verdict).slice(0,MOST).map(r=>{
     const good=r.verdict==='angenommen';
-    return gain(good,testName(r),`${day(r.date)} · ${good?T('angenommen','accepted'):T('abgelehnt','rejected')} · ${signed(r.elo)} Elo · ${num(r.games,0)} ${T('Partien','games')}`);
+    return gain(good,testName(r),`${day(r.date)} · ${good?T('angenommen','accepted'):T('abgelehnt','rejected')} · ${signed(r.elo)} Elo · ${num(r.games,0)} ${T('Partien','games')}`,r.id);
   });
   // ME-1058: the queue and the test computer stand beside the list, so that no large area stays empty
   return[tiles,el('div','cols',
@@ -139,7 +139,7 @@ function bisectCard(b){
 
 function queueCard(s){
   const open=(s.queue?.items??[]).filter(q=>!q.state.includes('erledigt')&&q.state!=='läuft').slice(0,6);
-  return card(T('Als Nächstes in der Warteschlange','Next in the queue'),null,open.length?el('div','queue',...open.map(q=>el('div','',el('b','',q.title),el('p','dim',q.end?T('fertig etwa ','done about ')+clock(q.end):''))))
+  return card(named(T('Als Nächstes in der Warteschlange','Next in the queue'),queueHref()),null,open.length?el('div','queue',...open.map(q=>el('div','',el('b','',named(q.title,queueHref(q.folder||q.title))),el('p','dim',q.end?T('fertig etwa ','done about ')+clock(q.end):''))))
     :el('p','dim',T('Die Warteschlange ist leer.','The queue is empty.')));
 }
 // Go has its own figures, apart from those of chess
@@ -165,7 +165,7 @@ function goDecided(s){
 function gains(list){
   return el('section','card side',el('h2','',T('Gewinne und Rückschritte','Gains and setbacks')),list.length?el('ol','events',...list):el('p','dim',T('Noch kein entschiedener Test.','No decided test yet.')));
 }
-const gain=(good,name,detail)=>el('li','',el('span','sign'+(good?'':' down'),good?'↑':'↓'),el('div','',el('b','',name),el('small','',detail)));
+const gain=(good,name,detail,id)=>el('li','',el('span','sign'+(good?'':' down'),good?'↑':'↓'),el('div','',el('b','',named(name,testLink(id))),el('small','',detail)));
 function goOverview(s){
   if(!(s.go_only||s.go_board))return[];
   const decided=goDecided(s);let sum=0,square=0;
@@ -173,7 +173,7 @@ function goOverview(s){
     return{x:i+1,y:sum,error,cls:'up',name:r.title,href:testLink(r.id),tip:[r.title,`${signed(r.duel.elo)} ± ${num(r.duel.margin)} Elo · ${num(r.duel.games,0)} ${T('Partien','games')}`,T('Summe: ','Sum: ')+`${signed(sum,0)} ± ${num(error,0)} Elo`,day(r.changed)]}});
   if(curve.length)curve.unshift({x:0,y:0,error:0,name:T('Start','Start')});
   const list=[...decided].reverse().slice(0,MOST).map(r=>{const good=r.verdict==='H1';
-    return gain(good,r.title,`${day(r.changed)} · ${good?T('angenommen','accepted'):T('abgelehnt','rejected')}${r.duel?.elo==null?'':` · ${signed(r.duel.elo)} Elo · ${num(r.duel.games,0)} ${T('Partien','games')}`}`)});
+    return gain(good,r.title,`${day(r.changed)} · ${good?T('angenommen','accepted'):T('abgelehnt','rejected')}${r.duel?.elo==null?'':` · ${signed(r.duel.elo)} Elo · ${num(r.duel.games,0)} ${T('Partien','games')}`}`,r.id)});
   return[goTiles(s,curve),el('div','cols',
     el('div','main',el('section','card wide',el('h2','',T('Summe der angenommenen Änderungen','Sum of accepted changes')),
       chart(curve,{rules:[[0,'']],dots:true,band:true,digits:0,height:280,from:curve[0]?.name,to:curve[curve.length-1]?.name,label:'Elo'}),
