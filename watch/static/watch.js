@@ -1257,7 +1257,7 @@ function awaitRates(shown){
 }
 function emptyGo(size){
   goBoard($('rboard'),Array(size>1&&size<=25?size:19).fill('.'.repeat(size>1&&size<=25?size:19)));
-  goParts(true);
+  frames(true);
   for(const n of ['rmoves','rpgn','rinfo'])$(n).replaceChildren();
   for(const n of ['rmaterial','ropening'])$(n).textContent='';
   for(const n of ['rerror','reval','rclock'])$(n).hidden=true;

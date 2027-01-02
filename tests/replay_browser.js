@@ -5,7 +5,7 @@ const STATIC = path.join(__dirname, '..', 'watch', 'static');
 
 const state = { time: 1e9, runs: [], events: [], health: [], opponents: [], present: { chess: true, go: true },
   queue: { editable: false, auto: { active: false }, items: [], total: { items: 0, unknown: 0, remaining_minutes: 0, total_minutes: 0, end: null } },
-  go: [], go_sources: [{ id: 'runs/go', title: 'Go run' }], sources: [{ id: 'sprt/chess', title: 'Chess run' }] };
+  go: [], go_sources: [{ id: 'runs/go', title: 'Go run' }, { id: 'runs/empty', title: 'Go run without games' }], sources: [{ id: 'sprt/chess', title: 'Chess run' }] };
 const fen = (b, t) => `rnbqkbnr/pppppppp/8/8/${b}/8/PPPPPPPP/RNBQKBNR ${t} KQkq - 0 1`;
 const chess = { tags: { White: 'base', Black: 'new', Result: '0-1' }, plies: [
   { fen: fen('8', 'w') }, { fen: fen('4P3', 'b'), san: 'e4', lm: 'e2e4', score: 0.38, depth: 9, time: 0.1 }] };
@@ -21,11 +21,11 @@ const list = [{ n: 0, white: 'base', black: 'new', result: '0-1' }];
       const page = await (await browser.newContext({ locale: 'de-DE', viewport: { width, height: 900 }, colorScheme: 'dark' })).newPage(), errors = [];
       page.on('pageerror', e => errors.push(e.message));
       await page.route('http://benchlab/**', route => {
-        const url = new URL(route.request().url()), name = url.pathname.slice(1) || 'index.html', isGo = url.searchParams.get('run') === 'runs/go';
+        const url = new URL(route.request().url()), name = url.pathname.slice(1) || 'index.html', isGo = url.searchParams.get('run') === 'runs/go', empty = url.searchParams.get('id') === 'runs/empty';
         const json = body => route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
         if (name === 'api/state') return json(state);
         if (name === 'api/run') return json({ id: 'sprt/chess', title: 'Chess run', engines: ['new', 'base'], new: 'new', base: 'base', running: false, live: [], finished: list, history: { llr: [] }, problems: { checked: true, list: [] }, search: [], stats: { games: 1, wins: 0, draws: 0, losses: 1, penta: [0, 0, 0, 0, 0] } });
-        if (name === 'api/games') return json({ games: isGo ? [{ n: 1, black: 'SiGo 0.7', white: 'SiGo 0.6', result: 'B+R' }] : list, size: 9 });
+        if (name === 'api/games') return json({ games: empty ? [] : isGo ? [{ n: 1, black: 'SiGo 0.7', white: 'SiGo 0.6', result: 'B+R' }] : list, size: 9 });
         if (name === 'api/game') return json(isGo ? go : chess);
         const file = path.join(STATIC, name);
         if (name.startsWith('api/') || !fs.existsSync(file)) return route.fulfill({ status: 404, body: '' });
@@ -77,6 +77,9 @@ const list = [{ n: 0, white: 'base', black: 'new', result: '0-1' }];
       for (const id of ['#reval', '#rclock', '#rmovebox']) assert(await page.locator(id).isVisible(), 'Go ' + id);
       assert(await page.evaluate(() => document.documentElement.scrollWidth) <= width, `Go page too wide at ${width}`);
       if (process.env.SHOT) await page.locator('#replay').screenshot({ path: `${process.env.SHOT}-go-${width}.png` });
+      await pick('runs/empty');  // a Go match without a finished game shows an empty board (ME-1099)
+      await page.waitForFunction(() => /Noch keine beendete Partie/.test(document.querySelector('#rtitle').textContent));
+      assert(await page.locator('#offline').isHidden(), 'no message of a lost connection');
       assert.deepStrictEqual(errors, []);
       await page.context().close();
     }

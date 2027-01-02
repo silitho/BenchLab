@@ -2,6 +2,10 @@
 
 Everything listed here is done. The Linear issue of each change stands in brackets.
 
+## 0.51.3 (2027-01-02)
+
+- The Go pages no longer report "No connection to the test computer" while the games of a match are loaded or when it has no finished game yet; 0.51.0 broke this (ME-1099).
+
 ## 0.51.2 (2027-01-02)
 
 - The cards of the tests and of the queue show their durations and times again; 0.51.0 showed "undefined" there (ME-1098).
