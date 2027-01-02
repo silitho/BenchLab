@@ -1,9 +1,13 @@
 """An approximate name for a test's start position: the named position it is closest to, from the file of
 [paths] opening_names. The start positions of SPRT openings almost never occur in an opening list themselves."""
 
+import json
+import os
 import re
+import threading
 
 import chessmini
+import interim
 from i18n import Msg
 
 DATA = None
@@ -12,6 +16,8 @@ PIECES = "PNBRQKpnbrqk"
 NEAR = 6  # bits: at most three pieces stand elsewhere
 
 _known, _cache = [], {}
+# ME-1087: finding the names takes minutes for thousands of positions, so they are kept on disk
+_file, _new, _saving = None, 0, threading.Lock()
 _ones = getattr(int, "bit_count", lambda x: bin(x).count("1"))  # Python 3.10, else slower
 
 
@@ -33,6 +39,52 @@ def use(path):
     DATA = path
     _known.clear()
     _cache.clear()
+    keep_in(None)
+
+
+def source():
+    """What the kept names were found with; another list of names makes them worthless."""
+    try:
+        st = os.stat(DATA) if DATA else None
+    except OSError:
+        st = None
+    return [interim.FORMAT, NEAR, DATA, st and st.st_size, st and int(st.st_mtime)]
+
+
+def keep_in(path):
+    """The file that holds the names found so far, and takes over what it holds."""
+    global _file, _new
+    _file, _new = path, 0
+    if not path:
+        return
+    try:
+        with open(path, encoding="utf-8") as f:
+            kept = json.load(f)
+        if kept["source"] == source():
+            names = {k: interim.unpack(v) for k, v in kept["names"].items()}
+            known = [(k, name) for k, name in kept["known"]]
+            _cache.update(names)
+            _known[:] = known
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        pass
+
+
+def save():
+    """Writes the names found since the last time."""
+    global _new
+    with _saving:
+        if not _file or not _new:
+            return
+        _new = 0
+        try:
+            os.makedirs(os.path.dirname(_file), exist_ok=True)
+            with open(_file + ".tmp", "w", encoding="utf-8") as f:
+                f.write(json.dumps({"source": source(), "known": list(_known),
+                                    "names": {k: interim.pack(v) for k, v in dict(_cache).items()}},
+                                   separators=(",", ":")))
+            os.replace(_file + ".tmp", _file)
+        except OSError:
+            pass
 
 
 def parse(line):
@@ -84,9 +136,13 @@ def shape(placement):
 
 
 def label(fen):
+    global _new
     placement = fen.split()[0]
     if placement not in _cache:
         here = bits(placement)
         distance, name = min(((_ones(here ^ k), name) for k, name in known()), default=(99, ""))
         _cache[placement] = name if distance == 0 else Msg("ähnlich %s", name) if distance <= NEAR else shape(placement)
+        _new += 1
+        if _new >= 500:  # not everything is lost if the server stops in the middle
+            save()
     return _cache[placement]

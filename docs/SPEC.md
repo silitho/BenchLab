@@ -1,6 +1,6 @@
 # Requirements
 
-Version 0.50.1. Tests in `tests/` are written against these statements and name them. Statements
+Version 0.50.2. Tests in `tests/` are written against these statements and name them. Statements
 marked *(no test)* describe behaviour that no test checks yet.
 
 State (31.12.2026): every statement is implemented except those marked *planned*, which are specified
@@ -92,6 +92,11 @@ distributing games over several computers.
   it reads the games again in the background. **[✓ 0.49.2 · ME-1071]**
 - PAGE-12 A page that shows such a kept answer says from when it is; the note goes away with the first new
   answer. **[✓ 0.49.2 · ME-1071]**
+
+- PAGE-13 With `--cache`, the figures of each games file are kept beside the cache, with the place up to which
+  they were read and a format number. After a restart only games added since are read; a file written anew, or
+  figures of another format, are read from the start. The games files stay the original. **[✓ 0.50.2 · ME-1087]**
+- PAGE-14 The names of start positions are kept there too, until the list of names changes. **[✓ 0.50.2 · ME-1087]**
 
 ## Tournament page (TOURN)
 - TOURN-1 `/tournament` shows every match with three or more engines (round robin or gauntlet), a

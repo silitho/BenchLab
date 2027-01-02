@@ -115,6 +115,7 @@ changing something:
 | `test_go_home.py` | Go on the start page: strength, finished matches |
 | `test_queue.py` | order of the queue, starting the next test, version on the page |
 | `test_token.py` | the token of the page and the links that enter it |
+| `test_interim.py` | what the page server keeps on disk so that a restart reads only new games |
 | `test_loadtime.py` | compression, browser cache and the figures shown right after a restart |
 | `test_watch_page.py` | the spectator page on a made-up test folder: figures, warnings, replay, live boards, queue, rating list, bot; in the browser too |
 | `fake_engine.py` | a tiny engine with random moves, used by the tests |
@@ -548,7 +549,8 @@ make it a rough comparison.
 **"No connection to the test computer"** means the browser cannot reach the server.
 
 **"As of … The test computer is reading the games again."** After a restart the server first reads all games,
-which can take minutes on a busy computer. Until then the page shows what it showed last (needs `--cache`).
+which can take a while on a busy computer. Until then the page shows what it showed last (needs `--cache`).
+What it has read is kept beside the cache (`games/`, `openings.json`); you may delete both at any time.
 
 **Lichess bot:** works with the debug log of
 [lichess-bot](https://github.com/lichess-bot-devs/lichess-bot). Set `[bot] account` to the bot's

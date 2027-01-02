@@ -121,6 +121,7 @@ nach Änderungen ausführen:
 | `test_go_home.py` | Go auf der Startseite: Spielstärke, beendete Läufe |
 | `test_queue.py` | Reihenfolge der Warteschlange, Start des nächsten Tests, Version auf der Seite |
 | `test_token.py` | das Token der Seite und die Links, die es eintragen |
+| `test_interim.py` | was der Seiten-Server auf der Platte behält, damit ein Neustart nur neue Partien liest |
 | `test_loadtime.py` | Komprimierung, Zwischenspeicher im Browser und die Zahlen direkt nach einem Neustart |
 | `test_watch_page.py` | die Zuschauerseite an einem nachgestellten Testordner: Zahlen, Warnungen, Nachspielen, Live-Bretter, Warteschlange, Rangliste, Bot; auch im Browser |
 | `fake_engine.py` | eine winzige Engine mit Zufallszügen für die Tests |
@@ -570,8 +571,9 @@ Bedenkzeiten machen den Vergleich grob.
 **„Keine Verbindung“** heißt, der Browser erreicht den Server nicht.
 
 **„Stand von … Der Testrechner liest die Partien neu ein.“** Nach einem Neustart liest der Server erst alle
-Partien, was auf einem ausgelasteten Rechner Minuten dauern kann. Bis dahin zeigt die Seite, was sie zuletzt
+Partien, was auf einem ausgelasteten Rechner eine Weile dauern kann. Bis dahin zeigt die Seite, was sie zuletzt
 gezeigt hat (dafür braucht es `--cache`).
+Was er gelesen hat, liegt neben dem Cache (`games/`, `openings.json`); beides darf jederzeit gelöscht werden.
 
 **Lichess-Bot:** nutzt das Debug-Protokoll von
 [lichess-bot](https://github.com/lichess-bot-devs/lichess-bot). `[bot] account` auf den

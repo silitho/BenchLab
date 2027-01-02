@@ -113,6 +113,7 @@ class Watch:
         openings.use(config.get("paths", "opening_names") or None)
         self.balance = balance.Balance()
         beside = os.path.dirname(os.path.abspath(a.cache)) if a.cache else None
+        openings.keep_in(beside and os.path.join(beside, "openings.json"))
         self.evaluations = evals.Evaluations(config.get("paths", "evaluation_engine"),
                                              beside and os.path.join(beside, "evaluations.json"))
         self.events = events.Events(sources.Matches(a.root), tuning.Tunings(self.matches.root),

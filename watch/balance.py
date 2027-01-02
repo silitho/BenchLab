@@ -106,3 +106,4 @@ class Balance:
         if sorted(stamps) != self.stamps and total:
             self.stamps = sorted(stamps)
             self.result = dict(summarize(total), time=time.time())
+            openings.save()

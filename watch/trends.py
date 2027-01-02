@@ -165,6 +165,7 @@ class Openings:
                 key = hash((tags.get("White"), tags.get("Black"), tags.get("FEN"), " ".join(moves.split()),
                             tags.get("GameId") or tags.get("GameStartTime")))
                 out.append((key, name, white, points(tags, white)))
+            openings.save()
             self.cache[path] = ((size, own), out)
         return self.cache[path][1]
 

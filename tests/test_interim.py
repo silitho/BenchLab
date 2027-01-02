@@ -10,6 +10,7 @@ import unittest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "watch"))
 import interim  # noqa: E402
+import openings  # noqa: E402
 import sources  # noqa: E402
 from i18n import Msg, translate  # noqa: E402
 
@@ -99,6 +100,36 @@ class Kept(unittest.TestCase):
         back = interim.unpack(json.loads(json.dumps(interim.pack(value))))
         self.assertEqual(back, value)
         self.assertEqual(translate(back[("a", "b")][1], "en"), translate(Msg("Matt"), "en"))
+
+
+class Names(unittest.TestCase):
+    def test_names_of_positions_are_not_searched_again(self):
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root)
+        self.addCleanup(openings.use, None)
+        listed = os.path.join(root, "names.tsv")
+        with open(listed, "w") as f:
+            f.write("B00\tKing's Pawn\t1. e4\n")
+        kept = os.path.join(root, "data", "openings.json")
+        fens = ["rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b", "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w",
+                "4k3/8/8/8/8/8/4P3/4K3 w"]
+        openings.use(listed)
+        openings.keep_in(kept)
+        first = [openings.label(f) for f in fens]
+        openings.save()
+        openings.use(listed)
+        openings.keep_in(kept)
+        ones, openings._ones = openings._ones, None  # a search would fail now
+        self.addCleanup(setattr, openings, "_ones", ones)
+        again = [openings.label(f) for f in fens]
+        self.assertEqual(again, first)
+        self.assertEqual([translate(n, "en") for n in again], [translate(n, "en") for n in first])
+        with open(listed, "a") as f:  # another list: the kept names do not count
+            f.write("C20\tOpen Game\t1. e4 e5\n")
+        openings._ones = ones
+        openings.use(listed)
+        openings.keep_in(kept)
+        self.assertEqual(openings.label(fens[1]), "Open Game")
 
 
 if __name__ == "__main__":
